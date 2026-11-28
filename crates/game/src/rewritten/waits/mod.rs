@@ -7,3 +7,5 @@
 //! only `self.r_XXXXXX`.
 
 mod frame;
+mod wa_pads;
+mod wa_vint;
