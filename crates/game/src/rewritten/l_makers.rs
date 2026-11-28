@@ -115,7 +115,7 @@ fn low_word(reg: u32, w: u16) -> u32 {
 impl Game {
     /// `func_001222` on the family's registers: a task of `routine`.
     fn l_make(&mut self, r: &mut Regs, depth: u8, priority: u8, routine: u32) {
-        (r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_001222(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, depth, priority, routine);
+        (r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_001222(r.d4, r.d5, r.d6, r.a5, depth, priority, routine);
     }
 
     /// A task of `routine` made (`func_001222`) and put at the position
@@ -130,14 +130,14 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         self.write8(MADE_FRAME, 0x35);
-        (r.d0, r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_00c79c(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_00c79c(r.d0, r.d4, r.d5, r.d6, r.a5);
     }
 
     /// `func_00C79C`: a task of `func_00C7C0` (depth 3) made at the
     /// position.  Gives back d0 (0), d5, d6, a5, a6, X and C (clear).
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_00c79c(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, bool, bool) {
-        let (d5, d6, a5, a6, x, _) = self.r_001222(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, 3, PRIORITY, ROUTINE_C7C0);
+    pub fn r_00c79c(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, bool, bool) {
+        let (d5, d6, a5, a6, x, _) = self.r_001222(d4, d5, d6, a5, 3, PRIORITY, ROUTINE_C7C0);
         let (d0, _) = self.r_00ca06(d0, a5, a6);
         (low_byte(d0, 0), d5, d6, a5, a6, x, false)
     }
@@ -152,7 +152,7 @@ impl Game {
         let (less, borrow) = y.overflowing_sub(8);
         r.x = borrow;
         r.d0 = low_byte(r.d0, (!less & 0xFE) | 2);
-        r.c = self.r_0007d2(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.x);
+        r.c = self.r_0007d2(r.d0);
     }
 
     /// `func_00C7DA`: `func_00C7E0` with frame 0x34.
@@ -160,15 +160,15 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         self.write8(MADE_FRAME, 0x34);
-        (r.d0, r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_00c7e0(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_00c7e0(r.d0, r.d4, r.d5, r.d6, r.a5);
     }
 
     /// `func_00C7E0` (`.L00C7E0`): a task of `func_00C80C` (depth 0xFE)
     /// made at the position, its offset and count 0.  Gives back d0
     /// (0x74), d5, d6, a5, a6, X and C (clear).
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_00c7e0(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, bool, bool) {
-        let (d5, d6, a5, a6, x, _) = self.r_001222(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, 0xFE, PRIORITY, ROUTINE_C80C);
+    pub fn r_00c7e0(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, bool, bool) {
+        let (d5, d6, a5, a6, x, _) = self.r_001222(d4, d5, d6, a5, 0xFE, PRIORITY, ROUTINE_C80C);
         let (d0, _) = self.r_00ca06(d0, a5, a6);
         self.write8(a6 + TASK_OFFSET, 0);
         self.write8(a6 + TASK_COUNT, 0);
@@ -272,7 +272,7 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         self.write8(MADE_FRAME, 0x37);
-        (r.d0, r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_00c904(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_00c904(r.d0, r.d4, r.d5, r.d6, r.a5);
     }
 
     /// `func_00C8FE`: `func_00C904` with frame 0x36.
@@ -280,15 +280,15 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         self.write8(MADE_FRAME, 0x36);
-        (r.d0, r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_00c904(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_00c904(r.d0, r.d4, r.d5, r.d6, r.a5);
     }
 
     /// `func_00C904` (`.L00C904`): a task of `func_00C938` (depth 3) at
     /// the position, its y 0x80.  Gives back d0 (0), d5, d6, a5, a6, X
     /// and C (clear).
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_00c904(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, bool, bool) {
-        let (d5, d6, a5, a6, x, _) = self.r_001222(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, 3, PRIORITY, ROUTINE_C938);
+    pub fn r_00c904(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, bool, bool) {
+        let (d5, d6, a5, a6, x, _) = self.r_001222(d4, d5, d6, a5, 3, PRIORITY, ROUTINE_C938);
         self.r_00152a(a6);
         self.write16(a6 + TASK_Y, 0x80);
         let (d0, c) = self.r_00c922(d0, a5);
@@ -464,7 +464,7 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         (r.d0, r.x, r.c) = self.r_001b7e(r.a5, r.a6);
-        (r.d0, r.x, r.c) = self.r_001b5c(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a5);
+        (r.d0, r.x, r.c) = self.r_001b5c(r.d0, r.a5);
     }
 
     /// `func_00CAF0`, a task's routine: its offset `NEAREST` (at most
@@ -483,7 +483,7 @@ impl Game {
             self.write8(r.a6 + TASK_OFFSET, near.min(most));
         }
         (r.d0, r.x, r.c) = self.r_001b94(r.a5, r.a6);
-        (r.d0, r.x, r.c) = self.r_001b5c(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a5);
+        (r.d0, r.x, r.c) = self.r_001b5c(r.d0, r.a5);
     }
 
     /// `func_00CB22`: returns.
@@ -496,7 +496,7 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         self.write8(MADE_FRAME, 0x3A);
-        (r.d0, r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_00c7e0(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_00c7e0(r.d0, r.d4, r.d5, r.d6, r.a5);
     }
 
     /// `func_00CB36`: `func_00C79C` with frame 0x3B.
@@ -504,7 +504,7 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         self.write8(MADE_FRAME, 0x3B);
-        (r.d0, r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_00c79c(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_00c79c(r.d0, r.d4, r.d5, r.d6, r.a5);
     }
 
     /// `func_00CB40`: nothing made.  Gives back d0 (0) and C (clear).
@@ -585,6 +585,6 @@ impl Game {
             self.write8(r.a6 + TASK_COUNT, 0x1A);
             (r.x, r.c) = self.r_00053e(r.d6, ROUTINE_D07C);
         }
-        (r.d0, r.x, r.c) = self.r_00d074(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a5, r.a6);
+        (r.d0, r.x, r.c) = self.r_00d074(r.a5, r.a6);
     }
 }

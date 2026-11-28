@@ -119,7 +119,7 @@ impl Game {
     /// `func_001222` with the registers: a task with a sprite record.
     pub(crate) fn y_make_task(&mut self, r: &mut Regs, depth: u8, priority: u8, routine: u32) {
         (r.d5, r.d6, r.a5, r.a6, r.x, r.c) =
-            self.r_001222(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, depth, priority, routine);
+            self.r_001222(r.d4, r.d5, r.d6, r.a5, depth, priority, routine);
     }
 
     /// `func_0003E8` with the registers: a task.
@@ -333,7 +333,7 @@ impl Game {
         r.d0 = 0x1E;
         (r.d6, r.a6, r.x, r.c) = self.r_000404(r.d0, r.d4, r.d5, r.d6, r.a0);
         r.d0 = 0xA;
-        (r.d5, r.a5, r.x, r.c) = self.r_000796(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.x);
+        (r.d5, r.a5, r.x, r.c) = self.r_000796(r.d0, r.d5, r.a5, r.x);
         self.write8(r.a6 + TASK_SPRITE, r.d5 as u8);
         self.write8(r.a5 + SPRITE_FRAME, 0x7E);
         self.write16(r.a5 + SPRITE_X, 0x44);
@@ -347,7 +347,7 @@ impl Game {
             (r.d6, r.a6, r.x, r.c) = self.r_000404(r.d0, r.d4, r.d5, r.d6, r.a0);
             self.write8(r.a6 + TASK_18, i);
             r.d0 = 0x14;
-            (r.d5, r.a5, r.x, r.c) = self.r_000796(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.x);
+            (r.d5, r.a5, r.x, r.c) = self.r_000796(r.d0, r.d5, r.a5, r.x);
             self.write8(r.a6 + TASK_SPRITE, r.d5 as u8);
             self.write8(r.a5 + SPRITE_FRAME, 0x74);
             r.d1 = low_byte(r.d1, i << 3);

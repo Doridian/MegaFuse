@@ -35,12 +35,12 @@ impl Game {
             0x000704 => { (regs.d0, regs.d1, regs.a0, regs.x) = self.r_000704(regs.d0); }
             0x000752 => { self.r_000752(regs.d0, regs.d1, regs.d2); }
             0x000776 => { regs.d0 = self.r_000776(regs.d0, regs.a0, regs.a1); }
-            0x000796 => { (regs.d5, regs.a5, regs.x, regs.c) = self.r_000796(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.x); }
-            0x0007D2 => { regs.c = self.r_0007d2(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.x); }
-            0x0007F4 => { (regs.d5, regs.c) = self.r_0007f4(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.x); }
-            0x000800 => { (regs.d5, regs.n, regs.z, regs.c) = self.r_000800(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x); }
-            0x000810 => self.r_000810(regs),
-            0x00084E => { regs.a4 = self.r_00084e(regs.a5); }
+            0x000796 => { (regs.d5, regs.a5, regs.x, regs.c) = self.r_000796(regs.d0, regs.d5, regs.a5, regs.x); }
+            0x0007D2 => { regs.c = self.r_0007d2(regs.d0); }
+            0x0007F4 => { (regs.d5, regs.c) = self.r_0007f4(regs.d5, regs.a5); }
+            0x000800 => { (regs.d5, regs.n, regs.z, regs.c) = self.r_000800(regs.d4, regs.d5, regs.d6, regs.a5, regs.a6); }
+            0x000810 => { (regs.d5, regs.n, regs.z, regs.c) = self.r_000810(regs.d4, regs.d5, regs.d6, regs.a5, regs.a6); }
+            0x00084E => { self.r_00084e(regs.a5); }
             0x000870 => { regs.x = self.r_000870(regs.d0, regs.d5); }
             0x000890 => { regs.c = self.r_000890(); }
             0x0008B2 => { (regs.d0, regs.d1, regs.d3, regs.d6, regs.d7, regs.a3, regs.a4, regs.a6) = self.r_0008b2(regs.d0, regs.d1, regs.d3, regs.d6, regs.d7, regs.a3, regs.a4, regs.a6); }
@@ -74,7 +74,7 @@ impl Game {
             0x001212 => self.r_001212(regs),
             0x00121A => { (regs.d6, regs.x, regs.c) = self.r_00121a(regs.d5, regs.d6, regs.x); }
             0x001278 => { self.r_001278(); }
-            0x0012A0 => { (regs.d0, regs.d5, regs.a5, regs.x) = self.r_0012a0(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.x); }
+            0x0012A0 => { (regs.d0, regs.d5, regs.a5, regs.x) = self.r_0012a0(regs.d0, regs.d5, regs.a4, regs.a5, regs.x); }
             0x0012B6 => { regs.x = self.r_0012b6(regs.a4); }
             0x001300 => { self.r_001300(regs.a4); }
             0x00130E => { (regs.a0, regs.x, regs.c) = self.r_00130e(regs.d0, regs.a4); }
@@ -147,10 +147,10 @@ impl Game {
             0x001AF6 => { regs.d0 = self.r_001af6(regs.a4); }
             0x001B14 => { regs.d0 = self.r_001b14(regs.a6); }
             0x001B32 => { (regs.d0, regs.d1, regs.x, regs.c) = self.r_001b32(regs.d1, regs.a4, regs.a5); }
-            0x001B50 => { (regs.d0, regs.x, regs.c) = self.r_001b50(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
-            0x001B5C => { (regs.d0, regs.x, regs.c) = self.r_001b5c(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a5); }
-            0x001B60 => { (regs.d0, regs.x, regs.c) = self.r_001b60(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3); }
-            0x001B74 => { (regs.d0, regs.x, regs.c) = self.r_001b74(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a5, regs.a6); }
+            0x001B50 => { (regs.d0, regs.x, regs.c) = self.r_001b50(regs.d0, regs.a4, regs.a5); }
+            0x001B5C => { (regs.d0, regs.x, regs.c) = self.r_001b5c(regs.d0, regs.a5); }
+            0x001B60 => { (regs.d0, regs.x, regs.c) = self.r_001b60(regs.d0); }
+            0x001B74 => { (regs.d0, regs.x, regs.c) = self.r_001b74(regs.d0, regs.a5, regs.a6); }
             0x001B7E => { (regs.d0, regs.x, regs.c) = self.r_001b7e(regs.a5, regs.a6); }
             0x001B94 => { (regs.d0, regs.x, regs.c) = self.r_001b94(regs.a5, regs.a6); }
             0x001BA4 => { (regs.d0, regs.x, regs.c) = self.r_001ba4(regs.a5, regs.a6); }
@@ -165,8 +165,8 @@ impl Game {
             0x001CA0 => { (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x, regs.c) = self.r_001ca0(regs.d0, regs.d1, regs.d2, regs.d3, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a5, regs.a6); }
             0x001CFA => { (regs.d4, regs.a4, regs.x) = self.r_001cfa(regs.d4); }
             0x001D0C => { (regs.d5, regs.a5) = self.r_001d0c(regs.d5); }
-            0x001D6E => { (regs.d6, regs.a6, regs.x) = self.r_001d6e(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a5, regs.a6); }
-            0x001E30 => { (regs.d0, regs.d1, regs.d2, regs.d5, regs.a0, regs.a5, regs.x) = self.r_001e30(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x001D6E => { (regs.d6, regs.a6, regs.x) = self.r_001d6e(regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a5, regs.a6); }
+            0x001E30 => { (regs.d0, regs.d1, regs.d2, regs.d5, regs.a0, regs.a5, regs.x) = self.r_001e30(regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.a4, regs.a5); }
             0x001E86 => { regs.x = self.r_001e86(regs.a4, regs.a5); }
             0x001EA2 => { (regs.d0, regs.d1, regs.a0, regs.x) = self.r_001ea2(regs.d0, regs.d4); }
             0x001EC2 => { (regs.d0, regs.d1, regs.a0, regs.x) = self.r_001ec2(regs.d0, regs.d4); }
@@ -193,8 +193,8 @@ impl Game {
             0x002354 => self.r_002354(regs),
             0x0023AC => self.r_0023ac(regs),
             0x0023B2 => self.r_0023b2(regs),
-            0x0023BA => { (regs.d0, regs.d1, regs.d2, regs.d4, regs.d6, regs.a0, regs.a4, regs.a6) = self.r_0023ba(regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a6); }
-            0x002494 => { (regs.d0, regs.d1, regs.d4, regs.d6, regs.a0, regs.a4, regs.a6) = self.r_002494(regs.d0, regs.d1, regs.d2, regs.d4, regs.d6, regs.a0, regs.a4, regs.a6, regs.x); }
+            0x0023BA => { (regs.d0, regs.d1, regs.d2, regs.d4, regs.d6, regs.a4, regs.a6) = self.r_0023ba(regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a6); }
+            0x002494 => { (regs.d0, regs.d1, regs.d4, regs.d6, regs.a4, regs.a6) = self.r_002494(regs.d0, regs.d1, regs.d2, regs.d4, regs.d6, regs.a0, regs.a4, regs.a6, regs.x); }
             0x00254C => { (regs.d0, regs.d1, regs.d4, regs.a0, regs.a4, regs.x, regs.c) = self.r_00254c(regs.d0, regs.d1, regs.d4, regs.a0, regs.a4, regs.x); }
             0x002596 => { (regs.d0, regs.d1, regs.d4, regs.d6, regs.a0, regs.a4, regs.a6, regs.x, regs.c) = self.r_002596(regs.d0, regs.d1, regs.d2, regs.d4, regs.d6, regs.a0, regs.a4, regs.a6, regs.x); }
             0x002602 => self.r_002602(regs),
@@ -231,12 +231,12 @@ impl Game {
             0x002D3E => { (regs.d0, regs.a0) = self.r_002d3e(regs.d0, regs.d4, regs.d5, regs.a0); }
             0x002DE2 => self.r_002de2(regs),
             0x002E24 => { regs.c = self.r_002e24(regs.a4); }
-            0x002E4E => { (regs.d0, regs.a0) = self.r_002e4e(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a5); }
+            0x002E4E => { (regs.d0, regs.a0) = self.r_002e4e(regs.d0, regs.d4, regs.d5, regs.d6, regs.a5); }
             0x002EB0 => self.r_002eb0(regs),
             0x002EB8 => { self.r_002eb8(regs.d0, regs.d4); }
             0x002F34 => self.r_002f34(regs),
             0x002F70 => { (regs.d0, regs.d1, regs.a0, regs.a1, regs.x) = self.r_002f70(regs.d0, regs.d1, regs.d4, regs.a0, regs.a1); }
-            0x003032 => { (regs.d0, regs.d1, regs.d4, regs.d5, regs.a0, regs.a4, regs.a5, regs.x, regs.c) = self.r_003032(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.x); }
+            0x003032 => { (regs.d0, regs.d1, regs.d4, regs.d5, regs.a0, regs.a4, regs.a5, regs.x, regs.c) = self.r_003032(regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5, regs.x); }
             0x003166 => self.r_003166(regs),
             0x0031D4 => self.r_0031d4(regs),
             0x0031F4 => self.r_0031f4(regs),
@@ -255,9 +255,9 @@ impl Game {
             0x0034DE => { (regs.d1, regs.d2, regs.x) = self.r_0034de(regs.d0, regs.d1, regs.d2, regs.a4); }
             0x0034E6 => { (regs.d1, regs.d2, regs.x, regs.c) = self.r_0034e6(regs.d0, regs.d1, regs.d2); }
             0x003554 => { (regs.d1, regs.d2, regs.x, regs.c) = self.r_003554(regs.d0, regs.d1, regs.d2, regs.a6); }
-            0x00355E => { (regs.d5, regs.a5) = self.r_00355e(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
-            0x003608 => { (regs.d0, regs.d1, regs.d4, regs.d5, regs.a4, regs.a5) = self.r_003608(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
-            0x0036D6 => { (regs.d4, regs.d5, regs.a5) = self.r_0036d6(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a5); }
+            0x00355E => { (regs.d5, regs.a5) = self.r_00355e(regs.d1, regs.d4, regs.d5, regs.a4, regs.a5); }
+            0x003608 => { (regs.d0, regs.d1, regs.d4, regs.d5, regs.a4, regs.a5) = self.r_003608(regs.d0, regs.d1, regs.d4, regs.d5, regs.a4, regs.a5); }
+            0x0036D6 => { (regs.d4, regs.d5, regs.a5) = self.r_0036d6(regs.d0, regs.d4, regs.d5, regs.a5); }
             0x00389E => { regs.d0 = self.r_00389e(regs.d0, regs.a4); }
             0x003928 => { (regs.d0, regs.d4, regs.a4) = self.r_003928(regs.d0, regs.d4, regs.a4); }
             0x003988 => { (regs.d0, regs.d1, regs.d4, regs.a4) = self.r_003988(regs.d0, regs.d1, regs.d4, regs.a4, regs.a5); }
@@ -296,7 +296,7 @@ impl Game {
             0x004050 => self.r_004050(regs),
             0x004070 => self.r_004070(regs),
             0x004088 => self.r_004088(regs),
-            0x004096 => { (regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.a0, regs.a4, regs.a5, regs.x, regs.c) = self.r_004096(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x004096 => { (regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.a0, regs.a4, regs.a5, regs.x, regs.c) = self.r_004096(regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.a4, regs.a5); }
             0x0040C0 => { (regs.d0, regs.d1, regs.n, regs.c) = self.r_0040c0(regs.d0, regs.d1, regs.a0, regs.a4, regs.a5); }
             0x00410C => { (regs.d0, regs.d1, regs.d2, regs.x) = self.r_00410c(regs.d0, regs.d1, regs.d2, regs.x); }
             0x004132 => { regs.d0 = self.r_004132(regs.d0, regs.d1, regs.x); }
@@ -311,14 +311,14 @@ impl Game {
             0x00442C => { (regs.z, regs.c) = self.r_00442c(); }
             0x004448 => { self.r_004448(); }
             0x004464 => { self.r_004464(); }
-            0x004480 => { (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.a0, regs.a3, regs.a4, regs.a5, regs.x, regs.c) = self.r_004480(regs.d0, regs.d1, regs.d2, regs.d3, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2); }
+            0x004480 => { (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.a0, regs.a3, regs.a4, regs.a5, regs.x, regs.c) = self.r_004480(regs.d0, regs.d1, regs.d2, regs.d3, regs.d5); }
             0x004526 => { self.r_004526(regs.d0, regs.d4); }
-            0x004568 => { (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.a3, regs.a4) = self.r_004568(regs.d1, regs.d2, regs.d3, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a4); }
+            0x004568 => { (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.a3, regs.a4) = self.r_004568(regs.d1, regs.d2, regs.d3, regs.d5, regs.d6, regs.a4); }
             0x0045E2 => self.r_0045e2(regs),
             0x0046FC => self.r_0046fc(regs),
             0x00477A => self.r_00477a(regs),
             0x0047C6 => { (regs.d0, regs.d1, regs.d4, regs.d5, regs.a0, regs.a4, regs.a5, regs.x, regs.c) = self.r_0047c6(regs.d0, regs.d1, regs.d4, regs.d5, regs.a4); }
-            0x004828 => { (regs.d0, regs.d1, regs.d4, regs.d5, regs.a4, regs.a5, regs.x, regs.c) = self.r_004828(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3); }
+            0x004828 => { (regs.d0, regs.d1, regs.d4, regs.d5, regs.a4, regs.a5, regs.x, regs.c) = self.r_004828(regs.d0, regs.d1, regs.d4, regs.d5); }
             0x00490C => self.r_00490c(regs),
             0x00495A => self.r_00495a(regs),
             0x00498E => self.r_00498e(regs),
@@ -346,8 +346,8 @@ impl Game {
             0x004F48 => self.r_004f48(regs),
             0x004F5A => self.r_004f5a(regs),
             0x004F6C => self.r_004f6c(regs),
-            0x004FD0 => { (regs.d0, regs.x, regs.c) = self.r_004fd0(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
-            0x004FF4 => { (regs.d0, regs.x, regs.c) = self.r_004ff4(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x004FD0 => { (regs.d0, regs.x, regs.c) = self.r_004fd0(regs.d0, regs.d4, regs.d5, regs.d6, regs.a5); }
+            0x004FF4 => { (regs.d0, regs.x, regs.c) = self.r_004ff4(regs.d0, regs.d4, regs.d5, regs.d6, regs.a5); }
             0x005038 => self.r_005038(regs),
             0x00505C => self.r_00505c(regs),
             0x005082 => { (regs.d0, regs.d1, regs.d6, regs.a0, regs.a6, regs.x, regs.c) = self.r_005082(regs.d0, regs.d1, regs.d2, regs.d3, regs.d6, regs.a5); }
@@ -365,25 +365,25 @@ impl Game {
             0x0054AE => self.r_0054ae(regs),
             0x005506 => self.r_005506(regs),
             0x005516 => { (regs.x, regs.c) = self.r_005516(regs.d0); }
-            0x00555E => { regs.x = self.r_00555e(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
-            0x0055A0 => { (regs.d0, regs.d1, regs.d5, regs.d6, regs.a5, regs.a6, regs.x) = self.r_0055a0(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x00555E => { regs.x = self.r_00555e(regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5); }
+            0x0055A0 => { (regs.d0, regs.d1, regs.d5, regs.d6, regs.a5, regs.a6, regs.x) = self.r_0055a0(regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a5); }
             0x00560A => self.r_00560a(regs),
             0x0056EC => self.r_0056ec(regs),
-            0x005776 => { (regs.d0, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a6) = self.r_005776(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a5, regs.a6); }
+            0x005776 => { (regs.d0, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a6) = self.r_005776(regs.d0, regs.d4, regs.d5, regs.d6, regs.a0, regs.a5, regs.a6); }
             0x005892 => { (regs.d4, regs.a0, regs.a4, regs.x) = self.r_005892(regs.d4, regs.a4); }
             0x0058C0 => self.r_0058c0(regs),
             0x0058CC => self.r_0058cc(regs),
             0x0058D8 => self.r_0058d8(regs),
             0x0058E4 => self.r_0058e4(regs),
-            0x0058F0 => { (regs.d0, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5, regs.a6, regs.c) = self.r_0058f0(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a5, regs.a6); }
+            0x0058F0 => { (regs.d0, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5, regs.a6, regs.c) = self.r_0058f0(regs.d0, regs.d4, regs.d5, regs.d6, regs.a5, regs.a6); }
             0x0059F6 => { (regs.d0, regs.a0, regs.x) = self.r_0059f6(regs.d0, regs.d6); }
             0x005A0C => { regs.x = self.r_005a0c(regs.d0); }
             0x005A4E => { (regs.d0, regs.d4, regs.d6, regs.a0, regs.a4, regs.x, regs.c) = self.r_005a4e(regs.d0, regs.d4, regs.d5, regs.d6, regs.a6); }
             0x005A76 => { (regs.d6, regs.a6, regs.x, regs.z, regs.c) = self.r_005a76(regs.d2, regs.d6, regs.a6); }
             0x005AC4 => { (regs.d1, regs.d4, regs.d6, regs.a0, regs.a4, regs.a6, regs.c) = self.r_005ac4(regs.d0, regs.d1, regs.d2, regs.d4, regs.d6, regs.a0, regs.a6); }
             0x005B62 => { (regs.a0, regs.c) = self.r_005b62(regs.a6); }
-            0x005B8C => { (regs.d0, regs.d6, regs.a0, regs.a6, regs.x) = self.r_005b8c(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6); }
-            0x005BD2 => { (regs.d0, regs.a0, regs.x) = self.r_005bd2(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6); }
+            0x005B8C => { (regs.d0, regs.d6, regs.a0, regs.a6, regs.x) = self.r_005b8c(regs.d0, regs.d2, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6); }
+            0x005BD2 => { (regs.d0, regs.a0, regs.x) = self.r_005bd2(regs.d4, regs.d5, regs.d6, regs.a5, regs.a6); }
             0x005C10 => self.r_005c10(regs),
             0x005C32 => self.r_005c32(regs),
             0x005CD0 => { (regs.d1, regs.d2) = self.r_005cd0(regs.d0, regs.d1, regs.d2, regs.a6); }
@@ -401,8 +401,8 @@ impl Game {
             0x005F3A => { (regs.d0, regs.d1, regs.d6, regs.a6, regs.c) = self.r_005f3a(regs.d0, regs.d1, regs.d2, regs.d6, regs.a2); }
             0x005F4E => { (regs.d0, regs.d1, regs.x, regs.c) = self.r_005f4e(regs.d0, regs.d1, regs.d2, regs.a2, regs.a6, regs.x); }
             0x005FAC => { regs.d1 = self.r_005fac(regs.d0, regs.d1, regs.a2, regs.a6); }
-            0x005FC4 => { (regs.d0, regs.d5, regs.a0, regs.a5, regs.x, regs.c) = self.r_005fc4(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a5, regs.a6, regs.x); }
-            0x00601E => { (regs.d0, regs.d5, regs.a0, regs.a5, regs.x, regs.c) = self.r_00601e(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a6); }
+            0x005FC4 => { (regs.d0, regs.d5, regs.a0, regs.a5, regs.x, regs.c) = self.r_005fc4(regs.d0, regs.d1, regs.d5, regs.a0, regs.a5, regs.a6, regs.x); }
+            0x00601E => { (regs.d0, regs.d5, regs.a0, regs.a5, regs.x, regs.c) = self.r_00601e(regs.d5, regs.a6); }
             0x006072 => { self.r_006072(); }
             0x006074 => { (regs.d0, regs.x) = self.r_006074(regs.d0, regs.a6); }
             0x0060CC => { (regs.d0, regs.d1, regs.d2, regs.d5, regs.d6, regs.a0, regs.a5, regs.a6, regs.x, regs.c) = self.r_0060cc(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x, regs.c); }
@@ -424,8 +424,8 @@ impl Game {
             0x006652 => self.r_006652(regs),
             0x00667E => { (regs.d0, regs.d1, regs.a0, regs.x) = self.r_00667e(regs.d0, regs.d1, regs.a0); }
             0x0066BE => { (regs.d1, regs.x, regs.c) = self.r_0066be(regs.d1, regs.d2); }
-            0x0066FE => { (regs.d2, regs.x) = self.r_0066fe(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
-            0x006766 => { (regs.d0, regs.d1, regs.d2, regs.a0, regs.x, regs.c) = self.r_006766(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x0066FE => { (regs.d2, regs.x) = self.r_0066fe(regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a5); }
+            0x006766 => { (regs.d0, regs.d1, regs.d2, regs.a0, regs.x, regs.c) = self.r_006766(regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a5); }
             0x0067B4 => self.r_0067b4(regs),
             0x0067C8 => { (regs.d0, regs.x, regs.c) = self.r_0067c8(regs.d0, regs.d1, regs.d2); }
             0x006802 => { self.r_006802(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
@@ -469,31 +469,31 @@ impl Game {
             0x00706C => self.r_00706c(regs),
             0x0070C8 => self.r_0070c8(regs),
             0x0070D6 => self.r_0070d6(regs),
-            0x0070F4 => { (regs.d0, regs.d1, regs.d2, regs.a0, regs.x, regs.c) = self.r_0070f4(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x0070F4 => { (regs.d0, regs.d1, regs.d2, regs.a0, regs.x, regs.c) = self.r_0070f4(regs.d1, regs.d2, regs.a0, regs.a4, regs.a5); }
             0x0070FC => self.r_0070fc(regs),
             0x007110 => self.r_007110(regs),
             0x007174 => self.r_007174(regs),
             0x007178 => { (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x, regs.c) = self.r_007178(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a6); }
             0x00718E => { (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x, regs.c) = self.r_00718e(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a6); }
-            0x0071A0 => { (regs.d0, regs.d1, regs.d2, regs.a0, regs.x, regs.c) = self.r_0071a0(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x0071A0 => { (regs.d0, regs.d1, regs.d2, regs.a0, regs.x, regs.c) = self.r_0071a0(regs.d1, regs.d2, regs.a0, regs.a4, regs.a5); }
             0x0071B0 => self.r_0071b0(regs),
             0x0071D2 => self.r_0071d2(regs),
             0x00720A => self.r_00720a(regs),
             0x00722E => { (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x, regs.c) = self.r_00722e(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6); }
-            0x00725A => { (regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.a0, regs.a4, regs.a5, regs.x, regs.c) = self.r_00725a(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x00725A => { (regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.a0, regs.a4, regs.a5, regs.x, regs.c) = self.r_00725a(regs.d1, regs.d2, regs.d4, regs.d5, regs.a0, regs.a4, regs.a5); }
             0x0072A6 => self.r_0072a6(regs),
             0x0072D0 => self.r_0072d0(regs),
             0x0072E0 => self.r_0072e0(regs),
             0x0072F8 => self.r_0072f8(regs),
             0x007308 => { (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x, regs.c) = self.r_007308(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x, regs.c); }
-            0x00730C => { (regs.d0, regs.d1, regs.d2, regs.a0, regs.x, regs.c) = self.r_00730c(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x00730C => { (regs.d0, regs.d1, regs.d2, regs.a0, regs.x, regs.c) = self.r_00730c(regs.d1, regs.d2, regs.a0, regs.a4, regs.a5); }
             0x00731C => self.r_00731c(regs),
             0x007368 => self.r_007368(regs),
             0x007386 => { self.r_007386(); }
             0x00738C => self.r_00738c(regs),
             0x0073CA => self.r_0073ca(regs),
             0x0073E4 => self.r_0073e4(regs),
-            0x007428 => { (regs.d0, regs.d1, regs.d2, regs.a0, regs.x, regs.c) = self.r_007428(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x007428 => { (regs.d0, regs.d1, regs.d2, regs.a0, regs.x, regs.c) = self.r_007428(regs.d1, regs.d2, regs.a0, regs.a4, regs.a5); }
             0x007438 => { (regs.d0, regs.x, regs.c) = self.r_007438(regs.d0, regs.x); }
             0x0074B8 => self.r_0074b8(regs),
             0x0074DC => self.r_0074dc(regs),
@@ -512,16 +512,16 @@ impl Game {
             0x007774 => self.r_007774(regs),
             0x0077D2 => self.r_0077d2(regs),
             0x00781A => { (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x, regs.c) = self.r_00781a(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x); }
-            0x007834 => { (regs.d1, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5, regs.a6) = self.r_007834(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6); }
+            0x007834 => { (regs.d1, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5, regs.a6) = self.r_007834(regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5, regs.a6); }
             0x00793A => self.r_00793a(regs),
             0x007970 => self.r_007970(regs),
             0x00799E => self.r_00799e(regs),
             0x0079D2 => self.r_0079d2(regs),
             0x007A00 => self.r_007a00(regs),
-            0x007A18 => { (regs.d0, regs.d1, regs.x, regs.c) = self.r_007a18(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
-            0x007A56 => { (regs.d5, regs.d6, regs.a5, regs.a6, regs.x, regs.c) = self.r_007a56(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x, regs.c); }
+            0x007A18 => { (regs.d0, regs.d1, regs.x, regs.c) = self.r_007a18(regs.d1, regs.d4, regs.a4, regs.a5); }
+            0x007A56 => { (regs.d5, regs.d6, regs.a5, regs.a6, regs.x, regs.c) = self.r_007a56(regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6, regs.x, regs.c); }
             0x007A90 => self.r_007a90(regs),
-            0x007DFA => { self.r_007dfa(); }
+            0x007DFA => { self.w_007dfa(); }
             0x007E08 => { regs.d7 = self.r_007e08(); }
             0x007E1E => { regs.d0 = self.r_007e1e(regs.d1, regs.d7); }
             0x007E92 => { regs.d0 = self.r_007e92(regs.d0, regs.d7, regs.a1); }
@@ -668,7 +668,7 @@ impl Game {
             0x009ACA => { (regs.d6, regs.a6, regs.x, regs.c) = self.r_009aca(regs.d4, regs.d5, regs.d6); }
             0x009AEC => self.r_009aec(regs),
             0x009B0A => { (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6) = self.r_009b0a(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6); }
-            0x009C7A => { (regs.d0, regs.d5, regs.d6, regs.a5, regs.a6, regs.x) = self.r_009c7a(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x009C7A => { (regs.d0, regs.d5, regs.d6, regs.a5, regs.a6, regs.x) = self.r_009c7a(regs.d4, regs.d5, regs.d6, regs.a5); }
             0x009D02 => self.r_009d02(regs),
             0x009D32 => { self.r_009d32(); }
             0x009D34 => self.r_009d34(regs),
@@ -744,7 +744,7 @@ impl Game {
             0x00AD66 => { (regs.d0, regs.x) = self.r_00ad66(regs.d0); }
             0x00ADC0 => { (regs.d0, regs.x) = self.r_00adc0(regs.d0); }
             0x00ADCA => { regs.x = self.r_00adca(regs.d0, regs.x); }
-            0x00ADF2 => { (regs.d0, regs.d5, regs.d6, regs.a5, regs.a6) = self.r_00adf2(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6); }
+            0x00ADF2 => { (regs.d0, regs.d5, regs.d6, regs.a5, regs.a6) = self.r_00adf2(regs.d0, regs.d4, regs.d5, regs.d6, regs.a5, regs.a6); }
             0x00AE6E => self.r_00ae6e(regs),
             0x00AEFA => { (regs.d0, regs.d3, regs.x, regs.c) = self.r_00aefa(regs.d0, regs.d3, regs.a5, regs.a6); }
             0x00AF26 => { (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5, regs.a6, regs.x) = self.r_00af26(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6); }
@@ -760,7 +760,7 @@ impl Game {
             0x00B346 => { (regs.d0, regs.d1, regs.d5, regs.d6, regs.a1, regs.a5, regs.a6) = self.r_00b346(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
             0x00B378 => self.r_00b378(regs),
             0x00B39E => self.r_00b39e(regs),
-            0x00B3BC => { (regs.d0, regs.d5, regs.d6, regs.a0, regs.a5, regs.a6) = self.r_00b3bc(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6); }
+            0x00B3BC => { (regs.d0, regs.d5, regs.d6, regs.a0, regs.a5, regs.a6) = self.r_00b3bc(regs.d0, regs.d4, regs.d5, regs.d6, regs.a5, regs.a6); }
             0x00B414 => self.r_00b414(regs),
             0x00B49A => self.r_00b49a(regs),
             0x00B4C6 => self.r_00b4c6(regs),
@@ -784,7 +784,7 @@ impl Game {
             0x00BC70 => { self.r_00bc70(); }
             0x00BC72 => self.r_00bc72(regs),
             0x00BCC2 => self.r_00bcc2(regs),
-            0x00BCD4 => { (regs.d6, regs.a6, regs.x) = self.r_00bcd4(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x); }
+            0x00BCD4 => { (regs.d6, regs.a6, regs.x) = self.r_00bcd4(regs.d4, regs.d5, regs.d6, regs.a5, regs.a6, regs.x); }
             0x00BD14 => self.r_00bd14(regs),
             0x00BD54 => self.r_00bd54(regs),
             0x00BD6C => self.r_00bd6c(regs),
@@ -809,7 +809,7 @@ impl Game {
             0x00C380 => self.r_00c380(regs),
             0x00C3B6 => self.r_00c3b6(regs),
             0x00C3E4 => self.r_00c3e4(regs),
-            0x00C496 => { (regs.d0, regs.d4, regs.d5, regs.a0, regs.a4, regs.a5) = self.r_00c496(regs.d0, regs.d5, regs.a0); }
+            0x00C496 => { (regs.d0, regs.d4, regs.d5, regs.a4, regs.a5) = self.r_00c496(regs.d0, regs.d5); }
             0x00C4DA => self.r_00c4da(regs),
             0x00C4FC => { (regs.d0, regs.x, regs.c) = self.r_00c4fc(regs.d0, regs.d6, regs.a6, regs.x); }
             0x00C544 => self.r_00c544(regs),
@@ -818,15 +818,15 @@ impl Game {
             0x00C66C => { self.r_00c66c(regs.d0, regs.a4, regs.a5); }
             0x00C6AE => self.r_00c6ae(regs),
             0x00C72E => self.r_00c72e(regs),
-            0x00C73A => { (regs.d0, regs.x, regs.c) = self.r_00c73a(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a5, regs.a6); }
+            0x00C73A => { (regs.d0, regs.x, regs.c) = self.r_00c73a(regs.a5, regs.a6); }
             0x00C742 => { self.r_00c742(regs.d0, regs.a6); }
-            0x00C766 => { (regs.d0, regs.d5, regs.d6, regs.a5, regs.a6, regs.x, regs.c) = self.r_00c766(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x00C766 => { (regs.d0, regs.d5, regs.d6, regs.a5, regs.a6, regs.x, regs.c) = self.r_00c766(regs.d0, regs.d4, regs.d5, regs.d6, regs.a5); }
             0x00C78E => self.r_00c78e(regs),
             0x00C796 => self.r_00c796(regs),
-            0x00C79C => { (regs.d0, regs.d5, regs.d6, regs.a5, regs.a6, regs.x, regs.c) = self.r_00c79c(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x00C79C => { (regs.d0, regs.d5, regs.d6, regs.a5, regs.a6, regs.x, regs.c) = self.r_00c79c(regs.d0, regs.d4, regs.d5, regs.d6, regs.a5); }
             0x00C7C0 => self.r_00c7c0(regs),
             0x00C7DA => self.r_00c7da(regs),
-            0x00C7E0 => { (regs.d0, regs.d5, regs.d6, regs.a5, regs.a6, regs.x, regs.c) = self.r_00c7e0(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x00C7E0 => { (regs.d0, regs.d5, regs.d6, regs.a5, regs.a6, regs.x, regs.c) = self.r_00c7e0(regs.d0, regs.d4, regs.d5, regs.d6, regs.a5); }
             0x00C80C => self.r_00c80c(regs),
             0x00C822 => self.r_00c822(regs),
             0x00C864 => { (regs.d0, regs.x, regs.c) = self.r_00c864(regs.a5, regs.a6); }
@@ -836,7 +836,7 @@ impl Game {
             0x00C8C8 => self.r_00c8c8(regs),
             0x00C8F4 => self.r_00c8f4(regs),
             0x00C8FE => self.r_00c8fe(regs),
-            0x00C904 => { (regs.d0, regs.d5, regs.d6, regs.a5, regs.a6, regs.x, regs.c) = self.r_00c904(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x00C904 => { (regs.d0, regs.d5, regs.d6, regs.a5, regs.a6, regs.x, regs.c) = self.r_00c904(regs.d0, regs.d4, regs.d5, regs.d6, regs.a5); }
             0x00C922 => { (regs.d0, regs.c) = self.r_00c922(regs.d0, regs.a5); }
             0x00C938 => self.r_00c938(regs),
             0x00C93C => self.r_00c93c(regs),
@@ -853,7 +853,7 @@ impl Game {
             0x00CB40 => self.r_00cb40(regs),
             0x00CB4A => self.r_00cb4a(regs),
             0x00CB7E => self.r_00cb7e(regs),
-            0x00CBE8 => { (regs.d0, regs.d1, regs.d2, regs.d5, regs.d6, regs.a0, regs.a5, regs.a6, regs.x, regs.c) = self.r_00cbe8(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3); }
+            0x00CBE8 => { (regs.d0, regs.d1, regs.d2, regs.d5, regs.d6, regs.a0, regs.a5, regs.a6, regs.x, regs.c) = self.r_00cbe8(regs.d1, regs.d2, regs.d5, regs.d6); }
             0x00CC06 => self.r_00cc06(regs),
             0x00CC20 => self.r_00cc20(regs),
             0x00CC5E => self.r_00cc5e(regs),
@@ -866,26 +866,26 @@ impl Game {
             0x00CE9C => self.r_00ce9c(regs),
             0x00CEAC => self.r_00ceac(regs),
             0x00CED8 => { (regs.d0, regs.d1, regs.a0) = self.r_00ced8(regs.d1); }
-            0x00CF42 => { (regs.d0, regs.d2, regs.a0) = self.r_00cf42(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6); }
+            0x00CF42 => { (regs.d0, regs.d2, regs.a0) = self.r_00cf42(regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a5, regs.a6); }
             0x00CF82 => self.r_00cf82(regs),
             0x00CFB6 => self.r_00cfb6(regs),
             0x00CFC0 => self.r_00cfc0(regs),
             0x00CFF8 => self.r_00cff8(regs),
-            0x00D074 => { (regs.d0, regs.x, regs.c) = self.r_00d074(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a5, regs.a6); }
+            0x00D074 => { (regs.d0, regs.x, regs.c) = self.r_00d074(regs.a5, regs.a6); }
             0x00D07C => self.r_00d07c(regs),
             0x00D0A8 => self.r_00d0a8(regs),
             0x00D28C => self.r_00d28c(regs),
             0x00D2DE => { (regs.d1, regs.d5, regs.a5) = self.r_00d2de(regs.d0, regs.d1, regs.d5, regs.a6); }
             0x00D314 => { (regs.d1, regs.d5, regs.a5) = self.r_00d314(regs.d1, regs.d5, regs.a5, regs.a6); }
             0x00D390 => { (regs.d0, regs.d1, regs.a0, regs.c) = self.r_00d390(regs.d1, regs.a0, regs.a6); }
-            0x00D418 => { (regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a0, regs.a1, regs.a4, regs.a5, regs.a6, regs.x, regs.c) = self.r_00d418(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a5, regs.a6); }
-            0x00D4DA => { (regs.d0, regs.d1, regs.d5, regs.a5, regs.x, regs.c) = self.r_00d4da(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4); }
-            0x00D564 => { (regs.d0, regs.d6, regs.a0, regs.a6, regs.x, regs.c) = self.r_00d564(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x00D418 => { (regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a0, regs.a1, regs.a4, regs.a5, regs.a6, regs.x, regs.c) = self.r_00d418(regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a1, regs.a5, regs.a6); }
+            0x00D4DA => { (regs.d0, regs.d1, regs.d5, regs.a5, regs.x, regs.c) = self.r_00d4da(regs.d0, regs.d1, regs.d5, regs.a4); }
+            0x00D564 => { (regs.d0, regs.d6, regs.a0, regs.a6, regs.x, regs.c) = self.r_00d564(regs.d4, regs.d5, regs.d6, regs.a5); }
             0x00D57C => { (regs.d4, regs.a4, regs.c) = self.r_00d57c(regs.d4, regs.a6); }
-            0x00D5E0 => { (regs.d0, regs.a0, regs.x, regs.c) = self.r_00d5e0(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x00D5E0 => { (regs.d0, regs.a0, regs.x, regs.c) = self.r_00d5e0(regs.d0, regs.d4, regs.d5, regs.d6, regs.a0, regs.a5); }
             0x00D61C => self.r_00d61c(regs),
             0x00D630 => self.r_00d630(regs),
-            0x00D652 => { self.r_00d652(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6); }
+            0x00D652 => { self.r_00d652(regs.d0, regs.d4, regs.d5, regs.d6, regs.a5, regs.a6); }
             0x00D6DC => self.r_00d6dc(regs),
             0x00D74E => self.r_00d74e(regs),
             0x00D75C => self.r_00d75c(regs),
@@ -915,8 +915,8 @@ impl Game {
             0x00DB3E => self.r_00db3e(regs),
             0x00DBBA => self.r_00dbba(regs),
             0x00DC5E => self.r_00dc5e(regs),
-            0x00DD4A => { regs.d0 = self.r_00dd4a(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
-            0x00DD6C => { (regs.d0, regs.d1, regs.a0, regs.x, regs.c) = self.r_00dd6c(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x00DD4A => { regs.d0 = self.r_00dd4a(regs.d0, regs.d4, regs.d5, regs.d6, regs.a5); }
+            0x00DD6C => { (regs.d0, regs.d1, regs.a0, regs.x, regs.c) = self.r_00dd6c(regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a5); }
             0x00DD84 => self.r_00dd84(regs),
             0x00DDC6 => self.r_00ddc6(regs),
             0x00DDE0 => self.r_00dde0(regs),
@@ -924,7 +924,7 @@ impl Game {
             0x00DE62 => self.r_00de62(regs),
             0x00DEA2 => self.r_00dea2(regs),
             0x00DEBE => self.r_00debe(regs),
-            0x00DF1E => { (regs.d0, regs.x, regs.c) = self.r_00df1e(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a5, regs.a6); }
+            0x00DF1E => { (regs.d0, regs.x, regs.c) = self.r_00df1e(regs.a5, regs.a6); }
             0x00DF26 => { (regs.d2, regs.d4, regs.a4) = self.r_00df26(regs.d0, regs.d2, regs.d4, regs.d5, regs.a6); }
             0x00DFC2 => { (regs.d0, regs.d5, regs.a5) = self.r_00dfc2(regs.d0, regs.d5, regs.a4); }
             0x00DFFE => self.r_00dffe(regs),
@@ -936,34 +936,34 @@ impl Game {
             0x00E0B6 => self.r_00e0b6(regs),
             0x00E11C => self.r_00e11c(regs),
             0x00E142 => self.r_00e142(regs),
-            0x00E14C => { (regs.d0, regs.d1, regs.x, regs.c) = self.r_00e14c(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a5, regs.a6); }
+            0x00E14C => { (regs.d0, regs.d1, regs.x, regs.c) = self.r_00e14c(regs.d1, regs.d5, regs.d6, regs.a0, regs.a5, regs.a6); }
             0x00E170 => self.r_00e170(regs),
-            0x00E1C6 => { (regs.d0, regs.d1, regs.x, regs.c) = self.r_00e1c6(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a5, regs.a6); }
-            0x00E1D6 => { (regs.d0, regs.d1, regs.x, regs.c) = self.r_00e1d6(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a6); }
-            0x00E208 => { (regs.d0, regs.x) = self.r_00e208(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a5, regs.a6); }
+            0x00E1C6 => { (regs.d0, regs.d1, regs.x, regs.c) = self.r_00e1c6(regs.d1, regs.d5, regs.a5, regs.a6); }
+            0x00E1D6 => { (regs.d0, regs.d1, regs.x, regs.c) = self.r_00e1d6(regs.d1, regs.d5, regs.a6); }
+            0x00E208 => { (regs.d0, regs.x) = self.r_00e208(regs.d1, regs.d5, regs.a5, regs.a6); }
             0x00E21C => { self.r_00e21c(regs.d0, regs.a5); }
             0x00E228 => self.r_00e228(regs),
             0x00E29E => self.r_00e29e(regs),
             0x00E2B4 => self.r_00e2b4(regs),
             0x00E2D4 => self.r_00e2d4(regs),
-            0x00E2F2 => { (regs.d0, regs.x, regs.c) = self.r_00e2f2(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a5, regs.a6); }
+            0x00E2F2 => { (regs.d0, regs.x, regs.c) = self.r_00e2f2(regs.a5, regs.a6); }
             0x00E30A => self.r_00e30a(regs),
             0x00E30C => self.r_00e30c(regs),
             0x00E322 => self.r_00e322(regs),
-            0x00E358 => { (regs.d0, regs.x, regs.c) = self.r_00e358(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a5, regs.a6); }
-            0x00E378 => { (regs.d0, regs.x, regs.c) = self.r_00e378(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a5, regs.a6); }
+            0x00E358 => { (regs.d0, regs.x, regs.c) = self.r_00e358(regs.d6, regs.a5, regs.a6); }
+            0x00E378 => { (regs.d0, regs.x, regs.c) = self.r_00e378(regs.a5, regs.a6); }
             0x00E39C => self.r_00e39c(regs),
             0x00E420 => self.r_00e420(regs),
             0x00E466 => self.r_00e466(regs),
             0x00E49E => self.r_00e49e(regs),
-            0x00E4C2 => { (regs.d0, regs.x, regs.c) = self.r_00e4c2(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a5, regs.a6); }
-            0x00E4CA => { (regs.d0, regs.d5, regs.d6, regs.a5, regs.a6) = self.r_00e4ca(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6); }
+            0x00E4C2 => { (regs.d0, regs.x, regs.c) = self.r_00e4c2(regs.a5, regs.a6); }
+            0x00E4CA => { (regs.d0, regs.d5, regs.d6, regs.a5, regs.a6) = self.r_00e4ca(regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a5, regs.a6); }
             0x00E548 => self.r_00e548(regs),
             0x00E558 => self.r_00e558(regs),
             0x00E56E => self.r_00e56e(regs),
             0x00E576 => self.r_00e576(regs),
             0x00E59A => self.r_00e59a(regs),
-            0x00E5A2 => { (regs.d0, regs.d5, regs.d6, regs.a5, regs.a6, regs.x, regs.c) = self.r_00e5a2(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x00E5A2 => { (regs.d0, regs.d5, regs.d6, regs.a5, regs.a6, regs.x, regs.c) = self.r_00e5a2(regs.d0, regs.d4, regs.d5, regs.d6, regs.a5); }
             0x00E5D2 => self.r_00e5d2(regs),
             0x00E5E6 => { self.r_00e5e6(); }
             0x00E5E8 => self.r_00e5e8(regs),
@@ -987,24 +987,24 @@ impl Game {
             0x00E958 => self.r_00e958(regs),
             0x00E9A2 => self.r_00e9a2(regs),
             0x00E9C4 => self.r_00e9c4(regs),
-            0x00EA30 => { (regs.d0, regs.d5, regs.d6, regs.a5, regs.a6, regs.x, regs.c) = self.r_00ea30(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a6); }
-            0x00EA46 => { (regs.d0, regs.d5, regs.d6, regs.a5, regs.a6, regs.x, regs.c) = self.r_00ea46(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3); }
+            0x00EA30 => { (regs.d0, regs.d5, regs.d6, regs.a5, regs.a6, regs.x, regs.c) = self.r_00ea30(regs.d5, regs.d6, regs.a6); }
+            0x00EA46 => { (regs.d0, regs.d5, regs.d6, regs.a5, regs.a6, regs.x, regs.c) = self.r_00ea46(regs.d5, regs.d6); }
             0x00EA62 => self.r_00ea62(regs),
             0x00EA74 => self.r_00ea74(regs),
             0x00EA94 => self.r_00ea94(regs),
-            0x00EABA => { (regs.d0, regs.d5, regs.a5, regs.x, regs.c) = self.r_00eaba(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a6); }
+            0x00EABA => { (regs.d0, regs.d5, regs.a5, regs.x, regs.c) = self.r_00eaba(regs.d5, regs.a6); }
             0x00EAE0 => self.r_00eae0(regs),
             0x00EB10 => self.r_00eb10(regs),
-            0x00EB28 => { (regs.d0, regs.d1, regs.a0) = self.r_00eb28(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a5, regs.a6); }
+            0x00EB28 => { (regs.d0, regs.d1, regs.a0) = self.r_00eb28(regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a0, regs.a5, regs.a6); }
             0x00EB5A => self.r_00eb5a(regs),
             0x00EB62 => self.r_00eb62(regs),
             0x00EB8C => self.r_00eb8c(regs),
             0x00EBB6 => self.r_00ebb6(regs),
             0x00EBDE => self.r_00ebde(regs),
-            0x00EC0A => { (regs.d0, regs.d1, regs.x, regs.c) = self.r_00ec0a(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x00EC0A => { (regs.d0, regs.d1, regs.x, regs.c) = self.r_00ec0a(regs.d1, regs.a4, regs.a5); }
             0x00EC26 => self.r_00ec26(regs),
             0x00EC56 => self.r_00ec56(regs),
-            0x00EC66 => { (regs.d0, regs.d1, regs.d2, regs.a0, regs.x, regs.c) = self.r_00ec66(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x00EC66 => { (regs.d0, regs.d1, regs.d2, regs.a0, regs.x, regs.c) = self.r_00ec66(regs.d1, regs.d2, regs.a0, regs.a4, regs.a5); }
             0x00EC7E => { (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x, regs.c) = self.r_00ec7e(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x, regs.c); }
             0x00EC82 => self.r_00ec82(regs),
             0x00ECA4 => self.r_00eca4(regs),
@@ -1012,11 +1012,11 @@ impl Game {
             0x00ECE0 => self.r_00ece0(regs),
             0x00ECFA => self.r_00ecfa(regs),
             0x00ED5E => self.r_00ed5e(regs),
-            0x00ED7A => { (regs.d0, regs.d1, regs.d2, regs.d5, regs.d6, regs.a0, regs.a5, regs.a6, regs.x, regs.c) = self.r_00ed7a(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a6); }
-            0x00ED86 => { (regs.d5, regs.d6, regs.a5, regs.a6, regs.x, regs.c) = self.r_00ed86(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x, regs.c); }
+            0x00ED7A => { (regs.d0, regs.d1, regs.d2, regs.d5, regs.d6, regs.a0, regs.a5, regs.a6, regs.x, regs.c) = self.r_00ed7a(regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a6); }
+            0x00ED86 => { (regs.d5, regs.d6, regs.a5, regs.a6, regs.x, regs.c) = self.r_00ed86(regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6, regs.x, regs.c); }
             0x00ED9A => self.r_00ed9a(regs),
             0x00EDB8 => self.r_00edb8(regs),
-            0x00EE12 => { (regs.d5, regs.d6, regs.a5, regs.a6, regs.x, regs.c) = self.r_00ee12(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x, regs.c); }
+            0x00EE12 => { (regs.d5, regs.d6, regs.a5, regs.a6, regs.x, regs.c) = self.r_00ee12(regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6, regs.x, regs.c); }
             0x00EE4C => self.r_00ee4c(regs),
             0x00EE74 => { self.r_00ee74(); }
             0x00EE76 => self.r_00ee76(regs),
@@ -1034,12 +1034,12 @@ impl Game {
             0x00F02A => self.r_00f02a(regs),
             0x00F048 => self.r_00f048(regs),
             0x00F072 => self.r_00f072(regs),
-            0x00F082 => { (regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5, regs.a6, regs.x, regs.c) = self.r_00f082(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6); }
-            0x00F0B4 => { (regs.d0, regs.d1, regs.d2, regs.d5, regs.d6, regs.a0, regs.a5, regs.a6, regs.x, regs.c) = self.r_00f0b4(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6); }
-            0x00F102 => { (regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6) = self.r_00f102(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6); }
+            0x00F082 => { (regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5, regs.a6, regs.x, regs.c) = self.r_00f082(regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5, regs.a6); }
+            0x00F0B4 => { (regs.d0, regs.d1, regs.d2, regs.d5, regs.d6, regs.a0, regs.a5, regs.a6, regs.x, regs.c) = self.r_00f0b4(regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5, regs.a6); }
+            0x00F102 => { (regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6) = self.r_00f102(regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6); }
             0x00F192 => self.r_00f192(regs),
             0x00F1CC => self.r_00f1cc(regs),
-            0x00F1D0 => { (regs.d5, regs.d6, regs.a5, regs.a6, regs.x, regs.c) = self.r_00f1d0(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x, regs.c); }
+            0x00F1D0 => { (regs.d5, regs.d6, regs.a5, regs.a6, regs.x, regs.c) = self.r_00f1d0(regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6, regs.x, regs.c); }
             0x00F20E => self.r_00f20e(regs),
             0x00F23A => self.r_00f23a(regs),
             0x00F306 => self.r_00f306(regs),
@@ -1047,7 +1047,7 @@ impl Game {
             0x00F3C6 => self.r_00f3c6(regs),
             0x00F3FC => self.r_00f3fc(regs),
             0x00F4AA => self.r_00f4aa(regs),
-            0x00F4AE => { (regs.d5, regs.d6, regs.a5, regs.a6, regs.x, regs.c) = self.r_00f4ae(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x, regs.c); }
+            0x00F4AE => { (regs.d5, regs.d6, regs.a5, regs.a6, regs.x, regs.c) = self.r_00f4ae(regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6, regs.x, regs.c); }
             0x0100AE => { (regs.d0, regs.d1, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a5, regs.a6, regs.x) = self.r_0100ae(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6); }
             0x010102 => { (regs.d0, regs.a0, regs.a6, regs.x, regs.c) = self.r_010102(regs.d0, regs.a0, regs.a6); }
             0x010136 => { (regs.d0, regs.a6) = self.r_010136(regs.d0); }
@@ -1083,9 +1083,9 @@ impl Game {
             0x010844 => self.r_010844(regs),
             0x010846 => { (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6) = self.r_010846(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6); }
             0x0108AE => { (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6) = self.r_0108ae(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x); }
-            0x0108CA => { (regs.d0, regs.d5, regs.d6, regs.a5, regs.a6, regs.x) = self.r_0108ca(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x0108CA => { (regs.d0, regs.d5, regs.d6, regs.a5, regs.a6, regs.x) = self.r_0108ca(regs.d4, regs.d5, regs.d6, regs.a5); }
             0x0108F2 => { (regs.d0, regs.x) = self.r_0108f2(regs.d0, regs.a5, regs.a6); }
-            0x01091C => { (regs.d5, regs.d6, regs.a5, regs.a6) = self.r_01091c(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x01091C => { (regs.d5, regs.d6, regs.a5, regs.a6) = self.r_01091c(regs.d4, regs.d5, regs.d6, regs.a5); }
             0x010974 => self.r_010974(regs),
             0x010996 => { regs.c = self.r_010996(regs.a5); }
             0x0109AC => self.r_0109ac(regs),
@@ -1132,9 +1132,9 @@ impl Game {
             0x01151A => self.r_01151a(regs),
             0x01159A => self.r_01159a(regs),
             0x0115C2 => { (regs.d0, regs.d1, regs.a1, regs.x, regs.c) = self.r_0115c2(regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6); }
-            0x0116E4 => { (regs.d0, regs.d1, regs.d3, regs.d4, regs.a0, regs.a4) = self.r_0116e4(regs.d0, regs.d1, regs.d3, regs.d4, regs.a0, regs.a6); }
+            0x0116E4 => { (regs.d0, regs.d1, regs.d3, regs.d4, regs.a0) = self.r_0116e4(regs.d0, regs.d1, regs.d3, regs.d4, regs.a0, regs.a6); }
             0x01174C => { (regs.d0, regs.d1, regs.a0, regs.a6) = self.r_01174c(regs.d0, regs.d1, regs.d3, regs.a0, regs.a4, regs.a6); }
-            0x01179C => { (regs.d0, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5) = self.r_01179c(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x01179C => { (regs.d0, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5) = self.r_01179c(regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a5); }
             0x01185A => self.r_01185a(regs),
             0x0118B4 => self.r_0118b4(regs),
             0x0118C0 => self.r_0118c0(regs),
@@ -1148,15 +1148,15 @@ impl Game {
             0x011A9C => { (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x, regs.c) = self.r_011a9c(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6); }
             0x011AA4 => { self.r_011aa4(regs.d0, regs.d6, regs.a6); }
             0x011AD8 => self.r_011ad8(regs),
-            0x011B62 => { (regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5, regs.a6) = self.r_011b62(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a5, regs.a6); }
-            0x011BC0 => { (regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.a0, regs.a4, regs.a5, regs.x) = self.r_011bc0(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a5, regs.a6); }
+            0x011B62 => { (regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5, regs.a6) = self.r_011b62(regs.d0, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a5, regs.a6); }
+            0x011BC0 => { (regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.a0, regs.a4, regs.a5, regs.x) = self.r_011bc0(regs.d0, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a5, regs.a6); }
             0x011C92 => self.r_011c92(regs),
-            0x011CCA => { (regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5, regs.a6) = self.r_011cca(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a5); }
+            0x011CCA => { (regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5, regs.a6) = self.r_011cca(regs.d4, regs.d5, regs.d6, regs.a5); }
             0x011D4C => self.r_011d4c(regs),
             0x011D8E => { self.r_011d8e(regs.a0, regs.a5); }
             0x011D98 => self.r_011d98(regs),
             0x011F1C => { self.r_011f1c(regs.d0, regs.d1, regs.d4); }
-            0x011F64 => { (regs.d5, regs.d6, regs.a5, regs.a6) = self.r_011f64(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x011F64 => { (regs.d5, regs.d6, regs.a5, regs.a6) = self.r_011f64(regs.d4, regs.d5, regs.d6, regs.a5); }
             0x011F86 => self.r_011f86(regs),
             0x011FD4 => { (regs.d0, regs.d4, regs.d6, regs.a4, regs.a6, regs.x, regs.c) = self.r_011fd4(regs.d0, regs.d4, regs.d5, regs.d6, regs.a6); }
             0x01208E => self.r_01208e(regs),
@@ -1177,7 +1177,7 @@ impl Game {
             0x012366 => self.r_012366(regs),
             0x01237C => self.r_01237c(regs),
             0x012388 => self.r_012388(regs),
-            0x0123BC => { (regs.d0, regs.d1, regs.x, regs.c) = self.r_0123bc(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x0123BC => { (regs.d0, regs.d1, regs.x, regs.c) = self.r_0123bc(regs.d1, regs.a4, regs.a5); }
             0x0123C4 => self.r_0123c4(regs),
             0x0123CC => self.r_0123cc(regs),
             0x0123D8 => self.r_0123d8(regs),
@@ -1192,7 +1192,7 @@ impl Game {
             0x0124A0 => self.r_0124a0(regs),
             0x0124A8 => self.r_0124a8(regs),
             0x0124BE => self.r_0124be(regs),
-            0x0124C4 => { (regs.d0, regs.d1, regs.x, regs.c) = self.r_0124c4(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x0124C4 => { (regs.d0, regs.d1, regs.x, regs.c) = self.r_0124c4(regs.d1, regs.a4, regs.a5); }
             0x0124CC => self.r_0124cc(regs),
             0x012502 => self.r_012502(regs),
             0x012518 => self.r_012518(regs),
@@ -1204,17 +1204,17 @@ impl Game {
             0x0125BA => self.r_0125ba(regs),
             0x0125EA => self.r_0125ea(regs),
             0x01262C => self.r_01262c(regs),
-            0x0126E2 => { (regs.d0, regs.d1, regs.d5, regs.a5) = self.r_0126e2(regs.d1, regs.d5, regs.a5, regs.a6); }
+            0x0126E2 => { (regs.d5, regs.a5) = self.r_0126e2(regs.d5, regs.a5, regs.a6); }
             0x012722 => self.r_012722(regs),
-            0x012776 => { (regs.d0, regs.x, regs.c) = self.r_012776(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a5, regs.a6); }
+            0x012776 => { (regs.d0, regs.x, regs.c) = self.r_012776(regs.a5, regs.a6); }
             0x01277E => self.r_01277e(regs),
             0x01278C => self.r_01278c(regs),
             0x0127C2 => { (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x, regs.c) = self.r_0127c2(regs.d2, regs.d3, regs.d4, regs.d5, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
-            0x01288E => { (regs.d0, regs.d4, regs.d5, regs.a4, regs.a5, regs.x) = self.r_01288e(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a5); }
+            0x01288E => { (regs.d0, regs.d4, regs.d5, regs.a4, regs.a5, regs.x) = self.r_01288e(regs.d0, regs.d4, regs.d5, regs.a5); }
             0x0128E6 => self.r_0128e6(regs),
             0x01296C => self.r_01296c(regs),
             0x0129E4 => self.r_0129e4(regs),
-            0x012A34 => { (regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6, regs.x, regs.c) = self.r_012a34(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a6); }
+            0x012A34 => { (regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6, regs.x, regs.c) = self.r_012a34(regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a4, regs.a6); }
             0x012A46 => self.r_012a46(regs),
             0x012A62 => self.r_012a62(regs),
             0x012A8C => { (regs.d0, regs.d5, regs.a5, regs.x) = self.r_012a8c(regs.d0, regs.d5, regs.a4); }
@@ -1223,23 +1223,23 @@ impl Game {
             0x012AF8 => { (regs.d0, regs.d4, regs.d6, regs.a4, regs.a6, regs.x, regs.c) = self.r_012af8(regs.d0, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6, regs.x); }
             0x012B48 => self.r_012b48(regs),
             0x012B8E => self.r_012b8e(regs),
-            0x012BD0 => { (regs.d0, regs.d1, regs.x, regs.c) = self.r_012bd0(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x012BD0 => { (regs.d0, regs.d1, regs.x, regs.c) = self.r_012bd0(regs.d1, regs.a4, regs.a5); }
             0x012BD8 => self.r_012bd8(regs),
             0x012C7E => self.r_012c7e(regs),
             0x012CBC => self.r_012cbc(regs),
             0x012D4A => { (regs.d0, regs.d1, regs.x, regs.c) = self.r_012d4a(regs.d0, regs.d1, regs.a4, regs.x); }
             0x012D76 => { (regs.d0, regs.d1, regs.a0, regs.x, regs.c) = self.r_012d76(regs.d1, regs.a4); }
-            0x012DA0 => { (regs.d0, regs.d1, regs.d2, regs.d6, regs.a0, regs.a6, regs.x, regs.c) = self.r_012da0(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6); }
+            0x012DA0 => { (regs.d0, regs.d1, regs.d2, regs.d6, regs.a0, regs.a6, regs.x, regs.c) = self.r_012da0(regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5, regs.a6); }
             0x012DB6 => { (regs.d0, regs.d6, regs.a0, regs.a6, regs.x, regs.c) = self.r_012db6(regs.d0, regs.d4, regs.d5, regs.d6, regs.a4); }
             0x012E06 => self.r_012e06(regs),
             0x012E5A => self.r_012e5a(regs),
-            0x012E72 => { (regs.d0, regs.d1, regs.x, regs.c) = self.r_012e72(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x012E72 => { (regs.d0, regs.d1, regs.x, regs.c) = self.r_012e72(regs.d1, regs.a4, regs.a5); }
             0x012E88 => self.r_012e88(regs),
             0x012EB0 => self.r_012eb0(regs),
             0x012EEC => self.r_012eec(regs),
             0x012F18 => self.r_012f18(regs),
             0x012F34 => { regs.c = self.r_012f34(regs.a4); }
-            0x012F4C => { (regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6) = self.r_012f4c(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x012F4C => { (regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6) = self.r_012f4c(regs.d0, regs.d4, regs.d5, regs.d6, regs.a5); }
             0x012FCC => self.r_012fcc(regs),
             0x01305E => self.r_01305e(regs),
             0x013068 => self.r_013068(regs),
@@ -1248,27 +1248,27 @@ impl Game {
             0x013116 => self.r_013116(regs),
             0x013124 => self.r_013124(regs),
             0x013134 => self.r_013134(regs),
-            0x01313C => { (regs.d0, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6, regs.x, regs.c) = self.r_01313c(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x01313C => { (regs.d0, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6, regs.x, regs.c) = self.r_01313c(regs.d0, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5); }
             0x01319E => self.r_01319e(regs),
             0x0131B4 => { (regs.d0, regs.a0, regs.x, regs.c) = self.r_0131b4(regs.d6, regs.a5, regs.a6); }
             0x01323E => self.r_01323e(regs),
-            0x0132E8 => { (regs.d0, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6, regs.x, regs.c) = self.r_0132e8(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x); }
+            0x0132E8 => { (regs.d0, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6, regs.x, regs.c) = self.r_0132e8(regs.d0, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6, regs.x); }
             0x01337A => self.r_01337a(regs),
             0x01338A => self.r_01338a(regs),
-            0x0133CA => { (regs.d0, regs.d1, regs.d5, regs.a5, regs.x, regs.c) = self.r_0133ca(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4); }
-            0x0133D0 => { (regs.d0, regs.d1, regs.x, regs.c) = self.r_0133d0(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x0133CA => { (regs.d0, regs.d1, regs.d5, regs.a5, regs.x, regs.c) = self.r_0133ca(regs.d0, regs.d1, regs.d5, regs.a4); }
+            0x0133D0 => { (regs.d0, regs.d1, regs.x, regs.c) = self.r_0133d0(regs.d1, regs.a4, regs.a5); }
             0x0133DA => self.r_0133da(regs),
             0x013420 => self.r_013420(regs),
             0x01343C => self.r_01343c(regs),
             0x013466 => self.r_013466(regs),
             0x0134A0 => self.r_0134a0(regs),
             0x0134E6 => self.r_0134e6(regs),
-            0x013508 => { (regs.d0, regs.d4, regs.d5, regs.a4, regs.a5, regs.x, regs.c) = self.r_013508(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a5); }
+            0x013508 => { (regs.d0, regs.d4, regs.d5, regs.a4, regs.a5, regs.x, regs.c) = self.r_013508(regs.d0, regs.d4, regs.d5, regs.a5); }
             0x01354C => self.r_01354c(regs),
             0x013584 => self.r_013584(regs),
             0x0135D0 => self.r_0135d0(regs),
-            0x0135E8 => { (regs.d0, regs.d1, regs.d5, regs.a5) = self.r_0135e8(regs.d0, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
-            0x013638 => { (regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5, regs.a6) = self.r_013638(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x0135E8 => { (regs.d0, regs.d1, regs.d5, regs.a5) = self.r_0135e8(regs.d0, regs.d3, regs.d5, regs.a4, regs.a5); }
+            0x013638 => { (regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5, regs.a6) = self.r_013638(regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5); }
             0x0136F6 => self.r_0136f6(regs),
             0x013750 => self.r_013750(regs),
             0x013756 => { (regs.d0, regs.d4, regs.a0, regs.a4, regs.x, regs.c) = self.r_013756(regs.d4, regs.d6, regs.a0, regs.a4); }
@@ -1285,14 +1285,14 @@ impl Game {
             0x013AB0 => self.r_013ab0(regs),
             0x013ABC => self.r_013abc(regs),
             0x013AD8 => self.r_013ad8(regs),
-            0x013B1C => { (regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6) = self.r_013b1c(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6); }
-            0x013B56 => { (regs.d0, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6) = self.r_013b56(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x013B1C => { (regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6) = self.r_013b1c(regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6); }
+            0x013B56 => { (regs.d0, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6) = self.r_013b56(regs.d0, regs.d4, regs.d5, regs.d6, regs.a5); }
             0x013BA0 => { (regs.d4, regs.d5, regs.a4, regs.a5) = self.r_013ba0(regs.d4, regs.d5); }
             0x013BB2 => self.r_013bb2(regs),
             0x013BC4 => { (regs.d6, regs.x, regs.c) = self.r_013bc4(regs.d5, regs.d6, regs.x); }
             0x013BC8 => self.r_013bc8(regs),
-            0x013BDC => { (regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6, regs.x) = self.r_013bdc(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x); }
-            0x013C4E => { (regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6, regs.x) = self.r_013c4e(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x); }
+            0x013BDC => { (regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6, regs.x) = self.r_013bdc(regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6, regs.x); }
+            0x013C4E => { (regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6, regs.x) = self.r_013c4e(regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6, regs.x); }
             0x013CB0 => self.r_013cb0(regs),
             0x013D00 => { (regs.d0, regs.d1, regs.x, regs.c) = self.r_013d00(regs.d0, regs.d1, regs.a5, regs.a6); }
             0x013D20 => self.r_013d20(regs),
@@ -1306,9 +1306,9 @@ impl Game {
             0x013EAE => { (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x, regs.c) = self.r_013eae(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a6, regs.x); }
             0x013ECE => self.r_013ece(regs),
             0x013EF0 => self.r_013ef0(regs),
-            0x013F14 => { (regs.d0, regs.d1, regs.d4, regs.d5, regs.a4, regs.a5, regs.x, regs.c) = self.r_013f14(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a5); }
+            0x013F14 => { (regs.d0, regs.d1, regs.d4, regs.d5, regs.a4, regs.a5, regs.x, regs.c) = self.r_013f14(regs.d0, regs.d1, regs.d4, regs.d5, regs.a5); }
             0x013F58 => self.r_013f58(regs),
-            0x013F98 => { (regs.d0, regs.d1, regs.x, regs.c) = self.r_013f98(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x013F98 => { (regs.d0, regs.d1, regs.x, regs.c) = self.r_013f98(regs.d1, regs.a4, regs.a5); }
             0x013FA0 => self.r_013fa0(regs),
             0x013FC0 => self.r_013fc0(regs),
             0x01401A => self.r_01401a(regs),
@@ -1316,7 +1316,7 @@ impl Game {
             0x0140FC => self.r_0140fc(regs),
             0x01412A => self.r_01412a(regs),
             0x014142 => self.r_014142(regs),
-            0x014188 => { (regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a6, regs.x) = self.r_014188(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x014188 => { (regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a6, regs.x) = self.r_014188(regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a5); }
             0x0142B2 => self.r_0142b2(regs),
             0x014380 => self.r_014380(regs),
             0x0143E2 => { (regs.d0, regs.d1, regs.x, regs.c) = self.r_0143e2(regs.d1, regs.a4, regs.a5); }
@@ -1330,54 +1330,54 @@ impl Game {
             0x0144D6 => self.r_0144d6(regs),
             0x0144EE => self.r_0144ee(regs),
             0x01451A => self.r_01451a(regs),
-            0x014528 => { (regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5, regs.a6, regs.c) = self.r_014528(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6); }
+            0x014528 => { (regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5, regs.a6, regs.c) = self.r_014528(regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5, regs.a6); }
             0x014622 => self.r_014622(regs),
             0x014638 => self.r_014638(regs),
             0x0146BE => { (regs.d0, regs.x, regs.c) = self.r_0146be(regs.a5, regs.a6); }
             0x0146C4 => self.r_0146c4(regs),
             0x0146CE => { (regs.d4, regs.d6, regs.a4, regs.a6, regs.x) = self.r_0146ce(regs.d4, regs.d5, regs.d6); }
             0x0146F2 => self.r_0146f2(regs),
-            0x01472A => { (regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6, regs.x) = self.r_01472a(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x01472A => { (regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6, regs.x) = self.r_01472a(regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5); }
             0x014782 => self.r_014782(regs),
             0x01479A => { (regs.d0, regs.d5, regs.a5, regs.c) = self.r_01479a(regs.d0, regs.d5); }
-            0x0147B4 => { (regs.d5, regs.d6, regs.a5) = self.r_0147b4(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x0147B4 => { (regs.d5, regs.d6, regs.a5) = self.r_0147b4(regs.d4, regs.d5, regs.d6, regs.a5); }
             0x0147DC => self.r_0147dc(regs),
             0x01481A => self.r_01481a(regs),
             0x014842 => { regs.d6 = self.r_014842(regs.d4, regs.d5, regs.d6); }
-            0x014886 => { (regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a0, regs.a6, regs.x) = self.r_014886(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a5); }
-            0x014912 => { (regs.d0, regs.d5, regs.a5) = self.r_014912(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.x); }
+            0x014886 => { (regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a0, regs.a6, regs.x) = self.r_014886(regs.d1, regs.d4, regs.d5, regs.d6, regs.a5); }
+            0x014912 => { (regs.d0, regs.d5, regs.a5) = self.r_014912(regs.d0, regs.d5, regs.a4, regs.a5, regs.x); }
             0x014932 => { (regs.d1, regs.d2, regs.d4, regs.d5, regs.a0, regs.a4, regs.a5) = self.r_014932(regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.a0, regs.a4, regs.a5, regs.z); }
-            0x0149CA => { (regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.a4, regs.a5, regs.x, regs.c) = self.r_0149ca(regs.d0, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a5); }
+            0x0149CA => { (regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.a4, regs.a5, regs.x, regs.c) = self.r_0149ca(regs.d0, regs.d2, regs.d4, regs.d5, regs.a5); }
             0x014B14 => { (regs.d1, regs.d2) = self.r_014b14(regs.d0, regs.d1, regs.d2, regs.a4); }
             0x014B46 => { regs.d0 = self.r_014b46(regs.d0); }
             0x014B80 => self.r_014b80(regs),
             0x014BC4 => self.r_014bc4(regs),
             0x014C5E => self.r_014c5e(regs),
             0x014CCC => self.r_014ccc(regs),
-            0x014D18 => { (regs.d0, regs.d2, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6) = self.r_014d18(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x014D18 => { (regs.d0, regs.d2, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6) = self.r_014d18(regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5); }
             0x014D88 => self.r_014d88(regs),
             0x014DD4 => self.r_014dd4(regs),
             0x014E0E => self.r_014e0e(regs),
             0x014E3A => self.r_014e3a(regs),
-            0x014EA4 => { (regs.d0, regs.d1, regs.d2) = self.r_014ea4(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.x); }
+            0x014EA4 => { (regs.d0, regs.d1, regs.d2) = self.r_014ea4(regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.x); }
             0x014ED2 => self.r_014ed2(regs),
             0x014F2C => self.r_014f2c(regs),
-            0x014F3E => { (regs.d0, regs.d1, regs.x, regs.c) = self.r_014f3e(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x014F3E => { (regs.d0, regs.d1, regs.x, regs.c) = self.r_014f3e(regs.d1, regs.a4, regs.a5); }
             0x014F46 => { (regs.d0, regs.d1, regs.d2, regs.d4, regs.d6, regs.a0, regs.a4, regs.a6, regs.x, regs.c) = self.r_014f46(regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5, regs.a6); }
             0x014FE6 => self.r_014fe6(regs),
             0x015060 => self.r_015060(regs),
             0x015068 => { (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x, regs.c) = self.r_015068(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x); }
             0x0150DA => self.r_0150da(regs),
             0x015144 => self.r_015144(regs),
-            0x0151B2 => { (regs.d5, regs.d6, regs.a5, regs.a6, regs.x) = self.r_0151b2(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x0151B2 => { (regs.d5, regs.d6, regs.a5, regs.a6, regs.x) = self.r_0151b2(regs.d4, regs.d5, regs.d6, regs.a5); }
             0x0151D2 => self.r_0151d2(regs),
             0x015216 => self.r_015216(regs),
             0x01523E => self.r_01523e(regs),
             0x01525A => self.r_01525a(regs),
             0x015298 => self.r_015298(regs),
             0x01529C => { self.r_01529c(regs.a4); }
-            0x0152AE => { (regs.d5, regs.d6, regs.a5, regs.a6, regs.x, regs.c) = self.r_0152ae(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
-            0x0152D4 => { (regs.d5, regs.d6, regs.a5, regs.a6, regs.x) = self.r_0152d4(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x0152AE => { (regs.d5, regs.d6, regs.a5, regs.a6, regs.x, regs.c) = self.r_0152ae(regs.d4, regs.d5, regs.d6, regs.a4, regs.a5); }
+            0x0152D4 => { (regs.d5, regs.d6, regs.a5, regs.a6, regs.x) = self.r_0152d4(regs.d4, regs.d5, regs.d6, regs.a5); }
             0x0152FA => self.r_0152fa(regs),
             0x015334 => self.r_015334(regs),
             0x01537A => self.r_01537a(regs),
@@ -1387,18 +1387,18 @@ impl Game {
             0x0153E0 => { regs.c = self.r_0153e0(regs.a4); }
             0x015406 => self.r_015406(regs),
             0x015412 => { (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x, regs.c) = self.r_015412(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x, regs.c); }
-            0x01541C => { (regs.d0, regs.d1, regs.d2, regs.a0, regs.x, regs.c) = self.r_01541c(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x01541C => { (regs.d0, regs.d1, regs.d2, regs.a0, regs.x, regs.c) = self.r_01541c(regs.d1, regs.d2, regs.a0, regs.a4, regs.a5); }
             0x015432 => { regs.c = self.r_015432(regs.a4); }
             0x0154EA => self.r_0154ea(regs),
-            0x01551A => { (regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6) = self.r_01551a(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x01551A => { (regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6) = self.r_01551a(regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5); }
             0x015572 => self.r_015572(regs),
             0x0155F6 => self.r_0155f6(regs),
             0x01560E => self.r_01560e(regs),
             0x01567E => self.r_01567e(regs),
-            0x0156B6 => { (regs.d0, regs.d5, regs.d6, regs.a5, regs.a6) = self.r_0156b6(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x0156B6 => { (regs.d0, regs.d5, regs.d6, regs.a5, regs.a6) = self.r_0156b6(regs.d0, regs.d4, regs.d5, regs.d6, regs.a5); }
             0x0156FA => self.r_0156fa(regs),
             0x015766 => self.r_015766(regs),
-            0x0157A0 => { (regs.d0, regs.d1, regs.d2, regs.a0, regs.x, regs.c) = self.r_0157a0(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x0157A0 => { (regs.d0, regs.d1, regs.d2, regs.a0, regs.x, regs.c) = self.r_0157a0(regs.d1, regs.d2, regs.a0, regs.a4, regs.a5); }
             0x0157A4 => self.r_0157a4(regs),
             0x0157AC => self.r_0157ac(regs),
             0x0157BA => self.r_0157ba(regs),
@@ -1406,25 +1406,25 @@ impl Game {
             0x01582C => self.r_01582c(regs),
             0x015854 => self.r_015854(regs),
             0x015874 => self.r_015874(regs),
-            0x015884 => { (regs.d4, regs.d5) = self.r_015884(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
-            0x0158CA => { (regs.d5, regs.a5) = self.r_0158ca(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.x); }
+            0x015884 => { (regs.d4, regs.d5) = self.r_015884(regs.d0, regs.d4, regs.d5, regs.a4, regs.a5); }
+            0x0158CA => { (regs.d5, regs.a5) = self.r_0158ca(regs.d0, regs.d5, regs.a4, regs.a5, regs.x); }
             0x0158F6 => self.r_0158f6(regs),
-            0x015904 => { (regs.d0, regs.d1, regs.d2, regs.d5, regs.a0, regs.a5, regs.x, regs.c) = self.r_015904(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.x); }
+            0x015904 => { (regs.d0, regs.d1, regs.d2, regs.d5, regs.a0, regs.a5, regs.x, regs.c) = self.r_015904(regs.d0, regs.d1, regs.d2, regs.d5, regs.a4, regs.x); }
             0x015948 => self.r_015948(regs),
-            0x015986 => { (regs.d0, regs.d1, regs.d2, regs.d5, regs.a0, regs.a5, regs.x, regs.c) = self.r_015986(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.x); }
+            0x015986 => { (regs.d0, regs.d1, regs.d2, regs.d5, regs.a0, regs.a5, regs.x, regs.c) = self.r_015986(regs.d0, regs.d1, regs.d2, regs.d5, regs.a4, regs.x); }
             0x015992 => self.r_015992(regs),
             0x0159A0 => self.r_0159a0(regs),
             0x0159F4 => self.r_0159f4(regs),
             0x015A20 => self.r_015a20(regs),
             0x015A8C => self.r_015a8c(regs),
-            0x015AAA => { (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.a4, regs.a6, regs.x) = self.r_015aaa(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x); }
-            0x015AB8 => { (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6, regs.x) = self.r_015ab8(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
-            0x015B16 => { (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6, regs.x, regs.c) = self.r_015b16(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x015AAA => { (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.a4, regs.a6, regs.x) = self.r_015aaa(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6, regs.x); }
+            0x015AB8 => { (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6, regs.x) = self.r_015ab8(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5); }
+            0x015B16 => { (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6, regs.x, regs.c) = self.r_015b16(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.a5); }
             0x015B30 => { (regs.d4, regs.d5, regs.a4, regs.a5, regs.c) = self.r_015b30(regs.d4, regs.d5); }
             0x015B42 => self.r_015b42(regs),
-            0x015B56 => { (regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6, regs.x) = self.r_015b56(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x015B56 => { (regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6, regs.x) = self.r_015b56(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.a5); }
             0x015BC6 => self.r_015bc6(regs),
-            0x015BFC => { (regs.d0, regs.x, regs.c) = self.r_015bfc(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a5, regs.a6); }
+            0x015BFC => { (regs.d0, regs.x, regs.c) = self.r_015bfc(regs.a5, regs.a6); }
             0x015C1C => self.r_015c1c(regs),
             0x015C52 => { (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x, regs.c) = self.r_015c52(regs.d2, regs.d3, regs.d4, regs.d5, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
             0x015DDE => self.r_015dde(regs),
@@ -1437,7 +1437,7 @@ impl Game {
             0x015F54 => { (regs.d0, regs.a0, regs.n, regs.z) = self.r_015f54(regs.d0); }
             0x015F62 => { (regs.d0, regs.a0) = self.r_015f62(regs.d0, regs.d1); }
             0x015F80 => { (regs.d0, regs.a0) = self.r_015f80(regs.d0, regs.d1); }
-            0x015FAE => { (regs.d0, regs.d1, regs.d2, regs.d3, regs.d5, regs.d6, regs.a0) = self.r_015fae(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6); }
+            0x015FAE => { (regs.d0, regs.d1, regs.d2, regs.d3, regs.d5, regs.d6, regs.a0) = self.r_015fae(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.a0, regs.a5, regs.a6); }
             0x016048 => self.r_016048(regs),
             0x01605A => self.r_01605a(regs),
             0x016066 => self.r_016066(regs),
@@ -1459,7 +1459,7 @@ impl Game {
             0x016240 => self.r_016240(regs),
             0x016256 => self.r_016256(regs),
             0x0162E0 => self.r_0162e0(regs),
-            0x016312 => { (regs.d0, regs.x, regs.n) = self.r_016312(regs.a6); }
+            0x016312 => { (regs.d0, regs.n) = self.r_016312(regs.a6); }
             0x016340 => self.r_016340(regs),
             0x016368 => self.r_016368(regs),
             0x016392 => self.r_016392(regs),
@@ -1469,7 +1469,7 @@ impl Game {
             0x016454 => self.r_016454(regs),
             0x0164F0 => self.r_0164f0(regs),
             0x01651A => self.r_01651a(regs),
-            0x01653C => { (regs.d0, regs.d1, regs.d2, regs.d5, regs.d6, regs.a5, regs.a6, regs.x, regs.c) = self.r_01653c(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6); }
+            0x01653C => { (regs.d0, regs.d1, regs.d2, regs.d5, regs.d6, regs.a5, regs.a6, regs.x, regs.c) = self.r_01653c(regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a5, regs.a6); }
             0x0165B0 => self.r_0165b0(regs),
             0x0165BA => { (regs.d6, regs.x, regs.c) = self.r_0165ba(regs.d5, regs.d6, regs.x); }
             0x0165BE => self.r_0165be(regs),
@@ -1480,7 +1480,7 @@ impl Game {
             0x0166D0 => self.r_0166d0(regs),
             0x016702 => { self.r_016702(); }
             0x016704 => self.r_016704(regs),
-            0x016726 => { (regs.d0, regs.d1, regs.d5, regs.d6, regs.a0, regs.a5) = self.r_016726(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x016726 => { (regs.d0, regs.d1, regs.d5, regs.d6, regs.a0, regs.a5) = self.r_016726(regs.d1, regs.d4, regs.d5, regs.d6, regs.a5); }
             0x0167A2 => self.r_0167a2(regs),
             0x0167C6 => { (regs.d1, regs.d2, regs.d3, regs.d5, regs.a0, regs.a5) = self.r_0167c6(regs.d1, regs.d2, regs.d5); }
             0x016880 => { (regs.d0, regs.d1, regs.d2, regs.d6, regs.a6, regs.x, regs.c) = self.r_016880(regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a6, regs.x); }
@@ -1505,12 +1505,12 @@ impl Game {
             0x016DBA => self.r_016dba(regs),
             0x016E3E => self.r_016e3e(regs),
             0x016E7E => self.r_016e7e(regs),
-            0x016EC4 => { (regs.d5, regs.d6, regs.a5, regs.a6) = self.r_016ec4(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
-            0x016EFE => { regs.d0 = self.r_016efe(regs.d0, regs.d1); }
-            0x016F08 => { regs.d0 = self.r_016f08(regs.d0, regs.d1); }
+            0x016EC4 => { (regs.d5, regs.d6, regs.a5, regs.a6) = self.r_016ec4(regs.d4, regs.d5, regs.d6, regs.a5); }
+            0x016EFE => { self.r_016efe(regs.d0, regs.d1); }
+            0x016F08 => { self.r_016f08(regs.d0, regs.d1); }
             0x016F2E => self.r_016f2e(regs),
-            0x016F66 => { (regs.d0, regs.c) = self.r_016f66(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a5, regs.a6, regs.x); }
-            0x016F74 => { self.r_016f74(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x016F66 => { (regs.d0, regs.c) = self.r_016f66(regs.d0, regs.a5, regs.a6); }
+            0x016F74 => { self.r_016f74(regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a5); }
             0x016FC2 => self.r_016fc2(regs),
             0x01748E => self.r_01748e(regs),
             0x0174BA => self.r_0174ba(regs),
@@ -1575,7 +1575,7 @@ impl Game {
             0x018314 => self.r_018314(regs),
             0x01836C => self.r_01836c(regs),
             0x0183A0 => self.r_0183a0(regs),
-            0x0183B8 => { (regs.d0, regs.d1, regs.d5, regs.d6, regs.a5, regs.a6, regs.x, regs.c) = self.r_0183b8(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x0183B8 => { (regs.d0, regs.d1, regs.d5, regs.d6, regs.a5, regs.a6, regs.x, regs.c) = self.r_0183b8(regs.d1, regs.d4, regs.d5, regs.d6, regs.a5); }
             0x018418 => { self.r_018418(); }
             0x01841A => { self.r_01841a(regs.d0, regs.d3, regs.d5, regs.d6); }
             0x0184A8 => { (regs.d0, regs.d6, regs.a6) = self.r_0184a8(regs.d0, regs.d6); }
@@ -1585,11 +1585,11 @@ impl Game {
             0x01859A => { (regs.d0, regs.d1) = self.r_01859a(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6); }
             0x0185CC => { self.r_0185cc(); }
             0x0185EC => { (regs.d2, regs.d5, regs.d6, regs.a1, regs.a5) = self.r_0185ec(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a2, regs.a3, regs.a4, regs.a5); }
-            0x01865E => { (regs.d5, regs.d6, regs.a5, regs.a6) = self.r_01865e(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x01865E => { (regs.d5, regs.d6, regs.a5, regs.a6) = self.r_01865e(regs.d4, regs.d5, regs.d6, regs.a5); }
             0x01868A => self.r_01868a(regs),
-            0x0186B2 => { (regs.d0, regs.d5, regs.d6, regs.a0, regs.a5, regs.a6) = self.r_0186b2(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x0186B2 => { (regs.d0, regs.d5, regs.d6, regs.a0, regs.a5, regs.a6) = self.r_0186b2(regs.d5, regs.d6, regs.a5); }
             0x0186E8 => { (regs.d0, regs.d1, regs.d5, regs.d6, regs.a5, regs.a6, regs.x, regs.c) = self.r_0186e8(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
-            0x018712 => { self.r_018712(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x018712 => { self.r_018712(regs.d0, regs.d4, regs.d5, regs.d6, regs.a5); }
             0x018772 => { (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x) = self.r_018772(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x); }
             0x01884A => { (regs.d0, regs.d1, regs.d6, regs.a0, regs.a6, regs.x, regs.c) = self.r_01884a(regs.d2, regs.d3, regs.d4, regs.d5, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
             0x018860 => { (regs.d0, regs.d1, regs.d6, regs.a0, regs.a6, regs.x, regs.c) = self.r_018860(regs.d2, regs.d3, regs.d4, regs.d5, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
@@ -1624,7 +1624,7 @@ impl Game {
             0x018FA4 => self.r_018fa4(regs),
             0x018FD6 => self.r_018fd6(regs),
             0x019004 => self.r_019004(regs),
-            0x01900E => { (regs.d5, regs.d6, regs.a5, regs.a6, regs.x) = self.r_01900e(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6); }
+            0x01900E => { (regs.d5, regs.d6, regs.a5, regs.a6, regs.x) = self.r_01900e(regs.d4, regs.d5, regs.d6, regs.a5, regs.a6); }
             0x01905E => { self.r_01905e(); }
             0x019060 => self.r_019060(regs),
             0x01906E => self.r_01906e(regs),
@@ -1678,7 +1678,7 @@ impl Game {
             0x019938 => self.r_019938(regs),
             0x019988 => self.r_019988(regs),
             0x019A12 => self.r_019a12(regs),
-            0x019A48 => { (regs.d0, regs.x) = self.r_019a48(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x019A48 => { (regs.d0, regs.x) = self.r_019a48(regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5); }
             0x019ACE => self.r_019ace(regs),
             0x019B0C => self.r_019b0c(regs),
             0x019BB4 => { (regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5, regs.a6, regs.x, regs.c) = self.r_019bb4(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6); }
@@ -1703,7 +1703,7 @@ impl Game {
             0x01A0FC => { (regs.d0, regs.d6, regs.a6, regs.x, regs.c) = self.r_01a0fc(regs.d0, regs.d4, regs.d5, regs.d6, regs.a4); }
             0x01A126 => self.r_01a126(regs),
             0x01A15C => self.r_01a15c(regs),
-            0x01A18C => { (regs.d0, regs.x) = self.r_01a18c(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x01A18C => { (regs.d0, regs.x) = self.r_01a18c(regs.d0, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5); }
             0x01A202 => self.r_01a202(regs),
             0x01A20C => self.r_01a20c(regs),
             0x01A228 => self.r_01a228(regs),
@@ -1790,11 +1790,11 @@ impl Game {
             0x01BA10 => { self.r_01ba10(); }
             0x01BA12 => { (regs.d0, regs.d1, regs.d6, regs.a0, regs.a6, regs.x, regs.c) = self.r_01ba12(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x); }
             0x01BA36 => self.r_01ba36(regs),
-            0x01BA3C => { (regs.d0, regs.d3, regs.d5, regs.a0, regs.a5, regs.x, regs.c) = self.r_01ba3c(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x01BA3C => { (regs.d0, regs.d3, regs.d5, regs.a0, regs.a5, regs.x, regs.c) = self.r_01ba3c(regs.d3, regs.d5, regs.a5); }
             0x01BAF6 => { self.r_01baf6(regs.d0); }
             0x01BB2C => { regs.x = self.r_01bb2c(); }
             0x01BB86 => { self.r_01bb86(); }
-            0x01BB9A => { (regs.d0, regs.d3, regs.d5, regs.a0, regs.a5, regs.x, regs.c) = self.r_01bb9a(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.x); }
+            0x01BB9A => { (regs.d0, regs.d3, regs.d5, regs.a0, regs.a5, regs.x, regs.c) = self.r_01bb9a(regs.d3, regs.d5, regs.a5, regs.x); }
             0x01BD36 => self.r_01bd36(regs),
             0x01BFC2 => self.r_01bfc2(regs),
             0x01C014 => { self.r_01c014(); }
@@ -1824,7 +1824,7 @@ impl Game {
             0x01C494 => self.r_01c494(regs),
             0x01C4C4 => self.r_01c4c4(regs),
             0x01C514 => self.r_01c514(regs),
-            0x01C558 => { (regs.d0, regs.d1, regs.d2, regs.d5, regs.a0, regs.a5, regs.c) = self.r_01c558(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4); }
+            0x01C558 => { (regs.d0, regs.d1, regs.d2, regs.d5, regs.a0, regs.a5, regs.c) = self.r_01c558(regs.d0, regs.d1, regs.d2, regs.d5, regs.a4); }
             0x01C592 => self.r_01c592(regs),
             0x01C620 => self.r_01c620(regs),
             0x01C638 => { (regs.d0, regs.d1, regs.x, regs.c) = self.r_01c638(regs.d1, regs.a4, regs.a5); }
@@ -1860,8 +1860,8 @@ impl Game {
             0x01CFCA => self.r_01cfca(regs),
             0x01CFF6 => self.r_01cff6(regs),
             0x01D028 => self.r_01d028(regs),
-            0x01D090 => { (regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5, regs.a6) = self.r_01d090(regs.d0, regs.d1, regs.d2, regs.d3, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a5, regs.a6); }
-            0x01D180 => { (regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5, regs.a6) = self.r_01d180(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6); }
+            0x01D090 => { (regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5, regs.a6) = self.r_01d090(regs.d0, regs.d1, regs.d2, regs.d5, regs.d6, regs.a0, regs.a5, regs.a6); }
+            0x01D180 => { (regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5, regs.a6) = self.r_01d180(regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5, regs.a6); }
             0x01D208 => { self.r_01d208(); }
             0x01D20A => self.r_01d20a(regs),
             0x01D30A => { regs.c = self.r_01d30a(regs.a4); }
@@ -1870,7 +1870,7 @@ impl Game {
             0x01D3BC => self.r_01d3bc(regs),
             0x01D3E0 => self.r_01d3e0(regs),
             0x01D44E => { self.r_01d44e(); }
-            0x01D458 => { (regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.a0, regs.a4, regs.a5, regs.x) = self.r_01d458(regs.d0, regs.d1, regs.d2, regs.d3, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a5); }
+            0x01D458 => { (regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.a0, regs.a4, regs.a5, regs.x) = self.r_01d458(regs.d0, regs.d1, regs.d2, regs.d5, regs.a0, regs.a5); }
             0x01D4F4 => self.r_01d4f4(regs),
             0x01D57E => { self.r_01d57e(); }
             0x01D580 => self.r_01d580(regs),
@@ -1884,7 +1884,7 @@ impl Game {
             0x01D740 => self.r_01d740(regs),
             0x01D806 => self.r_01d806(regs),
             0x01D80E => { (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x, regs.c) = self.r_01d80e(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6); }
-            0x01D96E => { (regs.d0, regs.d1, regs.d5, regs.d6, regs.a5) = self.r_01d96e(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x01D96E => { (regs.d0, regs.d1, regs.d5, regs.d6, regs.a5) = self.r_01d96e(regs.d1, regs.d4, regs.d5, regs.d6, regs.a5); }
             0x01D9BE => self.r_01d9be(regs),
             0x01DA30 => self.r_01da30(regs),
             0x01DA48 => self.r_01da48(regs),
@@ -1894,7 +1894,7 @@ impl Game {
             0x01DB0C => self.r_01db0c(regs),
             0x01DB7E => { self.r_01db7e(regs.d0, regs.a6); }
             0x01DBB0 => self.r_01dbb0(regs),
-            0x01DC12 => { regs.d0 = self.r_01dc12(regs.d0); }
+            0x01DC12 => { self.r_01dc12(); }
             0x01DC46 => self.r_01dc46(regs),
             0x01DC60 => self.r_01dc60(regs),
             0x01DC7C => self.r_01dc7c(regs),
@@ -1934,10 +1934,10 @@ impl Game {
             0x01E556 => self.r_01e556(regs),
             0x01E570 => self.r_01e570(regs),
             0x01E596 => { self.r_01e596(regs.a4); }
-            0x01E5C2 => { (regs.d0, regs.d1, regs.d5, regs.d6, regs.a5) = self.r_01e5c2(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x01E5C2 => { (regs.d0, regs.d1, regs.d5, regs.d6, regs.a5) = self.r_01e5c2(regs.d1, regs.d4, regs.d5, regs.d6, regs.a5); }
             0x01E60A => self.r_01e60a(regs),
             0x01E648 => { (regs.d0, regs.d1) = self.r_01e648(regs.d1); }
-            0x01E66E => { (regs.d5, regs.d6, regs.a5, regs.a6, regs.x, regs.c) = self.r_01e66e(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5); }
+            0x01E66E => { (regs.d5, regs.d6, regs.a5, regs.a6, regs.x, regs.c) = self.r_01e66e(regs.d4, regs.d5, regs.d6, regs.a5); }
             0x01E6AC => { self.r_01e6ac(regs.a6); }
             0x01E6CC => self.r_01e6cc(regs),
             0x01E716 => { (regs.d0, regs.x, regs.c) = self.r_01e716(regs.d0, regs.d3, regs.a6); }
@@ -1981,8 +1981,8 @@ impl Game {
             0x0007D2 => &["c"],
             0x0007F4 => &["d5", "c"],
             0x000800 => &["d5", "n", "z", "c"],
-            0x000810 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "n", "z", "c"],
-            0x00084E => &["a4"],
+            0x000810 => &["d5", "n", "z", "c"],
+            0x00084E => &[],
             0x000870 => &["x"],
             0x000890 => &["c"],
             0x0008B2 => &["d0", "d1", "d3", "d6", "d7", "a3", "a4", "a6"],
@@ -2135,8 +2135,8 @@ impl Game {
             0x002354 => &["d0", "d1", "d4"],
             0x0023AC => &["d0", "d1", "d4"],
             0x0023B2 => &["d0", "d1", "d4"],
-            0x0023BA => &["d0", "d1", "d2", "d4", "d6", "a0", "a4", "a6"],
-            0x002494 => &["d0", "d1", "d4", "d6", "a0", "a4", "a6"],
+            0x0023BA => &["d0", "d1", "d2", "d4", "d6", "a4", "a6"],
+            0x002494 => &["d0", "d1", "d4", "d6", "a4", "a6"],
             0x00254C => &["d0", "d1", "d4", "a0", "a4", "x", "c"],
             0x002596 => &["d0", "d1", "d4", "d6", "a0", "a4", "a6", "x", "c"],
             0x002602 => &["d0", "d1", "d4", "a4", "x", "c"],
@@ -2516,10 +2516,10 @@ impl Game {
             0x00858A => &[],
             0x008604 => &["d2", "d3", "d5", "d6", "a5", "a6"],
             0x008624 => &[],
-            0x008632 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "n", "z", "c"],
+            0x008632 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x008644 => &[],
             0x008656 => &[],
-            0x008664 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "n", "z", "c"],
+            0x008664 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x00867E => &[],
             0x00868E => &[],
             0x0086A4 => &[],
@@ -2666,13 +2666,13 @@ impl Game {
             0x00A770 => &[],
             0x00A784 => &["x"],
             0x00A7C8 => &["d3"],
-            0x00A8C2 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "n", "z", "c"],
+            0x00A8C2 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x00A904 => &[],
             0x00A952 => &["a0", "a1"],
             0x00AA00 => &["d0", "a0", "x", "c"],
             0x00AA52 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x00AAC0 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
-            0x00AAC4 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "n", "z", "c"],
+            0x00AAC4 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x00AACC => &[],
             0x00AAD4 => &[],
             0x00AADC => &["x", "c"],
@@ -2704,8 +2704,8 @@ impl Game {
             0x00B39E => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x00B3BC => &["d0", "d5", "d6", "a0", "a5", "a6"],
             0x00B414 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
-            0x00B49A => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "n", "z", "c"],
-            0x00B4C6 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "n", "z", "c"],
+            0x00B49A => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
+            0x00B4C6 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x00B4E4 => &[],
             0x00B7F4 => &["a0", "a1"],
             0x00B832 => &[],
@@ -2717,8 +2717,8 @@ impl Game {
             0x00B9D0 => &["a0"],
             0x00BAA8 => &[],
             0x00BB06 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
-            0x00BB30 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "n", "z", "c"],
-            0x00BB54 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "n", "z", "c"],
+            0x00BB30 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
+            0x00BB54 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x00BB6E => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x00BB94 => &["d0", "d1", "x", "c"],
             0x00BBC0 => &[],
@@ -2751,7 +2751,7 @@ impl Game {
             0x00C380 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x00C3B6 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x00C3E4 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
-            0x00C496 => &["d0", "d4", "d5", "a0", "a4", "a5"],
+            0x00C496 => &["d0", "d4", "d5", "a4", "a5"],
             0x00C4DA => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x00C4FC => &["d0", "x", "c"],
             0x00C544 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
@@ -2852,10 +2852,10 @@ impl Game {
             0x00D9F6 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x00D9FA => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x00DA58 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
-            0x00DAE2 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "n", "z", "c"],
+            0x00DAE2 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x00DB18 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x00DB3E => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
-            0x00DBBA => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "n", "z", "c"],
+            0x00DBBA => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x00DC5E => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x00DD4A => &["d0"],
             0x00DD6C => &["d0", "d1", "a0", "x", "c"],
@@ -2914,7 +2914,7 @@ impl Game {
             0x00E63A => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x00E6B8 => &["d0", "d1", "d5", "a5"],
             0x00E6D6 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
-            0x00E6F8 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "n", "z", "c"],
+            0x00E6F8 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x00E752 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x00E7B2 => &["d1", "d2"],
             0x00E800 => &[],
@@ -2964,10 +2964,10 @@ impl Game {
             0x00EE76 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x00EEE4 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x00EEE8 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
-            0x00EEF2 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "n", "z", "c"],
+            0x00EEF2 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x00EF16 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
-            0x00EF28 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "n", "z", "c"],
-            0x00EF42 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "n", "z", "c"],
+            0x00EF28 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
+            0x00EF42 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x00EF44 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x00EF68 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x00EF80 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
@@ -3074,7 +3074,7 @@ impl Game {
             0x01151A => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x01159A => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x0115C2 => &["d0", "d1", "a1", "x", "c"],
-            0x0116E4 => &["d0", "d1", "d3", "d4", "a0", "a4"],
+            0x0116E4 => &["d0", "d1", "d3", "d4", "a0"],
             0x01174C => &["d0", "d1", "a0", "a6"],
             0x01179C => &["d0", "d2", "d4", "d5", "d6", "a0", "a4", "a5"],
             0x01185A => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
@@ -3090,7 +3090,7 @@ impl Game {
             0x011A9C => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x011AA4 => &[],
             0x011AD8 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
-            0x011B62 => &["d0", "d1", "d2", "d4", "d5", "d6", "a0", "a4", "a5", "a6"],
+            0x011B62 => &["d1", "d2", "d4", "d5", "d6", "a0", "a4", "a5", "a6"],
             0x011BC0 => &["d0", "d1", "d2", "d4", "d5", "a0", "a4", "a5", "x"],
             0x011C92 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x011CCA => &["d4", "d5", "d6", "a0", "a4", "a5", "a6"],
@@ -3117,7 +3117,7 @@ impl Game {
             0x012338 => &[],
             0x012356 => &["d0", "d1", "d2", "d5", "a0", "a5", "x", "c"],
             0x012366 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
-            0x01237C => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "n", "z", "c"],
+            0x01237C => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x012388 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x0123BC => &["d0", "d1", "x", "c"],
             0x0123C4 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
@@ -3132,7 +3132,7 @@ impl Game {
             0x012482 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x012494 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x0124A0 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
-            0x0124A8 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "n", "z", "c"],
+            0x0124A8 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x0124BE => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x0124C4 => &["d0", "d1", "x", "c"],
             0x0124CC => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
@@ -3146,7 +3146,7 @@ impl Game {
             0x0125BA => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x0125EA => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x01262C => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
-            0x0126E2 => &["d0", "d1", "d5", "a5"],
+            0x0126E2 => &["d5", "a5"],
             0x012722 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x012776 => &["d0", "x", "c"],
             0x01277E => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
@@ -3189,7 +3189,7 @@ impl Game {
             0x0130DA => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x013116 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x013124 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
-            0x013134 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "n", "z", "c"],
+            0x013134 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x01313C => &["d0", "d4", "d5", "d6", "a4", "a5", "a6", "x", "c"],
             0x01319E => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x0131B4 => &["d0", "a0", "x", "c"],
@@ -3217,9 +3217,9 @@ impl Game {
             0x0137CA => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x0137D6 => &["d6", "a4"],
             0x01381E => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
-            0x0138DE => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "n", "z", "c"],
+            0x0138DE => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x0138F8 => &["d5", "a2", "a5", "c"],
-            0x01393C => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "n", "z", "c"],
+            0x01393C => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x013988 => &["d0", "d1", "d5", "a5"],
             0x0139DC => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x013A04 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
@@ -3401,7 +3401,7 @@ impl Game {
             0x016240 => &["d0", "d1", "d2", "d3", "d5", "d6", "a5", "a6"],
             0x016256 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x0162E0 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
-            0x016312 => &["d0", "x", "n"],
+            0x016312 => &["d0", "n"],
             0x016340 => &["d0", "d1", "d2", "d3", "d5", "d6", "a5", "a6"],
             0x016368 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x016392 => &["d0", "d1", "d2", "d3", "d5", "d6", "a5", "a6"],
@@ -3448,8 +3448,8 @@ impl Game {
             0x016E3E => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x016E7E => &["d0", "d1", "d2", "d3", "d5", "d6", "a5", "a6"],
             0x016EC4 => &["d5", "d6", "a5", "a6"],
-            0x016EFE => &["d0"],
-            0x016F08 => &["d0"],
+            0x016EFE => &[],
+            0x016F08 => &[],
             0x016F2E => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x016F66 => &["d0", "c"],
             0x016F74 => &[],
@@ -3610,7 +3610,7 @@ impl Game {
             0x01960E => &["d0", "d1", "d5", "a5", "x", "c"],
             0x01966A => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x0196DE => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
-            0x0197DC => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "n", "z", "c"],
+            0x0197DC => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x019824 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x01982C => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x0198C2 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
@@ -3836,7 +3836,7 @@ impl Game {
             0x01DB0C => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x01DB7E => &[],
             0x01DBB0 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
-            0x01DC12 => &["d0"],
+            0x01DC12 => &[],
             0x01DC46 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x01DC60 => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],
             0x01DC7C => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "x", "c"],

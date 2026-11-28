@@ -222,7 +222,7 @@ impl Game {
         self.write8(a6 + TASK_COUNT, 0xA0);
         self.write16(a6 + TASK_RATE, 0);
         let d0 = low_byte(d0, 0xFC);
-        let c = self.r_0007d2(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, x);
+        let c = self.r_0007d2(d0);
         let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c, ..Regs::default() };
         self.r_013e02(&mut r);
         (r.d0, r.d1, r.d6, r.a0, r.a1, r.a6, r.x, r.c)

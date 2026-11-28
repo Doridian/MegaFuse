@@ -112,7 +112,7 @@ impl Game {
 
     /// `func_00C73A` on the family's registers.
     fn l_shown(&mut self, r: &mut Regs) {
-        (r.d0, r.x, r.c) = self.r_00c73a(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a5, r.a6);
+        (r.d0, r.x, r.c) = self.r_00c73a(r.a5, r.a6);
     }
 
     /// `func_00C72E`, a piece's routine: its sprite placed
@@ -134,9 +134,9 @@ impl Game {
     /// offset (`func_001B94`), its depth by its y (`func_001B5C`).
     /// Gives back d0, X and C.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_00c73a(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a5: u32, a6: u32) -> (u32, bool, bool) {
+    pub fn r_00c73a(&mut self, a5: u32, a6: u32) -> (u32, bool, bool) {
         let (d0, _, _) = self.r_001b94(a5, a6);
-        self.r_001b5c(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a5)
+        self.r_001b5c(d0, a5)
     }
 
     /// `func_00C742`: the task's rate up by `d0`'s low byte (a word),
@@ -154,8 +154,8 @@ impl Game {
     /// is (`func_00CA06`), in the middle of its cell, with animation
     /// `C766_ANIM`.  Gives back d0, d5, d6, a5, a6, X and C (clear).
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_00c766(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, bool, bool) {
-        let (d5, d6, a5, a6, x, _) = self.r_001222(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, C766_DEPTH, C766_PRIORITY, ROUTINE_C78E);
+    pub fn r_00c766(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, bool, bool) {
+        let (d5, d6, a5, a6, x, _) = self.r_001222(d4, d5, d6, a5, C766_DEPTH, C766_PRIORITY, ROUTINE_C78E);
         let (d0, _) = self.r_00ca06(d0, a5, a6);
         self.r_00187c(a6);
         self.write32(a6 + TASK_ANIM, C766_ANIM);

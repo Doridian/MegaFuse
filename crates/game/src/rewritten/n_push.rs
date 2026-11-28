@@ -159,7 +159,7 @@ impl Game {
             return;
         }
         (r.d0, r.d1, r.d4, r.d5, r.a0, r.a4, r.a5, r.x, r.c) = self.r_0047c6(r.d0, r.d1, r.d4, r.d5, r.a4);
-        (r.d0, r.d1, r.d4, r.d5, r.a4, r.a5, r.x, r.c) = self.r_004828(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3);
+        (r.d0, r.d1, r.d4, r.d5, r.a4, r.a5, r.x, r.c) = self.r_004828(r.d0, r.d1, r.d4, r.d5);
     }
 
     /// `func_00E7B2`: the speed `SLOW` less a frame (`SLOWER` while

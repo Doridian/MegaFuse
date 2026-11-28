@@ -36,8 +36,8 @@ impl Game {
     /// depth 4) at `POSITION_X`, `POSITION_Y`.  Gives back d5, d6, a5,
     /// a6 and X.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_0151b2(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, bool) {
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, ..Regs::default() };
+    pub fn r_0151b2(&mut self, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, bool) {
+        let mut r = Regs { d4, d5, d6, a5, ..Regs::default() };
         self.t_make_task(&mut r, 4, 0x42, DROPPED);
         self.r_00152a(r.a6);
         self.write8(r.a5 + SPRITE_FLAGS, 0x81);
@@ -60,7 +60,7 @@ impl Game {
         self.write8(r.a6 + TASK_OFFSET, 0xEB);
         self.write16(r.a6 + TASK_RATE, 0xFF00);
         self.write8(r.a6 + TASK_18, 0xFF);
-        (r.d0, r.x, r.c) = self.r_004ff4(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.x, r.c) = self.r_004ff4(r.d0, r.d4, r.d5, r.d6, r.a5);
         self.t_next_task(r, BOUNCED);
         self.r_015216(r);
     }
@@ -138,13 +138,13 @@ impl Game {
     /// (`func_01529C`), 0x38 apart, with `ANIM_THROWN_1` and
     /// `ANIM_THROWN_2`.  Gives back d5, d6, a5, a6, X and C (clear).
     #[allow(clippy::too_many_arguments)]
-    pub fn r_0152ae(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, bool, bool) {
+    pub fn r_0152ae(&mut self, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, bool, bool) {
         self.r_01529c(a4);
-        let (d5, d6, a5, a6, _) = self.r_0152d4(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5);
+        let (d5, d6, a5, a6, _) = self.r_0152d4(d4, d5, d6, a5);
         self.write32(a6 + TASK_ANIM, ANIM_THROWN_1);
         let x = self.read16(POSITION_X).wrapping_add(0x38);
         self.write16(POSITION_X, x);
-        let (d5, d6, a5, a6, x) = self.r_0152d4(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5);
+        let (d5, d6, a5, a6, x) = self.r_0152d4(d4, d5, d6, a5);
         self.write32(a6 + TASK_ANIM, ANIM_THROWN_2);
         (d5, d6, a5, a6, x, false)
     }
@@ -153,8 +153,8 @@ impl Game {
     /// depth 5) at `POSITION_X`, `POSITION_Y`, going up (rate -0x600).
     /// Gives back d5, d6, a5, a6 and X.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_0152d4(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, bool) {
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, ..Regs::default() };
+    pub fn r_0152d4(&mut self, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, bool) {
+        let mut r = Regs { d4, d5, d6, a5, ..Regs::default() };
         self.t_make_task(&mut r, 5, 0x42, THROWN);
         self.r_00152a(r.a6);
         self.write8(r.a5 + SPRITE_FLAGS, 0x81);
@@ -189,8 +189,8 @@ impl Game {
     /// a5 back to the running object.  Gives back d4, d5, d6, a4, a5
     /// and a6.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_01551a(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32) {
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, ..Regs::default() };
+    pub fn r_01551a(&mut self, d0: u32, d1: u32, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32) {
+        let mut r = Regs { d0, d1, d4, d5, d6, a4, a5, ..Regs::default() };
         self.t_sound(&mut r, 0x4B);
         self.r_001542(r.a4);
         self.t_make_task(&mut r, 2, 0x42, SHOT);
@@ -316,7 +316,7 @@ impl Game {
         (r.d0, r.d1, r.a0, r.x) = self.r_0016f6(r.d0, r.d1);
         if r.d0 as u8 != 0 {
             (r.d0, r.x) = self.r_001550(r.d0, r.a6);
-            (r.d0, r.d5, r.d6, r.a5, r.a6) = self.r_0156b6(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+            (r.d0, r.d5, r.d6, r.a5, r.a6) = self.r_0156b6(r.d0, r.d4, r.d5, r.d6, r.a5);
             if !self.t_count_down(r, r.a6 + TASK_17) {
                 return;
             }
@@ -330,8 +330,8 @@ impl Game {
     /// and a5 back to the running task.  Gives back d0, d5, d6, a5 and
     /// a6.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_0156b6(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, ..Regs::default() };
+    pub fn r_0156b6(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
+        let mut r = Regs { d0, d4, d5, d6, a5, ..Regs::default() };
         self.t_make_task(&mut r, 0x80, 0x42, RUNNER_PIECE);
         if !r.c {
             (r.d0, r.x) = self.r_001550(r.d0, r.a6);

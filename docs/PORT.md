@@ -77,6 +77,19 @@ Two builds, then:
   cycle. tools/port_check.py, tools/timeline_check.py and
   tools/sound_check.py run it (or `MEGAFUSE=path`): the hardware's model,
   the sound and the translator stay held to the original.
+- the waits build (`make waits`: `--features waits`, in
+  `target/waits/`), for checking only: the exact build, but the
+  routines that wait for the frame (`rewritten/waits/`, which can't be
+  run on their own) are called through a wrapper (`w_XXXXXX`,
+  `translated/waits.rs`) that runs the rewrite and, from the same
+  state, the translation (`t_XXXXXX`), compares what they leave (work
+  RAM but the stack, the registers given back; `Game::check_wait`) and
+  goes on from the translation's, so the console's time stays the
+  original's to the cycle (the translation runs last, so what the
+  frontend is given for a frame ends as its). Every call of each is checked in the game's
+  own run: `MEGAFUSE=target/waits/release/megafuse tools/port_check.py`
+  must stay the same to the end, and the run prints `wait check:` for
+  each call that differs. In the port the wrapper is the rewrite.
 
 A rewrite is checked against the original call by call:
 `tools/rewrite_check.py [ADDR...]` (every rewritten routine by default)
@@ -112,6 +125,10 @@ How a rewrite is written:
   analysis says a caller reads them.
 - The interrupt mask moves as in the original (`self.set_ipl`).
 - Calls go to `self.r_XXXXXX` whether the callee is rewritten or not.
+- A routine that waits for the frame (or never returns to its caller
+  within one, as the main loop's step) goes in `rewritten/waits/`,
+  with nothing of the other rewritten modules (the waits build hasn't
+  them): it is checked through the waits build.
 
 The analysis keeps the signatures tight (Translation, 4): no routine
 returns N, Z, V and C for nothing, and data registers go by byte, word

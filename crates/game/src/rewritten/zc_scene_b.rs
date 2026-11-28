@@ -173,7 +173,7 @@ impl Game {
 
     /// The running record at the depth in d0's low byte (`func_0007D2`).
     fn zc_b_depth(&mut self, r: &mut Regs) {
-        self.r_0007d2(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.x);
+        self.r_0007d2(r.d0);
     }
 
     /// `func_01CB74`, `D_01924E`'s fourth entry: `func_01CB7C`.
@@ -209,7 +209,7 @@ impl Game {
         self.write32(OBJ_INIT_ROUTINE, CIRCLING);
         let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, ..Regs::default() };
         (r.d4, r.a4, r.x) = self.r_001cfa(OBJ6);
-        (r.d0, r.d5, r.a5, r.x) = self.r_0012a0(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.x);
+        (r.d0, r.d5, r.a5, r.x) = self.r_0012a0(r.d0, r.d5, r.a4, r.a5, r.x);
         self.write8(r.a4 + OBJ_0F, 0x21);
         self.write8(r.a5 + SPRITE_FLAGS, 0x86);
         self.write8(r.a4 + OBJ_FACING, 0);
@@ -309,7 +309,7 @@ impl Game {
         self.write32(OBJ_INIT_ANIMS, OBJ7_ANIMS);
         self.write32(OBJ_INIT_ROUTINE, OBJ7_ROUTINE);
         (r.d4, r.a4, r.x) = self.r_001cfa(OBJ7);
-        (r.d0, r.d5, r.a5, r.x) = self.r_0012a0(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.x);
+        (r.d0, r.d5, r.a5, r.x) = self.r_0012a0(r.d0, r.d5, r.a4, r.a5, r.x);
         self.write8(r.a5 + SPRITE_FRAME, 0);
         self.write8(r.a4 + OBJ_0F, 0x21);
         self.write8(r.a5 + SPRITE_FLAGS, 0x87);
@@ -430,7 +430,7 @@ impl Game {
         (r.d0, r.d1, r.x) = self.r_0019da(r.d0, r.d1, r.a4);
         self.zc_b_place(r);
         self.zc_b_sprite(r);
-        (r.d0, r.x, r.c) = self.r_001b50(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.x, r.c) = self.r_001b50(r.d0, r.a4, r.a5);
     }
 
     /// `func_01CE6A`: a cell above object 0: from its position, y less

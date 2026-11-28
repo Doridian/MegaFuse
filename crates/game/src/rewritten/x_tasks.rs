@@ -109,14 +109,14 @@ impl Game {
     /// (words) the current task's `TASK_X_BYTE`, `TASK_Y_BYTE`.  Gives
     /// back d5, d6, a5, a6 (the current task) and X.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_01900e(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, bool) {
+    pub fn r_01900e(&mut self, d4: u32, d5: u32, d6: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, bool) {
         let (calls, x) = self.read8(CALLS).overflowing_add(1);
         self.write8(CALLS, calls);
         if calls < EVERY {
             return (d5, d6, a5, a6, x);
         }
         self.write8(CALLS, 0);
-        let (d5, d6, sprite, task, _, _) = self.r_001222(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, MADE_DEPTH, MADE_PRIORITY, MADE_ROUTINE);
+        let (d5, d6, sprite, task, _, _) = self.r_001222(d4, d5, d6, a5, MADE_DEPTH, MADE_PRIORITY, MADE_ROUTINE);
         self.write32(task + TASK_ANIM, MADE_ANIM);
         self.write8(sprite + SPRITE_FLAGS, MADE_FLAGS);
         let d6 = low_byte(d6, self.read8(CURRENT_TASK));

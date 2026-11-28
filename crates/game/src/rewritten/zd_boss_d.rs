@@ -233,7 +233,7 @@ impl Game {
     fn zd_boss_frame(&mut self, r: &mut Regs) {
         (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, _, r.c) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4, r.x);
         (r.d0, r.d1, r.x, r.c) = self.r_001b32(r.d1, r.a4, r.a5);
-        (r.d0, r.x, r.c) = self.r_001b50(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.x, r.c) = self.r_001b50(r.d0, r.a4, r.a5);
     }
 
     /// The running task ends (`func_000890`, `func_00121A`).
@@ -491,7 +491,7 @@ impl Game {
             let index = r.d4;
             (_, r.a4, r.x) = self.r_001cfa(index);
             self.write32(OBJ_INIT_ROUTINE, ROUTINE_01DF1E);
-            (r.d0, r.d5, r.a5, r.x) = self.r_0012a0(r.d0, r.d1, r.d2, r.d3, index, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.x);
+            (r.d0, r.d5, r.a5, r.x) = self.r_0012a0(r.d0, r.d5, r.a4, r.a5, r.x);
             self.write8(r.a5 + SPRITE_FRAME, THROWN_FRAME);
             self.write8(r.a5 + SPRITE_FLAGS, FLAGS_81);
             self.write8(r.a4 + OBJ_0F, 0x21);
@@ -599,8 +599,8 @@ impl Game {
         self.write32(r.a4 + OBJ_ROUTINE, ROUTINE_01E4F4);
         self.write8(COUNT, 0);
         self.r_01e596(r.a4);
-        (r.d0, r.d1, r.d5, r.d6, r.a5) = self.r_01e5c2(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
-        (r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_01e66e(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.d1, r.d5, r.d6, r.a5) = self.r_01e5c2(r.d1, r.d4, r.d5, r.d6, r.a5);
+        (r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_01e66e(r.d4, r.d5, r.d6, r.a5);
     }
 
     /// `func_01E4F4`, the beaten boss's routine: animated, placed,
@@ -623,7 +623,7 @@ impl Game {
                 let step = count & 0x1F;
                 r.d0 = low_byte(r.d0, step);
                 if step == 0 {
-                    (r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_01e66e(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+                    (r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_01e66e(r.d4, r.d5, r.d6, r.a5);
                 }
             }
             return;
@@ -652,7 +652,7 @@ impl Game {
             self.write32(r.a4 + OBJ_ROUTINE, ROUTINE_01E570);
         }
         (r.d0, r.d1, r.x, r.c) = self.r_001b32(r.d1, r.a4, r.a5);
-        (r.d0, r.x, r.c) = self.r_001b50(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.x, r.c) = self.r_001b50(r.d0, r.a4, r.a5);
     }
 
     /// `func_01E570`, the boss's last routine: once no task of its ran
@@ -688,12 +688,13 @@ impl Game {
     /// random places (`func_01E648`), animation `PIECE_ANIM`, flags
     /// 0x81, count 0x14.  Gives back d0, d1, d5, d6 and a5.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_01e5c2(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
-        let (mut d0, mut d1, mut d5, mut d6, mut a5) = (d0, d1, d5, d6, a5);
+    pub fn r_01e5c2(&mut self, d1: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
+        let mut d0;
+        let (mut d1, mut d5, mut d6, mut a5) = (d1, d5, d6, a5);
         self.write8(LEFT, PIECES);
         loop {
             let a6;
-            (d5, d6, a5, a6, _, _) = self.r_001222(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, TASK_DEPTH, TASK_PRIORITY, ROUTINE_01E60A);
+            (d5, d6, a5, a6, _, _) = self.r_001222(d4, d5, d6, a5, TASK_DEPTH, TASK_PRIORITY, ROUTINE_01E60A);
             (d0, d1) = self.r_01e648(d1);
             self.r_00152a(a6);
             self.write32(a6 + TASK_ANIM, PIECE_ANIM);
@@ -755,12 +756,12 @@ impl Game {
     /// `RING_ANIM`, flags 0x81.  Gives back d5, d6, a5, a6, X and C
     /// (clear).
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_01e66e(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, bool, bool) {
+    pub fn r_01e66e(&mut self, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, bool, bool) {
         let (mut d5, mut d6, mut a5) = (d5, d6, a5);
         self.write8(LEFT, RING);
         loop {
             let a6;
-            (d5, d6, a5, a6, _, _) = self.r_001222(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, TASK_DEPTH, TASK_PRIORITY, ROUTINE_01E6CC);
+            (d5, d6, a5, a6, _, _) = self.r_001222(d4, d5, d6, a5, TASK_DEPTH, TASK_PRIORITY, ROUTINE_01E6CC);
             self.r_01e6ac(a6);
             self.write32(a6 + TASK_ANIM, RING_ANIM);
             self.write8(a6 + TASK_TIMER, 0);

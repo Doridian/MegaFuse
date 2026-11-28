@@ -258,9 +258,9 @@ impl Game {
     /// asked for) plus `PUSH_X`, `PUSH_Y`; asked for nothing, it stands
     /// (`OBJ_FACING`'s bit 7, its animation from the start); then the
     /// ways tried (`func_002494`), and its sprite shown again if its
-    /// facing changed.  Gives back d0, d1, d2, d4, d6, a0, a4, a6.
+    /// facing changed.  Gives back d0, d1, d2, d4, d6, a4, a6.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_0023ba(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a0: u32, obj: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32) {
+    pub fn r_0023ba(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a0: u32, obj: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32) {
         self.r_00157a();
         let x_low = self.read8(obj + OBJ_X_LOW);
         self.write8(SAVED_X_LOW, x_low);
@@ -308,7 +308,7 @@ impl Game {
         } else {
             d0 = low_byte(d0, request & 0xF);
         }
-        let (d0, d1, d4, d6, a0, obj, a6) = self.r_002494(d0, d1, d2, d4, d6, a0, obj, a6, x);
+        let (d0, d1, d4, d6, obj, a6) = self.r_002494(d0, d1, d2, d4, d6, a0, obj, a6, x);
         let facing = self.read8(obj + OBJ_FACING);
         let d0 = if facing & 3 == self.read8(OLD_FACING) {
             low_byte(d0, facing & 3)
@@ -318,7 +318,7 @@ impl Game {
             self.write8(sprite + SPRITE_FLAGS, flags | BUDGETED);
             low_byte(d0, self.read8(obj + OBJ_FACING))
         };
-        (d0, d1, d2, d4, d6, a0, obj, a6)
+        (d0, d1, d2, d4, d6, obj, a6)
     }
 
     /// `func_002494`: the ways tried, those `REQUEST` asks for along x
@@ -327,9 +327,9 @@ impl Game {
     /// away), until one moves the object (C clear) and was asked for
     /// (or is the last); then `WALKER`'s `OBJ_31` goes down by
     /// `SPEED_POS`'s high byte (not below 0).  Gives back d0, d1, d4,
-    /// d6, a0, a4, a6.
+    /// d6, a4, a6.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_002494(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d6: u32, a0: u32, a4: u32, a6: u32, x: bool) -> (u32, u32, u32, u32, u32, u32, u32) {
+    pub fn r_002494(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d6: u32, a0: u32, a4: u32, a6: u32, x: bool) -> (u32, u32, u32, u32, u32, u32) {
         let request = self.read8(REQUEST);
         let mut r = (low_byte(d0, request & 0xC), d1, d4, d6, a0, a4, a6, x, false);
         let order: [(TryFn, u8); 4] = if request & 0xC != 0 {
@@ -349,9 +349,9 @@ impl Game {
                 break;
             }
         }
-        let (d0, d1, d4, d6, a0, a4, a6, _, _) = r;
+        let (d0, d1, d4, d6, _, a4, a6, _, _) = r;
         if !moved {
-            return (d0, d1, d4, d6, a0, a4, a6);
+            return (d0, d1, d4, d6, a4, a6);
         }
         let d4 = low_byte(d4, self.read8(WALKER));
         let (d4, walker, _) = self.r_001cfa(d4);
@@ -359,7 +359,7 @@ impl Game {
         let left = if left & 0x80 != 0 { 0 } else { left };
         self.write8(walker + OBJ_31, left);
         let (d4, a4) = self.current(d4);
-        (low_byte(d0, left), d1, d4, d6, a0, a4, a6)
+        (low_byte(d0, left), d1, d4, d6, a4, a6)
     }
 
     /// `func_00254C`: the object slides the way `OBJ_SLIDE` says (a

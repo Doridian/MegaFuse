@@ -238,7 +238,7 @@ impl Game {
         r.unwound = false;
         if self.q_next_pressed() {
             (r.d5, r.d6, r.a5, r.a6, r.x, r.c) =
-                self.r_001222(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, 3, 0x80, STEP_012276);
+                self.r_001222(r.d4, r.d5, r.d6, r.a5, 3, 0x80, STEP_012276);
             if !r.c {
                 self.write8(TASK_INDEX, r.d6 as u8);
                 self.write16(r.a6 + TASK_X, 0x88);

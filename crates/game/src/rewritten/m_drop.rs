@@ -107,7 +107,7 @@ impl Game {
         self.write8(SPRITE_KIND, kind);
         let r = &mut *regs;
         (r.d5, r.d6, r.a5, r.a6, r.x, _) =
-            self.r_001222(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, DEPTH, PRIORITY, routine);
+            self.r_001222(r.d4, r.d5, r.d6, r.a5, DEPTH, PRIORITY, routine);
         (r.d0, _) = self.r_00ca06(r.d0, r.a5, r.a6);
         self.r_00187c(r.a6);
         r.unwound = false;
@@ -134,7 +134,7 @@ impl Game {
         regs.unwound = false;
         let r = &mut *regs;
         (r.d0, _, _) = self.r_001b7e(r.a5, r.a6);
-        (r.d0, r.x, _) = self.r_001b5c(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a5);
+        (r.d0, r.x, _) = self.r_001b5c(r.d0, r.a5);
         let stopped;
         (r.c, stopped) = self.r_001bb4();
         if stopped {
@@ -200,7 +200,7 @@ impl Game {
         }
         let r = &mut *regs;
         (r.d0, _, _) = self.r_001b7e(r.a5, a6);
-        (r.d0, r.x, r.c) = self.r_001b5c(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a5);
+        (r.d0, r.x, r.c) = self.r_001b5c(r.d0, r.a5);
     }
 
     /// `func_00DE62`, a cell routine (kind 7): `SPRITE_KIND` 0x95, a
@@ -223,7 +223,7 @@ impl Game {
         regs.unwound = false;
         if self.read8(regs.a6 + TASK_BITS) != BOTH {
             let r = &mut *regs;
-            (r.d0, r.x, r.c) = self.r_00df1e(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a5, r.a6);
+            (r.d0, r.x, r.c) = self.r_00df1e(r.a5, r.a6);
             return;
         }
         self.write8(regs.a6 + TASK_COUNT, 0x80);
@@ -267,15 +267,15 @@ impl Game {
         (r.d6, r.a6, _) = self.r_0005f8(r.d6);
         r.d5 = low_byte(r.d5, self.read8(SLOT_INDEX));
         r.a5 = self.read32(SLOT_ADDR);
-        (r.d0, r.x, r.c) = self.r_00df1e(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a5, r.a6);
+        (r.d0, r.x, r.c) = self.r_00df1e(r.a5, r.a6);
     }
 
     /// `func_00DEA2`'s end (0xDF1E): drawn (`func_001B94`,
     /// `func_001B74`).  Gives back d0, X and C.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_00df1e(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a5: u32, a6: u32) -> (u32, bool, bool) {
+    pub fn r_00df1e(&mut self, a5: u32, a6: u32) -> (u32, bool, bool) {
         let (d0, _, _) = self.r_001b94(a5, a6);
-        self.r_001b74(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a5, a6)
+        self.r_001b74(d0, a5, a6)
     }
 
     /// `func_00DF26`: each object in use with `OBJ_11` set and not bit
@@ -395,6 +395,6 @@ impl Game {
         regs.d0 = low_byte(d0, 0xFE);
         regs.x = x;
         let r = &mut *regs;
-        r.c = self.r_0007d2(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, x);
+        r.c = self.r_0007d2(r.d0);
     }
 }

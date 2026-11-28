@@ -78,7 +78,7 @@ impl Game {
     /// registers but d7 are kept.  Gives back X.
     /// No script calls it: reviewed by reading.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_00555e(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> bool {
+    pub fn r_00555e(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32) -> bool {
         self.write8(DIRECTION, d0 as u8);
         let (d0, _) = self.r_0015e6(a4);
         let direction = self.read8(DIRECTION);
@@ -96,7 +96,7 @@ impl Game {
         if there {
             return x;
         }
-        let (d0, _, _, _, _, _, x) = self.r_0055a0(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5);
+        let (d0, _, _, _, _, _, x) = self.r_0055a0(d0, d1, d2, d4, d5, d6, a5);
         self.r_0034b6(low_byte(d0, MADE_SOUND));
         x
     }
@@ -107,8 +107,8 @@ impl Game {
     /// a6 (the task's slot and record) and X.
     /// No script calls it: reviewed by reading.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_0055a0(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, bool) {
-        let (d5, d6, sprite, task, x, failed) = self.r_001222(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, TASK_DEPTH, TASK_PRIORITY, TASK_ROUTINE);
+    pub fn r_0055a0(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, bool) {
+        let (d5, d6, sprite, task, x, failed) = self.r_001222(d4, d5, d6, a5, TASK_DEPTH, TASK_PRIORITY, TASK_ROUTINE);
         if failed {
             return (d0, d1, d5, d6, sprite, task, x);
         }
@@ -282,7 +282,7 @@ impl Game {
             (r.x, there) = self.r_005516(r.d0);
             r.c = there;
             if !there {
-                (r.d0, r.d1, r.d5, r.d6, r.a5, r.a6, r.x) = self.r_0055a0(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+                (r.d0, r.d1, r.d5, r.d6, r.a5, r.a6, r.x) = self.r_0055a0(r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a5);
             }
         }
         self.e_cell_task_ends(r);

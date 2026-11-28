@@ -190,7 +190,7 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         r.d0 = low_byte(r.d0, SEVEN_DEPTH);
-        r.c = self.r_0007d2(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.x);
+        r.c = self.r_0007d2(r.d0);
         if (self.read8(STATE) as i8) < 0 {
             self.write32(r.a4 + OBJ_ROUTINE, ROUTINE_01DE66);
         }
@@ -346,7 +346,7 @@ impl Game {
         self.write16(AT_Y, y);
         self.write8(LEFT, 0);
         loop {
-            (r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_001222(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, TASK_DEPTH, TASK_PRIORITY, ROUTINE_01DC60);
+            (r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_001222(r.d4, r.d5, r.d6, r.a5, TASK_DEPTH, TASK_PRIORITY, ROUTINE_01DC60);
             self.r_01dec4();
             self.r_00152a(r.a6);
             self.write8(r.a5 + SPRITE_FLAGS, FLAGS);
@@ -407,7 +407,7 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         r.d0 = low_byte(r.d0, THROWN_DEPTH);
-        r.c = self.r_0007d2(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.x);
+        r.c = self.r_0007d2(r.d0);
         let phase = self.read8(r.a4 + OBJ_PHASE);
         r.d0 = low_byte(r.d0, phase);
         if phase == 0 {

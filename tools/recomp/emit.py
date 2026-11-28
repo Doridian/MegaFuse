@@ -28,6 +28,21 @@ def fname(e):
     return 'r_%06x' % e
 
 
+# The routines rewritten in crates/game/src/rewritten/waits/ (they wait
+# for the frame): called through a wrapper, `w_XXXXXX`, which the waits
+# build makes check the rewrite against the translation, `t_XXXXXX`
+# (translate.py, docs/PORT.md "Rewriting").
+WAITS = set()
+
+
+def callname(e):
+    return ('w_%06x' if e in WAITS else 'r_%06x') % e
+
+
+def defname(e):
+    return ('t_%06x' if e in WAITS else 'r_%06x') % e
+
+
 def sorted_res(xs):
     return [x for x in ORDER if x in xs]
 
@@ -256,11 +271,11 @@ class Emitter:
         if r.crash:
             return ('    pub fn %s(&mut self) {\n        panic!("exception: '
                     'the game crashed (its handler at {:#08X})", 0x%X_u32);\n'
-                    '    }\n' % (fname(e), e))
+                    '    }\n' % (defname(e), e))
         if r.error:
             return ('    pub fn %s(&mut self, _regs: &mut Regs) {\n'
                     '        unimplemented!("routine %06X: %s");\n    }\n' % (
-                        fname(e), e, r.error.replace('"', "'")))
+                        defname(e), e, r.error.replace('"', "'")))
         self.r = r
         self.waits = set()
         self.live = self.liveness(r)
@@ -268,15 +283,15 @@ class Emitter:
         self.root = e in self.roots
         lines = []
         if self.root:
-            sig = 'pub fn %s(&mut self)' % fname(e)
+            sig = 'pub fn %s(&mut self)' % defname(e)
             params = []
         elif self.family:
-            sig = 'pub fn %s(&mut self, regs: &mut Regs)' % fname(e)
+            sig = 'pub fn %s(&mut self, regs: &mut Regs)' % defname(e)
             params = []
         else:
             params = self.params(r)
             sig = 'pub fn %s(&mut self%s)%s' % (
-                fname(e), ''.join(', %s: %s' % (n, t) for n, t in params),
+                defname(e), ''.join(', %s: %s' % (n, t) for n, t in params),
                 self.ret_type(self.results(r)))
         lines.append('    #[allow(unused_mut, unused_variables, '
                      'unused_assignments, unreachable_code, '
@@ -457,19 +472,19 @@ class Emitter:
             return ['unimplemented!("a call into the middle of code at '
                     '{:#08X}", 0x%X_u32);' % e], None
         if callee.crash:
-            return ['self.%s();' % fname(e)], None
+            return ['self.%s();' % callname(e)], None
         if e in self.roots:
-            return ['self.%s();' % fname(e)], None
+            return ['self.%s();' % callname(e)], None
         if e == self.reset:
             # a soft reset: the step ends where the reset routine leaves
             # the registers (Game::step goes on from there)
             return ['{', '    let mut regs = %s;' % self.regs_in(),
-                    '    self.%s(&mut regs);' % fname(e),
+                    '    self.%s(&mut regs);' % callname(e),
                     '    self.restarted = Some(regs);', '}'], None
         if self.is_family(e):
             outs = sorted_res(self.f.fam_out[self.f.fam_of[e]])
             return (['{', '    let mut regs = %s;' % self.regs_in(),
-                     '    self.%s(&mut regs);' % fname(e)] +
+                     '    self.%s(&mut regs);' % callname(e)] +
                     ['    ' + l for l in self.regs_back(outs)] +
                     ['    unwound = regs.unwound;', '}'],
                     'unwound' if callee.unwind is not False else None)
@@ -494,7 +509,7 @@ class Emitter:
             else:
                 args.append(n)
         res = self.results(callee)
-        call = 'self.%s(%s)' % (fname(e), ', '.join(args))
+        call = 'self.%s(%s)' % (callname(e), ', '.join(args))
         names = [n for n, _ in res]
         if not names:
             return [call + ';'], None

@@ -356,7 +356,7 @@ impl Game {
         }
         if self.read8(MODE) & MODE_0 == 0 {
             if self.read8(CLOCK_MINUTES) == 0 {
-                (d0, d5, d6, a5, a6) = self.r_00adf2(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+                (d0, d5, d6, a5, a6) = self.r_00adf2(d0, d4, d5, d6, a5, a6);
             }
         } else if self.read8(CLOCK_TENTHS) == 0 && self.read8(CLOCK_SECONDS) == 1 && self.read8(CLOCK_MINUTES) == 1 {
             (d0, d1, d5, d6, a0, a5, a6) = self.r_00b1a2(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5);
@@ -454,7 +454,7 @@ impl Game {
     /// (`LAST_MINUTE_SOUND`).  Gives back d0, d5, a5 (the last record's
     /// index and address), d6 and a6 (the task's).
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_00adf2(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32) {
+    pub fn r_00adf2(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32) {
         if self.read8(LARGE_CLOCK_MADE) != 0 || self.read8(MODE) & MODE_7 != 0 {
             return (d0, d5, d6, a5, a6);
         }
@@ -465,10 +465,10 @@ impl Game {
         }
         let made = self.read8(LARGE_CLOCK_MADE);
         self.write8(LARGE_CLOCK_MADE, made.wrapping_add(1));
-        let (mut d5, d6, mut a5, task, mut x, _) = self.r_001222(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, LARGE_CLOCK_DEPTH, LARGE_CLOCK_PRIORITY, LARGE_CLOCK);
+        let (mut d5, d6, mut a5, task, mut x, _) = self.r_001222(d4, d5, d6, a5, LARGE_CLOCK_DEPTH, LARGE_CLOCK_PRIORITY, LARGE_CLOCK);
         let depth = u32::from(LARGE_CLOCK_DEPTH);
         for field in [LARGE_ONES, LARGE_MARK, LARGE_TENTHS] {
-            (d5, a5, x, _) = self.r_000796(depth, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, x);
+            (d5, a5, x, _) = self.r_000796(depth, d5, a5, x);
             self.write8(task + field, d5 as u8);
             self.write8(a5 + SPRITE_FRAME, 0);
         }

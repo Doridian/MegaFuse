@@ -144,7 +144,7 @@ impl Game {
     /// object or none can be put.  Gives back d0, d4, d5, d6, a0, a4
     /// and a6.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_005776(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32) {
+    pub fn r_005776(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a0: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32) {
         let (mut d4, mut d6, mut a6) = (d4, d6, a6);
         if self.read8(BITS_A933) & 0x40 != 0 {
             let object;
@@ -169,7 +169,7 @@ impl Game {
         if d0 as u8 != 1 {
             let slot = self.read8(SLOT_INDEX);
             let slot_addr = self.read32(SLOT_ADDR);
-            let (d0, d4, d5, d6, a0, a4, _, a6, _) = self.r_0058f0(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a5, a6);
+            let (d0, d4, d5, d6, a0, a4, _, a6, _) = self.r_0058f0(d0, d4, d5, d6, a5, a6);
             self.write32(SLOT_ADDR, slot_addr);
             self.write8(SLOT_INDEX, slot);
             return (d0, d4, d5, d6, a0, a4, a6);
@@ -181,7 +181,7 @@ impl Game {
             d0 = low_byte(d0, flag);
             if flag != 0 {
                 let (d4, a4) = self.e_running(d4);
-                return self.e_put_line(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, a6);
+                return self.e_put_line(d4, d5, d6, a4, a5, a6);
             }
             let (d4, a4) = self.e_running(d4);
             return (d0, d4, d5, d6, cell, a4, a6);
@@ -195,7 +195,7 @@ impl Game {
     /// the cell has an object (`func_0018F8`) or none can be put.  The
     /// cell and the slot are kept.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    fn e_put_line(&mut self, _d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32) {
+    fn e_put_line(&mut self, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32) {
         let cell = self.read16(CELL);
         let slot = self.read8(SLOT_INDEX);
         let slot_addr = self.read32(SLOT_ADDR);
@@ -210,7 +210,7 @@ impl Game {
                 break;
             }
             let failed;
-            (d0, d4, d5, d6, a0, a4, a5, a6, failed) = self.r_0058f0(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a5, a6);
+            (d0, d4, d5, d6, a0, a4, a5, a6, failed) = self.r_0058f0(d0, d4, d5, d6, a5, a6);
             if failed {
                 break;
             }
@@ -285,7 +285,7 @@ impl Game {
     /// running object.  Gives back d0, d4, d5, d6, a0, a4, a5, a6 and C
     /// (set when none was put).
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_0058f0(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, bool) {
+    pub fn r_0058f0(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, bool) {
         let (cell, _) = self.r_00167a();
         let byte = self.read8(cell);
         let mut d0 = low_byte(d0, byte);
@@ -297,7 +297,7 @@ impl Game {
             d0 = low_byte(d0, put);
             if put < self.read8(object + OBJ_MAY_PUT) {
                 self.write8(object + OBJ_PUT, put.wrapping_add(1));
-                let (d5, d6, sprite, task, _, failed) = self.r_001222(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, object, a5, PUT_TASK_DEPTH, PUT_TASK_PRIORITY, PUT_TASK);
+                let (d5, d6, sprite, task, _, failed) = self.r_001222(d4, d5, d6, a5, PUT_TASK_DEPTH, PUT_TASK_PRIORITY, PUT_TASK);
                 if failed {
                     let (d4, object) = self.e_chosen(d4);
                     let put = self.read8(object + OBJ_PUT);
@@ -509,7 +509,7 @@ impl Game {
     /// sound.  d4 and a4 are kept.  Gives back d0, d6, a0, a6 and X.
     /// No script calls it: reviewed by reading.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_005b8c(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, bool) {
+    pub fn r_005b8c(&mut self, d0: u32, d2: u32, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, bool) {
         self.write8(DIRECTION, d0 as u8);
         let (d0, a0, x, no) = self.r_002c36(d0, a4);
         if no {
@@ -522,7 +522,7 @@ impl Game {
         self.r_00187c(a6);
         let current = self.read8(CURRENT_TASK);
         self.write8(CURRENT_TASK, d6 as u8);
-        let (d0, a0, x) = self.r_005bd2(d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, a6);
+        let (d0, a0, x) = self.r_005bd2(d4, d5, d6, a5, a6);
         let d0 = low_byte(d0, THROWN_SOUND);
         self.r_0034b6(d0);
         self.write8(CURRENT_TASK, current);
@@ -537,7 +537,7 @@ impl Game {
     /// back d0, a0 and X.
     /// No script calls it: reviewed by reading.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_005bd2(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, bool) {
+    pub fn r_005bd2(&mut self, d4: u32, d5: u32, d6: u32, a5: u32, a6: u32) -> (u32, u32, bool) {
         let direction = self.read8(DIRECTION);
         let flags = self.read8(a6 + TASK_FLAGS);
         self.write8(a6 + TASK_FLAGS, (flags & 0x38) | 0x20 | direction);
@@ -548,7 +548,7 @@ impl Game {
         self.r_00167a();
         let (d0, a0) = self.r_00168c(d0);
         self.r_00053e(d6, THROWN);
-        let (d0, x, _) = self.r_004ff4(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5);
+        let (d0, x, _) = self.r_004ff4(d0, d4, d5, d6, a5);
         (d0, a0, x)
     }
 

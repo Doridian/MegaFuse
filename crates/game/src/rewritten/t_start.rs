@@ -95,7 +95,7 @@ impl Game {
         (r.d4, r.a4, r.x) = self.r_001cfa(r.d4);
         self.write32(OBJ_INIT_ANIMS, BOSS_ANIMS);
         self.write32(OBJ_INIT_ROUTINE, BOSS_ROUTINE);
-        (r.d0, r.d5, r.a5, r.x) = self.r_0012a0(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.x);
+        (r.d0, r.d5, r.a5, r.x) = self.r_0012a0(r.d0, r.d5, r.a4, r.a5, r.x);
         self.write8(r.a4 + OBJ_OFFSET, 0x88);
         self.write8(r.a5 + SPRITE_FLAGS, 0x81);
         self.write8(r.a4 + OBJ_0F, 0x21);

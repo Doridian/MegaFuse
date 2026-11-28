@@ -204,13 +204,13 @@ impl Game {
         self.write16(POSITION_Y, START_Y);
         self.write32(OBJ_INIT_ROUTINE, COMING_DOWN);
         let (d4, obj, x) = self.r_001cfa(OBJECT);
-        let (d0, d5, sprite, x) = self.r_0012a0(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, obj, a5, x);
+        let (d0, d5, sprite, x) = self.r_0012a0(d0, d5, obj, a5, x);
         self.write8(sprite + SPRITE_FLAGS, 0x81);
         self.write8(obj + OBJ_NUMBER, 0x21);
         self.write32(obj + OBJ_ANIM, ANIM_DE288);
         let (d0, d1, d2, d5, a0, a5, _, _, _) = self.r_001336(d0, d1, d2, d5, obj, x);
         self.write8(COUNT, 0x10);
-        let (d5, d6, sprite, task, x, _) = self.r_001222(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, obj, a5, 0xF0, 0x32, COUNT_TASK);
+        let (d5, d6, sprite, task, x, _) = self.r_001222(d4, d5, d6, a5, 0xF0, 0x32, COUNT_TASK);
         self.write8(sprite + SPRITE_FLAGS, 0xC1);
         self.write8(sprite + SPRITE_FRAME, 0xA9);
         self.write8(sprite + SPRITE_X_LOW, 0x80);
@@ -329,7 +329,7 @@ impl Game {
             self.write16(SPEED, speed << 1);
         }
         (r.d0, r.d1, r.d2, r.d4, r.d5, r.a0, r.a4, r.a5, r.x, r.c) =
-            self.r_004096(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+            self.r_004096(r.d0, r.d1, r.d2, r.d4, r.d5, r.a4, r.a5);
         if r.c {
             (r.d6, r.a6, r.x, r.c) = self.r_01a04c(r.d4, r.d5, r.d6, r.a4);
             return;
@@ -337,7 +337,7 @@ impl Game {
         r.d0 = SOUND_1C;
         (r.d1, r.d2, r.x) = self.r_0034de(r.d0, r.d1, r.d2, r.a4);
         r.d0 = 8;
-        r.c = self.r_0007d2(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.x);
+        r.c = self.r_0007d2(r.d0);
         let mark = self.read8(r.a4 + OBJ_SAVED) & 0xF0;
         r.d0 = low_byte(r.d0, mark);
         if mark == 0 {
@@ -426,11 +426,11 @@ impl Game {
         self.r_001a10(r.a4);
         self.r_001a18(r.a4);
         (r.d5, r.d6, r.a5, r.a6, r.x, r.c) =
-            self.r_001222(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, 7, 0x32, CELL_TASK);
+            self.r_001222(r.d4, r.d5, r.d6, r.a5, 7, 0x32, CELL_TASK);
         let (d5, a5) = (r.d5, r.a5);
         r.d0 = 9;
         let (index, sprite, _, _) =
-            self.r_000796(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.x);
+            self.r_000796(r.d0, r.d5, r.a5, r.x);
         self.write8(r.a6 + TASK_SPRITE, index as u8);
         self.write8(sprite + SPRITE_FLAGS, 0x81);
         (r.d5, r.a5) = (d5, a5);
@@ -484,7 +484,7 @@ impl Game {
         if r.c {
             r.d0 = low_byte(r.d0, SOUND_84 as u8);
             self.r_0034b6(r.d0);
-            (r.d0, r.x) = self.r_019a48(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+            (r.d0, r.x) = self.r_019a48(r.d0, r.d1, r.d4, r.d5, r.d6, r.a4, r.a5);
             self.write32(r.a4 + OBJ_ROUTINE, WALKING);
             self.write8(r.a4 + OBJ_SAVED, 0x90);
             self.write8(COUNT, 0);
@@ -499,7 +499,7 @@ impl Game {
     /// (`func_0041D0`).  The registers are kept but d0 (its low byte
     /// the next angle) and X.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_019a48(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, bool) {
+    pub fn r_019a48(&mut self, d0: u32, d1: u32, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32) -> (u32, bool) {
         self.r_001a10(a4);
         let y = self.read8(a4 + OBJ_Y_LOW).wrapping_add(8);
         self.write8(B_Y_LOW, y);
@@ -519,7 +519,7 @@ impl Game {
         loop {
             let task;
             (d5, d6, a5, task, _, _) =
-                self.r_001222(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, 6, 0x32, ROUND_TASK);
+                self.r_001222(d4, d5, d6, a5, 6, 0x32, ROUND_TASK);
             self.write8(a5 + SPRITE_FLAGS, 0x81);
             self.write8(task + TASK_RADIUS, 0);
             angle = self.read8(BYTE_80C5);

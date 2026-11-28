@@ -177,7 +177,7 @@ impl Game {
     /// first free one from 2; C set (and nothing done) when `LIMIT` is
     /// 0x44.  Gives back d5 (its index), a5 (its address), X and C.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_000796(&mut self, depth: u32, _d1: u32, _d2: u32, _d3: u32, _d4: u32, d5: u32, _d6: u32, _d7: u32, _a0: u32, _a1: u32, _a2: u32, _a3: u32, _a4: u32, a5: u32, x: bool) -> (u32, u32, bool, bool) {
+    pub fn r_000796(&mut self, depth: u32, d5: u32, a5: u32, x: bool) -> (u32, u32, bool, bool) {
         self.write8(DEPTH, depth as u8);
         if self.read8(LIMIT) == 0x44 {
             return (d5, a5, x, true);
@@ -197,7 +197,7 @@ impl Game {
     /// `func_0007D2`: the task's record at depth `depth` (d0's low
     /// byte), moved in the list.  Gives back C (clear).
     #[allow(clippy::too_many_arguments)]
-    pub fn r_0007d2(&mut self, depth: u32, _d1: u32, _d2: u32, _d3: u32, _d4: u32, _d5: u32, _d6: u32, _d7: u32, _a0: u32, _a1: u32, _a2: u32, _a3: u32, _x: bool) -> bool {
+    pub fn r_0007d2(&mut self, depth: u32) -> bool {
         let index = self.read8(CURRENT);
         let record = self.read32(CURRENT_ADDR);
         self.write8(DEPTH, depth as u8);
@@ -209,7 +209,7 @@ impl Game {
     /// `func_0007F4`: record `d5` (its low byte), at a5, linked in at
     /// the depth in `DEPTH`.  Gives back d5 (the index) and C (clear).
     #[allow(clippy::too_many_arguments)]
-    pub fn r_0007f4(&mut self, _d0: u32, _d1: u32, _d2: u32, _d3: u32, _d4: u32, d5: u32, _d6: u32, _d7: u32, _a0: u32, _a1: u32, _a2: u32, _a3: u32, _a4: u32, a5: u32, _x: bool) -> (u32, bool) {
+    pub fn r_0007f4(&mut self, d5: u32, a5: u32) -> (u32, bool) {
         (self.link_sprite(d5, a5), false)
     }
 
@@ -219,18 +219,16 @@ impl Game {
     /// record deeper starting at a6 (index `d6`).  Gives back d5 (the
     /// index), N, Z (as the index's) and C (clear).
     #[allow(clippy::too_many_arguments)]
-    pub fn r_000800(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32, x: bool) -> (u32, bool, bool, bool) {
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, ..Regs::default() };
+    pub fn r_000800(&mut self, d4: u32, d5: u32, d6: u32, a5: u32, a6: u32) -> (u32, bool, bool, bool) {
+        let mut r = Regs { d4, d5, d6, a5, a6, ..Regs::default() };
         self.lo_link_from(&mut r);
         (r.d5, r.n, r.z, r.c)
     }
 
-    /// `func_000810` (the `bra` back to `func_000800`'s loop, an entry
-    /// because the number 0x810 at 0xE4C looks like its address):
-    /// `func_000800`.  Gives back d4, d5, d6, a4, a6, N, Z and C as the
-    /// loop and the link leave them.
-    pub fn r_000810(&mut self, regs: &mut Regs) {
-        self.lo_link_from(regs);
+    /// `func_000810` (the `bra` back to `func_000800`'s loop; an entry
+    /// of the disassembly's, no call reaches it): `func_000800`.
+    pub fn r_000810(&mut self, d4: u32, d5: u32, d6: u32, a5: u32, a6: u32) -> (u32, bool, bool, bool) {
+        self.r_000800(d4, d5, d6, a5, a6)
     }
 
     /// `func_000800`'s loop and link on `r`: d4 the depth, d5 the
@@ -289,9 +287,8 @@ impl Game {
         u32::from(index)
     }
 
-    /// `func_00084E`: the record at `record` out of the list.  Gives
-    /// back a4, the one before it.
-    pub fn r_00084e(&mut self, record: u32) -> u32 {
+    /// `func_00084E`: the record at `record` out of the list.
+    pub fn r_00084e(&mut self, record: u32) {
         let prev = self.read8(record + PREV);
         let prev_record = self.read32(record + PREV_ADDR);
         let next = self.read8(record + NEXT);
@@ -300,7 +297,6 @@ impl Game {
         self.write32(next_record + PREV_ADDR, prev_record);
         self.write8(prev_record + NEXT, next);
         self.write32(prev_record + NEXT_ADDR, next_record);
-        prev_record
     }
 
     /// `func_000870`: record `d0` (its low byte) freed: it becomes the

@@ -200,9 +200,9 @@ impl Game {
     }
 
     /// `func_016EFE`: the place's x read (a word: `POSITION_X`), then
-    /// `func_016F08`.  Gives back d0.
+    /// `func_016F08`.
     /// No script calls it (`func_016F74` does): reviewed by reading.
-    pub fn r_016efe(&mut self, d0: u32, d1: u32) -> u32 {
+    pub fn r_016efe(&mut self, d0: u32, d1: u32) {
         let (d0, _) = self.r_015f62(d0, d1);
         self.write16(POSITION_X, d0 as u16);
         self.r_016f08(d0, d1)
@@ -210,15 +210,14 @@ impl Game {
 
     /// `func_016F08`: the place's y and the speed read (words:
     /// `POSITION_Y`, `SPEED`), then `CHOICE` (a byte) and a byte passed
-    /// over.  Gives back d0.
-    pub fn r_016f08(&mut self, d0: u32, d1: u32) -> u32 {
+    /// over.
+    pub fn r_016f08(&mut self, d0: u32, d1: u32) {
         let (d0, _) = self.r_015f62(d0, d1);
         self.write16(POSITION_Y, d0 as u16);
         let (d0, _) = self.r_015f62(d0, d1);
         self.write16(SPEED, d0 as u16);
         let (d0, _, _, _) = self.r_015f54(d0);
         self.write8(CHOICE, d0 as u8);
-        let (d0, _, _, _) = self.r_015f54(d0);
-        d0
+        self.r_015f54(d0);
     }
 }

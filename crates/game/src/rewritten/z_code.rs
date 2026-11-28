@@ -112,7 +112,7 @@ impl Game {
     /// plus a check of its low byte's bits (and `ALL_SET`), split into
     /// digits (`func_01BB2C`) and shown (`func_01BB9A`).  Gives back
     /// d0, d3, d5, a0, a5, X and C as `func_01BB9A` leaves them.
-    pub fn r_01ba3c(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, bool, bool) {
+    pub fn r_01ba3c(&mut self, d3: u32, d5: u32, a5: u32) -> (u32, u32, u32, u32, u32, bool, bool) {
         let stage = self.read8(CODE_STAGE);
         self.write8(NUMBER_LOW, (stage & 7) << 4);
         let flags = self.read8(CODE_FLAGS);
@@ -135,7 +135,7 @@ impl Game {
             let value = self.read8(from);
             self.write8(SHOWN + i as u32, value);
         }
-        self.r_01bb9a(d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, x)
+        self.r_01bb9a(d3, d5, a5, x)
     }
 
     /// `func_01BAF6`: d0's low byte's hundreds to `THOUSANDS`, its tens
@@ -192,11 +192,11 @@ impl Game {
     /// digit, flags 0x80.  Gives back d0 (0x1E, its low byte the last
     /// frame), d3 (its low word 4), d5 and a5 (the last record), a0
     /// (`SHOWN`), X and C (clear).
-    pub fn r_01bb9a(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, x: bool) -> (u32, u32, u32, u32, u32, bool, bool) {
-        let (mut d0, mut d5, mut a0, mut a5, mut x) = (0, d5, a0, a5, x);
+    pub fn r_01bb9a(&mut self, d3: u32, d5: u32, a5: u32, x: bool) -> (u32, u32, u32, u32, u32, bool, bool) {
+        let (mut d0, mut d5, mut a0, mut a5, mut x) = (0, d5, 0, a5, x);
         for i in 0..4u8 {
             d0 = u32::from(DIGIT_DEPTH);
-            (d5, a5, _, _) = self.r_000796(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, x);
+            (d5, a5, _, _) = self.r_000796(d0, d5, a5, x);
             let value = self.read8(SHOWN_X + u32::from(i));
             self.write8(a5 + SPRITE_X_LOW, value);
             self.write8(a5 + SPRITE_X_HIGH, 0);
@@ -382,7 +382,7 @@ impl Game {
         }
         (r.x, r.c) = self.r_00053e(r.d6, R_01BD36);
         r.d0 = u32::from(CURSOR_DEPTH);
-        (r.d5, r.a5, r.x, r.c) = self.r_000796(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.x);
+        (r.d5, r.a5, r.x, r.c) = self.r_000796(r.d0, r.d5, r.a5, r.x);
         self.write8(r.a6 + TASK_SPRITE, r.d5 as u8);
         self.write8(r.a5 + SPRITE_FRAME, CURSOR_FRAME);
         let x = self.z_cursor_x(r);

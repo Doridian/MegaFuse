@@ -99,9 +99,9 @@ impl Game {
     /// (`func_001B7E`) and its depth (`func_001B5C`).  Gives back d0, X
     /// and C.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_00d074(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a5: u32, a6: u32) -> (u32, bool, bool) {
+    pub fn r_00d074(&mut self, a5: u32, a6: u32) -> (u32, bool, bool) {
         let (d0, _, _) = self.r_001b7e(a5, a6);
-        self.r_001b5c(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a5)
+        self.r_001b5c(d0, a5)
     }
 
     /// `func_00E29E`, a task's routine: while bit 0 of `FLAGS` is clear,
@@ -117,7 +117,7 @@ impl Game {
             return;
         }
         self.write8(r.a5 + SPRITE_FRAME, 0);
-        (r.d0, r.x, r.c) = self.r_00e2f2(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a5, r.a6);
+        (r.d0, r.x, r.c) = self.r_00e2f2(r.a5, r.a6);
         self.ya_yield(r, AFTER_E29E);
     }
 

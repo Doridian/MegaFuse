@@ -210,7 +210,7 @@ impl Game {
         self.r_008664(r);
         self.r_0002da();
         (r.d5, r.d6, r.a5, r.a6) =
-            self.r_01865e(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+            self.r_01865e(r.d4, r.d5, r.d6, r.a5);
         self.write8(r.a6 + TASK_RADIUS, RADIUS_FULL);
         self.y_start_task(r, 0x32, TASK_175A4);
         self.write8(r.a6 + TASK_ANGLE, 0x10);
@@ -263,7 +263,7 @@ impl Game {
             return;
         }
         (r.d0, r.d1, r.d5, r.d6, r.a5, r.a6, r.x, r.c) =
-            self.r_0183b8(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+            self.r_0183b8(r.d1, r.d4, r.d5, r.d6, r.a5);
         self.yb_own(r);
         let times = self.read8(r.a6 + TASK_TIMES);
         if times == 0 {

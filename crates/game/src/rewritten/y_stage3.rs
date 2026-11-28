@@ -220,13 +220,13 @@ impl Game {
         self.write16(SPEED, speed);
         self.write8(r.a4 + OBJ_26, 0);
         (r.d0, r.d1, r.d2, r.d4, r.d5, r.a0, r.a4, r.a5, r.x, r.c) =
-            self.r_004096(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+            self.r_004096(r.d0, r.d1, r.d2, r.d4, r.d5, r.a4, r.a5);
         if r.c {
             (r.d0, r.d6, r.a6, r.x, r.c) = self.r_01a0fc(r.d0, r.d4, r.d5, r.d6, r.a4);
             return;
         }
         r.d0 = 8;
-        r.c = self.r_0007d2(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.x);
+        r.c = self.r_0007d2(r.d0);
         let timer = self.read8(r.a4 + OBJ_TIMER) & 0xF0;
         r.d0 = low_byte(r.d0, timer);
         r.c = false;
@@ -289,7 +289,7 @@ impl Game {
         }
         r.d0 = low_byte(r.d0, 0x84);
         self.r_0034b6(r.d0);
-        (r.d0, r.x) = self.r_01a18c(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.x) = self.r_01a18c(r.d0, r.d4, r.d5, r.d6, r.a4, r.a5);
         self.write32(r.a4 + OBJ_ROUTINE, WALKING);
         self.write8(r.a4 + OBJ_TIMER, 0x70);
         r.c = false;
@@ -302,7 +302,7 @@ impl Game {
     /// first), until one can't be had.  d4-d6, a4-a6 kept (movem).
     /// Gives back d0 and X.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_01a18c(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, bool) {
+    pub fn r_01a18c(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32) -> (u32, bool) {
         self.write8(TO_MAKE, 8);
         self.r_001a10(a4);
         self.r_001a18(a4);
@@ -313,7 +313,7 @@ impl Game {
         let (mut d5, mut d6, mut a5) = (d5, d6, a5);
         loop {
             let (next_d5, next_d6, sprite, task, x, failed) =
-                self.r_001222(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, 6, 0x32, TASK_19ACE);
+                self.r_001222(d4, d5, d6, a5, 6, 0x32, TASK_19ACE);
             (d5, d6, a5) = (next_d5, next_d6, sprite);
             if failed {
                 return (d0, x);

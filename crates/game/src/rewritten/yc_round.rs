@@ -184,7 +184,7 @@ impl Game {
             self.write8(r.a6 + TASK_ANIM_13, 0);
             self.write32(r.a6 + TASK_ANIM, ANIM_CELL_1);
             r.d0 = low_byte(r.d0, ON_CELL_1);
-            r.c = self.r_0007d2(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.x);
+            r.c = self.r_0007d2(r.d0);
             (r.d0, r.x) = self.r_001550(r.d0, r.a6);
             (r.d0, r.x, r.c) = self.r_001b7e(r.a5, r.a6);
             (r.d6, r.a6, r.x, _, r.c) = self.r_005a76(r.d2, r.d6, r.a6);

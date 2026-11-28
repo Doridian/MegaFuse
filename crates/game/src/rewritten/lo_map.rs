@@ -385,7 +385,7 @@ impl Game {
             }
         }
         (r.d6, r.a6, r.x, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, START_TASK_PRIORITY, START_TASK);
-        (r.d5, r.a5) = self.r_00355e(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d5, r.a5) = self.r_00355e(r.d1, r.d4, r.d5, r.a4, r.a5);
         // d0-d4, a0 and a4 put back
         (r.d0, r.d1, r.d2, r.d3, r.d4, r.a0, r.a4) = (d0, d1, d2, d3, d4, a0, a4);
         r.x = self.lo_cell_maps(&mut r);

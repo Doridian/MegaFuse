@@ -171,7 +171,7 @@ impl Game {
     /// No script runs it (checked by reading).
     pub fn r_00bc72(&mut self, regs: &mut Regs) {
         let frame: u8 = if regs.d0 as u8 == 0 { 0xD6 } else { 0xD7 };
-        let (d5, sprite, _, _) = self.r_000796(5, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.x);
+        let (d5, sprite, _, _) = self.r_000796(5, regs.d5, regs.a5, regs.x);
         regs.d5 = d5;
         regs.a5 = sprite;
         let x = self.read8(NEAR_X_LOW).wrapping_sub(8);

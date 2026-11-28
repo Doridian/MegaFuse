@@ -17,6 +17,7 @@ mod routines_12;
 mod routines_13;
 mod families;
 mod by_address;
+mod waits;
 
 /// The reset routine (the vector at 4).
 pub const RESET: u32 = 0x007AAE;

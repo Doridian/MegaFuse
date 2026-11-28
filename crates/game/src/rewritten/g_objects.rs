@@ -161,12 +161,12 @@ impl Game {
 
     /// `func_001B5C`: the sprite's depth.
     fn g_depth(&mut self, r: &mut Regs) {
-        (r.d0, r.x, r.c) = self.r_001b5c(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a5);
+        (r.d0, r.x, r.c) = self.r_001b5c(r.d0, r.a5);
     }
 
     /// `func_001B50`: the sprite's depth, less the object's offset.
     fn g_depth_offset(&mut self, r: &mut Regs) {
-        (r.d0, r.x, r.c) = self.r_001b50(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.x, r.c) = self.r_001b50(r.d0, r.a4, r.a5);
     }
 
     /// `func_0015E6`: the object's cell.
@@ -223,14 +223,14 @@ impl Game {
 
     /// `func_004FD0`.
     fn g_4fd0(&mut self, r: &mut Regs) {
-        (r.d0, r.x, r.c) = self.r_004fd0(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.x, r.c) = self.r_004fd0(r.d0, r.d4, r.d5, r.d6, r.a5);
     }
 
     /// `func_001222`: a task running `routine` with a sprite record
     /// (d5, d6, a5, a6 then the sprite's and the task's; C: none).
     fn g_make_task(&mut self, r: &mut Regs, depth: u8, priority: u8, routine: u32) {
         (r.d5, r.d6, r.a5, r.a6, r.x, r.c) =
-            self.r_001222(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, depth, priority, routine);
+            self.r_001222(r.d4, r.d5, r.d6, r.a5, depth, priority, routine);
     }
 
     /// d4, a4, d5 and a5 back to the object running and its sprite
@@ -366,7 +366,7 @@ impl Game {
             let n = self.read8(ENDED);
             self.write8(ENDED, n.wrapping_add(1));
             (r.d0, r.d1, r.x, r.c) = self.r_006f1a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
-            (r.d0, r.d1, r.d2, r.a0, r.x, r.c) = self.r_006766(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5);
+            (r.d0, r.d1, r.d2, r.a0, r.x, r.c) = self.r_006766(r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a5);
         }
         r.unwound = false;
     }
@@ -421,16 +421,16 @@ impl Game {
             self.write8(r.a4 + OBJ_KIND, 3);
             r.c = false;
         }
-        (r.d0, r.d1, r.d2, r.a0, r.x, r.c) = self.r_0070f4(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.d1, r.d2, r.a0, r.x, r.c) = self.r_0070f4(r.d1, r.d2, r.a0, r.a4, r.a5);
         r.unwound = false;
     }
 
     /// `func_0070F4`: the object's cell, then `func_0071A0`.  Gives back
     /// d0, d1, d2, a0, X and C.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_0070f4(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, bool, bool) {
+    pub fn r_0070f4(&mut self, d1: u32, d2: u32, a0: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, bool, bool) {
         self.r_0015e6(a4);
-        self.r_0071a0(d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5)
+        self.r_0071a0(d1, d2, a0, a4, a5)
     }
 
     /// `func_0070FC`: the animation a frame on; each time it ends
@@ -444,7 +444,7 @@ impl Game {
             r.c = false;
             self.r_007110(r);
         } else {
-            (r.d0, r.d1, r.d2, r.a0, r.x, r.c) = self.r_0070f4(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5);
+            (r.d0, r.d1, r.d2, r.a0, r.x, r.c) = self.r_0070f4(r.d1, r.d2, r.a0, r.a4, r.a5);
         }
         r.unwound = false;
     }
@@ -485,7 +485,7 @@ impl Game {
             self.g_clear_counters(r.a4);
             self.g_set_anim(r);
             self.g_cell(r);
-            (r.d0, r.d1, r.d2, r.a0, r.x, r.c) = self.r_0071a0(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5);
+            (r.d0, r.d1, r.d2, r.a0, r.x, r.c) = self.r_0071a0(r.d1, r.d2, r.a0, r.a4, r.a5);
         } else {
             self.r_007174(r);
         }
@@ -523,7 +523,7 @@ impl Game {
         r.c = false;
         self.g_53a6(&mut r);
         if self.restarted.is_none() {
-            (r.d0, r.d1, r.d2, r.a0, r.x, r.c) = self.r_0071a0(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5);
+            (r.d0, r.d1, r.d2, r.a0, r.x, r.c) = self.r_0071a0(r.d1, r.d2, r.a0, r.a4, r.a5);
         }
         (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x, r.c)
     }
@@ -532,8 +532,8 @@ impl Game {
     /// object's cell, then `func_006E28`.  Gives back d0, d1, d2, a0, X
     /// and C.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_0071a0(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, bool, bool) {
-        let mut r = Regs { d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, ..Regs::default() };
+    pub fn r_0071a0(&mut self, d1: u32, d2: u32, a0: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, bool, bool) {
+        let mut r = Regs { d1, d2, a0, a4, a5, ..Regs::default() };
         self.g_place(&mut r);
         self.g_depth_offset(&mut r);
         self.g_cell(&mut r);
@@ -620,7 +620,7 @@ impl Game {
         self.g_53a6(&mut r);
         if self.restarted.is_none() {
             (r.d0, r.d1, r.d2, r.d4, r.d5, r.a0, r.a4, r.a5, r.x, r.c) =
-                self.r_00725a(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5);
+                self.r_00725a(r.d1, r.d2, r.d4, r.d5, r.a0, r.a4, r.a5);
         }
         (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x, r.c)
     }
@@ -631,8 +631,8 @@ impl Game {
     /// `func_006E28`.  Gives back d0, d1, d2, d4, d5, a0, a4, a5 (this
     /// object and its sprite record again), X and C.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_00725a(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
-        let mut r = Regs { d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, ..Regs::default() };
+    pub fn r_00725a(&mut self, d1: u32, d2: u32, d4: u32, d5: u32, a0: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
+        let mut r = Regs { d1, d2, d4, d5, a0, a4, a5, ..Regs::default() };
         self.g_place(&mut r);
         self.g_cell(&mut r);
         self.r_001542(r.a4);
@@ -756,8 +756,8 @@ impl Game {
     /// object's cell and `func_006E28`.  Gives back d0, d1, d2, a0, X
     /// and C.  (No script runs it on its own: reviewed by reading.)
     #[allow(clippy::too_many_arguments)]
-    pub fn r_00730c(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, bool, bool) {
-        let mut r = Regs { d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, ..Regs::default() };
+    pub fn r_00730c(&mut self, d1: u32, d2: u32, a0: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, bool, bool) {
+        let mut r = Regs { d1, d2, a0, a4, a5, ..Regs::default() };
         self.g_finish(&mut r);
         (r.d0, r.d1, r.d2, r.a0, r.x, r.c)
     }
@@ -896,8 +896,8 @@ impl Game {
     /// object's cell and `func_006E28`.  Gives back d0, d1, d2, a0, X
     /// and C.  (No script runs it on its own: reviewed by reading.)
     #[allow(clippy::too_many_arguments)]
-    pub fn r_007428(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, bool, bool) {
-        let mut r = Regs { d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, ..Regs::default() };
+    pub fn r_007428(&mut self, d1: u32, d2: u32, a0: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, bool, bool) {
+        let mut r = Regs { d1, d2, a0, a4, a5, ..Regs::default() };
         self.g_finish(&mut r);
         (r.d0, r.d1, r.d2, r.a0, r.x, r.c)
     }
@@ -996,7 +996,7 @@ impl Game {
         }
         if self.read8(r.a4 + OBJ_ID) == ID_PAIRED {
             (r.d0, r.d1, r.d2, r.d4, r.d5, r.a0, r.a4, r.a5, r.x, r.c) =
-                self.r_00725a(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5);
+                self.r_00725a(r.d1, r.d2, r.d4, r.d5, r.a0, r.a4, r.a5);
         } else {
             self.g_finish(r);
         }
@@ -1268,13 +1268,13 @@ impl Game {
             self.g_781a(r);
         } else {
             (r.d1, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6) =
-                self.r_007834(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+                self.r_007834(r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6);
             if self.read8(r.a4 + OBJ_ID) == ID_SPLIT {
                 (r.d0, r.d1, r.d2, r.d4, r.d5, r.a0, r.a4, r.a5, r.x, r.c) =
-                    self.r_00725a(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5);
+                    self.r_00725a(r.d1, r.d2, r.d4, r.d5, r.a0, r.a4, r.a5);
             } else {
                 self.g_cell(r);
-                (r.d0, r.d1, r.d2, r.a0, r.x, r.c) = self.r_0071a0(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5);
+                (r.d0, r.d1, r.d2, r.a0, r.x, r.c) = self.r_0071a0(r.d1, r.d2, r.a0, r.a4, r.a5);
             }
             self.g_7a56(r);
         }
@@ -1290,7 +1290,7 @@ impl Game {
     /// `func_007A56` on the registers.
     fn g_7a56(&mut self, r: &mut Regs) {
         (r.d5, r.d6, r.a5, r.a6, r.x, r.c) =
-            self.r_007a56(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x, r.c);
+            self.r_007a56(r.d4, r.d5, r.d6, r.a4, r.a5, r.a6, r.x, r.c);
     }
 
     /// `.L00781A` (in `func_0077D2`): `func_00722E` (an object
@@ -1324,8 +1324,8 @@ impl Game {
     /// down), `WORD_9EEC` 0xA0 and `func_00334C`.  Gives back d1, d4,
     /// d5, d6, a0, a4, a5 and a6.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_007834(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32) {
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
+    pub fn r_007834(&mut self, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a0: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32) {
+        let mut r = Regs { d1, d2, d4, d5, d6, a0, a4, a5, a6, ..Regs::default() };
         if self.read8(a4 + OBJ_COUNTDOWN) & 7 == 4 {
             self.r_001542(a4);
             let direction = self.read8(a4 + OBJ_DIRECTION) & 3;
@@ -1484,14 +1484,14 @@ impl Game {
 
     /// `func_007A18` on the registers.
     fn g_7a18(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.x, r.c) = self.r_007a18(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.d1, r.x, r.c) = self.r_007a18(r.d1, r.d4, r.a4, r.a5);
     }
 
     /// `.L007A18` (in `func_007A00`): `FOR_53A6` the object's index, the
     /// sprite placed and given a depth.  Gives back d0, d1, X and C.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_007a18(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, bool, bool) {
-        let mut r = Regs { d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, ..Regs::default() };
+    pub fn r_007a18(&mut self, d1: u32, d4: u32, a4: u32, a5: u32) -> (u32, u32, bool, bool) {
+        let mut r = Regs { d1, d4, a4, a5, ..Regs::default() };
         self.write8(FOR_53A6, d4 as u8);
         self.g_place(&mut r);
         self.g_depth(&mut r);
@@ -1503,8 +1503,8 @@ impl Game {
     /// its sprite's flags 1, the animation `ANIM_E3B62` and 0x4A in
     /// `TASK_COUNT`.  Gives back d5, d6, a5, a6, X and C.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_007a56(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32, x: bool, c: bool) -> (u32, u32, u32, u32, bool, bool) {
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, a6, x, c, ..Regs::default() };
+    pub fn r_007a56(&mut self, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32, a6: u32, x: bool, c: bool) -> (u32, u32, u32, u32, bool, bool) {
+        let mut r = Regs { d4, d5, d6, a4, a5, a6, x, c, ..Regs::default() };
         if c {
             self.r_001542(a4);
             self.g_make_task(&mut r, 2, 0xC2, 0x007A90);

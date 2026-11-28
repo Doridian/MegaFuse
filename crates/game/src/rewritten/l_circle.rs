@@ -122,7 +122,7 @@ impl Game {
             (r.d0, r.x, r.c) = self.r_00c310(r.a5, r.a6);
             return;
         }
-        (r.d0, r.x, r.c) = self.r_001b5c(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a5);
+        (r.d0, r.x, r.c) = self.r_001b5c(r.d0, r.a5);
         r.d0 = OBJECT_ROUTINE;
         self.write32(OBJECT_0_ROUTINE, OBJECT_ROUTINE);
         self.write32(OBJECT_5_ROUTINE, OBJECT_ROUTINE);
@@ -175,7 +175,7 @@ impl Game {
             self.write8(r.a0, 0xFF);
             r.d0 = DEPTH;
             let failed;
-            (r.d5, r.a5, r.x, failed) = self.r_000796(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.x);
+            (r.d5, r.a5, r.x, failed) = self.r_000796(r.d0, r.d5, r.a5, r.x);
             if !failed {
                 self.write8(r.a0, r.d5 as u8);
                 self.write8(r.a5 + SPRITE_FRAME, 0);
@@ -290,14 +290,14 @@ impl Game {
                 break;
             }
         }
-        (r.d0, r.d4, r.d5, r.a0, r.a4, r.a5) = self.r_00c496(r.d0, r.d5, r.a0);
+        (r.d0, r.d4, r.d5, r.a4, r.a5) = self.r_00c496(r.d0, r.d5);
         r.d0 = low_byte(r.d0, 0x20);
         r.a6 = self.r_0053ec(r.d0, r.d4, r.a4, r.a6);
         self.write8(BYTE_A429, 0);
         self.write8(BYTE_A428, 0x0F);
         self.write8(BYTE_A427, 0);
         self.write8(BYTE_A426, 0x50);
-        (r.d0, r.d5, r.d6, r.a5, r.a6) = self.r_00adf2(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        (r.d0, r.d5, r.d6, r.a5, r.a6) = self.r_00adf2(r.d0, r.d4, r.d5, r.d6, r.a5, r.a6);
         let current = self.read8(CURRENT_TASK);
         (r.d6, r.a6, r.x) = self.r_0005f8(low_byte(r.d6, current));
         let sprite = self.read8(r.a6 + TASK_SPRITE);
@@ -323,9 +323,9 @@ impl Game {
     /// their sprite record made the routine's (`SLOT_INDEX`,
     /// `SLOT_ADDR`) and freed (`func_000890`), and for one in a cell
     /// (`IN_CELL`) the cell's byte made again from its source
-    /// (`func_00168C`).  Gives back d0, d4, d5, a0, a4 and a5.
-    pub fn r_00c496(&mut self, d0: u32, d5: u32, a0: u32) -> (u32, u32, u32, u32, u32, u32) {
-        let (mut d0, mut d5, mut a0) = (d0, d5, a0);
+    /// (`func_00168C`).  Gives back d0, d4, d5, a4 and a5.
+    pub fn r_00c496(&mut self, d0: u32, d5: u32) -> (u32, u32, u32, u32, u32) {
+        let (mut d0, mut d5) = (d0, d5);
         let mut d4: u32 = u32::from(FIRST_FREED);
         let mut a4;
         let mut a5;
@@ -342,13 +342,13 @@ impl Game {
                 if used == IN_CELL {
                     (d0, _) = self.r_0015e6(a4);
                     self.r_00167a();
-                    (d0, a0) = self.r_00168c(d0);
+                    (d0, _) = self.r_00168c(d0);
                 }
                 self.r_000890();
             }
             d4 = low_byte(d4, (d4 as u8).wrapping_add(1));
             if d4 as u8 == OBJECTS {
-                return (d0, d4, d5, a0, a4, a5);
+                return (d0, d4, d5, a4, a5);
             }
         }
     }

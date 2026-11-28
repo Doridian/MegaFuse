@@ -1150,7 +1150,6 @@ impl Game {
     /// Called through a pointer at (no site the traces saw).
     pub fn call_family_26(&mut self, target: u32, regs: &mut Regs) {
         match target & 0xFF_FFFF {
-            0x000810 => self.r_000810(regs),
             0x008632 => self.r_008632(regs),
             0x008664 => self.r_008664(regs),
             0x00A8C2 => self.r_00a8c2(regs),
@@ -2177,7 +2176,6 @@ impl Game {
             0x002354 => self.r_002354(regs),
             0x0023AC => self.r_0023ac(regs),
             0x0023B2 => self.r_0023b2(regs),
-            0x000810 => self.r_000810(regs),
             0x008632 => self.r_008632(regs),
             0x008664 => self.r_008664(regs),
             0x00A8C2 => self.r_00a8c2(regs),

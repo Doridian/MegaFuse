@@ -138,7 +138,7 @@ impl Game {
     /// then `func_00BCD4`.  d0-d5 and a0-a5 are kept.  Gives back d6, a6
     /// and X.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_001d6e(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a5: u32, a6: u32) -> (u32, u32, bool) {
+    pub fn r_001d6e(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a5: u32, a6: u32) -> (u32, u32, bool) {
         let (mut d4, a4, _) = self.r_001cfa(d4);
         if self.read8(MODE) & 1 != 0 {
             d4 = ext_w(d4);
@@ -165,14 +165,13 @@ impl Game {
         let d0 = low_byte(d0, flags);
         self.write8(a4 + OBJ_FLAGS, flags);
         self.write32(OBJ_INIT_2, ROUTINE);
-        let (d0, d1, d2, d5, a0, a5, x) = self.r_001e30(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5);
+        let (d0, _, _, d5, _, a5, x) = self.r_001e30(d0, d1, d2, d4, d5, a4, a5);
         let byte = self.read8(START_10);
         self.write8(a4 + OBJ_10, byte);
         let byte = self.read8(START_11);
         self.write8(a4 + OBJ_11, byte);
         let d0 = low_byte(d0, 0x80);
-        let (d5, a5, x, _) = self.r_000796(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, x);
-        let d0 = low_word(d0, COMPANION as u16);
+        let (d5, a5, x, _) = self.r_000796(d0, d5, a5, x);
         self.write8(a4 + COMPANION + OBJ_SPRITE, d5 as u8);
         self.write32(a4 + COMPANION + OBJ_SPRITE_ADDR, a5);
         self.write8(a5 + SPR_FRAME, 0x22);
@@ -180,7 +179,7 @@ impl Game {
         let d4 = ext_w(d4);
         self.write8(BY_OBJECT_68.wrapping_add(d4 as u16 as i16 as u32), d4 as u8);
         self.write8(a4 + OBJ_32, 0xFF);
-        self.r_00bcd4(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, a6, x)
+        self.r_00bcd4(d4, d5, d6, a5, a6, x)
     }
 
     /// `func_001E30`: the object at a4 set up with `d1` (its low byte,
@@ -192,14 +191,13 @@ impl Game {
     /// animation (`func_001336`) and its sprite placed (`func_001B32`).
     /// Gives back d0, d1, d2, d5, a0, a5 and X.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_001e30(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, bool) {
+    pub fn r_001e30(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, bool) {
         let which = (d1 as u16) & 0xFF;
         self.write8(a4 + OBJ_2C, which as u8);
         let (by_two, x) = which.overflowing_add(which);
-        let d1 = low_word(d1, by_two);
         let init = self.read32(INIT_TABLE.wrapping_add(by_two as i16 as u32));
         self.write32(OBJ_INIT_AT, init);
-        let (d0, d5, a5, _) = self.r_0012a0(d0, d1, d2, d3, d4, d5, d6, d7, INIT_TABLE, a1, a2, a3, a4, a5, x);
+        let (d0, d5, a5, _) = self.r_0012a0(d0, d5, a4, a5, x);
         self.write8(a4 + OBJ_DIRECTION, 2);
         self.r_00130e(d0, a4);
         self.r_001e86(a4, a5);
@@ -357,24 +355,24 @@ impl Game {
     pub fn r_001fe6(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
         let (d0, _) = self.r_0015e6(a4);
         let (d0, d1, d4, d5, d7, a0, _, a5, _) = self.r_00211c(d0, d1, d2, d4, d5, d7, a0, a5);
-        let (d0, d4, d5, d6, a0, a4, a6) = self.r_005776(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a5, a6);
+        let (d0, d4, d5, d6, a0, a4, a6) = self.r_005776(d0, d4, d5, d6, a0, a5, a6);
         let d5 = low_byte(d5, self.read8(SLOT_INDEX));
-        let (d0, d1, d2, d4, d6, a0, a4, a6) = self.r_0023ba(d0, d1, d2, d4, d5, d6, a0, a4, a6);
-        let (mut d1, mut d2, mut d5, mut a0) = (d1, d2, d5, a0);
+        let (d0, d1, d2, d4, d6, a4, a6) = self.r_0023ba(d0, d1, d2, d4, d5, d6, a0, a4, a6);
+        let (mut d1, mut d2, mut d5) = (d1, d2, d5);
         if self.read8(a4 + OBJ_DIRECTION) & 0x80 == 0 {
             let x;
             (_, x, _) = self.r_00130e(d0, a4);
-            (_, d1, d2, d5, a0, _, _, _, _) = self.r_001336(d0, d1, d2, d5, a4, x);
+            (_, d1, d2, d5, _, _, _, _, _) = self.r_001336(d0, d1, d2, d5, a4, x);
         }
         let d5 = low_byte(d5, self.read8(SLOT_INDEX));
         let a5 = self.read32(SLOT_ADDR);
         let (d0, d1, _, _) = self.r_001b32(d1, a4, a5);
-        self.r_001b5c(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a5);
+        self.r_001b5c(d0, a5);
         let (d0, _) = self.r_0015e6(a4);
         self.r_00167a();
         let (d0, d1, d2, d4, d5, d6, a0, a4, a5, a6) = self.r_006948(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, a6);
         let (d0, d1, a0, a1, x) = self.r_002f70(d0, d1, d4, a0, a1);
-        let (d0, d1, d4, d5, a0, a4, a5, x, c) = self.r_003032(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, x);
+        let (d0, d1, d4, d5, a0, a4, a5, x, c) = self.r_003032(d0, d1, d4, d5, d6, a0, a4, a5, x);
         (d0, d1, d2, d4, d5, d6, d7, a0, a1, a4, a5, a6, x, c)
     }
 }

@@ -171,7 +171,7 @@ impl Game {
     /// its animation `ANIM_DE202`, its sprite's byte 5 0x81.
     fn ya_turning(&mut self, r: &mut Regs) {
         (r.d5, r.d6, r.a5, r.a6, r.x, r.c) =
-            self.r_001222(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, PRIORITY_32, SPRITE_KIND_B4, ROUTINE_01868A);
+            self.r_001222(r.d4, r.d5, r.d6, r.a5, PRIORITY_32, SPRITE_KIND_B4, ROUTINE_01868A);
         self.write32(r.a6 + ANIM, ANIM_DE202);
         self.write8(r.a5 + SPRITE_05, 0x81);
     }
@@ -209,13 +209,13 @@ impl Game {
     /// `func_0186B2` on the registers.
     fn ya_0186b2(&mut self, r: &mut Regs) {
         (r.d0, r.d5, r.d6, r.a0, r.a5, r.a6) =
-            self.r_0186b2(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5);
+            self.r_0186b2(r.d5, r.d6, r.a5);
     }
 
     /// `func_01865E` on the registers.
     fn ya_01865e(&mut self, r: &mut Regs) {
         (r.d5, r.d6, r.a5, r.a6) =
-            self.r_01865e(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+            self.r_01865e(r.d4, r.d5, r.d6, r.a5);
     }
 
     /// `func_0179EA`, the screen of choices' task: `func_018772`, the

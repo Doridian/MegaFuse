@@ -92,7 +92,7 @@ impl Game {
 
     /// `func_001B32` and `func_001B50`: the sprite placed, its depth.
     fn q_place(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.x, r.c) = self.r_0123bc(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.d1, r.x, r.c) = self.r_0123bc(r.d1, r.a4, r.a5);
     }
 
     /// `func_012338` and `q_place` (`loc_0124BE`).
@@ -203,17 +203,17 @@ impl Game {
     /// and `func_001B50`.  Gives back d0, d1, X and C.
     /// No script calls it: reviewed by reading.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_0123bc(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, bool, bool) {
+    pub fn r_0123bc(&mut self, d1: u32, a4: u32, a5: u32) -> (u32, u32, bool, bool) {
         let (d0, d1, _, _) = self.r_001b32(d1, a4, a5);
-        let (d0, x, c) = self.r_001b50(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5);
+        let (d0, x, c) = self.r_001b50(d0, a4, a5);
         (d0, d1, x, c)
     }
 
     /// `func_0124C4`: the same as `func_0123BC`.
     /// No script calls it: reviewed by reading.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_0124c4(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, bool, bool) {
-        self.r_0123bc(d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5)
+    pub fn r_0124c4(&mut self, d1: u32, a4: u32, a5: u32) -> (u32, u32, bool, bool) {
+        self.r_0123bc(d1, a4, a5)
     }
 
     /// `func_0123C4`: the animation a frame on, then `func_004E5C`.
@@ -394,7 +394,7 @@ impl Game {
         self.write32(obj + OBJ_ANIM, ANIM_EF8D6);
         self.write8(obj + OBJ_TIMER, 0);
         self.write8(obj + OBJ_STEP, 0);
-        (r.d0, r.x, r.c) = self.r_004fd0(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.x, r.c) = self.r_004fd0(r.d0, r.d4, r.d5, r.d6, r.a5);
         r.unwound = false;
     }
 
@@ -418,7 +418,7 @@ impl Game {
     fn q_cue_then(&mut self, r: &mut Regs, routine: u32) {
         self.q_cue(r);
         self.write32(r.a4 + OBJ_ROUTINE, routine);
-        (r.d0, r.d1, r.x, r.c) = self.r_0124c4(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.d1, r.x, r.c) = self.r_0124c4(r.d1, r.a4, r.a5);
     }
 
     /// `func_012518`: `CUE` counted up, `func_012526` next; placed.
@@ -438,7 +438,7 @@ impl Game {
             self.write8(CUE, 0);
             self.q_animation(r, ANIM_125CA, AFTER_012526);
         } else {
-            (r.d0, r.d1, r.x, r.c) = self.r_0124c4(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5);
+            (r.d0, r.d1, r.x, r.c) = self.r_0124c4(r.d1, r.a4, r.a5);
         }
         r.unwound = false;
     }
@@ -460,7 +460,7 @@ impl Game {
             self.q_sprite_flagged(r, 0x26);
             self.q_animation(r, ANIM_125DC, AFTER_012556);
         } else {
-            (r.d0, r.d1, r.x, r.c) = self.r_0124c4(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5);
+            (r.d0, r.d1, r.x, r.c) = self.r_0124c4(r.d1, r.a4, r.a5);
         }
         r.unwound = false;
     }

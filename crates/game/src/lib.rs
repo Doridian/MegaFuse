@@ -7,6 +7,12 @@ mod ops;
 // rewritten routines too: the console's time to the cycle
 #[cfg(not(feature = "exact"))]
 mod rewritten;
+// the routines that wait for the frame, rewritten: kept in the waits
+// build (feature `waits`), the exact build but these, which
+// tools/port_check.py holds to the original frame by frame
+#[cfg(any(not(feature = "exact"), feature = "waits"))]
+#[path = "rewritten/waits/mod.rs"]
+mod waits;
 mod translated;
 
 pub use translated::RESET;
@@ -61,6 +67,10 @@ pub trait Hardware {
     fn save(&self) -> Box<dyn std::any::Any + Send>;
     /// The hardware's state back.
     fn restore(&mut self, state: &dyn std::any::Any);
+    /// A rehearsal (the waits build's checks, [`Game::check_wait`]): the
+    /// frames that end meanwhile are run again after, so they take only
+    /// their input from the frontend, and give it nothing.
+    fn rehearse(&mut self, _on: bool) {}
 }
 
 /// The registers a family of routines called through a pointer share
@@ -111,6 +121,13 @@ pub struct Game {
     /// Tests: the clock past which a routine run on its own is taken to
     /// wait for ever (a wait whose end the snapshot can't bring).
     pub deadline: Option<u64>,
+    /// The waits build: a wait's translation running for its check
+    /// ([`Game::check_wait`]), whose waits run translated too.
+    #[cfg(feature = "waits")]
+    shadow: bool,
+    /// The waits build: the checks that differed so far.
+    #[cfg(feature = "waits")]
+    pub waits_differ: u32,
 }
 
 /// What the 68000's side keeps: work RAM, the time, the interrupt mask,
@@ -249,6 +266,10 @@ impl Game {
             timeline: None,
             restarted: None,
             deadline: None,
+            #[cfg(feature = "waits")]
+            shadow: false,
+            #[cfg(feature = "waits")]
+            waits_differ: 0,
         }
     }
 
@@ -421,6 +442,77 @@ impl Game {
         self.hw.int_ack(level);
         self.call_interrupt(level);
         self.set_ipl(saved);
+    }
+
+    /// The waits build (docs/PORT.md, "Rewriting"): a call of a
+    /// rewritten wait for the frame (`func_entry`), checked.  From the
+    /// same state the rewrite runs (`got`, up to 30 frames) and then the
+    /// translation (`want`); what they leave (work RAM below the stack,
+    /// the registers they give back, a soft reset, or a panic) is
+    /// compared, and the game goes on from the translation's, with the
+    /// console's time.  The rewrite's run is a rehearsal
+    /// ([`Hardware::rehearse`]: the frames ending in it take their
+    /// input, the pads, and give the frontend nothing).  Inside the
+    /// translation a wait runs translated, unchecked.
+    #[cfg(feature = "waits")]
+    pub(crate) fn check_wait<T: std::fmt::Debug>(
+        &mut self,
+        entry: u32,
+        want: impl FnOnce(&mut Self) -> T,
+        got: impl FnOnce(&mut Self) -> T,
+    ) -> T {
+        if self.shadow {
+            return want(self);
+        }
+        let before = self.save();
+        let (restarted, deadline) = (self.restarted, self.deadline);
+        self.deadline = Some(before.state.clock + 30 * FRAME);
+        self.hw.rehearse(true);
+        let g = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| got(self)));
+        self.hw.rehearse(false);
+        self.deadline = deadline;
+        let ram_got = self.state.ram.clone();
+        let restarted_got = self.restarted;
+        self.restore(&before);
+        self.restarted = restarted;
+        self.shadow = true;
+        let w = want(self);
+        self.shadow = false;
+        let mut diffs = Vec::new();
+        match &g {
+            Ok(g) => {
+                let (gs, ws) = (format!("{g:?}"), format!("{w:?}"));
+                if gs != ws {
+                    diffs.push(format!("results {gs} / {ws}"));
+                }
+                if restarted_got.is_some() != self.restarted.is_some() {
+                    diffs.push("the soft reset".to_string());
+                }
+                let ram: Vec<String> = (0..0xFE00)
+                    .filter(|&i| ram_got[i] != self.state.ram[i])
+                    .map(|i| format!("{i:04X}:{:02X}/{:02X}", ram_got[i], self.state.ram[i]))
+                    .collect();
+                if !ram.is_empty() {
+                    let more = if ram.len() > 8 { " ..." } else { "" };
+                    diffs.push(format!("RAM {}{more} ({} bytes)", ram[..ram.len().min(8)].join(" "), ram.len()));
+                }
+            }
+            Err(e) => diffs.push(format!(
+                "panic: {}",
+                e.downcast_ref::<String>().map(String::as_str)
+                    .or_else(|| e.downcast_ref::<&str>().copied())
+                    .unwrap_or("?")
+            )),
+        }
+        if !diffs.is_empty() {
+            self.waits_differ += 1;
+            eprintln!(
+                "wait check: func_{entry:06X} at frame {}: {} (rewrite/translation)",
+                before.state.clock / FRAME,
+                diffs.join("; ")
+            );
+        }
+        w
     }
 
     /// The 68000 waits (a rewritten wait, docs/PORT.md "Rewriting"):

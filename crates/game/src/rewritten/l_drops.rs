@@ -108,12 +108,12 @@ impl Game {
 
     /// `func_00CBE8` on the family's registers.
     fn l_run_own(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.d2, r.d5, r.d6, r.a0, r.a5, r.a6, r.x, r.c) = self.r_00cbe8(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3);
+        (r.d0, r.d1, r.d2, r.d5, r.d6, r.a0, r.a5, r.a6, r.x, r.c) = self.r_00cbe8(r.d1, r.d2, r.d5, r.d6);
     }
 
     /// `func_001222` on the family's registers: a task of `routine`.
     fn l_make_task(&mut self, r: &mut Regs, depth: u8, priority: u8, routine: u32) {
-        (r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_001222(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, depth, priority, routine);
+        (r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_001222(r.d4, r.d5, r.d6, r.a5, depth, priority, routine);
     }
 
     /// `func_00CB4A`, a task's routine: each time its second count runs
@@ -179,13 +179,13 @@ impl Game {
     /// d5, d6, a0, a5, a6, X and C.
     /// No script calls it: reviewed by reading.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_00cbe8(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
+    pub fn r_00cbe8(&mut self, d1: u32, d2: u32, d5: u32, d6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
         let current = self.read8(CURRENT_TASK);
         let (d6, a6, _) = self.r_0005f8(low_byte(d6, current));
         let d5 = low_byte(d5, self.read8(SLOT_INDEX));
         let a5 = self.read32(SLOT_ADDR);
         let (d0, _, _) = self.r_001b7e(a5, a6);
-        let (d0, _, _) = self.r_001b5c(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a5);
+        let (d0, _, _) = self.r_001b5c(d0, a5);
         let (d0, d1, d2, d5, a0, a5, x, c) = self.r_0013d6(d0, d1, d2, d5, a6);
         (d0, d1, d2, d5, d6, a0, a5, a6, x, c)
     }
@@ -257,7 +257,7 @@ impl Game {
         let (less, borrow) = y.overflowing_sub(self.read8(r.a6 + TASK_OFFSET));
         r.x = borrow;
         r.d0 = low_byte(r.d0, (!less & 0xFE) | 2);
-        r.c = self.r_0007d2(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.x);
+        r.c = self.r_0007d2(r.d0);
     }
 
     /// `func_00CCB6`: a task of `func_00CCEA` (depth 0xF0, frame 0) at
@@ -372,7 +372,7 @@ impl Game {
         (r.d0, r.d1, r.a0) = self.r_00ced8(r.d1);
         (r.d0, r.x) = self.r_001550(r.d0, r.a6);
         (r.d0, r.x, r.c) = self.r_001b7e(r.a5, r.a6);
-        (r.d0, r.x, r.c) = self.r_001b5c(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a5);
+        (r.d0, r.x, r.c) = self.r_001b5c(r.d0, r.a5);
         r.d0 = low_byte(r.d0, 0x4C);
         r.c = self.r_0013c0(r.d0, r.a5);
         self.l_take_one(r.a6 + TASK_Y_HIGH);
@@ -404,7 +404,7 @@ impl Game {
             self.write32(r.a6 + TASK_ANIM, LANDED_ANIM);
             self.write8(r.a6 + TASK_TIMER, 0);
             self.write8(r.a6 + TASK_STEP, 0);
-            (r.d0, r.d2, r.a0) = self.r_00cf42(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+            (r.d0, r.d2, r.a0) = self.r_00cf42(r.d1, r.d2, r.d4, r.d5, r.d6, r.a5, r.a6);
         }
         self.write16(VELOCITY_Y, 0x0400);
         (r.d0, r.d1, r.x, _, r.c) = self.r_001aa2(r.d0, r.d1, r.a6);
@@ -501,7 +501,7 @@ impl Game {
     /// (`func_0066FE`), and an object there hit (`func_002D3E`).
     /// Gives back d0, d2 and a0.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_00cf42(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32) {
+    pub fn r_00cf42(&mut self, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a5: u32, a6: u32) -> (u32, u32, u32) {
         let d0 = self.r_0015f8(a6);
         let (mut a0, _) = self.r_00167a();
         let byte = self.read8(a0);
@@ -515,7 +515,7 @@ impl Game {
             self.r_001278();
             self.r_0052f0(d0);
         }
-        let (d2, x) = self.r_0066fe(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5);
+        let (d2, x) = self.r_0066fe(d0, d1, d2, d4, d5, d6, a5);
         let hit;
         (d0, hit) = self.r_00191c(a6, x);
         if hit {

@@ -444,7 +444,7 @@ impl Game {
             self.write8(r.a6 + TASK_DISTANCE, 0);
             r.d0 = 0xA;
             (r.d5, r.a5, r.x, r.c) =
-                self.r_000796(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.x);
+                self.r_000796(r.d0, r.d5, r.a5, r.x);
             self.write8(r.a6 + TASK_SPRITE, r.d5 as u8);
             let number = self.read8(STATE_AECE);
             r.d0 = low_byte(r.d0, 0x33u8.wrapping_add(number));

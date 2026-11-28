@@ -90,7 +90,7 @@ impl Game {
     /// `func_001222` on the family's registers: a task of `routine`
     /// with a sprite record.  Gives back its C (set: none made).
     fn u_make(&mut self, r: &mut Regs, depth: u8, priority: u8, routine: u32) -> bool {
-        (r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_001222(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, depth, priority, routine);
+        (r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_001222(r.d4, r.d5, r.d6, r.a5, depth, priority, routine);
         r.c
     }
 
@@ -200,10 +200,10 @@ impl Game {
         self.write8(VELOCITY_X, vx);
         (r.d0, r.d1, r.x, _, r.c) = self.r_001a88(r.d0, r.d1, r.a6);
         let negative;
-        (r.d0, r.x, negative) = self.r_016312(r.a6);
+        (r.d0, negative) = self.r_016312(r.a6);
         if !negative {
             r.d0 = 0x70;
-            r.c = self.r_0007d2(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.x);
+            r.c = self.r_0007d2(r.d0);
         }
         (r.d0, r.d1, r.x, _, r.c) = self.r_001aa2(r.d0, r.d1, r.a6);
         if self.read8(r.a6 + TASK_Y) != 0 {
@@ -215,17 +215,17 @@ impl Game {
 
     /// `func_016312`: the task's word 0x1A up by 0x30, to `VELOCITY_Y`;
     /// its high byte at most 9 (when not negative), to the task and
-    /// `VELOCITY_Y`'s high byte.  Gives back d0 (the byte), X and N (by
+    /// `VELOCITY_Y`'s high byte.  Gives back d0 (the byte) and N (by
     /// the byte).
-    pub fn r_016312(&mut self, a6: u32) -> (u32, bool, bool) {
-        let (word, x) = self.read16(a6 + TASK_1A).overflowing_add(0x30);
+    pub fn r_016312(&mut self, a6: u32) -> (u32, bool) {
+        let word = self.read16(a6 + TASK_1A).wrapping_add(0x30);
         self.write16(a6 + TASK_1A, word);
         self.write16(VELOCITY_Y, word);
         let high = (word >> 8) as u8;
         let (high, d0) = if (high as i8) >= 9 { (9, 9) } else { (high, u32::from(word & 0xFF00) | u32::from(high)) };
         self.write8(a6 + TASK_1A, high);
         self.write8(VELOCITY_Y, high);
-        (d0, x, (high as i8) < 0)
+        (d0, (high as i8) < 0)
     }
 
     /// `func_016340`: a task of `func_016368` (depth 0x80) with
@@ -409,7 +409,7 @@ impl Game {
             r.c = false;
             return;
         }
-        (r.d0, r.d1, r.d2, r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_01653c(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        (r.d0, r.d1, r.d2, r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_01653c(r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a5, r.a6);
         (r.x, r.c) = self.r_00053e(r.d6, ROUTINE_1651A);
     }
 
@@ -430,7 +430,7 @@ impl Game {
         self.u_end(r);
         let scripted = self.read8(SCRIPTED);
         self.u_task_at(r, scripted);
-        (r.d0, r.d1, r.d2, r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_01653c(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        (r.d0, r.d1, r.d2, r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_01653c(r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a5, r.a6);
     }
 
     /// `func_01653C`: from where the task at a6 is (`func_00153A`), six
@@ -440,8 +440,8 @@ impl Game {
     /// from `RISE_SPEEDS`.  Gives back d0, d1, d2, d5, d6, a5, a6, X
     /// and C.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_01653c(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, bool, bool) {
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, a6, ..Regs::default() };
+    pub fn r_01653c(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, bool, bool) {
+        let mut r = Regs { d0, d1, d2, d4, d5, d6, a5, a6, ..Regs::default() };
         self.r_00153a(a6);
         self.write16(SPEED, 0x300);
         self.write8(COUNT, 6);

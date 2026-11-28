@@ -117,25 +117,25 @@ impl Game {
             self.r_001852(r.a4);
             self.write32(r.a4 + OBJ_ROUTINE, ROUTINE_0133DA);
         }
-        (r.d0, r.d1, r.d5, r.a5, r.x, r.c) = self.r_0133ca(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4);
+        (r.d0, r.d1, r.d5, r.a5, r.x, r.c) = self.r_0133ca(r.d0, r.d1, r.d5, r.a4);
     }
 
     /// `func_0133CA`: the object bobs (`func_012A8C`) and its sprite is
     /// placed (`func_0133D0`).  Gives back d0, d1, d5, a5 (the
     /// routine's sprite record), X and C.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_0133ca(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32) -> (u32, u32, u32, u32, bool, bool) {
+    pub fn r_0133ca(&mut self, d0: u32, d1: u32, d5: u32, a4: u32) -> (u32, u32, u32, u32, bool, bool) {
         let (_, d5, a5, _) = self.r_012a8c(d0, d5, a4);
-        let (d0, d1, x, c) = self.r_0133d0(d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5);
+        let (d0, d1, x, c) = self.r_0133d0(d1, a4, a5);
         (d0, d1, d5, a5, x, c)
     }
 
     /// `.L0133D0`: the object's sprite placed (`func_001B32`) and its
     /// depth (`func_001B5C`).  Gives back d0, d1, X and C.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_0133d0(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, bool, bool) {
+    pub fn r_0133d0(&mut self, d1: u32, a4: u32, a5: u32) -> (u32, u32, bool, bool) {
         let (d0, d1, _, _) = self.r_001b32(d1, a4, a5);
-        let (d0, x, c) = self.r_001b5c(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a5);
+        let (d0, x, c) = self.r_001b5c(d0, a5);
         (d0, d1, x, c)
     }
 
@@ -146,7 +146,7 @@ impl Game {
     pub fn r_0133da(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        (r.d0, r.d1, r.d5, r.a5, r.x, r.c) = self.r_0133ca(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4);
+        (r.d0, r.d1, r.d5, r.a5, r.x, r.c) = self.r_0133ca(r.d0, r.d1, r.d5, r.a4);
         let offset = self.read8(r.a4 + OBJ_OFFSET);
         r.d0 = low_byte(r.d0, offset);
         r.c = offset < OFFSET_TOP;
@@ -193,7 +193,7 @@ impl Game {
         r.unwound = false;
         (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, _, r.c) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4, r.x);
         if !r.c {
-            (r.d0, r.d1, r.x, r.c) = self.r_0133d0(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5);
+            (r.d0, r.d1, r.x, r.c) = self.r_0133d0(r.d1, r.a4, r.a5);
             return;
         }
         self.write8(COUNT_AD57, 0);
@@ -229,7 +229,7 @@ impl Game {
             self.write8(r.a4 + OBJ_TIMER, 0);
             r.c = false;
         }
-        (r.d0, r.d1, r.x, r.c) = self.r_0133d0(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.d1, r.x, r.c) = self.r_0133d0(r.d1, r.a4, r.a5);
     }
 
     /// `func_0134A0`, an object's routine: while `COUNT_AD57` is set

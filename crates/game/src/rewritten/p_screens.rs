@@ -278,8 +278,8 @@ impl Game {
         let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, ..Regs::default() };
         self.write8(DIRECTION, 2);
         self.p_scroll(&r, 0xFE04, 0);
-        (r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6) =
-            self.r_011b62(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a5, r.a6);
+        (r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6) =
+            self.r_011b62(r.d0, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a5, r.a6);
         self.p_show(&mut r);
         (r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a1, r.a4, r.a5, r.a6, r.x, r.c)
     }
@@ -442,8 +442,8 @@ impl Game {
         self.write8(WALK, 0);
         let number = self.read8(OBJECTS).wrapping_add(4);
         (r.d0, r.c) = self.r_011a72(low_byte(r.d0, number));
-        (r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6) =
-            self.r_011b62(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a5, r.a6);
+        (r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6) =
+            self.r_011b62(r.d0, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a5, r.a6);
         self.p_show(r);
     }
 
@@ -480,8 +480,8 @@ impl Game {
     /// `func_0116E4`: the objects' marks (`func_01174C`): one by one,
     /// each object's from the plane at 0xE40E, two columns apart; by
     /// side, the first and the last of the objects `func_00B126` sorts,
-    /// at 0xE48E and 0xE88E.  Gives back d0, d1, d3, d4, a0 and a4.
-    pub fn r_0116e4(&mut self, d0: u32, d1: u32, d3: u32, d4: u32, a0: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32) {
+    /// at 0xE48E and 0xE88E.  Gives back d0, d1, d3, d4 and a0.
+    pub fn r_0116e4(&mut self, d0: u32, d1: u32, d3: u32, d4: u32, a0: u32, a6: u32) -> (u32, u32, u32, u32, u32) {
         if self.read8(FLAGS) & BY_SIDE != 0 {
             self.r_00b126(d1, d4);
             let d4 = low_byte(d4, self.read8(SORTED));
@@ -495,7 +495,7 @@ impl Game {
             let d4 = low_byte(d4, self.read8(SORTED.wrapping_add(offset)));
             let (_, a4, _) = self.r_001cfa(d4);
             let (d0, d1, a0, _) = self.r_01174c(d0, d1, d3, SORTED, a4, a6);
-            return (d0, d1, d3, d4, a0, a4);
+            return (d0, d1, d3, d4, a0);
         }
         let (mut d0, mut d1, mut d3, mut d4, mut a0, mut a6) = (d0, d1, d3, d4, a0, a6);
         self.write16(AT, 0xE40E);
@@ -510,7 +510,7 @@ impl Game {
             let index = (d3 as u8).wrapping_add(1);
             d3 = low_byte(d3, index);
             if index == self.read8(OBJECTS) {
-                return (d0, d1, d3, d4, a0, a4);
+                return (d0, d1, d3, d4, a0);
             }
         }
     }
@@ -582,7 +582,7 @@ impl Game {
         let mut copy = *r;
         self.r_008664(&mut copy);
         (r.d0, r.d1, r.d2, r.d4, r.d5, r.a0, r.a4, r.a5, r.x) =
-            self.r_011bc0(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a5, r.a6);
+            self.r_011bc0(r.d0, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a5, r.a6);
         if self.p_load(r, LIST_8) {
             return;
         }

@@ -70,13 +70,13 @@ impl Game {
     /// 0x200, its sprite placed (`func_001B32`).  Gives back d0, d1, d4,
     /// d5, a4, a5, X and C.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_013f14(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, bool, bool) {
+    pub fn r_013f14(&mut self, d0: u32, d1: u32, d4: u32, d5: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, bool, bool) {
         self.write8(ORBIT_STATE, 0);
         let (d4, a4, x) = self.r_001cfa(low_byte(d4, OBJECT_7 as u8));
         self.write16(POSITION_Y, 0x18);
         self.write32(OBJ_INIT_ANIMS, ANIMS_00FCF8);
         self.write32(OBJ_INIT_2, ROUTINE_013F58);
-        let (_, d5, a5, _) = self.r_0012a0(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, x);
+        let (_, d5, a5, _) = self.r_0012a0(d0, d5, a4, a5, x);
         self.write8(a5 + SPRITE_FLAGS, 0x81);
         self.write8(a4 + OBJ_0F, 0x21);
         self.write8(a5 + SPRITE_FRAME, 0xA);
@@ -111,16 +111,16 @@ impl Game {
         self.write8(VELOCITY_Y, pixels);
         r.c = false;
         (r.d0, r.d1, r.x) = self.r_0019da(r.d0, r.d1, r.a4);
-        (r.d0, r.d1, r.x, r.c) = self.r_013f98(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.d1, r.x, r.c) = self.r_013f98(r.d1, r.a4, r.a5);
     }
 
     /// `.L013F98`: the object's sprite placed (`func_001B32`) and its
     /// depth with its offset (`func_001B50`).  Gives back d0, d1, X
     /// and C.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_013f98(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, bool, bool) {
+    pub fn r_013f98(&mut self, d1: u32, a4: u32, a5: u32) -> (u32, u32, bool, bool) {
         let (d0, d1, _, _) = self.r_001b32(d1, a4, a5);
-        let (d0, x, c) = self.r_001b50(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5);
+        let (d0, x, c) = self.r_001b50(d0, a4, a5);
         (d0, d1, x, c)
     }
 
@@ -134,7 +134,7 @@ impl Game {
                 return true;
             }
         }
-        (r.d0, r.d1, r.x, r.c) = self.r_013f98(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.d1, r.x, r.c) = self.r_013f98(r.d1, r.a4, r.a5);
         false
     }
 
@@ -173,8 +173,8 @@ impl Game {
         (r.d6, r.a6, r.x, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, TASK_PRIORITY, TASK_01481A);
         self.r_0002da();
         r.d6 = self.r_014842(r.d4, r.d5, r.d6);
-        (r.d5, r.d6, r.a5) = self.r_0147b4(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
-        (r.d0, r.d1, r.d4, r.d5, r.d6, r.a0, r.a6, r.x) = self.r_014886(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a5);
+        (r.d5, r.d6, r.a5) = self.r_0147b4(r.d4, r.d5, r.d6, r.a5);
+        (r.d0, r.d1, r.d4, r.d5, r.d6, r.a0, r.a6, r.x) = self.r_014886(r.d1, r.d4, r.d5, r.d6, r.a5);
         r.d4 = low_byte(r.d4, self.read8(RUNNING));
         r.a4 = self.read32(RUNNING_ADDR);
         r.d5 = low_byte(r.d5, self.read8(SLOT_INDEX));

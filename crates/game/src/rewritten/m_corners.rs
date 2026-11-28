@@ -194,7 +194,7 @@ impl Game {
         self.write8(a6 + TASK_FLAGS, flags);
         self.write8(a6 + TASK_FACING, kept as u8);
         let r = &mut *regs;
-        r.d0 = self.r_00dd4a(kept, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        r.d0 = self.r_00dd4a(kept, r.d4, r.d5, r.d6, r.a5);
         r.d0 = low_byte(r.d0, 0x37);
         r.c = false;
         self.r_0034b6(r.d0);
@@ -249,7 +249,7 @@ impl Game {
         let d0 = low_byte(d0, 0x37);
         self.r_0034b6(d0);
         let r = &mut *regs;
-        (r.d0, r.x, r.c) = self.r_004ff4(d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.x, r.c) = self.r_004ff4(d0, r.d4, r.d5, r.d6, r.a5);
     }
 
     /// `func_00DBBA`, in `LIST_A996` (d0 the place plus 1): unless the
@@ -289,7 +289,7 @@ impl Game {
         let place = self.read8(PLACE);
         self.write8(regs.a4 + OBJ_PLACE, place);
         let r = &mut *regs;
-        r.d0 = self.r_00dd4a(low_byte(r.d0, place), r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        r.d0 = self.r_00dd4a(low_byte(r.d0, place), r.d4, r.d5, r.d6, r.a5);
         let a4 = self.read32(RUNNING_ADDR);
         self.write8(a4 + OBJ_COUNT, 0x30);
         let routine = self.read32(a4 + OBJ_ROUTINE);
@@ -390,18 +390,18 @@ impl Game {
             r.d0 = low_byte(d0, 0x37);
             self.r_0034b6(r.d0);
         }
-        (r.d0, r.d1, r.a0, r.x, r.c) = self.r_00dd6c(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.d1, r.a0, r.x, r.c) = self.r_00dd6c(r.d0, r.d1, r.d4, r.d5, r.d6, r.a5);
     }
 
     /// `func_00DD4A`: the mark of place d0 less 1 set, and a task made
     /// there (`func_00D5E0`, `MARK_ANIM`).  d5, a0 and a5 are kept.
     /// Gives back d0.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_00dd4a(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> u32 {
+    pub fn r_00dd4a(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> u32 {
         let place = index(d0 as u8);
         let d0 = low_word(d0, place as u16);
         self.write8(MARKS.wrapping_sub(1).wrapping_add(place), 1);
-        let (d0, _, _, _) = self.r_00d5e0(d0, d1, d2, d3, d4, d5, d6, d7, MARK_ANIM, a1, a2, a3, a4, a5);
+        let (d0, _, _, _) = self.r_00d5e0(d0, d4, d5, d6, MARK_ANIM, a5);
         d0
     }
 
@@ -409,11 +409,11 @@ impl Game {
     /// (`func_00D5E0`, `MARK_AGAIN_ANIM`).  Gives back d0, d1, a0, X
     /// and C.
     #[allow(clippy::type_complexity, clippy::too_many_arguments)]
-    pub fn r_00dd6c(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, bool, bool) {
+    pub fn r_00dd6c(&mut self, d0: u32, d1: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, bool, bool) {
         let place = index(d1 as u8);
         let d1 = low_word(d1, place as u16);
         self.write8(MARKS.wrapping_add(place), 1);
-        let (d0, a0, x, c) = self.r_00d5e0(d0, d1, d2, d3, d4, d5, d6, d7, MARK_AGAIN_ANIM, a1, a2, a3, a4, a5);
+        let (d0, a0, x, c) = self.r_00d5e0(d0, d4, d5, d6, MARK_AGAIN_ANIM, a5);
         (d0, d1, a0, x, c)
     }
 }

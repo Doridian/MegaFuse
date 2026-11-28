@@ -258,7 +258,7 @@ impl Game {
             return;
         }
         r.d0 = if (self.read8(OBJECT_0_32) as i8) < 0 { low_word(r.d0, 0) } else { 5 };
-        (r.d0, r.a0) = self.r_002e4e(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a5);
+        (r.d0, r.a0) = self.r_002e4e(r.d0, r.d4, r.d5, r.d6, r.a5);
         self.yc_wait(r, WAIT_130, AFTER_2E4E);
     }
 
@@ -470,7 +470,7 @@ impl Game {
         loop {
             self.write8(CELL_X, GRID_FIRST_X);
             loop {
-                (r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_001222(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, GRID_DEPTH, GRID_PRIORITY, GRID_TASK);
+                (r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_001222(r.d4, r.d5, r.d6, r.a5, GRID_DEPTH, GRID_PRIORITY, GRID_TASK);
                 self.write8(r.a5 + SPRITE_FRAME, GRID_FRAME);
                 self.write8(r.a5 + SPRITE_FLAGS, GRID_FLAGS);
                 self.write8(r.a5 + SPRITE_X, 0);

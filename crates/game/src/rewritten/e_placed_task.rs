@@ -107,7 +107,7 @@ impl Game {
         }
         let d0 = self.r_0015f8(r.a6);
         let x = self.r_001652();
-        (r.d0, r.d5, r.a0, r.a5, r.x, r.c) = self.r_005fc4(d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a5, r.a6, x);
+        (r.d0, r.d5, r.a0, r.a5, r.x, r.c) = self.r_005fc4(d0, r.d1, r.d5, r.a0, r.a5, r.a6, x);
         r.unwound = false;
     }
 
@@ -133,9 +133,9 @@ impl Game {
             self.write16(r.a6 + TASK_CELL, BOUNCE_RATE);
         }
         r.d5 = low_byte(r.d5, self.read8(SLOT_INDEX));
-        (r.d0, r.d5, r.a0, r.a5, r.x, r.c) = self.r_00601e(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a6);
+        (r.d0, r.d5, r.a0, r.a5, r.x, r.c) = self.r_00601e(r.d5, r.a6);
         (r.d0, _, _) = self.r_001b94(r.a5, r.a6);
-        (r.d0, r.x, r.c) = self.r_001b74(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a5, r.a6);
+        (r.d0, r.x, r.c) = self.r_001b74(r.d0, r.a5, r.a6);
     }
 
     /// `loc_005C32` coming down: true if the task lands (its routine
@@ -276,7 +276,7 @@ impl Game {
     pub fn r_005d7c(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32, x: bool) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
         let cell = self.read16(CELL);
         self.write16(a6 + TASK_CELL, cell);
-        let (d0, d5, a0, a5, x, _) = self.r_005fc4(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a5, a6, x);
+        let (d0, d5, a0, a5, x, _) = self.r_005fc4(d0, d1, d5, a0, a5, a6, x);
         let bits = self.read8(SETTINGS) & 0x0C;
         let d0 = low_byte(d0, bits);
         let timer = self.read8(a6 + TASK_TIMER);
@@ -506,7 +506,7 @@ impl Game {
     /// `func_006074`'s frame (`TILES`, `func_005294`).  Gives back d0,
     /// d5, a0, a5, X and C.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_005fc4(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a5: u32, a6: u32, x: bool) -> (u32, u32, u32, u32, bool, bool) {
+    pub fn r_005fc4(&mut self, d0: u32, d1: u32, d5: u32, a0: u32, a5: u32, a6: u32, x: bool) -> (u32, u32, u32, u32, bool, bool) {
         let (c, stop) = self.r_001bb4();
         if stop {
             return (d0, d5, a0, a5, x, c);
@@ -522,11 +522,11 @@ impl Game {
         let moving = self.read8(a6 + TASK_FLAGS) & NOT_STILL;
         let d0 = low_byte(d0, moving);
         if moving != 0 {
-            return self.r_00601e(d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a6);
+            return self.r_00601e(d5, a6);
         }
         let (d0, middle) = self.r_001896(d0, a6);
         if !middle {
-            return self.r_00601e(d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a6);
+            return self.r_00601e(d5, a6);
         }
         self.write8(a5 + SPRITE_FRAME, 0);
         let (d0, _) = self.r_006074(d0, a6);

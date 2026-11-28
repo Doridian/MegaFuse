@@ -83,7 +83,7 @@ impl Game {
     /// `routine` at `x`, `y`, flags `flags`, animation `anim`.
     fn z_over_sprite_task(&mut self, r: &mut Regs, depth: u8, priority: u8, routine: u32, at: (u16, u16, u16), anim: u32) {
         (r.d5, r.d6, r.a5, r.a6, r.x, r.c) =
-            self.r_001222(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, depth, priority, routine);
+            self.r_001222(r.d4, r.d5, r.d6, r.a5, depth, priority, routine);
         self.write16(PLACE_X, at.0);
         self.write16(PLACE_Y, at.1);
         self.write16(PLACE_FLAGS, at.2);
@@ -148,7 +148,7 @@ impl Game {
         self.z_over_sprite_task(r, 0x14, 0x32, R_01B90E, (0x58, 0xB8, 0x80), ANIM_DC32A);
         self.z_over_sprite_task(r, 0x0A, 0x28, R_01B964, (0x48, 0x48, 0x80), ANIM_DC344);
         (r.d0, r.d3, r.d5, r.a0, r.a5, r.x, r.c) =
-            self.r_01ba3c(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5);
+            self.r_01ba3c(r.d3, r.d5, r.a5);
     }
 
     /// `func_01B90E`, a task's routine: its animation; once `PICKED`,

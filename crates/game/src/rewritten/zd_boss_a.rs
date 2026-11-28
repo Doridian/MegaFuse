@@ -211,7 +211,7 @@ impl Game {
             return false;
         }
         (r.d4, r.a4, r.x) = self.r_001cfa(low_byte(r.d4, r.d0 as u8));
-        (r.d0, r.d5, r.a5, r.x) = self.r_0012a0(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.x);
+        (r.d0, r.d5, r.a5, r.x) = self.r_0012a0(r.d0, r.d5, r.a4, r.a5, r.x);
         self.write8(r.a5 + SPRITE_FRAME, 0);
         self.write8(r.a4 + OBJ_0F, 0x21);
         self.write8(r.a5 + SPRITE_FLAGS, flags);
@@ -258,7 +258,7 @@ impl Game {
     /// `func_01D090` on the family's registers.
     fn zd_throw(&mut self, r: &mut Regs) {
         (r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6) =
-            self.r_01d090(r.d0, r.d1, r.d2, r.d3, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a5, r.a6);
+            self.r_01d090(r.d0, r.d1, r.d2, r.d5, r.d6, r.a0, r.a5, r.a6);
     }
 
     /// `func_01D090`: three objects thrown (`func_01D180`) from the
@@ -267,10 +267,10 @@ impl Game {
     /// 0x70, 0x60), y less 0xC, 0xE, 0x10 (bytes).  Gives back d0, d1,
     /// d2, d4, d5, d6, a0, a4, a5 and a6.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_01d090(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
+    pub fn r_01d090(&mut self, d0: u32, d1: u32, d2: u32, d5: u32, d6: u32, a0: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
         let left = d0 as u8 == 0;
         let (d4, a4, _) = self.r_001cfa(BOSS);
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
+        let mut r = Regs { d0, d1, d2, d4, d5, d6, a0, a4, a5, a6, ..Regs::default() };
         let angles: [u8; 3] = if left { [0x80, 0x90, 0xA0] } else { [0x80, 0x70, 0x60] };
         for ((dx, dy), angle) in [(0xC, 0xC), (0x10, 0xE), (0x14, 0x10)].into_iter().zip(angles) {
             let x = self.read8(r.a4 + OBJ_X_LOW);
@@ -281,7 +281,7 @@ impl Game {
             self.write8(AT_Y, y);
             self.write8(THROW_ANGLE, angle);
             (r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6) =
-                self.r_01d180(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+                self.r_01d180(r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6);
         }
         (r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6)
     }
@@ -293,7 +293,7 @@ impl Game {
     /// animation started.  d4-d6 and a4-a6 are kept.  Gives back d0,
     /// d1, d2, d4, d5, d6, a0, a4, a5 and a6.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_01d180(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
+    pub fn r_01d180(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a0: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
         let x = self.read8(AT_X);
         self.write8(POSITION_X_LOW, x);
         self.write8(POSITION_X_HIGH, 0);
@@ -302,7 +302,7 @@ impl Game {
         self.write8(POSITION_Y_HIGH, 0);
         self.write32(OBJ_INIT_ANIMS, THROWN_ANIMS);
         self.write32(OBJ_INIT_ROUTINE, ROUTINE_01D20A);
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
+        let mut r = Regs { d0, d1, d2, d4, d5, d6, a0, a4, a5, a6, ..Regs::default() };
         if self.zd_make(&mut r, 0x87) {
             self.write8(r.a4 + OBJ_KIND, 0);
             let angle = self.read8(THROW_ANGLE);
@@ -504,7 +504,7 @@ impl Game {
         for place in 1..=3 {
             r.d0 = place;
             (r.d0, r.d1, r.d2, r.d4, r.d5, r.a0, r.a4, r.a5, r.x) =
-                self.r_01d458(r.d0, r.d1, r.d2, r.d3, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a5);
+                self.r_01d458(r.d0, r.d1, r.d2, r.d5, r.a0, r.a5);
         }
         self.write8(UP, 1);
         self.write8(COUNT_LOW, 0);
@@ -522,7 +522,7 @@ impl Game {
     /// animation started, its hits 1.  Gives back d0, d1, d2, d4, d5,
     /// a0, a4, a5 and X.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_01d458(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, bool) {
+    pub fn r_01d458(&mut self, d0: u32, d1: u32, d2: u32, d5: u32, a0: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, bool) {
         self.write8(PLACE, d0 as u8);
         let (d4, a4, x) = self.r_001cfa(BOSS);
         let place = d0 as u8 as i8 as i16 as u16;
@@ -539,7 +539,7 @@ impl Game {
         self.write8(POSITION_Y_HIGH, y_high);
         self.write32(OBJ_INIT_ANIMS, FOLLOWER_ANIMS);
         self.write32(OBJ_INIT_ROUTINE, ROUTINE_01D5E0);
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, x, ..Regs::default() };
+        let mut r = Regs { d0, d1, d2, d4, d5, a0, a4, a5, x, ..Regs::default() };
         if self.zd_make(&mut r, 0x86) {
             self.write8(r.a4 + OBJ_ANGLE, 9);
             self.write8(r.a4 + OBJ_06, 0);
@@ -562,7 +562,7 @@ impl Game {
         r.d0 = self.r_003e44();
         self.write16(WORD_A960, 0x66);
         (r.d0, r.d1, r.d4, r.a4) = self.r_00398c(r.d0, r.d1, r.d4, r.a4, r.a5);
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_01c558(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_01c558(r.d0, r.d1, r.d2, r.d5, r.a4);
         (r.d0, r.x) = self.r_0015e6(r.a4);
     }
 
@@ -743,7 +743,7 @@ impl Game {
         r.d5 = low_byte(r.d5, self.read8(r.a4 + OBJ_SPRITE));
         r.a5 = self.read32(r.a4 + OBJ_SPRITE_ADDR);
         self.zd_place(r);
-        (r.d0, r.x, r.c) = self.r_004fd0(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.x, r.c) = self.r_004fd0(r.d0, r.d4, r.d5, r.d6, r.a5);
         let count;
         (count, r.x) = self.zd_step(r.a4 + OBJ_COUNT);
         if count != 0x50 {

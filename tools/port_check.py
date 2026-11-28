@@ -11,7 +11,10 @@ its locals) and of the picture.  The port keeps the console's time
 (docs/PORT.md, "Time"), so every frame should be the same.  The first
 that isn't is run again on both and dumped: the RAM bytes that differ,
 the pixels (and lines) that do.  tools/timeline_check.py finds the
-instruction where a run parts.
+instruction where a run parts.  The waits build
+(MEGAFUSE=target/waits/release/megafuse) also checks each call of a
+rewritten wait for the frame against its translation; the calls that
+differ are counted and the first shown.
 """
 import argparse
 import os
@@ -85,7 +88,19 @@ def run(script, frames, out, extra_port, extra_orig):
             orig.insert(4, '--wayplay')
     r = subprocess.run(port, cwd=TOP, capture_output=True, text=True)
     subprocess.run(orig, cwd=TOP, check=True, capture_output=True)
+    # the waits build's checks of the rewritten waits (Game::check_wait)
+    with open(out + '-waits.txt', 'w') as f:
+        f.write(''.join(line + '\n' for line in r.stderr.splitlines()
+                        if line.startswith('wait check:')))
     return r.returncode == 0 or r.stderr.strip().splitlines()[-2:]
+
+
+def wait_checks(base):
+    """The calls of rewritten waits that differed (the waits build)."""
+    try:
+        return open(base + '-waits.txt').read().splitlines()
+    except OSError:
+        return []
 
 
 def hashes(path):
@@ -97,18 +112,20 @@ def hashes(path):
 
 
 def check(script, frames, tmp):
-    """(name, frames the same, why the next isn't)."""
+    """(name, frames the same, why the next isn't, the wait checks that
+    differed)."""
     name = os.path.basename(script)[:-4] if script else 'none'
     base = os.path.join(tmp, name)
     ok = run(script, frames, base, ['--hashes', base + '-p.txt'],
              ['--hashes', base + '-o.txt'])
     p, o = hashes(base + '-p.txt'), hashes(base + '-o.txt')
+    waits = wait_checks(base)
     bad = next((f for f in range(frames) if p.get(f) != o.get(f)), None)
     if bad is None:
-        return name, frames, None
+        return name, frames, None, waits
     if bad not in p:
         return name, bad, 'the port stopped: %s' % (
-            ' '.join(ok) if ok is not True else 'no frame')
+            ' '.join(ok) if ok is not True else 'no frame'), waits
     # that frame (frame `bad` is the one run as the bad+1st), dumped
     n = bad + 1
     run(script, n, base, ['--every', str(n), '--ram', base + '-pr',
@@ -126,7 +143,7 @@ def check(script, frames, tmp):
     pix = screens(base + '-o', base + '-p', n, 0)
     if pix:
         why.append(pix)
-    return name, bad, '; '.join(why) or 'hashes differ'
+    return name, bad, '; '.join(why) or 'hashes differ', waits
 
 
 def screens(orig, port, f, s):
@@ -158,12 +175,16 @@ def main():
     tmp = tempfile.mkdtemp(prefix='port-', dir=os.path.join(TOP, 'build'))
     bad = 0
     for sc in scripts:
-        name, last, why = check(sc, a.frames, tmp)
+        name, last, why, waits = check(sc, a.frames, tmp)
         if why:
             bad += 1
             print('%-16s same to frame %d, then %s' % (name, last, why))
         else:
             print('%-16s ok to frame %d' % (name, last))
+        if waits:
+            bad += 1
+            print('%-16s %d wait checks differ (first: %s)' % (
+                '', len(waits), waits[0][len('wait check: '):]))
     print('kept in %s' % tmp)
     return 1 if bad else 0
 

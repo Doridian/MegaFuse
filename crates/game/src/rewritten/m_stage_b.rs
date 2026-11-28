@@ -55,7 +55,7 @@ impl Game {
         self.write8(SPRITE_KIND, kind);
         let r = &mut *regs;
         (r.d5, r.d6, r.a5, r.a6, r.x, _) =
-            self.r_001222(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, depth, PRIORITY, routine);
+            self.r_001222(r.d4, r.d5, r.d6, r.a5, depth, PRIORITY, routine);
         (r.d0, r.c) = self.r_00ca06(r.d0, r.a5, r.a6);
         r.unwound = false;
     }
@@ -99,7 +99,7 @@ impl Game {
         regs.d0 = low_byte(regs.d0, (!y & 0xFE) | 2);
         regs.x = borrow;
         let r = &mut *regs;
-        r.c = self.r_0007d2(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.x);
+        r.c = self.r_0007d2(r.d0);
     }
 
     /// `func_00D9AA`, `func_00D95E`'s task: placed until bit 5 of

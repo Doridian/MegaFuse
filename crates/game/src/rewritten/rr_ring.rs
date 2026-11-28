@@ -96,12 +96,12 @@ impl Game {
     /// Gives back d0 (the number), d4, d5, a4, a5 (the object and its
     /// sprite record), X and C (clear).
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_013508(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a5: u32) -> (u32, u32, u32, u32, u32, bool, bool) {
+    pub fn r_013508(&mut self, d0: u32, d4: u32, d5: u32, a5: u32) -> (u32, u32, u32, u32, u32, bool, bool) {
         let angle = d0;
         let (free, _, _) = self.r_001456(d0);
         let (d4, a4, x) = self.r_001cfa(low_byte(d4, free as u8));
         self.write32(OBJ_INIT_2, ROUTINE_01354C);
-        let (_, d5, a5, _) = self.r_0012a0(free, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, x);
+        let (_, d5, a5, _) = self.r_0012a0(free, d5, a4, a5, x);
         self.write8(a5 + SPRITE_FLAGS, 0x81);
         self.write8(a4 + OBJ_0F, 0x21);
         self.write8(a4 + OBJ_11, 3);
@@ -121,7 +121,7 @@ impl Game {
         r.unwound = false;
         let angle = self.read8(r.a4 + OBJ_ANGLE);
         self.write8(ANGLE, angle);
-        (r.d0, r.d1, r.d5, r.a5) = self.r_0135e8(r.d0, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.d1, r.d5, r.a5) = self.r_0135e8(r.d0, r.d3, r.d5, r.a4, r.a5);
         let (angle, carry) = self.read8(r.a4 + OBJ_ANGLE).overflowing_add(4);
         self.write8(r.a4 + OBJ_ANGLE, angle);
         r.x = carry;
@@ -136,7 +136,7 @@ impl Game {
         if angle == 0 {
             return;
         }
-        (r.d0, r.d4, r.d5, r.a4, r.a5, r.x, r.c) = self.r_013508(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a5);
+        (r.d0, r.d4, r.d5, r.a4, r.a5, r.x, r.c) = self.r_013508(r.d0, r.d4, r.d5, r.a5);
     }
 
     /// `func_013584`, a piece's routine: drawn at its angle plus the
@@ -150,11 +150,11 @@ impl Game {
         let angle = self.read8(r.a4 + OBJ_ANGLE).wrapping_add(self.read8(ORBIT_ANGLE));
         r.d0 = low_byte(r.d0, angle);
         self.write8(ANGLE, angle);
-        (r.d0, r.d1, r.d5, r.a5) = self.r_0135e8(r.d0, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.d1, r.d5, r.a5) = self.r_0135e8(r.d0, r.d3, r.d5, r.a4, r.a5);
         let state = self.read8(ORBIT_STATE);
         r.d0 = low_byte(r.d0, state);
         if state == self.read8(r.a4 + OBJ_NUMBER) {
-            (r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6) = self.r_013638(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5);
+            (r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6) = self.r_013638(r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5);
             r.d0 = low_byte(r.d0, 0x70);
             self.r_0034b6(r.d0);
         }
@@ -183,7 +183,7 @@ impl Game {
             return;
         }
         (r.d0, r.d1, r.x, r.c) = self.r_001b32(r.d1, r.a4, r.a5);
-        (r.d0, r.x, r.c) = self.r_001b5c(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a5);
+        (r.d0, r.x, r.c) = self.r_001b5c(r.d0, r.a5);
     }
 
     /// `func_0135E8`: the piece at `ANGLE` on the circle about object 6
@@ -193,7 +193,7 @@ impl Game {
     /// `func_001B5C`).  Gives back d0, d1, d5 and a5 (the sprite
     /// record).
     #[allow(clippy::too_many_arguments)]
-    pub fn r_0135e8(&mut self, d0: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32) {
+    pub fn r_0135e8(&mut self, d0: u32, d3: u32, d5: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32) {
         self.write8(a5 + SPRITE_FRAME, 1);
         if self.read8(ANGLE) & 0x20 != 0 {
             self.write8(a5 + SPRITE_FRAME, 2);
@@ -208,7 +208,7 @@ impl Game {
         let d5 = low_byte(d5, self.read8(SLOT_INDEX));
         let a5 = self.read32(SLOT_ADDR);
         let (d0, d1, _, _) = self.r_001b32(RADIUS, a4, a5);
-        let (d0, _, _) = self.r_001b5c(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a5);
+        let (d0, _, _) = self.r_001b5c(d0, a5);
         (d0, d1, d5, a5)
     }
 
@@ -222,7 +222,7 @@ impl Game {
     /// and placed.  The running object and the routine's sprite record
     /// are taken back.  Gives back d1, d2, d4, d5, d6, a0, a4, a5, a6.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_013638(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32) {
+    pub fn r_013638(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a0: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32) {
         self.r_001542(a4);
         let start = self.read8(ANGLE).wrapping_neg();
         let mut d0 = low_byte(d0, start);
@@ -234,7 +234,7 @@ impl Game {
         let mut a6;
         loop {
             let made;
-            (d5, d6, a5, a6, _, made) = self.r_001222(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, 0x80, 0x42, ROUTINE_0136F6);
+            (d5, d6, a5, a6, _, made) = self.r_001222(d4, d5, d6, a5, 0x80, 0x42, ROUTINE_0136F6);
             if !made {
                 let quarter = (self.read8(BURST_ANGLE) >> 5) & 3;
                 d0 = low_word(d0, u16::from(quarter));
@@ -307,7 +307,7 @@ impl Game {
             return;
         }
         (r.d0, r.x, r.c) = self.r_001b7e(r.a5, r.a6);
-        (r.d0, r.x, r.c) = self.r_001b5c(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a5);
+        (r.d0, r.x, r.c) = self.r_001b5c(r.d0, r.a5);
         r.d0 = 8;
         (r.d1, r.d2, r.x, r.c) = self.r_003554(r.d0, r.d1, r.d2, r.a6);
         r.d0 = self.r_0015f8(r.a6);

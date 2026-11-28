@@ -494,7 +494,7 @@ impl Game {
         self.write8(CELL, cell);
         (r.x, r.c) = self.r_00053e(r.d6, CHOOSER);
         self.o_sound(r, ON_SOUND);
-        (r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_001222(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, CELL_MARK_DEPTH, CELL_MARK_PRIORITY, CELL_MARK);
+        (r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_001222(r.d4, r.d5, r.d6, r.a5, CELL_MARK_DEPTH, CELL_MARK_PRIORITY, CELL_MARK);
         self.write8(r.a5 + SPRITE_FRAME, CELL_MARK_FRAME);
         self.write8(r.a5 + SPRITE_FLAGS, SHOWN);
         r.c = false;

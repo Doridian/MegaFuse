@@ -103,11 +103,11 @@ impl Game {
         let r = &mut *regs;
         (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, _, _) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4, r.x);
         self.arrive(regs, |g, r| {
-            (r.d0, r.x, r.c) = g.r_001b50(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5);
+            (r.d0, r.x, r.c) = g.r_001b50(r.d0, r.a4, r.a5);
             r.c = (r.d4 as u8) < 5;
             if r.d4 as u8 == 5 {
                 (r.d0, r.d1, r.d4, r.d5, r.a0, r.a4, r.a5, r.x, r.c) = g.r_0047c6(r.d0, r.d1, r.d4, r.d5, r.a4);
-                (r.d0, r.d1, r.d4, r.d5, r.a4, r.a5, r.x, r.c) = g.r_004828(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3);
+                (r.d0, r.d1, r.d4, r.d5, r.a4, r.a5, r.x, r.c) = g.r_004828(r.d0, r.d1, r.d4, r.d5);
             }
         });
     }
@@ -140,7 +140,7 @@ impl Game {
         self.write8(WALKER, regs.d4 as u8);
         if self.arrive(regs, |_, _| {}) {
             let r = &mut *regs;
-            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.a3, r.a4) = self.r_004568(r.d1, r.d2, r.d3, r.d5, r.d6, r.d7, r.a1, r.a2, r.a4);
+            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.a3, r.a4) = self.r_004568(r.d1, r.d2, r.d3, r.d5, r.d6, r.a4);
             (r.d0, r.d5, r.a0, r.a5, r.x, r.c) = self.r_0020e2(r.d0, r.d4, r.d5);
         }
     }
@@ -281,7 +281,7 @@ impl Game {
         r.c = self.r_002e24(r.a4);
         (r.d0, r.x) = self.r_0015e6(r.a4);
         (r.a0, r.x) = self.r_00167a();
-        (r.d0, r.d1, r.d4, r.d5, r.a0, r.a4, r.a5, r.x, r.c) = self.r_003032(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.x);
+        (r.d0, r.d1, r.d4, r.d5, r.a0, r.a4, r.a5, r.x, r.c) = self.r_003032(r.d0, r.d1, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.x);
     }
 
     /// `func_002E24`: the object's `OBJ_TIMER_29` down by `TICK`; when
@@ -306,7 +306,7 @@ impl Game {
     /// `OBJ_FLAGS_10` bit 7, animation 0x10, then `func_004FD0`.  Gives
     /// back d0 and a0.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_002e4e(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a5: u32) -> (u32, u32) {
+    pub fn r_002e4e(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32) {
         let (d4, obj, _) = self.r_001cfa(low_byte(d4, d0 as u8));
         let (next, routine) = if (d4 as u8) < 5 { (NEXT_LOW, THROWN_LOW) } else { (NEXT_HIGH, THROWN_HIGH) };
         self.write32(obj + OBJ_NEXT, next);
@@ -318,7 +318,7 @@ impl Game {
         let a0 = self.r_00132a(0x10, obj);
         self.write8(obj + OBJ_TIMER, 0);
         self.write8(obj + OBJ_STEP, 0);
-        let (d0, _, _) = self.r_004fd0(0x10, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, obj, a5);
+        let (d0, _, _) = self.r_004fd0(0x10, d4, d5, d6, a5);
         (d0, a0)
     }
 

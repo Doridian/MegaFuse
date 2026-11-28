@@ -88,22 +88,22 @@ impl Game {
     /// with 0x40 frames to count.  Gives back d0, d5, d6, a5, a6 (the
     /// second task's) and X.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_009c7a(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, bool) {
+    pub fn r_009c7a(&mut self, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, bool) {
         let kind = self.read8(KIND);
         let sound = self.read8(SOUNDS + u32::from(kind));
-        let d0 = low_byte(low_word(d0, 0), sound);
+        let d0 = u32::from(sound);
         self.r_0034b6(d0);
-        let (d5, d6, a5, a6, x, _) = self.r_001222(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, OPENING_DEPTH, OPENING_PRIORITY, FIRST);
+        let (d5, d6, a5, a6, x, _) = self.r_001222(d4, d5, d6, a5, OPENING_DEPTH, OPENING_PRIORITY, FIRST);
         self.write16(a6 + TASK_X, 0xFF80);
         self.write16(a6 + TASK_Y, 0x60);
         self.write8(a6 + TASK_COUNT, 0x40);
-        let (d5, a5, x, _) = self.r_000796(1, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, x);
+        let (d5, a5, x, _) = self.r_000796(1, d5, a5, x);
         self.write8(a6 + TASK_SPRITE_2, d5 as u8);
         self.write8(a5 + SPRITE_FRAME, 0);
-        let (d5, a5, ..) = self.r_000796(1, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, x);
+        let (d5, a5, ..) = self.r_000796(1, d5, a5, x);
         self.write8(a6 + TASK_SPRITE_3, d5 as u8);
         self.write8(a5 + SPRITE_FRAME, 0);
-        let (d5, d6, a5, a6, x, _) = self.r_001222(1, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, OPENING_DEPTH, OPENING_PRIORITY, SECOND);
+        let (d5, d6, a5, a6, x, _) = self.r_001222(d4, d5, d6, a5, OPENING_DEPTH, OPENING_PRIORITY, SECOND);
         self.write8(a5 + SPRITE_FRAME, 0x16);
         self.write8(a5 + SPRITE_FLAGS, FLAGS_SHOWN);
         self.write16(a6 + TASK_X, 0x180);

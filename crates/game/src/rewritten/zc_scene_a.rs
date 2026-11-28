@@ -225,7 +225,7 @@ impl Game {
 
     /// An object made at a4 (`func_0012A0`): `OBJ_0F`, its sprite's flags.
     fn zc_make(&mut self, r: &mut Regs, byte_0f: u8) {
-        (r.d0, r.d5, r.a5, r.x) = self.r_0012a0(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.x);
+        (r.d0, r.d5, r.a5, r.x) = self.r_0012a0(r.d0, r.d5, r.a4, r.a5, r.x);
         self.write8(r.a4 + OBJ_0F, byte_0f);
         self.write8(r.a5 + SPRITE_FLAGS, 0x86);
     }
@@ -264,7 +264,7 @@ impl Game {
         self.write32(KEPT_5810, kept);
         self.r_0094b2();
         self.write8(STATE, 0);
-        let (d5, d6, a5, a6, _, _) = self.r_001222(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, SPRITE_TASK_DEPTH, SPRITE_TASK_PRIORITY, SPRITE_TASK);
+        let (d5, d6, a5, a6, _, _) = self.r_001222(d4, d5, d6, a5, SPRITE_TASK_DEPTH, SPRITE_TASK_PRIORITY, SPRITE_TASK);
         self.write16(ARG_X, 0x88);
         self.write16(ARG_Y, 0x37);
         self.write16(ARG_FLAGS, 0x186);
@@ -470,7 +470,7 @@ impl Game {
     /// (an SR saved and restored).  Gives back d0, d1, d2, d5, a0, a5
     /// and C: not Z of `func_001336`.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_01c558(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32) -> (u32, u32, u32, u32, u32, u32, bool) {
+    pub fn r_01c558(&mut self, d0: u32, d1: u32, d2: u32, d5: u32, a4: u32) -> (u32, u32, u32, u32, u32, u32, bool) {
         let direction = self.read8(a4 + OBJ_DIRECTION);
         let d1 = low_byte(d1, direction);
         let mut d0 = d0;
@@ -483,7 +483,7 @@ impl Game {
         let (_, d1, d2, d5, a0, a5, _, z, _) = self.r_001336(d0, d1, d2, d5, a4, x);
         let ipl = self.ipl();
         let (d0, d1, _, _) = self.r_001b32(d1, a4, a5);
-        let (d0, _, _) = self.r_001b50(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5);
+        let (d0, _, _) = self.r_001b50(d0, a4, a5);
         self.set_ipl(ipl);
         (d0, d1, d2, d5, a0, a5, !z)
     }
@@ -509,7 +509,7 @@ impl Game {
         self.write16(MOVE_SPEED, 0xCC);
         (r.d0, r.d1, r.d4, r.a4) = self.r_00398c(r.d0, r.d1, r.d4, r.a4, r.a5);
         let ended;
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, ended) = self.r_01c558(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, ended) = self.r_01c558(r.d0, r.d1, r.d2, r.d5, r.a4);
         if ended {
             self.write8(STEPS, 0);
         }
@@ -598,7 +598,7 @@ impl Game {
             self.write8(r.a4 + OBJ_DIRECTION, 0);
             self.write8(r.a4 + OBJ_FACING, 0);
         }
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, _) = self.r_01c558(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, _) = self.r_01c558(r.d0, r.d1, r.d2, r.d5, r.a4);
         (r.d0, r.d1, r.d2, r.a0, r.x, r.c) = self.r_006e7c(r.d1, r.d2, r.a0, r.a4, r.a5);
         if r.c {
             (r.d4, r.a0, r.a4, r.x, r.c) = self.r_01c716(r.d0);
@@ -614,7 +614,7 @@ impl Game {
     pub fn r_01c6b4(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_01c558(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_01c558(r.d0, r.d1, r.d2, r.d5, r.a4);
         if self.read8(r.a4 + OBJ_27) == 0 {
             (r.d0, r.x) = self.r_0015e6(r.a4);
             (r.d0, r.d1, r.d2, r.a0, r.x, r.c) = self.r_006e7c(r.d1, r.d2, r.a0, r.a4, r.a5);
@@ -742,7 +742,7 @@ impl Game {
         let y = self.read8(r.a5 + SPRITE_Y_LOW).wrapping_sub(0x28);
         r.d0 = low_byte(r.d0, y);
         self.write8(ARG_Y_LOW, y);
-        (r.d5, r.d6, r.a5, r.a6, r.x, _) = self.r_001222(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, LEAVE_TASK_DEPTH, LEAVE_TASK_PRIORITY, LEAVE_TASK);
+        (r.d5, r.d6, r.a5, r.a6, r.x, _) = self.r_001222(r.d4, r.d5, r.d6, r.a5, LEAVE_TASK_DEPTH, LEAVE_TASK_PRIORITY, LEAVE_TASK);
         self.write16(ARG_X, 0x18);
         self.write8(ARG_Y, 0);
         self.write16(ARG_FLAGS, 0x1186);
@@ -759,7 +759,7 @@ impl Game {
     fn zc_jump(&mut self, r: &mut Regs, next: u32, rate: u16, count: u16) {
         self.write32(r.a4 + OBJ_SAVED, next);
         self.write32(r.a4 + OBJ_ROUTINE, JUMP);
-        (r.d0, r.x, _) = self.r_004fd0(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.x, _) = self.r_004fd0(r.d0, r.d4, r.d5, r.d6, r.a5);
         self.write16(r.a4 + OBJ_RATE, rate);
         self.write16(r.a4 + OBJ_26, count);
         self.write8(r.a4 + OBJ_FACING, 1);

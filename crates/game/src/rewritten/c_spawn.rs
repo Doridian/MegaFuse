@@ -84,7 +84,7 @@ impl Game {
     /// entry with bit 7 of its kind set is none; `func_003608`), unless
     /// bit 0 or 7 of `MODE` is set.  Gives back d5 and a5.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_00355e(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32) {
+    pub fn r_00355e(&mut self, d1: u32, d4: u32, d5: u32, a4: u32, a5: u32) -> (u32, u32) {
         self.write8(CLEARED_2, 0);
         self.write8(COUNT, 0);
         self.write8(COUNTED, 0);
@@ -116,7 +116,7 @@ impl Game {
                 self.write16(POSITION_Y, (row as i8 as i16 as u16) << 4);
                 d1 = low_word(d1, u16::from(at + 3));
                 self.write8(LIST_AT, at + 3);
-                (d0, d1, d4, d5, a4, a5) = self.r_003608(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5);
+                (d0, d1, d4, d5, a4, a5) = self.r_003608(d0, d1, d4, d5, a4, a5);
             }
             if self.read8(LIST_AT) == 0x30 {
                 break;
@@ -136,7 +136,7 @@ impl Game {
     /// 4-5 of the flags), d4, d5, a4 and a5 (the object and its sprite
     /// record).
     #[allow(clippy::too_many_arguments)]
-    pub fn r_003608(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32) {
+    pub fn r_003608(&mut self, d0: u32, d1: u32, d4: u32, d5: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32) {
         let leave_out = self.read16(LEAVE_OUT) != 0;
         if d0 as u8 == 0 {
             if leave_out {
@@ -151,7 +151,7 @@ impl Game {
             if leave_out {
                 return (d0, d1, d4, d5, a4, a5);
             }
-            (d4, d5, a5) = self.r_0036d6(low_byte(kind, 8), d1, d2, d3, d4, d5, d6, d7, kind, a1, a2, a3, a5);
+            (d4, d5, a5) = self.r_0036d6(low_byte(kind, 8), d4, d5, a5);
         }
         let routine = self.read32(kind);
         self.write32(OBJ_INIT_2, routine);
@@ -162,7 +162,7 @@ impl Game {
         let made = self.read8(MADE);
         self.write8(MADE, made.wrapping_add(1));
         let (d4, obj, x) = self.r_001cfa(low_byte(d4, made.wrapping_add(6)));
-        let (_, d5, a5, _) = self.r_0012a0(low_byte(kind, byte), low_byte(d1, flags), d2, d3, d4, d5, d6, d7, kind + KIND_SIZE, a1, a2, a3, obj, a5, x);
+        let (_, d5, a5, _) = self.r_0012a0(low_byte(kind, byte), d5, obj, a5, x);
         self.write8(a5 + SPRITE_FLAGS, 1);
         self.write8(obj + OBJ_0F, 0);
         self.r_001852(obj);
@@ -186,14 +186,14 @@ impl Game {
     /// sprite record's flags 4; counted in `COUNT`.  Gives back d4, d5
     /// and a5.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_0036d6(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a5: u32) -> (u32, u32, u32) {
+    pub fn r_0036d6(&mut self, d0: u32, d4: u32, d5: u32, a5: u32) -> (u32, u32, u32) {
         let count = self.read8(COUNT);
         self.write8(COUNT, count.wrapping_add(1));
         self.write32(OBJ_INIT_2, ROUTINE_706C);
         let made = self.read8(MADE);
         self.write8(MADE, made.wrapping_add(1));
         let (d4, obj, x) = self.r_001cfa(low_byte(d4, made.wrapping_add(6)));
-        let (_, d5, a5, _) = self.r_0012a0(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, obj, a5, x);
+        let (_, d5, a5, _) = self.r_0012a0(d0, d5, obj, a5, x);
         self.write8(a5 + SPRITE_FLAGS, 4);
         self.write8(obj + OBJ_0F, 0);
         self.r_001852(obj);

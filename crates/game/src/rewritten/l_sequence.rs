@@ -120,7 +120,7 @@ impl Game {
     /// `func_001B7E`, `func_001B5C` on the family's registers.
     fn l_place(&mut self, r: &mut Regs) {
         (r.d0, r.x, r.c) = self.r_001b7e(r.a5, r.a6);
-        (r.d0, r.x, r.c) = self.r_001b5c(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a5);
+        (r.d0, r.x, r.c) = self.r_001b5c(r.d0, r.a5);
     }
 
     /// The object (an index below `OBJECTS_COUNTED`) in the cell under
@@ -170,7 +170,7 @@ impl Game {
         r.d5 = low_byte(r.d5, self.read8(SLOT_INDEX));
         r.a5 = self.read32(SLOT_ADDR);
         (r.d0, r.x, r.c) = self.r_001b94(r.a5, r.a6);
-        (r.d0, r.x, r.c) = self.r_001b74(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a5, r.a6);
+        (r.d0, r.x, r.c) = self.r_001b74(r.d0, r.a5, r.a6);
         if self.read8(FLAGS) & 0x20 == 0 {
             return;
         }
@@ -182,7 +182,7 @@ impl Game {
         (r.x, r.c) = self.r_00053e(r.d6, ROUTINE_C0D6);
         self.r_00153a(r.a6);
         self.write8(MADE_FRAME, 0xF3);
-        (r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_001222(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, MADE_DEPTH, MADE_PRIORITY, ROUTINE_C15A);
+        (r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_001222(r.d4, r.d5, r.d6, r.a5, MADE_DEPTH, MADE_PRIORITY, ROUTINE_C15A);
         (r.d0, r.c) = self.r_00ca06(r.d0, r.a5, r.a6);
         self.write8(r.a6 + TASK_COUNT, 0x48);
         r.c = false;
@@ -259,7 +259,7 @@ impl Game {
         loop {
             r.d0 = low_byte(r.d0, number);
             self.write8(PIECE_NUMBER, number);
-            (r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_001222(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, MADE_DEPTH, PIECE_PRIORITY, PIECE);
+            (r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_001222(r.d4, r.d5, r.d6, r.a5, MADE_DEPTH, PIECE_PRIORITY, PIECE);
             if r.c {
                 return;
             }
@@ -272,7 +272,7 @@ impl Game {
                 break;
             }
         }
-        (r.d0, r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_00c766(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_00c766(r.d0, r.d4, r.d5, r.d6, r.a5);
     }
 
     /// A piece's fields as `func_00C15A` makes it: where the position
@@ -325,7 +325,7 @@ impl Game {
         r.d5 = low_byte(r.d5, self.read8(SLOT_INDEX));
         r.a5 = self.read32(SLOT_ADDR);
         (r.d0, r.x, r.c) = self.r_001b94(r.a5, r.a6);
-        (r.d0, r.x, r.c) = self.r_001b5c(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a5);
+        (r.d0, r.x, r.c) = self.r_001b5c(r.d0, r.a5);
     }
 
     /// `func_00C4DA`, a task's routine: the cells from `LOOK_AT` to

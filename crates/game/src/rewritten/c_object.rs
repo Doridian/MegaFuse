@@ -149,7 +149,7 @@ impl Game {
     /// after; one before 5 goes to `func_001EA2`.  Gives back d0, d1,
     /// d4, d5, a0, a4, a5, X and C.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_003032(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, obj: u32, a5: u32, x: bool) -> (u32, u32, u32, u32, u32, u32, u32, bool, bool) {
+    pub fn r_003032(&mut self, d0: u32, d1: u32, d4: u32, d5: u32, d6: u32, a0: u32, obj: u32, a5: u32, x: bool) -> (u32, u32, u32, u32, u32, u32, u32, bool, bool) {
         let (mut d0, mut d1, mut a0, mut x) = (d0, d1, a0, x);
         if self.read8(SPARED) != 0 {
             return (d0, d1, d4, d5, a0, obj, a5, x, false);
@@ -217,7 +217,7 @@ impl Game {
         self.write16(new + OBJ_26, 0);
         self.write32(new + OBJ_ROUTINE_KEPT, ROUTINE_1F7E);
         self.write32(new + OBJ_ROUTINE, ROUTINE_4E5C);
-        (d0, x, _) = self.r_004fd0(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, new, a5);
+        (d0, x, _) = self.r_004fd0(d0, d4, d5, d6, a5);
         let d4 = low_byte(d4, self.read8(CURRENT_INDEX));
         let current = self.read32(CURRENT);
         (d0, d1, d4, d5, a0, current, a5, x, true)
@@ -335,7 +335,7 @@ impl Game {
             regs.d0 = low_byte(regs.d0, depth.wrapping_sub(1));
             regs.x = depth == 0;
             let r = *regs;
-            self.r_0007d2(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.x);
+            self.r_0007d2(r.d0);
             self.write32(obj + OBJ_ROUTINE, ROUTINE_334A);
             regs.c = false;
             self.r_00334a(regs);
@@ -468,7 +468,7 @@ impl Game {
         let (d0, _) = self.r_0015e6(obj);
         let (a0, x) = self.r_00167a();
         let r = *regs;
-        let (d0, d1, d4, d5, a0, a4, a5, x, c) = self.r_003032(d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, a0, r.a1, r.a2, r.a3, obj, r.a5, x);
+        let (d0, d1, d4, d5, a0, a4, a5, x, c) = self.r_003032(d0, r.d1, r.d4, r.d5, r.d6, a0, obj, r.a5, x);
         (regs.d0, regs.d1, regs.d4, regs.d5, regs.a0, regs.a4, regs.a5, regs.x, regs.c) = (d0, d1, d4, d5, a0, a4, a5, x, c);
         if c {
             self.write8(DIVERTED, 0);

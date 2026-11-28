@@ -730,7 +730,7 @@ impl Game {
                         }
                     } else {
                         self.insn(0x00AD38, 18);
-                        (d0, d5, d6, a5, a6) = self.r_00adf2(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+                        (d0, d5, d6, a5, a6) = self.r_00adf2(d0, d4, d5, d6, a5, a6);
                         self.insn(0x00AD3C, 10);
                         {
                             let mut unwound = false;
@@ -963,20 +963,20 @@ impl Game {
 
     #[cfg(feature = "exact")]
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn r_00adf2(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32) {
+    pub fn r_00adf2(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32) {
         let mut d0: u32 = d0;
-        let mut d1: u32 = d1;
-        let mut d2: u32 = d2;
-        let mut d3: u32 = d3;
+        let mut d1: u32 = 0;
+        let mut d2: u32 = 0;
+        let mut d3: u32 = 0;
         let mut d4: u32 = d4;
         let mut d5: u32 = d5;
         let mut d6: u32 = d6;
-        let mut d7: u32 = d7;
-        let mut a0: u32 = a0;
-        let mut a1: u32 = a1;
-        let mut a2: u32 = a2;
-        let mut a3: u32 = a3;
-        let mut a4: u32 = a4;
+        let mut d7: u32 = 0;
+        let mut a0: u32 = 0;
+        let mut a1: u32 = 0;
+        let mut a2: u32 = 0;
+        let mut a3: u32 = 0;
+        let mut a4: u32 = 0;
         let mut a5: u32 = a5;
         let mut a6: u32 = a6;
         let mut x: bool = false;
@@ -1028,12 +1028,12 @@ impl Game {
                     self.insn(0x00AE26, 12);
                     s8_b = 2_u8;
                     self.insn(0x00AE2A, 18);
-                    (d5, d6, a5, a6, x, c) = self.r_001222(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, s8_b, s6_b, s4_l);
+                    (d5, d6, a5, a6, x, c) = self.r_001222(d4, d5, d6, a5, s8_b, s6_b, s4_l);
                     self.insn(0x00AE2E, 8);
                     self.insn(0x00AE30, 4);
                     d0 = 2_u32;
                     self.insn(0x00AE32, 18);
-                    (d5, a5, x, c) = self.r_000796(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, x);
+                    (d5, a5, x, c) = self.r_000796(d0, d5, a5, x);
                     self.insn(0x00AE36, 12);
                     self.write8(a6.wrapping_add(0xC_u32), (d5 as u8));
                     self.insn(0x00AE3A, 16);
@@ -1041,7 +1041,7 @@ impl Game {
                     self.insn(0x00AE40, 4);
                     d0 = 2_u32;
                     self.insn(0x00AE42, 18);
-                    (d5, a5, x, c) = self.r_000796(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, x);
+                    (d5, a5, x, c) = self.r_000796(d0, d5, a5, x);
                     self.insn(0x00AE46, 12);
                     self.write8(a6.wrapping_add(0xD_u32), (d5 as u8));
                     self.insn(0x00AE4A, 16);
@@ -1049,7 +1049,7 @@ impl Game {
                     self.insn(0x00AE50, 4);
                     d0 = 2_u32;
                     self.insn(0x00AE52, 18);
-                    (d5, a5, x, c) = self.r_000796(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, x);
+                    (d5, a5, x, c) = self.r_000796(d0, d5, a5, x);
                     self.insn(0x00AE56, 12);
                     self.write8(a6.wrapping_add(0x12_u32), (d5 as u8));
                     self.insn(0x00AE5A, 16);
@@ -1971,7 +1971,7 @@ impl Game {
         self.insn(0x00B1AC, 12);
         s8_b = 4_u8;
         self.insn(0x00B1B0, 18);
-        (d5, d6, a5, a6, x, c) = self.r_001222(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, s8_b, s6_b, s4_l);
+        (d5, d6, a5, a6, x, c) = self.r_001222(d4, d5, d6, a5, s8_b, s6_b, s4_l);
         self.insn(0x00B1B4, 8);
         self.insn(0x00B1B6, 16);
         self.write8(a6.wrapping_add(0x16_u32), 0x60_u8);
@@ -2267,7 +2267,7 @@ impl Game {
                             let t9: u16 = t8;
                             self.write16(0xFFFF9F08_u32, t9);
                             self.insn(0x00B242, 20);
-                            (d0, d5, d6, a0, a5, a6) = self.r_00b3bc(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, a6);
+                            (d0, d5, d6, a0, a5, a6) = self.r_00b3bc(d0, d4, d5, d6, a5, a6);
                             self.insn(0x00B248, 12);
                             let t10: u8 = self.read8(a6.wrapping_add(0x15_u32));
                             d0 = (d0 & 0xFFFF_FF00) | u32::from(t10);
@@ -2381,7 +2381,7 @@ impl Game {
             self.insn(0x00B2B6, 12);
             s8_b = 4_u8;
             self.insn(0x00B2BA, 18);
-            (d5, d6, a5, a6, x, c) = self.r_001222(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, s8_b, s6_b, s4_l);
+            (d5, d6, a5, a6, x, c) = self.r_001222(d4, d5, d6, a5, s8_b, s6_b, s4_l);
             self.insn(0x00B2BE, 8);
             self.insn(0x00B2C0, 16);
             self.write16(a6.wrapping_add(0xE_u32), 0x80_u16);
@@ -2715,7 +2715,7 @@ impl Game {
         self.insn(0x00B350, 12);
         s8_b = 1_u8;
         self.insn(0x00B354, 18);
-        (d5, d6, a5, a6, x, c) = self.r_001222(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, s8_b, s6_b, s4_l);
+        (d5, d6, a5, a6, x, c) = self.r_001222(d4, d5, d6, a5, s8_b, s6_b, s4_l);
         self.insn(0x00B358, 8);
         self.insn(0x00B35A, 16);
         self.write16(a5.wrapping_add(8_u32), 0x80_u16);
@@ -2972,20 +2972,20 @@ impl Game {
 
     #[cfg(feature = "exact")]
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn r_00b3bc(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32) {
+    pub fn r_00b3bc(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32) {
         let mut d0: u32 = d0;
-        let mut d1: u32 = d1;
-        let mut d2: u32 = d2;
-        let mut d3: u32 = d3;
+        let mut d1: u32 = 0;
+        let mut d2: u32 = 0;
+        let mut d3: u32 = 0;
         let mut d4: u32 = d4;
         let mut d5: u32 = d5;
         let mut d6: u32 = d6;
-        let mut d7: u32 = d7;
+        let mut d7: u32 = 0;
         let mut a0: u32 = 0;
-        let mut a1: u32 = a1;
-        let mut a2: u32 = a2;
-        let mut a3: u32 = a3;
-        let mut a4: u32 = a4;
+        let mut a1: u32 = 0;
+        let mut a2: u32 = 0;
+        let mut a3: u32 = 0;
+        let mut a4: u32 = 0;
         let mut a5: u32 = a5;
         let mut a6: u32 = a6;
         let mut x: bool = false;
@@ -3030,7 +3030,7 @@ impl Game {
             self.insn(0x00B3D8, 12);
             s24_b = 4_u8;
             self.insn(0x00B3DC, 18);
-            (d5, d6, a5, a6, x, c) = self.r_001222(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, s24_b, s22_b, s20_l);
+            (d5, d6, a5, a6, x, c) = self.r_001222(d4, d5, d6, a5, s24_b, s22_b, s20_l);
             self.insn(0x00B3E0, 8);
             self.insn(0x00B3E2, 20);
             let t2: u8 = self.read8(0xFFFF9EC2_u32);
@@ -3115,7 +3115,7 @@ impl Game {
             self.insn(0x00B442, 18);
             (a0, x) = self.r_00167a();
             self.insn(0x00B446, 18);
-            (d2, x) = self.r_0066fe(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5);
+            (d2, x) = self.r_0066fe(d0, d1, d2, d4, d5, d6, a5);
             self.insn(0x00B44A, 16);
             a0 = self.read32(0xFFFF9ED6_u32);
             self.insn(0x00B44E, 12);
@@ -3241,8 +3241,8 @@ impl Game {
         let mut a5: u32 = regs.a5;
         let mut a6: u32 = regs.a6;
         let mut x: bool = regs.x;
-        let mut n: bool = regs.n;
-        let mut z: bool = regs.z;
+        let mut n: bool = false;
+        let mut z: bool = false;
         let mut v: bool = false;
         let mut c: bool = regs.c;
         let mut unw: bool = false;
@@ -3261,12 +3261,8 @@ impl Game {
         self.insn(0x00B4BC, 24);
         let t3: u16 = self.read16(0xFFFFF028_u32);
         self.write16(0xC00004_u32, t3);
-        n = (t3 as i16) < 0;
-        z = t3 == 0;
         c = false;
         self.insn(0x00B4C4, 16);
-        regs.n = n;
-        regs.z = z;
         regs.c = c;
         regs.unwound = unw;
         return;
@@ -3291,8 +3287,8 @@ impl Game {
         let mut a5: u32 = regs.a5;
         let mut a6: u32 = regs.a6;
         let mut x: bool = regs.x;
-        let mut n: bool = regs.n;
-        let mut z: bool = regs.z;
+        let mut n: bool = false;
+        let mut z: bool = false;
         let mut v: bool = false;
         let mut c: bool = regs.c;
         let mut unw: bool = false;
@@ -3306,12 +3302,8 @@ impl Game {
         self.insn(0x00B4DA, 24);
         let t2: u16 = self.read16(0xFFFFF028_u32);
         self.write16(0xC00004_u32, t2);
-        n = (t2 as i16) < 0;
-        z = t2 == 0;
         c = false;
         self.insn(0x00B4E2, 16);
-        regs.n = n;
-        regs.z = z;
         regs.c = c;
         regs.unwound = unw;
         return;
@@ -4465,8 +4457,8 @@ impl Game {
         let mut a5: u32 = regs.a5;
         let mut a6: u32 = regs.a6;
         let mut x: bool = regs.x;
-        let mut n: bool = regs.n;
-        let mut z: bool = regs.z;
+        let mut n: bool = false;
+        let mut z: bool = false;
         let mut v: bool = false;
         let mut c: bool = regs.c;
         let mut unw: bool = false;
@@ -4486,7 +4478,6 @@ impl Game {
             let t4: u8 = (d1 as u8);
             let t5: u8 = (t4 & 7_u8);
             d1 = (d1 & 0xFFFF_FF00) | u32::from(t5);
-            n = (t5 as i8) < 0;
             z = t5 == 0;
             c = false;
             self.insn(0x00BB42, 10);
@@ -4502,8 +4493,6 @@ impl Game {
                 self.write8(a6.wrapping_add(0x18_u32), (d1 as u8));
                 self.insn(0x00BB4E, 12);
                 self.write8(a6.wrapping_add(0x15_u32), (d0 as u8));
-                n = ((d0 as u8) as i8) < 0;
-                z = (d0 as u8) == 0;
                 c = false;
                 break 'l00bb52;
             }
@@ -4525,8 +4514,6 @@ impl Game {
         regs.a5 = a5;
         regs.a6 = a6;
         regs.x = x;
-        regs.n = n;
-        regs.z = z;
         regs.c = c;
         regs.unwound = unw;
         return;
@@ -4551,8 +4538,8 @@ impl Game {
         let mut a5: u32 = regs.a5;
         let mut a6: u32 = regs.a6;
         let mut x: bool = regs.x;
-        let mut n: bool = regs.n;
-        let mut z: bool = regs.z;
+        let mut n: bool = false;
+        let mut z: bool = false;
         let mut v: bool = false;
         let mut c: bool = regs.c;
         let mut unw: bool = false;
@@ -4581,16 +4568,12 @@ impl Game {
         let t10: u8 = self.read8(0xFFFFA93E_u32);
         let t11: u8 = t10.wrapping_sub(1_u8);
         self.write8(0xFFFFA93E_u32, t11);
-        n = (t11 as i8) < 0;
-        z = t11 == 0;
         c = (t10 < 1_u8);
         x = c;
         self.insn(0x00BB6C, 16);
         regs.d0 = d0;
         regs.a0 = a0;
         regs.x = x;
-        regs.n = n;
-        regs.z = z;
         regs.c = c;
         regs.unwound = unw;
         return;
@@ -5023,7 +5006,7 @@ impl Game {
         self.insn(0x00BC88, 4);
         d0 = 5_u32;
         self.insn(0x00BC8A, 18);
-        (d5, a5, x, c) = self.r_000796(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, x);
+        (d5, a5, x, c) = self.r_000796(d0, d5, a5, x);
         self.insn(0x00BC8E, 12);
         d0 = (d0 & 0xFFFF_FF00) | u32::from(self.read8(0xFFFF9F05_u32));
         self.insn(0x00BC92, 4);
@@ -5111,20 +5094,20 @@ impl Game {
 
     #[cfg(feature = "exact")]
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn r_00bcd4(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32, x: bool) -> (u32, u32, bool) {
-        let mut d0: u32 = d0;
-        let mut d1: u32 = d1;
-        let mut d2: u32 = d2;
-        let mut d3: u32 = d3;
+    pub fn r_00bcd4(&mut self, d4: u32, d5: u32, d6: u32, a5: u32, a6: u32, x: bool) -> (u32, u32, bool) {
+        let mut d0: u32 = 0;
+        let mut d1: u32 = 0;
+        let mut d2: u32 = 0;
+        let mut d3: u32 = 0;
         let mut d4: u32 = d4;
         let mut d5: u32 = d5;
         let mut d6: u32 = d6;
-        let mut d7: u32 = d7;
+        let mut d7: u32 = 0;
         let mut a0: u32 = 0;
-        let mut a1: u32 = a1;
-        let mut a2: u32 = a2;
-        let mut a3: u32 = a3;
-        let mut a4: u32 = a4;
+        let mut a1: u32 = 0;
+        let mut a2: u32 = 0;
+        let mut a3: u32 = 0;
+        let mut a4: u32 = 0;
         let mut a5: u32 = a5;
         let mut a6: u32 = a6;
         let mut x: bool = x;
@@ -5156,7 +5139,7 @@ impl Game {
                 self.insn(0x00BCEC, 12);
                 s12_b = 4_u8;
                 self.insn(0x00BCF0, 18);
-                (d5, d6, a5, a6, x, c) = self.r_001222(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, s12_b, s10_b, s8_l);
+                (d5, d6, a5, a6, x, c) = self.r_001222(d4, d5, d6, a5, s12_b, s10_b, s8_l);
                 self.insn(0x00BCF4, 8);
                 self.insn(0x00BCF6, 16);
                 self.write8(a5.wrapping_add(5_u32), 4_u8);
@@ -5234,10 +5217,8 @@ impl Game {
             let t10: u8 = (d0 as u8);
             let t11: u8 = t10.wrapping_sub(1_u8);
             d0 = (d0 & 0xFFFF_FF00) | u32::from(t11);
-            c = (t10 < 1_u8);
-            x = c;
             self.insn(0x00BD42, 18);
-            c = self.r_0007d2(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, x);
+            c = self.r_0007d2(d0);
             self.insn(0x00BD46, 12);
             d6 = (d6 & 0xFFFF_FF00) | u32::from(self.read8(0xFFFF80EE_u32));
             self.insn(0x00BD4A, 18);
@@ -5796,8 +5777,6 @@ impl Game {
             a5 = regs.a5;
             a6 = regs.a6;
             x = regs.x;
-            n = regs.n;
-            z = regs.z;
             c = regs.c;
             unwound = regs.unwound;
         }
@@ -5991,7 +5970,7 @@ impl Game {
             self.extra(if c { 0 } else { 2 });
             if c {
                 self.insn(0x00BFB2, 20);
-                (d0, d5, d6, a5, a6, x, c) = self.r_00c766(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5);
+                (d0, d5, d6, a5, a6, x, c) = self.r_00c766(d0, d4, d5, d6, a5);
                 self.insn(0x00BFB8, 20);
                 s4_l = 0xC028_u32;
                 self.insn(0x00BFBE, 12);
@@ -5999,7 +5978,7 @@ impl Game {
                 self.insn(0x00BFC2, 12);
                 s8_b = 0x40_u8;
                 self.insn(0x00BFC6, 18);
-                (d5, d6, a5, a6, x, c) = self.r_001222(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, s8_b, s6_b, s4_l);
+                (d5, d6, a5, a6, x, c) = self.r_001222(d4, d5, d6, a5, s8_b, s6_b, s4_l);
                 self.insn(0x00BFCA, 8);
                 self.insn(0x00BFCC, 18);
                 self.r_00152a(a6);
@@ -6018,7 +5997,7 @@ impl Game {
                 self.insn(0x00BF9E, 12);
                 s8_b = 3_u8;
                 self.insn(0x00BFA2, 18);
-                (d5, d6, a5, a6, x, c) = self.r_001222(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, s8_b, s6_b, s4_l);
+                (d5, d6, a5, a6, x, c) = self.r_001222(d4, d5, d6, a5, s8_b, s6_b, s4_l);
                 self.insn(0x00BFA6, 8);
                 self.insn(0x00BFA8, 20);
                 (d0, c) = self.r_00ca06(d0, a5, a6);
@@ -6162,7 +6141,7 @@ impl Game {
             self.insn(0x00C028, 18);
             (d0, x, c) = self.r_001b7e(a5, a6);
             self.insn(0x00C02C, 18);
-            (d0, x, c) = self.r_001b5c(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a5);
+            (d0, x, c) = self.r_001b5c(d0, a5);
             self.insn(0x00C030, 8);
             d0 = (d0 & 0xFFFF_FF00) | u32::from(2_u8);
             self.insn(0x00C034, 18);
@@ -6300,7 +6279,7 @@ impl Game {
             self.insn(0x00C07C, 18);
             (d0, x, c) = self.r_001b94(a5, a6);
             self.insn(0x00C080, 18);
-            (d0, x, c) = self.r_001b74(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a5, a6);
+            (d0, x, c) = self.r_001b74(d0, a5, a6);
             self.insn(0x00C084, 16);
             let t15: u8 = self.read8(0xFFFF9540_u32);
             z = t15 & (1_u8 << 5_u32) == 0;
@@ -6336,7 +6315,7 @@ impl Game {
                     self.insn(0x00C0BE, 12);
                     s8_b = 3_u8;
                     self.insn(0x00C0C2, 18);
-                    (d5, d6, a5, a6, x, c) = self.r_001222(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, s8_b, s6_b, s4_l);
+                    (d5, d6, a5, a6, x, c) = self.r_001222(d4, d5, d6, a5, s8_b, s6_b, s4_l);
                     self.insn(0x00C0C6, 8);
                     self.insn(0x00C0C8, 20);
                     (d0, c) = self.r_00ca06(d0, a5, a6);
@@ -6397,7 +6376,7 @@ impl Game {
         self.insn(0x00C0D6, 18);
         (d0, x, c) = self.r_001b7e(a5, a6);
         self.insn(0x00C0DA, 18);
-        (d0, x, c) = self.r_001b5c(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a5);
+        (d0, x, c) = self.r_001b5c(d0, a5);
         self.insn(0x00C0DE, 18);
         (d0, d1, d2, d5, a0, a5, x, c) = self.r_0013d6(d0, d1, d2, d5, a6);
         self.insn(0x00C0E2, 10);
@@ -6519,7 +6498,7 @@ impl Game {
         self.insn(0x00C100, 18);
         (d0, x, c) = self.r_001b7e(a5, a6);
         self.insn(0x00C104, 18);
-        (d0, x, c) = self.r_001b5c(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a5);
+        (d0, x, c) = self.r_001b5c(d0, a5);
         self.insn(0x00C108, 16);
         let t1: u32 = a6.wrapping_add(0x16_u32);
         let t2: u8 = self.read8(t1);
@@ -6635,7 +6614,7 @@ impl Game {
             self.insn(0x00C15A, 18);
             (d0, x, c) = self.r_001b7e(a5, a6);
             self.insn(0x00C15E, 18);
-            (d0, x, c) = self.r_001b5c(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a5);
+            (d0, x, c) = self.r_001b5c(d0, a5);
             self.insn(0x00C162, 16);
             let t1: u32 = a6.wrapping_add(0x16_u32);
             let t2: u8 = self.read8(t1);
@@ -6678,7 +6657,7 @@ impl Game {
                     self.insn(0x00C1A2, 12);
                     s8_b = 3_u8;
                     self.insn(0x00C1A6, 18);
-                    (d5, d6, a5, a6, x, c) = self.r_001222(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, s8_b, s6_b, s4_l);
+                    (d5, d6, a5, a6, x, c) = self.r_001222(d4, d5, d6, a5, s8_b, s6_b, s4_l);
                     self.insn(0x00C1AA, 8);
                     self.insn(0x00C1AC, 10);
                     self.extra(if c { 0 } else { 2 });
@@ -6721,7 +6700,7 @@ impl Game {
                             continue 'l00c194;
                         } else {
                             self.insn(0x00C1EE, 20);
-                            (d0, d5, d6, a5, a6, x, c) = self.r_00c766(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5);
+                            (d0, d5, d6, a5, a6, x, c) = self.r_00c766(d0, d4, d5, d6, a5);
                             break 'l00c1f4;
                         }
                     }
@@ -6879,7 +6858,7 @@ impl Game {
         self.insn(0x00C278, 18);
         (d0, x, c) = self.r_001b94(a5, a6);
         self.insn(0x00C27C, 18);
-        (d0, x, c) = self.r_001b5c(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a5);
+        (d0, x, c) = self.r_001b5c(d0, a5);
         self.insn(0x00C280, 16);
         regs.d0 = d0;
         regs.d1 = d1;
@@ -6997,7 +6976,7 @@ impl Game {
             } else {
                 'l00c2da: {
                     self.insn(0x00C2AA, 18);
-                    (d0, x, c) = self.r_001b5c(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a5);
+                    (d0, x, c) = self.r_001b5c(d0, a5);
                     self.insn(0x00C2AE, 12);
                     d0 = 0x32AE_u32;
                     self.insn(0x00C2B4, 16);
@@ -7143,7 +7122,7 @@ impl Game {
                     self.insn(0x00C34A, 4);
                     d0 = 0x10_u32;
                     self.insn(0x00C34C, 18);
-                    (d5, a5, x, c) = self.r_000796(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, x);
+                    (d5, a5, x, c) = self.r_000796(d0, d5, a5, x);
                     self.insn(0x00C350, 10);
                     self.extra(if c { 0 } else { 2 });
                     if c {
@@ -7523,7 +7502,7 @@ impl Game {
                     continue 'l00c406;
                 } else {
                     self.insn(0x00C41E, 20);
-                    (d0, d4, d5, a0, a4, a5) = self.r_00c496(d0, d5, a0);
+                    (d0, d4, d5, a4, a5) = self.r_00c496(d0, d5);
                     self.insn(0x00C424, 8);
                     d0 = (d0 & 0xFFFF_FF00) | u32::from(0x20_u8);
                     self.insn(0x00C428, 18);
@@ -7537,7 +7516,7 @@ impl Game {
                     self.insn(0x00C43A, 16);
                     self.write8(0xFFFFA426_u32, 0x50_u8);
                     self.insn(0x00C440, 20);
-                    (d0, d5, d6, a5, a6) = self.r_00adf2(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+                    (d0, d5, d6, a5, a6) = self.r_00adf2(d0, d4, d5, d6, a5, a6);
                     self.insn(0x00C446, 12);
                     d6 = (d6 & 0xFFFF_FF00) | u32::from(self.read8(0xFFFF80EE_u32));
                     self.insn(0x00C44A, 18);
@@ -7652,7 +7631,7 @@ impl Game {
 
     #[cfg(feature = "exact")]
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn r_00c496(&mut self, d0: u32, d5: u32, a0: u32) -> (u32, u32, u32, u32, u32, u32) {
+    pub fn r_00c496(&mut self, d0: u32, d5: u32) -> (u32, u32, u32, u32, u32) {
         let mut d0: u32 = d0;
         let mut d1: u32 = 0;
         let mut d2: u32 = 0;
@@ -7661,7 +7640,7 @@ impl Game {
         let mut d5: u32 = d5;
         let mut d6: u32 = 0;
         let mut d7: u32 = 0;
-        let mut a0: u32 = a0;
+        let mut a0: u32 = 0;
         let mut a1: u32 = 0;
         let mut a2: u32 = 0;
         let mut a3: u32 = 0;
@@ -7735,7 +7714,7 @@ impl Game {
                 continue 'l00c498;
             } else {
                 self.insn(0x00C4D8, 16);
-                return (d0, d4, d5, a0, a4, a5);
+                return (d0, d4, d5, a4, a5);
             }
         }
     }
@@ -8477,7 +8456,7 @@ impl Game {
         if n {
             {
                 let mut unwound = false;
-                (d0, x, c) = self.r_00c73a(d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a5, a6);
+                (d0, x, c) = self.r_00c73a(a5, a6);
                 regs.d0 = d0;
                 regs.d1 = d1;
                 regs.d2 = d2;
@@ -8516,7 +8495,7 @@ impl Game {
             if !z {
                 {
                     let mut unwound = false;
-                    (d0, x, c) = self.r_00c73a(d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a5, a6);
+                    (d0, x, c) = self.r_00c73a(a5, a6);
                     regs.d0 = d0;
                     regs.d1 = d1;
                     regs.d2 = d2;
@@ -8608,7 +8587,7 @@ impl Game {
         if !z {
             {
                 let mut unwound = false;
-                (d0, x, c) = self.r_00c73a(d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a5, a6);
+                (d0, x, c) = self.r_00c73a(a5, a6);
                 regs.d0 = d0;
                 regs.d1 = d1;
                 regs.d2 = d2;
@@ -8659,19 +8638,19 @@ impl Game {
 
     #[cfg(feature = "exact")]
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn r_00c73a(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a5: u32, a6: u32) -> (u32, bool, bool) {
+    pub fn r_00c73a(&mut self, a5: u32, a6: u32) -> (u32, bool, bool) {
         let mut d0: u32 = 0;
-        let mut d1: u32 = d1;
-        let mut d2: u32 = d2;
-        let mut d3: u32 = d3;
-        let mut d4: u32 = d4;
-        let mut d5: u32 = d5;
-        let mut d6: u32 = d6;
-        let mut d7: u32 = d7;
-        let mut a0: u32 = a0;
-        let mut a1: u32 = a1;
-        let mut a2: u32 = a2;
-        let mut a3: u32 = a3;
+        let mut d1: u32 = 0;
+        let mut d2: u32 = 0;
+        let mut d3: u32 = 0;
+        let mut d4: u32 = 0;
+        let mut d5: u32 = 0;
+        let mut d6: u32 = 0;
+        let mut d7: u32 = 0;
+        let mut a0: u32 = 0;
+        let mut a1: u32 = 0;
+        let mut a2: u32 = 0;
+        let mut a3: u32 = 0;
         let mut a4: u32 = 0;
         let mut a5: u32 = a5;
         let mut a6: u32 = a6;
@@ -8686,7 +8665,7 @@ impl Game {
         self.insn(0x00C73E, 10);
         {
             let mut unwound = false;
-            (d0, x, c) = self.r_001b5c(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a5);
+            (d0, x, c) = self.r_001b5c(d0, a5);
             return (d0, x, c);
         }
     }
@@ -8755,20 +8734,20 @@ impl Game {
 
     #[cfg(feature = "exact")]
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn r_00c766(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, bool, bool) {
+    pub fn r_00c766(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, bool, bool) {
         let mut d0: u32 = d0;
-        let mut d1: u32 = d1;
-        let mut d2: u32 = d2;
-        let mut d3: u32 = d3;
+        let mut d1: u32 = 0;
+        let mut d2: u32 = 0;
+        let mut d3: u32 = 0;
         let mut d4: u32 = d4;
         let mut d5: u32 = d5;
         let mut d6: u32 = d6;
-        let mut d7: u32 = d7;
+        let mut d7: u32 = 0;
         let mut a0: u32 = 0;
-        let mut a1: u32 = a1;
-        let mut a2: u32 = a2;
-        let mut a3: u32 = a3;
-        let mut a4: u32 = a4;
+        let mut a1: u32 = 0;
+        let mut a2: u32 = 0;
+        let mut a3: u32 = 0;
+        let mut a4: u32 = 0;
         let mut a5: u32 = a5;
         let mut a6: u32 = 0;
         let mut x: bool = false;
@@ -8787,7 +8766,7 @@ impl Game {
         self.insn(0x00C770, 12);
         s8_b = 0xFD_u8;
         self.insn(0x00C774, 18);
-        (d5, d6, a5, a6, x, c) = self.r_001222(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, s8_b, s6_b, s4_l);
+        (d5, d6, a5, a6, x, c) = self.r_001222(d4, d5, d6, a5, s8_b, s6_b, s4_l);
         self.insn(0x00C778, 8);
         self.insn(0x00C77A, 20);
         (d0, c) = self.r_00ca06(d0, a5, a6);
@@ -8881,7 +8860,7 @@ impl Game {
         c = false;
         {
             let mut unwound = false;
-            (d0, d5, d6, a5, a6, x, c) = self.r_00c79c(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5);
+            (d0, d5, d6, a5, a6, x, c) = self.r_00c79c(d0, d4, d5, d6, a5);
             regs.d0 = d0;
             regs.d1 = d1;
             regs.d2 = d2;
@@ -8906,20 +8885,20 @@ impl Game {
 
     #[cfg(feature = "exact")]
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn r_00c79c(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, bool, bool) {
+    pub fn r_00c79c(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, bool, bool) {
         let mut d0: u32 = d0;
-        let mut d1: u32 = d1;
-        let mut d2: u32 = d2;
-        let mut d3: u32 = d3;
+        let mut d1: u32 = 0;
+        let mut d2: u32 = 0;
+        let mut d3: u32 = 0;
         let mut d4: u32 = d4;
         let mut d5: u32 = d5;
         let mut d6: u32 = d6;
-        let mut d7: u32 = d7;
+        let mut d7: u32 = 0;
         let mut a0: u32 = 0;
-        let mut a1: u32 = a1;
-        let mut a2: u32 = a2;
-        let mut a3: u32 = a3;
-        let mut a4: u32 = a4;
+        let mut a1: u32 = 0;
+        let mut a2: u32 = 0;
+        let mut a3: u32 = 0;
+        let mut a4: u32 = 0;
         let mut a5: u32 = a5;
         let mut a6: u32 = 0;
         let mut x: bool = false;
@@ -8938,7 +8917,7 @@ impl Game {
         self.insn(0x00C7A6, 12);
         s8_b = 3_u8;
         self.insn(0x00C7AA, 18);
-        (d5, d6, a5, a6, x, c) = self.r_001222(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, s8_b, s6_b, s4_l);
+        (d5, d6, a5, a6, x, c) = self.r_001222(d4, d5, d6, a5, s8_b, s6_b, s4_l);
         self.insn(0x00C7AE, 8);
         self.insn(0x00C7B0, 20);
         (d0, c) = self.r_00ca06(d0, a5, a6);
@@ -9001,7 +8980,7 @@ impl Game {
         self.insn(0x00C7D6, 10);
         {
             let mut unwound = false;
-            c = self.r_0007d2(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, x);
+            c = self.r_0007d2(d0);
             regs.d0 = d0;
             regs.d1 = d1;
             regs.d2 = d2;
@@ -9053,7 +9032,7 @@ impl Game {
         c = false;
         {
             let mut unwound = false;
-            (d0, d5, d6, a5, a6, x, c) = self.r_00c7e0(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5);
+            (d0, d5, d6, a5, a6, x, c) = self.r_00c7e0(d0, d4, d5, d6, a5);
             regs.d0 = d0;
             regs.d1 = d1;
             regs.d2 = d2;
@@ -9078,20 +9057,20 @@ impl Game {
 
     #[cfg(feature = "exact")]
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn r_00c7e0(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, bool, bool) {
+    pub fn r_00c7e0(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, bool, bool) {
         let mut d0: u32 = d0;
-        let mut d1: u32 = d1;
-        let mut d2: u32 = d2;
-        let mut d3: u32 = d3;
+        let mut d1: u32 = 0;
+        let mut d2: u32 = 0;
+        let mut d3: u32 = 0;
         let mut d4: u32 = d4;
         let mut d5: u32 = d5;
         let mut d6: u32 = d6;
-        let mut d7: u32 = d7;
+        let mut d7: u32 = 0;
         let mut a0: u32 = 0;
-        let mut a1: u32 = a1;
-        let mut a2: u32 = a2;
-        let mut a3: u32 = a3;
-        let mut a4: u32 = a4;
+        let mut a1: u32 = 0;
+        let mut a2: u32 = 0;
+        let mut a3: u32 = 0;
+        let mut a4: u32 = 0;
         let mut a5: u32 = a5;
         let mut a6: u32 = 0;
         let mut x: bool = false;
@@ -9110,7 +9089,7 @@ impl Game {
         self.insn(0x00C7EA, 12);
         s8_b = 0xFE_u8;
         self.insn(0x00C7EE, 18);
-        (d5, d6, a5, a6, x, c) = self.r_001222(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, s8_b, s6_b, s4_l);
+        (d5, d6, a5, a6, x, c) = self.r_001222(d4, d5, d6, a5, s8_b, s6_b, s4_l);
         self.insn(0x00C7F2, 8);
         self.insn(0x00C7F4, 20);
         (d0, c) = self.r_00ca06(d0, a5, a6);
@@ -9887,7 +9866,7 @@ impl Game {
         self.insn(0x00C8FA, 10);
         {
             let mut unwound = false;
-            (d0, d5, d6, a5, a6, x, c) = self.r_00c904(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5);
+            (d0, d5, d6, a5, a6, x, c) = self.r_00c904(d0, d4, d5, d6, a5);
             regs.d0 = d0;
             regs.d1 = d1;
             regs.d2 = d2;
@@ -9939,7 +9918,7 @@ impl Game {
         c = false;
         {
             let mut unwound = false;
-            (d0, d5, d6, a5, a6, x, c) = self.r_00c904(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5);
+            (d0, d5, d6, a5, a6, x, c) = self.r_00c904(d0, d4, d5, d6, a5);
             regs.d0 = d0;
             regs.d1 = d1;
             regs.d2 = d2;
@@ -9964,20 +9943,20 @@ impl Game {
 
     #[cfg(feature = "exact")]
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn r_00c904(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, bool, bool) {
+    pub fn r_00c904(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, bool, bool) {
         let mut d0: u32 = d0;
-        let mut d1: u32 = d1;
-        let mut d2: u32 = d2;
-        let mut d3: u32 = d3;
+        let mut d1: u32 = 0;
+        let mut d2: u32 = 0;
+        let mut d3: u32 = 0;
         let mut d4: u32 = d4;
         let mut d5: u32 = d5;
         let mut d6: u32 = d6;
-        let mut d7: u32 = d7;
+        let mut d7: u32 = 0;
         let mut a0: u32 = 0;
-        let mut a1: u32 = a1;
-        let mut a2: u32 = a2;
-        let mut a3: u32 = a3;
-        let mut a4: u32 = a4;
+        let mut a1: u32 = 0;
+        let mut a2: u32 = 0;
+        let mut a3: u32 = 0;
+        let mut a4: u32 = 0;
         let mut a5: u32 = a5;
         let mut a6: u32 = 0;
         let mut x: bool = false;
@@ -9996,7 +9975,7 @@ impl Game {
         self.insn(0x00C90E, 12);
         s8_b = 3_u8;
         self.insn(0x00C912, 18);
-        (d5, d6, a5, a6, x, c) = self.r_001222(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, s8_b, s6_b, s4_l);
+        (d5, d6, a5, a6, x, c) = self.r_001222(d4, d5, d6, a5, s8_b, s6_b, s4_l);
         self.insn(0x00C916, 8);
         self.insn(0x00C918, 18);
         self.r_00152a(a6);
@@ -10140,7 +10119,7 @@ impl Game {
         self.insn(0x00C954, 12);
         s8_b = 3_u8;
         self.insn(0x00C958, 18);
-        (d5, d6, a5, a6, x, c) = self.r_001222(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, s8_b, s6_b, s4_l);
+        (d5, d6, a5, a6, x, c) = self.r_001222(d4, d5, d6, a5, s8_b, s6_b, s4_l);
         self.insn(0x00C95C, 8);
         self.insn(0x00C95E, 20);
         (d0, c) = self.r_00ca06(d0, a5, a6);
@@ -10160,7 +10139,7 @@ impl Game {
         self.insn(0x00C97C, 12);
         s8_b = 3_u8;
         self.insn(0x00C980, 18);
-        (d5, d6, a5, a6, x, c) = self.r_001222(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, s8_b, s6_b, s4_l);
+        (d5, d6, a5, a6, x, c) = self.r_001222(d4, d5, d6, a5, s8_b, s6_b, s4_l);
         self.insn(0x00C984, 8);
         self.insn(0x00C986, 18);
         (d0, c) = self.r_00ca06(d0, a5, a6);
@@ -10188,7 +10167,7 @@ impl Game {
             self.insn(0x00C9B4, 12);
             s10_b = 3_u8;
             self.insn(0x00C9B8, 18);
-            (d5, d6, a5, a6, x, c) = self.r_001222(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, s10_b, s8_b, s6_l);
+            (d5, d6, a5, a6, x, c) = self.r_001222(d4, d5, d6, a5, s10_b, s8_b, s6_l);
             self.insn(0x00C9BC, 8);
             self.insn(0x00C9BE, 18);
             (d0, c) = self.r_00ca06(d0, a5, a6);
@@ -10691,7 +10670,7 @@ impl Game {
         self.insn(0x00CAEC, 10);
         {
             let mut unwound = false;
-            (d0, x, c) = self.r_001b5c(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a5);
+            (d0, x, c) = self.r_001b5c(d0, a5);
             regs.d0 = d0;
             regs.d1 = d1;
             regs.d2 = d2;
@@ -10780,7 +10759,7 @@ impl Game {
         self.insn(0x00CB1E, 10);
         {
             let mut unwound = false;
-            (d0, x, c) = self.r_001b5c(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a5);
+            (d0, x, c) = self.r_001b5c(d0, a5);
             regs.d0 = d0;
             regs.d1 = d1;
             regs.d2 = d2;
@@ -10862,7 +10841,7 @@ impl Game {
         self.insn(0x00CB32, 10);
         {
             let mut unwound = false;
-            (d0, d5, d6, a5, a6, x, c) = self.r_00c7e0(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5);
+            (d0, d5, d6, a5, a6, x, c) = self.r_00c7e0(d0, d4, d5, d6, a5);
             regs.d0 = d0;
             regs.d1 = d1;
             regs.d2 = d2;
@@ -10915,7 +10894,7 @@ impl Game {
         self.insn(0x00CB3C, 10);
         {
             let mut unwound = false;
-            (d0, d5, d6, a5, a6, x, c) = self.r_00c79c(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5);
+            (d0, d5, d6, a5, a6, x, c) = self.r_00c79c(d0, d4, d5, d6, a5);
             regs.d0 = d0;
             regs.d1 = d1;
             regs.d2 = d2;
@@ -11011,7 +10990,7 @@ impl Game {
         if !z {
             {
                 let mut unwound = false;
-                (d0, d1, d2, d5, d6, a0, a5, a6, x, c) = self.r_00cbe8(d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3);
+                (d0, d1, d2, d5, d6, a0, a5, a6, x, c) = self.r_00cbe8(d1, d2, d5, d6);
                 regs.d0 = d0;
                 regs.d1 = d1;
                 regs.d2 = d2;
@@ -11049,7 +11028,7 @@ impl Game {
             if !n {
                 {
                     let mut unwound = false;
-                    (d0, d1, d2, d5, d6, a0, a5, a6, x, c) = self.r_00cbe8(d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3);
+                    (d0, d1, d2, d5, d6, a0, a5, a6, x, c) = self.r_00cbe8(d1, d2, d5, d6);
                     regs.d0 = d0;
                     regs.d1 = d1;
                     regs.d2 = d2;
@@ -11172,7 +11151,7 @@ impl Game {
         if !z {
             {
                 let mut unwound = false;
-                (d0, d1, d2, d5, d6, a0, a5, a6, x, c) = self.r_00cbe8(d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3);
+                (d0, d1, d2, d5, d6, a0, a5, a6, x, c) = self.r_00cbe8(d1, d2, d5, d6);
                 regs.d0 = d0;
                 regs.d1 = d1;
                 regs.d2 = d2;
@@ -11233,14 +11212,14 @@ impl Game {
             self.insn(0x00CBBE, 12);
             s8_b = 0x10_u8;
             self.insn(0x00CBC2, 18);
-            (d5, d6, a5, a6, x, c) = self.r_001222(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, s8_b, s6_b, s4_l);
+            (d5, d6, a5, a6, x, c) = self.r_001222(d4, d5, d6, a5, s8_b, s6_b, s4_l);
             self.insn(0x00CBC6, 8);
             self.insn(0x00CBC8, 10);
             self.extra(if c { 0 } else { 2 });
             if c {
                 {
                     let mut unwound = false;
-                    (d0, d1, d2, d5, d6, a0, a5, a6, x, c) = self.r_00cbe8(d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3);
+                    (d0, d1, d2, d5, d6, a0, a5, a6, x, c) = self.r_00cbe8(d1, d2, d5, d6);
                     regs.d0 = d0;
                     regs.d1 = d1;
                     regs.d2 = d2;
@@ -11276,7 +11255,7 @@ impl Game {
                 c = false;
                 {
                     let mut unwound = false;
-                    (d0, d1, d2, d5, d6, a0, a5, a6, x, c) = self.r_00cbe8(d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3);
+                    (d0, d1, d2, d5, d6, a0, a5, a6, x, c) = self.r_00cbe8(d1, d2, d5, d6);
                     regs.d0 = d0;
                     regs.d1 = d1;
                     regs.d2 = d2;
@@ -11303,19 +11282,19 @@ impl Game {
 
     #[cfg(feature = "exact")]
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn r_00cbe8(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
+    pub fn r_00cbe8(&mut self, d1: u32, d2: u32, d5: u32, d6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
         let mut d0: u32 = 0;
         let mut d1: u32 = d1;
         let mut d2: u32 = d2;
-        let mut d3: u32 = d3;
-        let mut d4: u32 = d4;
+        let mut d3: u32 = 0;
+        let mut d4: u32 = 0;
         let mut d5: u32 = d5;
         let mut d6: u32 = d6;
-        let mut d7: u32 = d7;
-        let mut a0: u32 = a0;
-        let mut a1: u32 = a1;
-        let mut a2: u32 = a2;
-        let mut a3: u32 = a3;
+        let mut d7: u32 = 0;
+        let mut a0: u32 = 0;
+        let mut a1: u32 = 0;
+        let mut a2: u32 = 0;
+        let mut a3: u32 = 0;
         let mut a4: u32 = 0;
         let mut a5: u32 = 0;
         let mut a6: u32 = 0;
@@ -11336,7 +11315,7 @@ impl Game {
         self.insn(0x00CBF8, 18);
         (d0, x, c) = self.r_001b7e(a5, a6);
         self.insn(0x00CBFC, 18);
-        (d0, x, c) = self.r_001b5c(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a5);
+        (d0, x, c) = self.r_001b5c(d0, a5);
         self.insn(0x00CC00, 18);
         (d0, d1, d2, d5, a0, a5, x, c) = self.r_0013d6(d0, d1, d2, d5, a6);
         self.insn(0x00CC04, 16);
@@ -11674,7 +11653,7 @@ impl Game {
             self.insn(0x00CCA2, 10);
             {
                 let mut unwound = false;
-                c = self.r_0007d2(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, x);
+                c = self.r_0007d2(d0);
                 regs.d0 = d0;
                 regs.d1 = d1;
                 regs.d2 = d2;
@@ -11759,7 +11738,7 @@ impl Game {
         self.insn(0x00CCC4, 12);
         s8_b = 0xF0_u8;
         self.insn(0x00CCC8, 18);
-        (d5, d6, a5, a6, x, c) = self.r_001222(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, s8_b, s6_b, s4_l);
+        (d5, d6, a5, a6, x, c) = self.r_001222(d4, d5, d6, a5, s8_b, s6_b, s4_l);
         self.insn(0x00CCCC, 8);
         self.insn(0x00CCCE, 20);
         (d0, c) = self.r_00ca06(d0, a5, a6);
@@ -11948,7 +11927,7 @@ impl Game {
                 self.insn(0x00CD54, 12);
                 s8_b = 0x10_u8;
                 self.insn(0x00CD58, 18);
-                (d5, d6, a5, a6, x, c) = self.r_001222(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, s8_b, s6_b, s4_l);
+                (d5, d6, a5, a6, x, c) = self.r_001222(d4, d5, d6, a5, s8_b, s6_b, s4_l);
                 self.insn(0x00CD5C, 8);
                 self.insn(0x00CD5E, 10);
                 self.extra(if c { 0 } else { 2 });
@@ -12176,7 +12155,7 @@ impl Game {
                 self.insn(0x00CE02, 18);
                 (d0, x, c) = self.r_001b7e(a5, a6);
                 self.insn(0x00CE06, 18);
-                (d0, x, c) = self.r_001b5c(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a5);
+                (d0, x, c) = self.r_001b5c(d0, a5);
                 self.insn(0x00CE0A, 8);
                 d0 = (d0 & 0xFFFF_FF00) | u32::from(0x4C_u8);
                 self.insn(0x00CE0E, 18);
@@ -12197,7 +12176,7 @@ impl Game {
                 self.insn(0x00CE2A, 12);
                 s8_b = 0xFC_u8;
                 self.insn(0x00CE2E, 18);
-                (d5, d6, a5, a6, x, c) = self.r_001222(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, s8_b, s6_b, s4_l);
+                (d5, d6, a5, a6, x, c) = self.r_001222(d4, d5, d6, a5, s8_b, s6_b, s4_l);
                 self.insn(0x00CE32, 8);
                 self.insn(0x00CE34, 10);
                 self.extra(if c { 0 } else { 2 });
@@ -12292,7 +12271,7 @@ impl Game {
                 self.insn(0x00CE84, 16);
                 self.write8(a6.wrapping_add(0x13_u32), 0_u8);
                 self.insn(0x00CE88, 20);
-                (d0, d2, a0) = self.r_00cf42(d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, a6);
+                (d0, d2, a0) = self.r_00cf42(d1, d2, d4, d5, d6, a5, a6);
                 break 'l00ce8e;
             }
         }
@@ -12646,20 +12625,20 @@ impl Game {
 
     #[cfg(feature = "exact")]
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn r_00cf42(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32) {
+    pub fn r_00cf42(&mut self, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a5: u32, a6: u32) -> (u32, u32, u32) {
         let mut d0: u32 = 0;
         let mut d1: u32 = d1;
         let mut d2: u32 = d2;
-        let mut d3: u32 = d3;
+        let mut d3: u32 = 0;
         let mut d4: u32 = d4;
         let mut d5: u32 = d5;
         let mut d6: u32 = d6;
-        let mut d7: u32 = d7;
+        let mut d7: u32 = 0;
         let mut a0: u32 = 0;
-        let mut a1: u32 = a1;
-        let mut a2: u32 = a2;
-        let mut a3: u32 = a3;
-        let mut a4: u32 = a4;
+        let mut a1: u32 = 0;
+        let mut a2: u32 = 0;
+        let mut a3: u32 = 0;
+        let mut a4: u32 = 0;
         let mut a5: u32 = a5;
         let mut a6: u32 = a6;
         let mut x: bool = false;
@@ -12699,7 +12678,7 @@ impl Game {
                     }
                 }
                 self.insn(0x00CF70, 18);
-                (d2, x) = self.r_0066fe(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5);
+                (d2, x) = self.r_0066fe(d0, d1, d2, d4, d5, d6, a5);
                 self.insn(0x00CF74, 18);
                 (d0, c) = self.r_00191c(a6, x);
                 self.insn(0x00CF78, 10);
@@ -12770,7 +12749,7 @@ impl Game {
         self.insn(0x00CF9C, 12);
         s8_b = 0x10_u8;
         self.insn(0x00CFA0, 18);
-        (d5, d6, a5, a6, x, c) = self.r_001222(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, s8_b, s6_b, s4_l);
+        (d5, d6, a5, a6, x, c) = self.r_001222(d4, d5, d6, a5, s8_b, s6_b, s4_l);
         self.insn(0x00CFA4, 8);
         self.insn(0x00CFA6, 20);
         (d0, c) = self.r_00ca06(d0, a5, a6);
@@ -12871,7 +12850,7 @@ impl Game {
         self.insn(0x00CFD0, 12);
         s8_b = 0xF0_u8;
         self.insn(0x00CFD4, 18);
-        (d5, d6, a5, a6, x, c) = self.r_001222(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, s8_b, s6_b, s4_l);
+        (d5, d6, a5, a6, x, c) = self.r_001222(d4, d5, d6, a5, s8_b, s6_b, s4_l);
         self.insn(0x00CFD8, 8);
         self.insn(0x00CFDA, 20);
         (d0, c) = self.r_00ca06(d0, a5, a6);
@@ -12939,7 +12918,7 @@ impl Game {
         if !c {
             {
                 let mut unwound = false;
-                (d0, x, c) = self.r_00d074(d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a5, a6);
+                (d0, x, c) = self.r_00d074(a5, a6);
                 regs.d0 = d0;
                 regs.d1 = d1;
                 regs.d2 = d2;
@@ -12968,7 +12947,7 @@ impl Game {
             if !c {
                 {
                     let mut unwound = false;
-                    (d0, x, c) = self.r_00d074(d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a5, a6);
+                    (d0, x, c) = self.r_00d074(a5, a6);
                     regs.d0 = d0;
                     regs.d1 = d1;
                     regs.d2 = d2;
@@ -13048,7 +13027,7 @@ impl Game {
                 self.insn(0x00D072, 8);
                 {
                     let mut unwound = false;
-                    (d0, x, c) = self.r_00d074(d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a5, a6);
+                    (d0, x, c) = self.r_00d074(a5, a6);
                     regs.d0 = d0;
                     regs.d1 = d1;
                     regs.d2 = d2;
@@ -13075,19 +13054,19 @@ impl Game {
 
     #[cfg(feature = "exact")]
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn r_00d074(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a5: u32, a6: u32) -> (u32, bool, bool) {
+    pub fn r_00d074(&mut self, a5: u32, a6: u32) -> (u32, bool, bool) {
         let mut d0: u32 = 0;
-        let mut d1: u32 = d1;
-        let mut d2: u32 = d2;
-        let mut d3: u32 = d3;
-        let mut d4: u32 = d4;
-        let mut d5: u32 = d5;
-        let mut d6: u32 = d6;
-        let mut d7: u32 = d7;
-        let mut a0: u32 = a0;
-        let mut a1: u32 = a1;
-        let mut a2: u32 = a2;
-        let mut a3: u32 = a3;
+        let mut d1: u32 = 0;
+        let mut d2: u32 = 0;
+        let mut d3: u32 = 0;
+        let mut d4: u32 = 0;
+        let mut d5: u32 = 0;
+        let mut d6: u32 = 0;
+        let mut d7: u32 = 0;
+        let mut a0: u32 = 0;
+        let mut a1: u32 = 0;
+        let mut a2: u32 = 0;
+        let mut a3: u32 = 0;
         let mut a4: u32 = 0;
         let mut a5: u32 = a5;
         let mut a6: u32 = a6;
@@ -13102,7 +13081,7 @@ impl Game {
         self.insn(0x00D078, 10);
         {
             let mut unwound = false;
-            (d0, x, c) = self.r_001b5c(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a5);
+            (d0, x, c) = self.r_001b5c(d0, a5);
             return (d0, x, c);
         }
     }
@@ -13145,7 +13124,7 @@ impl Game {
         if !z {
             {
                 let mut unwound = false;
-                (d0, x, c) = self.r_00d074(d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a5, a6);
+                (d0, x, c) = self.r_00d074(a5, a6);
                 regs.d0 = d0;
                 regs.d1 = d1;
                 regs.d2 = d2;
@@ -13548,12 +13527,12 @@ impl Game {
                         self.insn(0x00D222, 12);
                         a0 = 0xDA504_u32;
                         self.insn(0x00D228, 20);
-                        (d0, a0, x, c) = self.r_00d5e0(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5);
+                        (d0, a0, x, c) = self.r_00d5e0(d0, d4, d5, d6, a0, a5);
                         break 'l00d22e;
                     }
                 }
                 self.insn(0x00D22E, 18);
-                (d2, x) = self.r_0066fe(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5);
+                (d2, x) = self.r_0066fe(d0, d1, d2, d4, d5, d6, a5);
                 break 'l00d232;
             } else {
                 self.insn(0x00D1F6, 18);
@@ -13589,9 +13568,9 @@ impl Game {
             let t24: u8 = (t23 | (d0 as u8));
             self.write8(t22, t24);
             self.insn(0x00D24E, 18);
-            (d0, x, c) = self.r_001b5c(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a5);
+            (d0, x, c) = self.r_001b5c(d0, a5);
             self.insn(0x00D252, 20);
-            (d0, d1, d4, d5, d6, a0, a1, a4, a5, a6, x, c) = self.r_00d418(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a5, a6);
+            (d0, d1, d4, d5, d6, a0, a1, a4, a5, a6, x, c) = self.r_00d418(d0, d1, d4, d5, d6, a1, a5, a6);
             self.insn(0x00D258, 12);
             d6 = (d6 & 0xFFFF_FF00) | u32::from(self.read8(0xFFFF80EE_u32));
             self.insn(0x00D25C, 18);
@@ -13639,7 +13618,7 @@ impl Game {
                 break 'l00d28a;
             } else {
                 self.insn(0x00D284, 20);
-                (d0, d6, a0, a6, x, c) = self.r_00d564(d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5);
+                (d0, d6, a0, a6, x, c) = self.r_00d564(d4, d5, d6, a5);
                 break 'l00d28a;
             }
         }
@@ -13757,14 +13736,14 @@ impl Game {
         self.insn(0x00D2CE, 18);
         (d0, x, c) = self.r_001b94(a5, a6);
         self.insn(0x00D2D2, 18);
-        (d0, x, c) = self.r_001b74(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a5, a6);
+        (d0, x, c) = self.r_001b74(d0, a5, a6);
         self.insn(0x00D2D6, 16);
         self.write8(0xFFFFAC8D_u32, 0_u8);
         c = false;
         self.insn(0x00D2DA, 10);
         {
             let mut unwound = false;
-            (d0, d1, d4, d5, d6, a0, a1, a4, a5, a6, x, c) = self.r_00d418(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a5, a6);
+            (d0, d1, d4, d5, d6, a0, a1, a4, a5, a6, x, c) = self.r_00d418(d0, d1, d4, d5, d6, a1, a5, a6);
             regs.d0 = d0;
             regs.d1 = d1;
             regs.d2 = d2;
@@ -14147,19 +14126,19 @@ impl Game {
 
     #[cfg(feature = "exact")]
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn r_00d418(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
+    pub fn r_00d418(&mut self, d0: u32, d1: u32, d4: u32, d5: u32, d6: u32, a1: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
         let mut d0: u32 = d0;
         let mut d1: u32 = d1;
-        let mut d2: u32 = d2;
-        let mut d3: u32 = d3;
+        let mut d2: u32 = 0;
+        let mut d3: u32 = 0;
         let mut d4: u32 = d4;
         let mut d5: u32 = d5;
         let mut d6: u32 = d6;
-        let mut d7: u32 = d7;
+        let mut d7: u32 = 0;
         let mut a0: u32 = 0;
         let mut a1: u32 = a1;
-        let mut a2: u32 = a2;
-        let mut a3: u32 = a3;
+        let mut a2: u32 = 0;
+        let mut a3: u32 = 0;
         let mut a4: u32 = 0;
         let mut a5: u32 = a5;
         let mut a6: u32 = a6;
@@ -14214,7 +14193,7 @@ impl Game {
             self.insn(0x00D456, 16);
             self.write8(0xFFFFA932_u32, 0_u8);
             self.insn(0x00D45A, 18);
-            (d0, d4, d5, d6, a0, a4, a6) = self.r_005776(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a5, a6);
+            (d0, d4, d5, d6, a0, a4, a6) = self.r_005776(d0, d4, d5, d6, a0, a5, a6);
             self.insn(0x00D45E, 12);
             d6 = (d6 & 0xFFFF_FF00) | u32::from(self.read8(0xFFFF80EE_u32));
             self.insn(0x00D462, 18);
@@ -14269,7 +14248,7 @@ impl Game {
                     self.insn(0x00D4C0, 16);
                     self.write8(0xFFFFAC8A_u32, 0x31_u8);
                     self.insn(0x00D4C6, 18);
-                    (d0, d1, d5, a5, x, c) = self.r_00d4da(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4);
+                    (d0, d1, d5, a5, x, c) = self.r_00d4da(d0, d1, d5, a4);
                     break 'l00d4ca;
                 } else {
                     self.insn(0x00D49E, 4);
@@ -14279,7 +14258,7 @@ impl Game {
                     self.insn(0x00D4A4, 16);
                     self.write8(0xFFFFAC8A_u32, 0x47_u8);
                     self.insn(0x00D4AA, 18);
-                    (d0, d1, d5, a5, x, c) = self.r_00d4da(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4);
+                    (d0, d1, d5, a5, x, c) = self.r_00d4da(d0, d1, d5, a4);
                     self.insn(0x00D4AE, 12);
                     d4 = s8_l;
                     a4 = s4_l;
@@ -14291,7 +14270,7 @@ impl Game {
                     self.insn(0x00D4B8, 10);
                     {
                         let mut unwound = false;
-                        (d0, d1, d5, a5, x, c) = self.r_00d4da(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4);
+                        (d0, d1, d5, a5, x, c) = self.r_00d4da(d0, d1, d5, a4);
                         return (d0, d1, d4, d5, d6, a0, a1, a4, a5, a6, x, c);
                     }
                 }
@@ -14308,26 +14287,26 @@ impl Game {
         c = false;
         {
             let mut unwound = false;
-            (d0, d1, d5, a5, x, c) = self.r_00d4da(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4);
+            (d0, d1, d5, a5, x, c) = self.r_00d4da(d0, d1, d5, a4);
             return (d0, d1, d4, d5, d6, a0, a1, a4, a5, a6, x, c);
         }
     }
 
     #[cfg(feature = "exact")]
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn r_00d4da(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32) -> (u32, u32, u32, u32, bool, bool) {
+    pub fn r_00d4da(&mut self, d0: u32, d1: u32, d5: u32, a4: u32) -> (u32, u32, u32, u32, bool, bool) {
         let mut d0: u32 = d0;
         let mut d1: u32 = d1;
-        let mut d2: u32 = d2;
-        let mut d3: u32 = d3;
-        let mut d4: u32 = d4;
+        let mut d2: u32 = 0;
+        let mut d3: u32 = 0;
+        let mut d4: u32 = 0;
         let mut d5: u32 = d5;
-        let mut d6: u32 = d6;
-        let mut d7: u32 = d7;
-        let mut a0: u32 = a0;
-        let mut a1: u32 = a1;
-        let mut a2: u32 = a2;
-        let mut a3: u32 = a3;
+        let mut d6: u32 = 0;
+        let mut d7: u32 = 0;
+        let mut a0: u32 = 0;
+        let mut a1: u32 = 0;
+        let mut a2: u32 = 0;
+        let mut a3: u32 = 0;
         let mut a4: u32 = a4;
         let mut a5: u32 = 0;
         let mut a6: u32 = 0;
@@ -14438,7 +14417,7 @@ impl Game {
             }
         }
         self.insn(0x00D54E, 18);
-        c = self.r_0007d2(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, x);
+        c = self.r_0007d2(d0);
         self.insn(0x00D552, 16);
         return (d0, d1, d5, a5, x, c);
     }
@@ -14490,20 +14469,20 @@ impl Game {
 
     #[cfg(feature = "exact")]
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn r_00d564(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, bool, bool) {
+    pub fn r_00d564(&mut self, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, bool, bool) {
         let mut d0: u32 = 0;
-        let mut d1: u32 = d1;
-        let mut d2: u32 = d2;
-        let mut d3: u32 = d3;
+        let mut d1: u32 = 0;
+        let mut d2: u32 = 0;
+        let mut d3: u32 = 0;
         let mut d4: u32 = d4;
         let mut d5: u32 = d5;
         let mut d6: u32 = d6;
-        let mut d7: u32 = d7;
+        let mut d7: u32 = 0;
         let mut a0: u32 = 0;
-        let mut a1: u32 = a1;
-        let mut a2: u32 = a2;
-        let mut a3: u32 = a3;
-        let mut a4: u32 = a4;
+        let mut a1: u32 = 0;
+        let mut a2: u32 = 0;
+        let mut a3: u32 = 0;
+        let mut a4: u32 = 0;
         let mut a5: u32 = a5;
         let mut a6: u32 = 0;
         let mut x: bool = false;
@@ -14524,7 +14503,7 @@ impl Game {
         self.insn(0x00D576, 12);
         {
             let mut unwound = false;
-            (d0, a0, x, c) = self.r_00d5e0(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5);
+            (d0, a0, x, c) = self.r_00d5e0(d0, d4, d5, d6, a0, a5);
             return (d0, d6, a0, a6, x, c);
         }
     }

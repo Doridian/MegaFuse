@@ -438,7 +438,7 @@ impl Game {
         let (d2, d5, d6, a1, a5) = self.r_0185ec(d1, d2, d3, d4, d5, d6, d7, a2, a3, a4, a5);
         let (d6, task, _, _) = self.r_0003e8(d4, d5, d6, PRIORITY_32, ROUTINE_0175A4);
         self.write8(task + TURN, 0x10);
-        let (d0, d5, d6, a0, a5, _) = self.r_0186b2(d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5);
+        let (d0, d5, d6, a0, a5, _) = self.r_0186b2(d5, d6, a5);
         (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5)
     }
 

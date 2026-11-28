@@ -175,13 +175,13 @@ impl Game {
         let (y, carry) = (self.read8(CELL_Y) << 4).overflowing_add(CELL_TOP);
         r.x = carry;
         r.d0 = low_byte(r.d0, (!y & 0xFE) | 2);
-        (r.d5, r.a5, r.x, r.c) = self.r_000796(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.x);
+        (r.d5, r.a5, r.x, r.c) = self.r_000796(r.d0, r.d5, r.a5, r.x);
         self.write8(r.a6 + TASK_SPRITE, r.d5 as u8);
         self.write8(r.a5 + SPRITE_FRAME, FIRST_FRAME);
         self.write8(r.a5 + SPRITE_FLAGS, SPRITE_FLAGS_84);
         self.write16(r.a5 + SPRITE_Y, FIRST_Y);
         r.d0 = low_byte(r.d0, SECOND_DEPTH);
-        (r.d5, r.a5, r.x, r.c) = self.r_000796(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.x);
+        (r.d5, r.a5, r.x, r.c) = self.r_000796(r.d0, r.d5, r.a5, r.x);
         self.write8(r.a6 + TASK_SPRITE_2, r.d5 as u8);
         self.write8(r.a5 + SPRITE_FRAME, SECOND_FRAME);
         self.write8(r.a5 + SPRITE_FLAGS, SPRITE_FLAGS_84);

@@ -265,7 +265,7 @@ impl Game {
     }
 
     fn d_3032(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.d4, r.d5, r.a0, r.a4, r.a5, r.x, r.c) = self.r_003032(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.x);
+        (r.d0, r.d1, r.d4, r.d5, r.a0, r.a4, r.a5, r.x, r.c) = self.r_003032(r.d0, r.d1, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.x);
     }
 
     fn d_follow(&mut self, r: &mut Regs) {
@@ -273,7 +273,7 @@ impl Game {
     }
 
     fn d_depths(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.d4, r.d5, r.a4, r.a5, r.x, r.c) = self.r_004828(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3);
+        (r.d0, r.d1, r.d4, r.d5, r.a4, r.a5, r.x, r.c) = self.r_004828(r.d0, r.d1, r.d4, r.d5);
     }
 
     /// `func_001FD4` (or `func_001FD6`, `at_d6`), all the registers.
@@ -301,7 +301,7 @@ impl Game {
     /// the index, its animation, `func_001B32`, the depths
     /// (`func_004828`).
     #[allow(clippy::too_many_arguments)]
-    pub fn r_004480(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
+    pub fn r_004480(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
         let mut d4 = 5;
         let obj = loop {
             let (index, obj, _) = self.r_001cfa(d4);
@@ -337,7 +337,7 @@ impl Game {
         let d0 = low_word(d0, tiles);
         self.write16(sprite + SPRITE_TILES, tiles);
         self.write32(sprite + SPRITE_0C, MADE_SPRITE_0C);
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3: obj, a4: obj, a5: sprite, ..Regs::default() };
+        let mut r = Regs { d0, d1, d2, d3, d4, d5, a3: obj, a4: obj, a5: sprite, ..Regs::default() };
         self.d_set_anim(&mut r);
         self.d_1b32(&mut r);
         self.d_depths(&mut r);
@@ -364,7 +364,7 @@ impl Game {
     /// (`FALLING`, `OBJ_RISE` 0xFC00), with a sprite task
     /// (`func_004FD0`) and the sound `SOUND_MADE`.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_004568(&mut self, d1: u32, d2: u32, d3: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a4: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32) {
+    pub fn r_004568(&mut self, d1: u32, d2: u32, d3: u32, d5: u32, d6: u32, a4: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32) {
         let d1 = low_byte(d1, self.read8(a4 + OBJ_DIRECTION) | 0x80);
         let d2 = low_byte(d2, 8);
         let x = self.read16(a4 + OBJ_X);
@@ -377,13 +377,13 @@ impl Game {
         if self.read8(BYTE_953F) == 0x37 && d0 as u8 == 3 {
             d0 = low_byte(d0, 4);
         }
-        let (d0, d1, d2, d3, d4, d5, _, a3, obj, a5, _, _) = self.r_004480(d0, d1, d2, d3, d5, d6, d7, a1, a2);
+        let (d0, d1, d2, d3, d4, d5, _, a3, obj, a5, _, _) = self.r_004480(d0, d1, d2, d3, d5);
         let flags = self.read8(obj + OBJ_FLAGS);
         self.write8(obj + OBJ_FLAGS, flags | OBJ_FLAG_MOVING);
         self.write8(obj + OBJ_KIND, 0);
         self.write32(obj + OBJ_ROUTINE, FALLING);
         self.write16(obj + OBJ_RISE, 0xFC00);
-        let (d0, _, _) = self.r_004fd0(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, obj, a5);
+        let (d0, _, _) = self.r_004fd0(d0, d4, d5, d6, a5);
         let d0 = low_byte(d0, SOUND_MADE as u8);
         self.r_0034b6(d0);
         (d0, d1, d2, d3, d4, d5, a3, obj)
@@ -563,8 +563,8 @@ impl Game {
     /// a4 the made one.  Gives back d0 and d1 (the depth in the low
     /// bytes), X and C.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_004828(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32) -> (u32, u32, u32, u32, u32, u32, bool, bool) {
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, ..Regs::default() };
+    pub fn r_004828(&mut self, d0: u32, d1: u32, d4: u32, d5: u32) -> (u32, u32, u32, u32, u32, u32, bool, bool) {
+        let mut r = Regs { d0, d1, d4, d5, ..Regs::default() };
         self.d_task_sprite(&mut r);
         self.d_made(&mut r);
         let (kept5, kept_a5) = (r.d5, r.a5);
@@ -576,7 +576,7 @@ impl Game {
         let made_first = self.read8(r.a4 + OBJ_DIRECTION) & DIRECTION_BITS == 2;
         let depth_of = |game: &mut Game, r: &mut Regs| {
             r.d0 = low_byte(r.d0, depth);
-            r.c = game.r_0007d2(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.x);
+            r.c = game.r_0007d2(r.d0);
         };
         if made_first {
             depth_of(self, &mut r);
@@ -630,7 +630,7 @@ impl Game {
             return;
         }
         self.d_timed_move(r);
-        (r.d0, r.d6, r.a0, r.a6, r.x) = self.r_005b8c(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        (r.d0, r.d6, r.a0, r.a6, r.x) = self.r_005b8c(r.d0, r.d2, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6);
         self.write32(r.a4 + OBJ_ROUTINE, TIMED);
         r.c = false;
     }
@@ -674,7 +674,7 @@ impl Game {
             return;
         }
         self.d_timed_move(r);
-        r.x = self.r_00555e(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        r.x = self.r_00555e(r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a4, r.a5);
         self.write32(r.a4 + OBJ_ROUTINE, TIMED);
         r.c = false;
     }
@@ -712,7 +712,7 @@ impl Game {
             (r.d0, r.d4, r.a4) = (sub.d0, sub.d4, sub.a4);
         }
         self.write32(r.a4 + OBJ_ROUTINE, FALLING);
-        (r.d0, r.x, r.c) = self.r_004fd0(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.x, r.c) = self.r_004fd0(r.d0, r.d4, r.d5, r.d6, r.a5);
         r.c = false;
         self.d_sound(r, SOUND_JUMP);
     }
@@ -911,7 +911,7 @@ impl Game {
     /// back to the made one.  Gives back d4, d5, d6, a4, a6.
     #[allow(clippy::too_many_arguments)]
     pub fn r_004ca8(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
-        let (d5, d6, a5, task, x, failed) = self.r_001222(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, 0xF8, 0xC2, SHADOW);
+        let (d5, d6, a5, task, x, failed) = self.r_001222(d4, d5, d6, a5, 0xF8, 0xC2, SHADOW);
         let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6: task, x, ..Regs::default() };
         if !failed {
             self.write8(task + TASK_FRAMES, 0x0B);
@@ -970,7 +970,7 @@ impl Game {
         r.d5 = d5;
         self.d_task_sprite(r);
         (r.d0, r.x, r.c) = self.r_001b7e(r.a5, r.a6);
-        (r.d0, r.x, r.c) = self.r_001b5c(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a5);
+        (r.d0, r.x, r.c) = self.r_001b5c(r.d0, r.a5);
     }
 
     /// `func_004D6C` (an object's routine): its animation a frame on,
@@ -1076,7 +1076,7 @@ impl Game {
             self.d_2f70(r);
         }
         self.d_1b32(r);
-        (r.d0, r.x, r.c) = self.r_001b50(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.x, r.c) = self.r_001b50(r.d0, r.a4, r.a5);
     }
 
     /// `func_004EA6`: the object at a4 moves a step its way
@@ -1211,8 +1211,8 @@ impl Game {
     /// 0x13 `value`'s low byte.  Gives back d0 (`value` if made), X and
     /// C (set if it couldn't be).
     #[allow(clippy::too_many_arguments)]
-    fn d_sprite_task(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, routine: u32, value: u32) -> (u32, bool, bool) {
-        let (_, _, sprite, task, x, failed) = self.r_001222(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, 0xFC, 0xC3, routine);
+    fn d_sprite_task(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32, routine: u32, value: u32) -> (u32, bool, bool) {
+        let (_, _, sprite, task, x, failed) = self.r_001222(d4, d5, d6, a5, 0xFC, 0xC3, routine);
         if failed {
             return (d0, x, true);
         }
@@ -1225,14 +1225,14 @@ impl Game {
     /// `func_004FD0`: the task `SPRITE_TASK_A` (`d_sprite_task`) with
     /// d4's low byte.  Gives back d0, X and C.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_004fd0(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, bool, bool) {
-        self.d_sprite_task(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, SPRITE_TASK_A, d4)
+    pub fn r_004fd0(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, bool, bool) {
+        self.d_sprite_task(d0, d4, d5, d6, a5, SPRITE_TASK_A, d4)
     }
 
     /// `func_004FF4`: the task `SPRITE_TASK_B` (`d_sprite_task`) with
     /// d6's low byte.  Gives back d0, X and C.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_004ff4(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, bool, bool) {
-        self.d_sprite_task(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, SPRITE_TASK_B, d6)
+    pub fn r_004ff4(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, bool, bool) {
+        self.d_sprite_task(d0, d4, d5, d6, a5, SPRITE_TASK_B, d6)
     }
 }

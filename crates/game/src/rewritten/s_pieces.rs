@@ -167,7 +167,7 @@ fn low_word(reg: u32, w: u16) -> u32 {
 impl Game {
     /// `func_014528` on the family's registers.
     fn s_throw(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6, r.c) = self.r_014528(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        (r.d0, r.d1, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6, r.c) = self.r_014528(r.d0, r.d1, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6);
     }
 
     /// `func_001B32` (`.L0143E2`, `.L01445C`) on the family's
@@ -386,7 +386,7 @@ impl Game {
             return;
         }
         self.write8(GONE, 0);
-        (r.d0, r.d1, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6, r.x) = self.r_01472a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.d1, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6, r.x) = self.r_01472a(r.d0, r.d1, r.d4, r.d5, r.d6, r.a4, r.a5);
         self.write32(r.a4 + OBJ_ROUTINE, ROUTINE_144EE);
         r.c = false;
         self.r_0144ee(r);
@@ -412,7 +412,7 @@ impl Game {
         self.write8(GONE, 0xFF);
         self.write8(r.a5 + SPRITE_FRAME, 0);
         (r.d0, r.d1, r.d5, r.d6, r.a0, r.a5, r.a6) = self.r_014422(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x);
-        (r.d0, r.d4, r.d5, r.a4, r.a5, r.x) = self.r_01288e(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a5);
+        (r.d0, r.d4, r.d5, r.a4, r.a5, r.x) = self.r_01288e(r.d0, r.d4, r.d5, r.a5);
         self.write32(r.a4 + OBJ_ROUTINE, ROUTINE_12B8E);
         self.write8(r.a5 + SPRITE_FRAME, 0);
         self.write32(r.a4 + OBJ_ANIM, END_ANIM);
@@ -444,7 +444,7 @@ impl Game {
     /// isn't done).  The running object and sprite record are put
     /// back.  Gives back d0, d1, d4, d5, d6, a0, a4, a5, a6 and C.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_014528(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, bool) {
+    pub fn r_014528(&mut self, d0: u32, d1: u32, d4: u32, d5: u32, d6: u32, a0: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, bool) {
         if !self.s_count_down(a4 + OBJ_TIMER) {
             return (d0, d1, d4, d5, d6, a0, a4, a5, a6, false);
         }
@@ -463,7 +463,7 @@ impl Game {
         self.r_001542(a4);
         'made: {
             let c;
-            (d5, d6, a5, a6, _, c) = self.r_001222(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, STILL_DEPTH, PIECE_PRIORITY, ROUTINE_14622);
+            (d5, d6, a5, a6, _, c) = self.r_001222(d4, d5, d6, a5, STILL_DEPTH, PIECE_PRIORITY, ROUTINE_14622);
             if c {
                 break 'made;
             }
@@ -477,7 +477,7 @@ impl Game {
             (d0, _, _) = self.r_001b94(a5, a6);
             self.write32(a6 + TASK_OFFSET, STILL_ANIM);
             let c;
-            (d5, d6, a5, a6, _, c) = self.r_001222(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, FALL_DEPTH, PIECE_PRIORITY, ROUTINE_14638);
+            (d5, d6, a5, a6, _, c) = self.r_001222(d4, d5, d6, a5, FALL_DEPTH, PIECE_PRIORITY, ROUTINE_14638);
             if c {
                 break 'made;
             }
@@ -628,10 +628,10 @@ impl Game {
     /// (`func_001B7E`).  The running object and sprite record are put
     /// back.  Gives back d0, d1, d4, d5, d6, a4, a5, a6 and X.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_01472a(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, bool) {
+    pub fn r_01472a(&mut self, d0: u32, d1: u32, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, bool) {
         self.write16(VELOCITY_Y, UP_VELOCITY);
         self.r_001542(a4);
-        let (d5, d6, a5, a6, _, _) = self.r_001222(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, UP_DEPTH, UP_PRIORITY, ROUTINE_14782);
+        let (d5, d6, a5, a6, _, _) = self.r_001222(d4, d5, d6, a5, UP_DEPTH, UP_PRIORITY, ROUTINE_14782);
         self.r_00152a(a6);
         let (d0, d1, _, _, _) = self.r_001a88(d0, d1, a6);
         let (_, d1, _, _, _) = self.r_001aa2(d0, d1, a6);

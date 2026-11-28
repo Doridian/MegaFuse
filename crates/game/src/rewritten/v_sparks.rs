@@ -50,7 +50,7 @@ impl Game {
     /// `DEPTH`; true if there was none.
     fn v_new_sprite(&mut self, r: &mut Regs) -> bool {
         r.d0 = low_byte(r.d0, DEPTH);
-        (r.d5, r.a5, r.x, r.c) = self.r_000796(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.x);
+        (r.d5, r.a5, r.x, r.c) = self.r_000796(r.d0, r.d5, r.a5, r.x);
         r.c
     }
 

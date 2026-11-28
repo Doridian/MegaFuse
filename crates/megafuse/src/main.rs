@@ -196,6 +196,10 @@ impl Frontend for Headless {
         self.apply(f, ram, pads);
     }
 
+    fn rehearsal(&mut self, frame: u64, ram: &mut [u8; 0x10000], pads: &mut [u16; 4]) {
+        self.apply(frame, ram, pads);
+    }
+
     fn vdp(&mut self, frame: u64, vdp: &md::vdp::Vdp) {
         let f = frame;
         if let Some(p) = &self.vram_prefix

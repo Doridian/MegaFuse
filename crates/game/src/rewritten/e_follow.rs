@@ -183,7 +183,7 @@ impl Game {
         r.a0 = cell;
         self.r_001278();
         self.r_0052f0(d0);
-        let (_, _, sprite, task, x, failed) = self.r_001222(d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, CELL_TASK_DEPTH, CELL_TASK_PRIORITY, CELL_TASK);
+        let (_, _, sprite, task, x, failed) = self.r_001222(r.d4, r.d5, r.d6, r.a5, CELL_TASK_DEPTH, CELL_TASK_PRIORITY, CELL_TASK);
         if failed {
             (r.x, r.c) = (x, true);
             return;

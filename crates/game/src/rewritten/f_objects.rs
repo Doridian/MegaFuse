@@ -83,7 +83,7 @@ impl Game {
     /// depth 0xF8, or by its y when `BY_Y` says so (`func_0007D2`).
     /// Gives back d0, d5, a0, a5, X and C.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_00601e(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a6: u32) -> (u32, u32, u32, u32, bool, bool) {
+    pub fn r_00601e(&mut self, d5: u32, a6: u32) -> (u32, u32, u32, u32, bool, bool) {
         let d5 = low_byte(d5, self.read8(SLOT_INDEX));
         let a5 = self.read32(SLOT_ADDR);
         if self.read8(a5 + SPRITE_FRAME) != 0 {
@@ -103,7 +103,7 @@ impl Game {
             x = borrow;
         }
         let d0 = low_byte(d0, depth);
-        let c = self.r_0007d2(d0, d1, d2, d3, d4, d5, d6, d7, FRAMES, a1, a2, a3, x);
+        let c = self.r_0007d2(d0);
         (d0, d5, FRAMES, a5, x, c)
     }
 
@@ -217,7 +217,7 @@ impl Game {
         let flags = self.read8(r.a5 + SPRITE_FLAGS);
         self.write8(r.a5 + SPRITE_FLAGS, flags & !SPRITE_HIDDEN);
         (r.d0, r.d1, _, _) = self.r_001b32(r.d1, r.a4, r.a5);
-        (r.d0, r.x, _) = self.r_001b5c(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a5);
+        (r.d0, r.x, _) = self.r_001b5c(r.d0, r.a5);
         let kind = self.read8(r.a4 + OBJ_KIND_BYTE);
         r.d0 = low_byte(r.d0, kind);
         if kind == 0x21 {

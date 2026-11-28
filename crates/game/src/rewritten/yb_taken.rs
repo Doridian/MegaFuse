@@ -171,9 +171,7 @@ impl Game {
         }
         self.yb_own(r);
         r.d0 = low_byte(r.d0, 0xFA);
-        (r.d5, r.a5, r.x, r.c) = self.r_000796(
-            r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.x,
-        );
+        (r.d5, r.a5, r.x, r.c) = self.r_000796(r.d0, r.d5, r.a5, r.x);
         self.write8(r.a6 + TASK_SLOT, r.d5 as u8);
         self.write8(r.a6 + TASK_FRAMES, 0);
         self.write8(r.a6 + TASK_13, 0);
@@ -211,7 +209,7 @@ impl Game {
         self.yb_own(r);
         self.write16(r.a6 + WAIT, 0x20);
         r.d0 = low_byte(r.d0, 0x32);
-        r.c = self.r_0007d2(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.x);
+        r.c = self.r_0007d2(r.d0);
         self.yb_yield(r, AFTER_RISE);
     }
 
@@ -254,9 +252,7 @@ impl Game {
     /// `func_01900E` with the registers (`x_tasks.rs`): a task left
     /// where the running one is, every fifth call.
     fn yb_trail(&mut self, r: &mut Regs) {
-        (r.d5, r.d6, r.a5, r.a6, r.x) = self.r_01900e(
-            r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6,
-        );
+        (r.d5, r.d6, r.a5, r.a6, r.x) = self.r_01900e(r.d4, r.d5, r.d6, r.a5, r.a6);
     }
 
     /// `func_018EEE`, each frame of the wait: the sprite's frame 0;

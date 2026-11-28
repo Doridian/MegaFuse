@@ -145,7 +145,7 @@ impl Game {
     /// (d5, d6, a5, a6 then the sprite's and the task's; C: none).
     pub(super) fn t_make_task(&mut self, r: &mut Regs, depth: u8, priority: u8, routine: u32) {
         (r.d5, r.d6, r.a5, r.a6, r.x, r.c) =
-            self.r_001222(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, depth, priority, routine);
+            self.r_001222(r.d4, r.d5, r.d6, r.a5, depth, priority, routine);
     }
 
     /// `func_0003E8`: a task running `routine`, no sprite (d6, a6 then
@@ -226,12 +226,12 @@ impl Game {
 
     /// `func_001B50`: the sprite's depth, less the object's offset.
     pub(super) fn t_depth_offset(&mut self, r: &mut Regs) {
-        (r.d0, r.x, r.c) = self.r_001b50(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.x, r.c) = self.r_001b50(r.d0, r.a4, r.a5);
     }
 
     /// `func_001B5C`: the sprite's depth.
     pub(super) fn t_depth(&mut self, r: &mut Regs) {
-        (r.d0, r.x, r.c) = self.r_001b5c(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a5);
+        (r.d0, r.x, r.c) = self.r_001b5c(r.d0, r.a5);
     }
 
     /// `func_001BE2`: the next random number (d0's low byte).

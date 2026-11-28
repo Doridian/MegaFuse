@@ -182,7 +182,7 @@ impl Game {
 
     /// `func_001222` on the family's registers: a task of `routine`.
     fn zd_task(&mut self, r: &mut Regs, depth: u8, priority: u8, routine: u32) {
-        (r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_001222(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, depth, priority, routine);
+        (r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_001222(r.d4, r.d5, r.d6, r.a5, depth, priority, routine);
     }
 
     /// `func_0013D6` on the family's registers.
@@ -240,13 +240,13 @@ impl Game {
         if self.restarted.is_none() {
             self.write32(KEPT_5810, kept);
             self.r_0094b2();
-            (r.d0, r.d1, r.d5, r.d6, r.a5) = self.r_01d96e(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+            (r.d0, r.d1, r.d5, r.d6, r.a5) = self.r_01d96e(r.d1, r.d4, r.d5, r.d6, r.a5);
             self.write16(POSITION_X, BOSS_X);
             self.write16(POSITION_Y, BOSS_Y);
             self.write32(OBJ_INIT_ANIMS, BOSS_ANIMS);
             self.write32(OBJ_INIT_ROUTINE, ROUTINE_01E12A);
             (r.d4, r.a4, r.x) = self.r_001cfa(BOSS);
-            (r.d0, r.d5, r.a5, r.x) = self.r_0012a0(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.x);
+            (r.d0, r.d5, r.a5, r.x) = self.r_0012a0(r.d0, r.d5, r.a4, r.a5, r.x);
             self.write8(r.a5 + SPRITE_FLAGS, FLAGS);
             self.write8(r.a4 + OBJ_0F, 0x21);
             self.write8(r.a4 + OBJ_DIRECTION, 0);
@@ -269,7 +269,7 @@ impl Game {
             }
             self.write32(OBJ_INIT_ROUTINE, ROUTINE_01DC7C);
             (r.d4, r.a4, r.x) = self.r_001cfa(OBJECT_7);
-            (r.d0, r.d5, r.a5, r.x) = self.r_0012a0(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.x);
+            (r.d0, r.d5, r.a5, r.x) = self.r_0012a0(r.d0, r.d5, r.a4, r.a5, r.x);
             self.write8(r.a5 + SPRITE_FLAGS, FLAGS);
             self.write8(r.a4 + OBJ_0F, 0x21);
             self.write8(r.a5 + SPRITE_FRAME, OBJECT_7_FRAME);
@@ -289,8 +289,8 @@ impl Game {
     /// fraction and velocity 0, flags 0x81, frame 0x1F.  Gives back d0,
     /// d1, d5, d6 and a5.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_01d96e(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, ..Regs::default() };
+    pub fn r_01d96e(&mut self, d1: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
+        let mut r = Regs { d1, d4, d5, d6, a5, ..Regs::default() };
         self.write8(LEFT, SPECKS);
         loop {
             self.zd_task(&mut r, SPECK_DEPTH, SPECK_PRIORITY, ROUTINE_01D9BE);
@@ -457,7 +457,7 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         r.d0 = low_byte(r.d0, SHOWN_DEPTH);
-        r.c = self.r_0007d2(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.x);
+        r.c = self.r_0007d2(r.d0);
         if self.read8(HURT) != 0 {
             self.r_00153a(r.a6);
             self.write8(POSITION_Y_HIGH, HURT_Y_HIGH);
@@ -519,7 +519,7 @@ impl Game {
         self.write8(LEFT, 0);
         loop {
             self.zd_boss_position(r);
-            r.d0 = self.r_01dc12(r.d0);
+            self.r_01dc12();
             self.zd_task(r, TASK_DEPTH, TASK_PRIORITY, ROUTINE_01DC60);
             self.r_00152a(r.a6);
             self.write8(r.a5 + SPRITE_FLAGS, FLAGS);
@@ -538,16 +538,14 @@ impl Game {
     }
 
     /// `func_01DC12`: `POSITION` moved by the words at `LEFT` (a byte
-    /// offset) in `STEPS_X` and `STEPS_Y`.  d1 is kept.  Gives back d0.
-    pub fn r_01dc12(&mut self, d0: u32) -> u32 {
+    /// offset) in `STEPS_X` and `STEPS_Y`.  d1 is kept.
+    pub fn r_01dc12(&mut self) {
         let place = self.read8(LEFT) as i8 as i16 as u16;
-        let d0 = low_word(d0, place);
         let at = i32::from(place as i16) as u32;
         let x = self.read16(POSITION_X).wrapping_add(self.read16(STEPS_X.wrapping_add(at)));
         self.write16(POSITION_X, x);
         let y = self.read16(POSITION_Y).wrapping_add(self.read16(STEPS_Y.wrapping_add(at)));
         self.write16(POSITION_Y, y);
-        d0
     }
 
     /// `func_01DC46`, a task's routine: placed with its offset for

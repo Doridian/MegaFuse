@@ -47,6 +47,11 @@ pub trait Frontend {
     /// The frame's sound, before [`Frontend::frame`]: stereo samples,
     /// interleaved, at [`sound::SAMPLE_RATE`].
     fn audio(&mut self, _samples: &[f32]) {}
+
+    /// A frame that ended in a rehearsal (the waits build's checks,
+    /// `game::Hardware::rehearse`), to be run again: only its input,
+    /// as [`Frontend::frame`] would give it.
+    fn rehearsal(&mut self, _frame: u64, _ram: &mut [u8; 0x10000], _pads: &mut [u16; 4]) {}
 }
 
 pub struct Md {
@@ -54,6 +59,8 @@ pub struct Md {
     /// snapshot).
     pub state: State,
     frontend: Box<dyn Frontend>,
+    /// In a rehearsal (`game::Hardware::rehearse`).
+    rehearsing: bool,
 }
 
 /// Everything the hardware keeps.
@@ -195,6 +202,7 @@ impl Md {
             stall: 0,
             },
             frontend,
+            rehearsing: false,
         }
     }
 
@@ -773,6 +781,10 @@ impl game::Hardware for Md {
         }
     }
 
+    fn rehearse(&mut self, on: bool) {
+        self.rehearsing = on;
+    }
+
     fn end_frame(&mut self, ram: &mut [u8; 0x10000]) {
         self.state.sound.bus.frame_end(self.state.clock);
         if let Some(t) = &self.state.sound.timeline {
@@ -783,6 +795,12 @@ impl game::Hardware for Md {
             eprintln!("cram {:03X?}", &self.state.vdp.cram[..32]);
         }
         self.state.frames += 1;
+        if self.rehearsing {
+            self.state.sound.bus.samples.clear();
+            let pads = &mut self.state.pads;
+            self.frontend.rehearsal(self.state.frames, ram, pads);
+            return;
+        }
         self.frontend.vdp(self.state.frames, &self.state.vdp);
         self.frontend.audio(&self.state.sound.bus.samples);
         self.state.sound.bus.samples.clear();

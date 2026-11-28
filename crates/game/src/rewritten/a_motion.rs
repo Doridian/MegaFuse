@@ -406,26 +406,26 @@ impl Game {
     /// object's offset (`OBJ_OFFSET`'s high byte), `func_001B60`.
     /// Gives back d0, X and C.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_001b50(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, bool, bool) {
+    pub fn r_001b50(&mut self, d0: u32, a4: u32, a5: u32) -> (u32, bool, bool) {
         let y = self.read8(a5 + SPRITE_Y_LOW).wrapping_sub(self.read8(a4 + OBJ_OFFSET));
-        self.r_001b60(low_byte(d0, y), d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3)
+        self.r_001b60(low_byte(d0, y))
     }
 
     /// `func_001B5C`: the sprite's depth from its y's low byte,
     /// `func_001B60`.  Gives back d0, X and C.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_001b5c(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a5: u32) -> (u32, bool, bool) {
+    pub fn r_001b5c(&mut self, d0: u32, a5: u32) -> (u32, bool, bool) {
         let y = self.read8(a5 + SPRITE_Y_LOW);
-        self.r_001b60(low_byte(d0, y), d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3)
+        self.r_001b60(low_byte(d0, y))
     }
 
     /// `func_001B74`: the sprite's depth from its y's low byte less the
     /// task's offset (`TASK_OFFSET`'s high byte), `func_001B60`.  Gives
     /// back d0, X and C.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_001b74(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a5: u32, a6: u32) -> (u32, bool, bool) {
+    pub fn r_001b74(&mut self, d0: u32, a5: u32, a6: u32) -> (u32, bool, bool) {
         let y = self.read8(a5 + SPRITE_Y_LOW).wrapping_sub(self.read8(a6 + TASK_OFFSET));
-        self.r_001b60(low_byte(d0, y), d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3)
+        self.r_001b60(low_byte(d0, y))
     }
 
     /// `func_001B60` (`.L001B60`): the running task's sprite moved to the
@@ -433,10 +433,10 @@ impl Game {
     /// bit 1 set (`func_0007D2`).  Gives back d0
     /// (the depth), X (the borrow of y - 0x10) and C.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_001b60(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32) -> (u32, bool, bool) {
+    pub fn r_001b60(&mut self, d0: u32) -> (u32, bool, bool) {
         let (y, x) = (d0 as u8).overflowing_sub(BORDER as u8);
         let d0 = low_byte(d0, (!y & 0xFE) | 2);
-        let c = self.r_0007d2(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, x);
+        let c = self.r_0007d2(d0);
         (d0, x, c)
     }
 }

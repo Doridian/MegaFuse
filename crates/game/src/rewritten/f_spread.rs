@@ -115,7 +115,7 @@ impl Game {
                     break;
                 }
                 5 => {
-                    (d2, _) = self.r_0066fe(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5);
+                    (d2, _) = self.r_0066fe(d0, d1, d2, d4, d5, d6, a5);
                     break;
                 }
                 _ => {}

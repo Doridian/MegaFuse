@@ -11,6 +11,10 @@ publish.workspace = true
 # the console's time: the build the checks against the original use
 # (docs/PORT.md, "Rewriting").
 exact = []
+# The exact build but the routines that wait for the frame, rewritten
+# (crates/game/src/rewritten/waits/): their check (docs/PORT.md,
+# "Rewriting").
+waits = ["exact"]
 
 [lints]
 workspace = true

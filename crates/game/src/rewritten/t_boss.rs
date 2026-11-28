@@ -88,7 +88,7 @@ impl Game {
         self.r_001542(r.a4);
         for (x_low, anim, way) in [(0x68, ANIM_DROP_RIGHT, 1), (0xA8, ANIM_DROP_LEFT, 3)] {
             self.write8(POSITION_X_LOW, x_low);
-            (r.d5, r.d6, r.a5, r.a6, r.x) = self.r_0151b2(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+            (r.d5, r.d6, r.a5, r.a6, r.x) = self.r_0151b2(r.d4, r.d5, r.d6, r.a5);
             self.write32(r.a6 + TASK_ANIM, anim);
             self.write8(r.a6 + TASK_17, way);
         }
@@ -107,7 +107,7 @@ impl Game {
         }
         self.write8(r.a5 + SPRITE_FRAME, 0x29);
         self.write32(r.a4 + OBJ_ROUTINE, THROWING);
-        (r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_0152ae(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_0152ae(r.d4, r.d5, r.d6, r.a4, r.a5);
         let (helpers, carry) = self.read8(HELPERS).overflowing_add(1);
         self.write8(HELPERS, helpers);
         r.x = carry;
@@ -267,15 +267,15 @@ impl Game {
 
     /// `loc_01541C` on the registers.
     fn t_step(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.d2, r.a0, r.x, r.c) = self.r_01541c(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.d1, r.d2, r.a0, r.x, r.c) = self.r_01541c(r.d1, r.d2, r.a0, r.a4, r.a5);
     }
 
     /// `loc_01541C`: the sprite placed for the object, its depth, its
     /// cell, then `func_006E28`; if it has no hits left (C), it is
     /// beaten (`loc_015432`).  Gives back d0, d1, d2, a0, X and C.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_01541c(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, bool, bool) {
-        let mut r = Regs { d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, ..Regs::default() };
+    pub fn r_01541c(&mut self, d1: u32, d2: u32, a0: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, bool, bool) {
+        let mut r = Regs { d1, d2, a0, a4, a5, ..Regs::default() };
         self.t_place(&mut r);
         self.t_depth_offset(&mut r);
         (r.d0, r.x) = self.r_0015e6(a4);
@@ -311,7 +311,7 @@ impl Game {
         if r.c {
             self.write32(r.a4 + OBJ_ROUTINE, WALK);
         } else if self.read8(r.a4 + OBJ_TIMER) == 0 && self.read8(r.a5 + SPRITE_FRAME) == SHOOT_FRAME {
-            (r.d4, r.d5, r.d6, r.a4, r.a5, r.a6) = self.r_01551a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+            (r.d4, r.d5, r.d6, r.a4, r.a5, r.a6) = self.r_01551a(r.d0, r.d1, r.d4, r.d5, r.d6, r.a4, r.a5);
         }
         self.t_step(r);
     }
@@ -328,7 +328,7 @@ impl Game {
             self.write16(r.a4 + OBJ_RATE, 0xFE00);
             self.write16(r.a4 + OBJ_26, 0x100);
             self.write8(r.a4 + OBJ_OFFSET, 0);
-            (r.d0, r.x, r.c) = self.r_004fd0(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+            (r.d0, r.x, r.c) = self.r_004fd0(r.d0, r.d4, r.d5, r.d6, r.a5);
             self.write32(r.a4 + OBJ_ROUTINE, JUMPING);
             self.write32(r.a4 + OBJ_SAVED, JUMP_LANDED);
         }
@@ -337,8 +337,8 @@ impl Game {
 
     /// `loc_0157A0`: `loc_01541C`.  Gives back d0, d1, d2, a0, X and C.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_0157a0(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, bool, bool) {
-        self.r_01541c(d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5)
+    pub fn r_0157a0(&mut self, d1: u32, d2: u32, a0: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, bool, bool) {
+        self.r_01541c(d1, d2, a0, a4, a5)
     }
 
     /// `func_0157A4`, `JUMPING`: the object's animation, then the jump
@@ -400,7 +400,7 @@ impl Game {
         self.write8(TURNERS_MADE, made);
         r.x = carry;
         r.c = carry;
-        (r.d4, r.d5) = self.r_015884(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d4, r.d5) = self.r_015884(r.d0, r.d4, r.d5, r.a4, r.a5);
         self.t_reload_object(r);
         self.t_reload_sprite(r);
         self.write8(r.a4 + OBJ_COUNT, 0x30);
@@ -426,7 +426,7 @@ impl Game {
         self.write32(r.a4 + OBJ_ROUTINE, CALL_THROWN);
         self.write8(r.a5 + SPRITE_FRAME, 0x29);
         self.write8(HELPERS, 1);
-        (r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_0152ae(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_0152ae(r.d4, r.d5, r.d6, r.a4, r.a5);
     }
 
     /// `func_015854`, `CALL_THROWN`: `loc_01541C` until `HELPERS` is 0;

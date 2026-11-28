@@ -218,7 +218,7 @@ impl Game {
         self.write8(BYTE_9EB3, 0x10);
         self.write8(BYTE_9EB9, 0x20);
         self.write8(BYTE_80DF, 1);
-        (r.d0, r.d4, r.d5, r.a4, r.a5, r.x) = self.r_01288e(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a5);
+        (r.d0, r.d4, r.d5, r.a4, r.a5, r.x) = self.r_01288e(r.d0, r.d4, r.d5, r.a5);
         self.r_0010ec();
         (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
             self.r_009b0a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
@@ -247,13 +247,13 @@ impl Game {
     /// `SPEED_965E`, `COUNT_AD56`, `START_9663` and `DONE_9660` 0.
     /// Gives back d0, d4, d5, a4, a5 and X.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_01288e(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a5: u32) -> (u32, u32, u32, u32, u32, bool) {
+    pub fn r_01288e(&mut self, d0: u32, d4: u32, d5: u32, a5: u32) -> (u32, u32, u32, u32, u32, bool) {
         let (d4, a4, x) = self.r_001cfa(low_byte(d4, 6));
         self.write16(POSITION_X, 0x88);
         self.write16(POSITION_Y, 0x78);
         self.write32(LONG_80C8, D_010078);
         self.write32(LONG_80D0, STARTING);
-        let (d0, d5, a5, x) = self.r_0012a0(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, x);
+        let (d0, d5, a5, x) = self.r_0012a0(d0, d5, a4, a5, x);
         self.write8(a5 + SPRITE_FLAGS, 0x81);
         self.write8(a4 + OBJ_X_LOW, 0x21);
         self.write8(a5 + SPRITE_FRAME, 0x1F);
@@ -278,7 +278,7 @@ impl Game {
         self.write8(BYTE_954F, 0);
         (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, _, r.c) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4, r.x);
         if r.c {
-            (r.d0, r.x, r.c) = self.r_004fd0(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+            (r.d0, r.x, r.c) = self.r_004fd0(r.d0, r.d4, r.d5, r.d6, r.a5);
             self.write8(r.a5 + SPRITE_FRAME, 0x15);
             self.write8(r.a4 + OBJ_OFFSET, 0xF2);
             self.write8(r.a4 + OBJ_SAVED, 0x80);
@@ -298,11 +298,11 @@ impl Game {
             if step == 0x10 {
                 r.d0 = low_byte(r.d0, 0x3C);
                 (r.d0, r.d4, r.d5, r.a4, r.a5, r.x, r.c) =
-                    self.r_013508(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a5);
+                    self.r_013508(r.d0, r.d4, r.d5, r.a5);
                 self.q_reload(r);
             }
         }
-        (r.d0, r.d1, r.x, r.c) = self.r_012bd0(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.d1, r.x, r.c) = self.r_012bd0(r.d1, r.a4, r.a5);
         r.unwound = false;
     }
 
@@ -398,7 +398,7 @@ impl Game {
     /// `func_012A34` on the registers.
     fn q_012a34(&mut self, r: &mut Regs) {
         (r.d0, r.d1, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6, r.x, r.c) =
-            self.r_012a34(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a6);
+            self.r_012a34(r.d0, r.d1, r.d4, r.d5, r.d6, r.a4, r.a6);
     }
 
     /// `func_012A34` (the end of the moving routines): bobbing
@@ -406,10 +406,10 @@ impl Game {
     /// `func_012AF8`.  Gives back d0, d1, d4, d5, d6, a4, a5, a6, X and
     /// C.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_012a34(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
+    pub fn r_012a34(&mut self, d0: u32, d1: u32, d4: u32, d5: u32, d6: u32, a4: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
         let (_, d5, a5, _) = self.r_012a8c(d0, d5, a4);
         let (d0, d1, _, _) = self.r_001b32(d1, a4, a5);
-        let (d0, x, _) = self.r_001b5c(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a5);
+        let (d0, x, _) = self.r_001b5c(d0, a5);
         let (d0, d4, d6, a4, a6, x, c) = self.r_012af8(d0, d4, d5, d6, a4, a5, a6, x);
         (d0, d1, d4, d5, d6, a4, a5, a6, x, c)
     }
@@ -546,7 +546,7 @@ impl Game {
             self.write32(r.a4 + OBJ_ROUTINE, kept);
             r.c = false;
         }
-        (r.d0, r.d1, r.d5, r.a5, r.x, r.c) = self.r_0133ca(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4);
+        (r.d0, r.d1, r.d5, r.a5, r.x, r.c) = self.r_0133ca(r.d0, r.d1, r.d5, r.a4);
         r.unwound = false;
     }
 
@@ -578,15 +578,15 @@ impl Game {
         }
         self.write8(r.a5 + SPRITE_FRAME, 0xC8);
         r.c = false;
-        (r.d0, r.d1, r.x, r.c) = self.r_012bd0(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.d1, r.x, r.c) = self.r_012bd0(r.d1, r.a4, r.a5);
     }
 
     /// `func_012BD0`: placed (`func_001B32`, `func_001B5C`).  Gives back
     /// d0, d1, X and C.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_012bd0(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, bool, bool) {
+    pub fn r_012bd0(&mut self, d1: u32, a4: u32, a5: u32) -> (u32, u32, bool, bool) {
         let (d0, d1, _, _) = self.r_001b32(d1, a4, a5);
-        let (d0, x, c) = self.r_001b5c(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a5);
+        let (d0, x, c) = self.r_001b5c(d0, a5);
         (d0, d1, x, c)
     }
 
@@ -611,7 +611,7 @@ impl Game {
                 (r.d6, r.a4) = self.r_0137d6(r.d4, r.d5, r.d6);
                 self.r_001542(r.a4);
                 (r.d5, r.d6, r.a5, r.a6, r.x, r.c) =
-                    self.r_001222(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, 1, 0x42, LATER_TASK);
+                    self.r_001222(r.d4, r.d5, r.d6, r.a5, 1, 0x42, LATER_TASK);
                 let x_low = self.read8(POSITION_X_LOW);
                 self.write8(POSITION_X_LOW, x_low.wrapping_sub(0x10));
                 r.x = x_low < 0x10;
@@ -625,7 +625,7 @@ impl Game {
         }
         (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, _, r.c) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4, r.x);
         if !r.c {
-            (r.d0, r.d1, r.x, r.c) = self.r_012bd0(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5);
+            (r.d0, r.d1, r.x, r.c) = self.r_012bd0(r.d1, r.a4, r.a5);
             return;
         }
         self.q_clear_mode();

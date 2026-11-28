@@ -360,15 +360,15 @@ impl Game {
     /// be had (the task ended again).  Gives back d5 and a5 (the
     /// sprite's index and record), d6 and a6 (the task's), X and C.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_001222(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, depth: u8, priority: u8, routine: u32) -> (u32, u32, u32, u32, bool, bool) {
+    pub fn r_001222(&mut self, d4: u32, d5: u32, d6: u32, a5: u32, depth: u8, priority: u8, routine: u32) -> (u32, u32, u32, u32, bool, bool) {
         /// The sprite record's frame, and the long written at its y.
         const FRAME: u32 = 0x04;
         const Y: u32 = 0x0A;
-        let (d6, task, x, failed) = self.r_000404((d0 & !0xFF) | u32::from(priority), d4, d5, d6, routine);
+        let (d6, task, x, failed) = self.r_000404(u32::from(priority), d4, d5, d6, routine);
         if failed {
             return (d5, d6, a5, task, x, true);
         }
-        let (d5, sprite, x, failed) = self.r_000796((d0 & !0xFF) | u32::from(depth), d1, d2, d3, d4, d5, d6, d7, routine, a1, a2, a3, a4, a5, x);
+        let (d5, sprite, x, failed) = self.r_000796(u32::from(depth), d5, a5, x);
         if failed {
             let (x, _) = self.r_000564(d5, d6, x);
             return (d5, d6, sprite, task, x, true);

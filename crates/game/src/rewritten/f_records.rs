@@ -278,7 +278,7 @@ impl Game {
         self.r_001278();
         self.r_0052f0(d0);
         // whether a task could be had isn't looked at
-        let (d5, d6, a5, a6, _, _) = self.r_001222(d0, offset, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, 0x80, 0x3F, WITH_TASK_ROUTINE);
+        let (d5, d6, a5, a6, _, _) = self.r_001222(d4, d5, d6, a5, 0x80, 0x3F, WITH_TASK_ROUTINE);
         let (d0, x) = self.r_001550(d0, a6);
         self.write32(a6 + TASK_ANIM, WITH_TASK_ANIM);
         self.write8(a5 + SPRITE_FLAGS, 4);
@@ -308,7 +308,7 @@ impl Game {
             let (depth, borrow) = depth_from_y(self.read8(r.a5 + SPRITE_Y_LOW), 0x11);
             r.d0 = low_byte(r.d0, depth);
             r.x = borrow;
-            r.c = self.r_0007d2(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.x);
+            r.c = self.r_0007d2(r.d0);
         }
         r.unwound = false;
     }
@@ -353,7 +353,7 @@ impl Game {
     /// and a task made to show it gone (`func_006766`).  Gives back d2
     /// and X.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_0066fe(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, bool) {
+    pub fn r_0066fe(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, bool) {
         let (offset, x, found) = self.r_0066be(d1, d2);
         if !found {
             return (d2, x);
@@ -382,7 +382,7 @@ impl Game {
         let (d0, a0) = self.r_00168c(d0);
         self.r_001278();
         self.r_0052f0(d0);
-        let (_, _, d2, _, x, _) = self.r_006766(d0, offset, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5);
+        let (_, _, d2, _, x, _) = self.r_006766(d0, offset, d2, d4, d5, d6, a0, a5);
         (d2, x)
     }
 
@@ -392,8 +392,8 @@ impl Game {
     /// a5, a6; gives back d0, d1, d2, a0, X and C (set when no task
     /// could be had).
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_006766(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, bool, bool) {
-        let (d5, _, a5, a6, x, failed) = self.r_001222(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, 0x20, 0xD0, GONE_ROUTINE);
+    pub fn r_006766(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a0: u32, a5: u32) -> (u32, u32, u32, u32, bool, bool) {
+        let (d5, _, a5, a6, x, failed) = self.r_001222(d4, d5, d6, a5, 0x20, 0xD0, GONE_ROUTINE);
         if failed {
             return (d0, d1, d2, a0, x, true);
         }
@@ -417,7 +417,7 @@ impl Game {
             (r.d6, r.x, r.c) = self.r_00121a(r.d5, r.d6, r.x);
         } else {
             (r.d0, _, _) = self.r_001b7e(r.a5, r.a6);
-            (r.d0, r.x, r.c) = self.r_001b5c(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a5);
+            (r.d0, r.x, r.c) = self.r_001b5c(r.d0, r.a5);
         }
         r.unwound = false;
     }
@@ -509,7 +509,7 @@ impl Game {
         self.write16(at + REC_CELL, value);
         let d1 = low_word(d1, offset);
         let (d0, d1, a0, _) = self.r_00667e(d0, d1, RECORDS);
-        let (d5, d6, a5, a6, _, failed) = self.r_001222(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, 0xF0, 0xC0, PLACED_ROUTINE);
+        let (d5, d6, a5, a6, _, failed) = self.r_001222(d4, d5, d6, a5, 0xF0, 0xC0, PLACED_ROUTINE);
         if !failed {
             self.r_001550(d0, a6);
             self.r_006918(d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
@@ -593,7 +593,7 @@ impl Game {
     /// d4, d5, d6, a4, a5, a6; gives back d0, d1, d2.
     #[allow(clippy::too_many_arguments)]
     pub fn r_006cd2(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32) {
-        let (d5, d6, a5, a6, _, failed) = self.r_001222(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, 0x10, 0xC0, PLACED_ROUTINE);
+        let (d5, d6, a5, a6, _, failed) = self.r_001222(d4, d5, d6, a5, 0x10, 0xC0, PLACED_ROUTINE);
         if failed {
             return (d0, d1, d2);
         }

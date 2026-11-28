@@ -35,7 +35,6 @@ mod f_spread;
 mod j_colours;
 mod j_lines;
 mod j_panel;
-mod frame;
 mod g_objects;
 mod g_pads;
 mod h_pad;

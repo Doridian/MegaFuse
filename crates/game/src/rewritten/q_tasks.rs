@@ -72,7 +72,7 @@ impl Game {
     /// `func_001222` with the registers.
     fn q_make_task(&mut self, r: &mut Regs, depth: u8, priority: u8, routine: u32) {
         (r.d5, r.d6, r.a5, r.a6, r.x, r.c) =
-            self.r_001222(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, depth, priority, routine);
+            self.r_001222(r.d4, r.d5, r.d6, r.a5, depth, priority, routine);
     }
 
     /// `func_0125EA`: a task (`func_001222`: depth 0xFC, priority 0x42,
@@ -118,11 +118,11 @@ impl Game {
                 loop {
                     self.write8(PAIR_AC91, r.d0 as u8);
                     self.q_make_task(r, 0x80, 0x42, LEADER);
-                    (r.d0, r.d1, r.d5, r.a5) = self.r_0126e2(r.d1, r.d5, r.a5, r.a6);
+                    (r.d5, r.a5) = self.r_0126e2(r.d5, r.a5, r.a6);
                     self.write8(r.a6 + TASK_COUNT, 2);
                     let leader = r.d6;
                     self.q_make_task(r, 0xFE, 0x43, FOLLOWER);
-                    (r.d0, r.d1, r.d5, r.a5) = self.r_0126e2(r.d1, r.d5, r.a5, r.a6);
+                    (r.d5, r.a5) = self.r_0126e2(r.d5, r.a5, r.a6);
                     r.d0 = leader;
                     self.write8(r.a6 + TASK_COUNT, leader as u8);
                     self.write8(r.a5 + SPRITE_FLAGS, 0x41);
@@ -136,7 +136,7 @@ impl Game {
                     }
                 }
                 (r.d0, r.d1, r.d4, r.d5, r.a4, r.a5, r.x, r.c) =
-                    self.r_013f14(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a5);
+                    self.r_013f14(r.d0, r.d1, r.d4, r.d5, r.a5);
                 return;
             }
             if self.read8(r.a6 + TASK_TIMER) == 0 {
@@ -155,15 +155,14 @@ impl Game {
     /// sprite's frame `FRAME_AC90` and flags 1, rate 0xFC00, offset and
     /// angle by `PAIR_AC91` (`OFFSETS`, `ANGLES`), then the sprite
     /// record `SPRITE_8A59` (`func_000B5A`) placed for it
-    /// (`func_001B94`).  Gives back d0, d1, d5 and a5.
-    pub fn r_0126e2(&mut self, d1: u32, d5: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32) {
+    /// (`func_001B94`).  Gives back d5 and a5.
+    pub fn r_0126e2(&mut self, d5: u32, a5: u32, a6: u32) -> (u32, u32) {
         self.r_00152a(a6);
         let frame = self.read8(FRAME_AC90);
         self.write8(a5 + SPRITE_FRAME, frame);
         self.write16(a6 + TASK_RATE, 0xFC00);
         self.write8(a5 + SPRITE_FLAGS, 1);
         let pair = self.read8(PAIR_AC91) as i8 as i16;
-        let d1 = (d1 & 0xFFFF_0000) | u32::from(pair as u16);
         let index = pair as i32 as u32;
         let offset = self.read8(OFFSETS.wrapping_add(index));
         self.write8(a6 + TASK_OFFSET, offset);
@@ -172,8 +171,8 @@ impl Game {
         self.write8(a6 + TASK_OFFSET_X, 0);
         let d5 = low_byte(d5, self.read8(SPRITE_8A59));
         let (d5, a5, _) = self.r_000b5a(d5);
-        let (d0, _, _) = self.r_001b94(a5, a6);
-        (d0, d1, d5, a5)
+        self.r_001b94(a5, a6);
+        (d5, a5)
     }
 
     /// `func_012722` (a leader): `SPEED` 0x200 by its angle
@@ -207,7 +206,7 @@ impl Game {
                 (r.x, r.c) = self.r_00053e(r.d6, LEADER_END);
             }
         }
-        (r.d0, r.x, r.c) = self.r_012776(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a5, r.a6);
+        (r.d0, r.x, r.c) = self.r_012776(r.a5, r.a6);
         r.unwound = false;
     }
 
@@ -215,9 +214,9 @@ impl Game {
     /// placed (`func_001B94`), its depth (`func_001B74`).  Gives back
     /// d0, X and C.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_012776(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a5: u32, a6: u32) -> (u32, bool, bool) {
+    pub fn r_012776(&mut self, a5: u32, a6: u32) -> (u32, bool, bool) {
         let (d0, _, _) = self.r_001b94(a5, a6);
-        self.r_001b74(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a5, a6)
+        self.r_001b74(d0, a5, a6)
     }
 
     /// `func_01277E` (a leader, landed): the count down, placed
@@ -229,7 +228,7 @@ impl Game {
         self.write8(r.a6 + TASK_COUNT, count.wrapping_sub(1));
         r.x = count == 0;
         if count != 1 {
-            (r.d0, r.x, r.c) = self.r_012776(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a5, r.a6);
+            (r.d0, r.x, r.c) = self.r_012776(r.a5, r.a6);
         } else {
             let n = self.read8(ENDED_AD57);
             self.write8(ENDED_AD57, n.wrapping_add(1));

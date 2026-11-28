@@ -35,18 +35,18 @@ impl Game {
     /// `func_0158CA`; sound 0x65.
     /// Gives back d4 and d5.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_015884(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32) {
+    pub fn r_015884(&mut self, d0: u32, d4: u32, d5: u32, a4: u32, a5: u32) -> (u32, u32) {
         self.r_001542(a4);
         let x = self.read16(POSITION_X).wrapping_sub(0x1C);
         self.write16(POSITION_X, x);
         let (d4, a4, x) = self.r_001cfa(low_byte(d4, FIRST_INDEX));
         self.write32(OBJ_INIT_ANIMS, FIRST_ANIMS);
-        let (d5, a5) = self.r_0158ca(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, x);
+        let (d5, a5) = self.r_0158ca(d0, d5, a4, a5, x);
         let (d4, a4, _) = self.r_001cfa(low_byte(d4, SECOND_INDEX));
         let (x, carry) = self.read16(POSITION_X).overflowing_add(0x38);
         self.write16(POSITION_X, x);
         self.write32(OBJ_INIT_ANIMS, SECOND_ANIMS);
-        let (d5, _) = self.r_0158ca(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, carry);
+        let (d5, _) = self.r_0158ca(d0, d5, a4, a5, carry);
         self.r_0034b6(low_byte(d0, 0x65));
         (d4, d5)
     }
@@ -56,9 +56,9 @@ impl Game {
     /// byte 0x21, angle 0x80, 0x20 frames.  Gives back d5 and a5 (its
     /// sprite record).
     #[allow(clippy::too_many_arguments)]
-    pub fn r_0158ca(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, x: bool) -> (u32, u32) {
+    pub fn r_0158ca(&mut self, d0: u32, d5: u32, a4: u32, a5: u32, x: bool) -> (u32, u32) {
         self.write32(OBJ_INIT_ROUTINE, FLY);
-        let (_, d5, a5, _) = self.r_0012a0(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, x);
+        let (_, d5, a5, _) = self.r_0012a0(d0, d5, a4, a5, x);
         self.write8(a4 + OBJ_10, 0xFF);
         self.write8(a5 + SPRITE_FLAGS, 0x81);
         self.write8(a4 + OBJ_0F, 0x21);
@@ -86,7 +86,7 @@ impl Game {
 
     /// `loc_015904` on the registers.
     fn t_fly(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, r.c) = self.r_015904(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.x);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, r.c) = self.r_015904(r.d0, r.d1, r.d2, r.d5, r.a4, r.x);
     }
 
     /// `loc_015904`: the object moves at its angle (`OBJ_NEXT_DIRECTION`,
@@ -95,8 +95,8 @@ impl Game {
     /// `func_001336`), the sprite placed and its depth.  Gives back d0,
     /// d1, d2, d5, a0, a5, X and C.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_015904(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, x: bool) -> (u32, u32, u32, u32, u32, u32, bool, bool) {
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, x, ..Regs::default() };
+    pub fn r_015904(&mut self, d0: u32, d1: u32, d2: u32, d5: u32, a4: u32, x: bool) -> (u32, u32, u32, u32, u32, u32, bool, bool) {
+        let mut r = Regs { d0, d1, d2, d5, a4, x, ..Regs::default() };
         let rate = self.read8(a4 + OBJ_RATE_LOW);
         self.write8(SPEED_LOW, rate);
         let rate = self.read8(a4 + OBJ_RATE);
@@ -158,8 +158,8 @@ impl Game {
     /// `loc_015986`: `loc_015904`.  Gives back d0, d1, d2, d5, a0, a5,
     /// X and C.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_015986(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, x: bool) -> (u32, u32, u32, u32, u32, u32, bool, bool) {
-        self.r_015904(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, x)
+    pub fn r_015986(&mut self, d0: u32, d1: u32, d2: u32, d5: u32, a4: u32, x: bool) -> (u32, u32, u32, u32, u32, u32, bool, bool) {
+        self.r_015904(d0, d1, d2, d5, a4, x)
     }
 
     /// `func_015992`, `LAST`: it flies (`loc_015904`) for `OBJ_26`'s

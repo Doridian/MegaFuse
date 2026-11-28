@@ -9,6 +9,8 @@ publish.workspace = true
 [features]
 # The exact build (crates/game's `exact`): `make exact`.
 exact = ["game/exact"]
+# The waits build (crates/game's `waits`): `make waits`.
+waits = ["game/waits"]
 
 [dependencies]
 game = { path = "../game" }

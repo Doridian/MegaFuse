@@ -285,7 +285,7 @@ impl Game {
         self.write8(CLEARED_2, 0);
         if self.read8(MODE) & MODE_OTHER == 0 {
             (r.d0, r.d5, r.d6, r.a5, r.a6, r.x) =
-                self.r_009c7a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5);
+                self.r_009c7a(r.d4, r.d5, r.d6, r.a5);
             self.write8(STOPPED, 1);
             self.write8(CLEARED_3, 0);
         } else {
@@ -328,7 +328,7 @@ impl Game {
         r.d4 = 0;
         r.a4 = OBJECT_0;
         r.d1 = 0;
-        (r.d6, r.a6, r.x) = self.r_001d6e(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a5, r.a6);
+        (r.d6, r.a6, r.x) = self.r_001d6e(r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a5, r.a6);
         self.write8(WALKER, 0);
         r.c = false;
         let picked = self.read8(PICKED);
@@ -346,7 +346,7 @@ impl Game {
             r.d2 = low_byte(r.d2, 0);
             r.d0 = low_byte(r.d0, picked);
             (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.a0, r.a3, r.a4, r.a5, r.x, r.c) =
-                self.r_004480(r.d0, r.d1, r.d2, r.d3, r.d5, r.d6, r.d7, r.a1, r.a2);
+                self.r_004480(r.d0, r.d1, r.d2, r.d3, r.d5);
         }
         (r.d0, r.x, r.c) = self.r_002cc0(r.d0, r.x, r.c);
         r.unwound = false;
@@ -381,7 +381,7 @@ impl Game {
             let y = self.read8(PLACES_Y + u32::from(index));
             self.write8(PLACE_Y_LOW, y);
             r.d1 = low_byte(r.d1, self.read8(object + OBJ_LOOK));
-            (r.d6, r.a6, r.x) = self.r_001d6e(r.d0, r.d1, r.d2, r.d3, low_byte(d4, index), r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a5, r.a6);
+            (r.d6, r.a6, r.x) = self.r_001d6e(r.d0, r.d1, r.d2, low_byte(d4, index), r.d5, r.d6, r.a5, r.a6);
             index = index.wrapping_add(1);
             r.d0 = u32::from(index);
             if index == self.read8(PLACED) {

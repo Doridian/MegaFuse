@@ -179,7 +179,7 @@ impl Game {
         (r.d0, r.x, _) = self.r_004424(r.d0, r.a4);
         (r.d0, r.x, _) = self.r_001abc(r.d0, r.a4);
         if r.d0 as u8 >= OFFSET_LANDED {
-            (r.d0, r.d1, r.x, r.c) = self.r_013f98(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5);
+            (r.d0, r.d1, r.x, r.c) = self.r_013f98(r.d1, r.a4, r.a5);
             return;
         }
         self.write8(r.a4 + OBJ_2B, 0);
@@ -247,7 +247,7 @@ impl Game {
         (r.d0, r.d1, r.x) = self.r_0019c0(r.d0, r.d1, r.a4);
         (r.d0, r.d5, r.a5, r.x) = self.r_012a8c(r.d0, r.d5, r.a4);
         (r.d0, r.d1, r.x, r.c) = self.r_001b32(r.d1, r.a4, r.a5);
-        (r.d0, r.x, r.c) = self.r_001b50(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.x, r.c) = self.r_001b50(r.d0, r.a4, r.a5);
         self.s_copy_leader(r);
     }
 
@@ -310,7 +310,7 @@ impl Game {
             let step = self.read8(r.a4 + OBJ_ANIM_STEP);
             r.d0 = low_byte(r.d0, step);
             if (MAKE_FROM..MAKE_TO).contains(&step) {
-                (r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a6, r.x) = self.r_014188(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+                (r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a6, r.x) = self.r_014188(r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a5);
                 r.d0 = low_byte(r.d0, MAKE_SOUND);
                 self.r_0034b6(r.d0);
             }
@@ -329,9 +329,10 @@ impl Game {
     /// record are put back.  Gives back d0, d1, d2, d4, d5, d6, a0
     /// (`FRAMES`), a4, a6 and X.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_014188(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, bool) {
+    pub fn r_014188(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, bool) {
         let (mut d0, mut d1, mut d2, mut d4, mut d5, mut d6) = (d0, d1, d2, d4, d5, d6);
-        let (mut a4, mut a5) = (a4, a5);
+        let mut a4;
+        let mut a5 = a5;
         let mut a6;
         let mut x;
         d0 = low_byte(d0, (d0 as u8) >> 1);
@@ -340,7 +341,7 @@ impl Game {
         self.write8(MADE, v);
         self.write16(SPEED, MADE_SPEED);
         loop {
-            (d5, d6, a5, a6, _, _) = self.r_001222(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, MADE_DEPTH, MADE_PRIORITY, ROUTINE_142B2);
+            (d5, d6, a5, a6, _, _) = self.r_001222(d4, d5, d6, a5, MADE_DEPTH, MADE_PRIORITY, ROUTINE_142B2);
             self.write8(a5 + SPRITE_FLAGS, MADE_FLAGS);
             let made = self.read8(MADE);
             d0 = low_word(d0, made as i8 as u16);

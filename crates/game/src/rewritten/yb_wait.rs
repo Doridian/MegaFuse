@@ -58,8 +58,6 @@ impl Game {
     /// `d0` (its low byte; all of d0 is passed on).
     pub(crate) fn yb_new_sprite(&mut self, r: &mut Regs, d0: u32) {
         r.d0 = d0;
-        (r.d5, r.a5, r.x, r.c) = self.r_000796(
-            r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.x,
-        );
+        (r.d5, r.a5, r.x, r.c) = self.r_000796(r.d0, r.d5, r.a5, r.x);
     }
 }

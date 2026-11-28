@@ -82,9 +82,9 @@ impl Game {
     /// 0, and is set up (`func_0012B6`).  Gives back d0, d5 and a5 (the
     /// sprite record's index and address) and X.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_0012a0(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, obj: u32, a5: u32, x: bool) -> (u32, u32, u32, bool) {
+    pub fn r_0012a0(&mut self, d0: u32, d5: u32, obj: u32, a5: u32, x: bool) -> (u32, u32, u32, bool) {
         let d0 = low_byte(d0, 0x80);
-        let (d5, sprite, _, _) = self.r_000796(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, obj, a5, x);
+        let (d5, sprite, _, _) = self.r_000796(d0, d5, a5, x);
         self.write8(obj + OBJ_SPRITE, d5 as u8);
         self.write32(obj + OBJ_SPRITE_ADDR, sprite);
         self.write8(sprite + SPRITE_FRAME, 0);
