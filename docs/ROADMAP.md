@@ -102,6 +102,75 @@ source with `.if`s, using us's names (docs/LAYOUT.md, "US and EU").
 - No asm in the port: the 68000 code is all translated, and so is the
   Z80 sound driver (done: tools/zrecomp.py).
 
+### Next: interfaces (planned, not started)
+
+The rewrite is done (docs/PORT.md, "Rewriting"): every routine is
+readable Rust and nothing stays translated.  But each still has the
+signature the translation gave it, registers in and a tuple of
+registers and flags out (`translated/rewritten.txt`), so that it could
+be checked call by call against the original while its callers were
+translated.  1001 of the 1964 take the family's whole `Regs`; 322 carry
+`#[allow(clippy::too_many_arguments, clippy::type_complexity)]`.  This
+step gives each routine the interface of what it does, and the game's
+state types over the RAM.
+
+**Keeping the checks.**  rewrite_check calls a routine through
+`call_by_address` (`translated/by_address.rs`, generated from the
+register signatures) with the original's registers and compares RAM
+and the registers the callers read.  That table becomes the
+routines' adapters, hand-kept in `rewritten/` beside the routines: the
+original's registers to the new arguments, the new results back to the
+registers the original leaves.  A routine whose interface changes
+changes its adapter in the same commit, and stays checked call by call.
+A routine folded into its callers loses its entry, and the check moves
+up to them.  The scheduler check (`0005C0`) and port_check cover the
+rest.
+
+**The waits build** calls the translation's routines from
+`rewritten/waits/` under their register signatures, so it can't follow
+the new interfaces.  Either it is kept with adapters the other way (new
+interface to the translated call), or its checks are taken as done and
+the waits are held to the original by port_check and the scheduler
+check from here on.  To decide before starting; the second is less
+work, the first keeps the waits' timing checked if they change.
+
+**The steps,** each a commit that keeps every check passing (as in the
+rewrite: an area at a time, up to three agents, the main thread
+merging):
+
+1. The adapters: `call_by_address` moves out of the generated files;
+   translate.py stops writing `rewritten.txt` as the contract.
+2. Flags: X, C, N and Z given back only where they mean something,
+   and as what they mean.  For example `func_001222`'s C is "no task
+   free", so it returns `Option` of the task.  The X that travels
+   through `func_0012A0` into angles (docs/PORT.md) becomes an argument
+   with a name.
+3. Leaves to roots over the call graph: a routine's arguments and
+   results named for what they are (a cell, an object, a task, a
+   direction), registers it only passes through dropped, its callers
+   changed with it.  Done when no `too_many_arguments` or
+   `type_complexity` allow is left.
+4. The families: each family's routines (an object's, a task's, a
+   scene's) take a context of what that family uses (the object and
+   its task, say) in place of `Regs`.  The pointers stay in RAM as the
+   ROM addresses they are, since they are game state (netplay
+   snapshots, the checks), and the dispatch maps an address to its
+   routine.
+5. Typed state: the RAM's named constants become views, an `Object` at
+   its address with its fields, the task list, the map, the pads, with
+   the bytes kept in RAM as storage, so the checks, the RAM hashes and
+   netplay's snapshots stay as they are.
+
+Then the game's bugs (docs/ODDITIES.md, "The game's bugs"): fixed in
+the port, each one noted and allowed for in the checks (above).  They
+are kept until the interfaces are done, so every step until then is
+checked against the original exactly.
+
+Done when `Regs` appears in `rewritten/` only in the adapters and the
+families' dispatch, no clippy allow is left for a signature, and every
+check passes as now (rewrite_check, the scheduler, port_check,
+netplay).
+
 ## Phase 5: the port
 
 A Cargo workspace like VacationDestination's: `crates/game` (the translated
