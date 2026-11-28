@@ -73,6 +73,17 @@ def write_waits(out, p, em, roots):
                 f.write('        #[cfg(feature = "waits")]\n        {\n'
                         '            *regs = self.check_wait(0x%06X, %s, %s);\n'
                         '        }\n' % (e, call % ('t', e), call % ('r', e)))
+            elif len(em.results(r)) > 12:
+                # Debug stops at 12 elements: the results checked as
+                # two tuples
+                n = len(em.results(r))
+                h = n // 2
+                split = '((%s), (%s))' % (', '.join('t.%d' % i for i in range(h)),
+                                          ', '.join('t.%d' % i for i in range(h, n)))
+                join = '(%s)' % ', '.join(['u.0.%d' % i for i in range(h)] + ['u.1.%d' % (i - h) for i in range(h, n)])
+                f.write('        #[cfg(feature = "waits")]\n'
+                        '        return { let u = self.check_wait(0x%06X, |g: &mut Game| { let t = g.t_%06x(%s); %s }, '
+                        '|g: &mut Game| { let t = g.r_%06x(%s); %s }); %s };\n' % (e, e, args, split, e, args, split, join))
             else:
                 f.write('        #[cfg(feature = "waits")]\n'
                         '        return self.check_wait(0x%06X, |g: &mut Game| g.t_%06x(%s), '

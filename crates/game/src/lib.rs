@@ -446,7 +446,8 @@ impl Game {
 
     /// The waits build (docs/PORT.md, "Rewriting"): a call of a
     /// rewritten wait for the frame (`func_entry`), checked.  From the
-    /// same state the rewrite runs (`got`, up to 30 frames) and then the
+    /// same state the rewrite runs (`got`, up to 600 frames: a
+    /// menu loads its screen for longer than 30) and then the
     /// translation (`want`); what they leave (work RAM below the stack,
     /// the registers they give back, a soft reset, or a panic) is
     /// compared, and the game goes on from the translation's, with the
@@ -466,7 +467,7 @@ impl Game {
         }
         let before = self.save();
         let (restarted, deadline) = (self.restarted, self.deadline);
-        self.deadline = Some(before.state.clock + 30 * FRAME);
+        self.deadline = Some(before.state.clock + 600 * FRAME);
         self.hw.rehearse(true);
         let g = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| got(self)));
         self.hw.rehearse(false);
