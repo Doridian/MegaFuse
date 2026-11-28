@@ -366,6 +366,8 @@ impl Game {
     /// The segments that ended: their events; true when an interrupt
     /// was taken at the start of the last (the 68000 is let run again).
     fn boundary(&mut self) -> bool {
+        // a translated wait (the exact build) stops at the deadline too
+        self.check_deadline();
         while self.clock >= self.seg_end {
             let start = self.seg_end;
             // the Z80 runs the segment after the 68000, to its end
