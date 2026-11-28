@@ -9,3 +9,5 @@
 mod frame;
 mod wa_pads;
 mod wa_vint;
+mod wb_menu;
+mod wb_pages;
