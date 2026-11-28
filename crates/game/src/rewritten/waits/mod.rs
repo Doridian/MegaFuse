@@ -13,3 +13,6 @@ mod wa_screen;
 mod wa_vint;
 mod wb_menu;
 mod wb_pages;
+mod wc_lost;
+mod wc_screen;
+mod wc_start;
