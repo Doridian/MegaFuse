@@ -128,18 +128,19 @@ rest.
 
 **The waits build** calls the translation's routines from
 `rewritten/waits/` under their register signatures, so it can't follow
-the new interfaces.  Either it is kept with adapters the other way (new
-interface to the translated call), or its checks are taken as done and
-the waits are held to the original by port_check and the scheduler
-check from here on.  To decide before starting; the second is less
-work, the first keeps the waits' timing checked if they change.
+the new interfaces.  It is retired (decided): its checks passed on
+every script to its end with no wait differing, and from here on the
+waits are held to the original by port_check and the scheduler check.
 
 **The steps,** each a commit that keeps every check passing (as in the
 rewrite: an area at a time, up to three agents, the main thread
 merging):
 
-1. The adapters: `call_by_address` moves out of the generated files;
-   translate.py stops writing `rewritten.txt` as the contract.
+1. The waits build goes (`make waits`, the `waits` feature,
+   `check_wait` and the rehearsals, port_check's count of differing
+   waits; the `w_` wrappers become plain calls).  The adapters:
+   `call_by_address` moves out of the generated files; translate.py
+   stops writing `rewritten.txt` as the contract.
 2. Flags: X, C, N and Z given back only where they mean something,
    and as what they mean.  For example `func_001222`'s C is "no task
    free", so it returns `Option` of the task.  The X that travels
