@@ -242,7 +242,8 @@ reset's checksum, the Z80's start and the clearing of work RAM, some
 decides which of its counts are kept, so the reset spends its time
 instruction by instruction and ends on the translation's cycle (the
 part only power on runs, with the interrupts masked, spends none).
-A routine that takes
+What the rewriting found odd in
+the disassembly and the game is in docs/ODDITIES.md.  A routine that takes
 arguments on the stack (`func_001222`, `func_0003E8`) is checked
 through its callers: the tasks, run by the scheduler, which the check
 covers.
