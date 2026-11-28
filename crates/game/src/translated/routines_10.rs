@@ -2978,37 +2978,29 @@ impl Game {
                 regs.unwound = unw;
                 return;
             }
-            self.insn(0x0174AE, 18);
-            let mut unwound = false;
-            (c, unwound) = self.r_001bb4();
-            if unwound {
-                regs.d0 = d0;
-                regs.d1 = d1;
-                regs.d2 = d2;
-                regs.d3 = d3;
-                regs.d4 = d4;
-                regs.d5 = d5;
-                regs.d6 = d6;
-                regs.d7 = d7;
-                regs.a0 = a0;
-                regs.a1 = a1;
-                regs.a2 = a2;
-                regs.a3 = a3;
-                regs.a4 = a4;
-                regs.a5 = a5;
-                regs.a6 = a6;
-                regs.x = x;
-                regs.c = c;
-                regs.unwound = unw;
-                return;
-            }
-            self.insn(0x0174B2, 12);
             {
                 let mut unwound = false;
                 {
                     let mut regs = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, n, z, v, c, unwound: false };
-                    self.r_007aae(&mut regs);
-                    self.restarted = Some(regs);
+                    self.r_0174ae(&mut regs);
+                    d0 = regs.d0;
+                    d1 = regs.d1;
+                    d2 = regs.d2;
+                    d3 = regs.d3;
+                    d4 = regs.d4;
+                    d5 = regs.d5;
+                    d6 = regs.d6;
+                    d7 = regs.d7;
+                    a0 = regs.a0;
+                    a1 = regs.a1;
+                    a2 = regs.a2;
+                    a3 = regs.a3;
+                    a4 = regs.a4;
+                    a5 = regs.a5;
+                    a6 = regs.a6;
+                    x = regs.x;
+                    c = regs.c;
+                    unwound = regs.unwound;
                 }
                 regs.d0 = d0;
                 regs.d1 = d1;
@@ -3030,6 +3022,83 @@ impl Game {
                 regs.unwound = unw;
                 return;
             }
+        }
+    }
+
+    #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
+    pub fn r_0174ae(&mut self, regs: &mut Regs) {
+        let mut d0: u32 = regs.d0;
+        let mut d1: u32 = regs.d1;
+        let mut d2: u32 = regs.d2;
+        let mut d3: u32 = regs.d3;
+        let mut d4: u32 = regs.d4;
+        let mut d5: u32 = regs.d5;
+        let mut d6: u32 = regs.d6;
+        let mut d7: u32 = regs.d7;
+        let mut a0: u32 = regs.a0;
+        let mut a1: u32 = regs.a1;
+        let mut a2: u32 = regs.a2;
+        let mut a3: u32 = regs.a3;
+        let mut a4: u32 = regs.a4;
+        let mut a5: u32 = regs.a5;
+        let mut a6: u32 = regs.a6;
+        let mut x: bool = regs.x;
+        let mut n: bool = false;
+        let mut z: bool = false;
+        let mut v: bool = false;
+        let mut c: bool = regs.c;
+        let mut unw: bool = false;
+        self.insn(0x0174AE, 18);
+        let mut unwound = false;
+        (c, unwound) = self.r_001bb4();
+        if unwound {
+            regs.d0 = d0;
+            regs.d1 = d1;
+            regs.d2 = d2;
+            regs.d3 = d3;
+            regs.d4 = d4;
+            regs.d5 = d5;
+            regs.d6 = d6;
+            regs.d7 = d7;
+            regs.a0 = a0;
+            regs.a1 = a1;
+            regs.a2 = a2;
+            regs.a3 = a3;
+            regs.a4 = a4;
+            regs.a5 = a5;
+            regs.a6 = a6;
+            regs.x = x;
+            regs.c = c;
+            regs.unwound = unw;
+            return;
+        }
+        self.insn(0x0174B2, 12);
+        {
+            let mut unwound = false;
+            {
+                let mut regs = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, n, z, v, c, unwound: false };
+                self.w_007aae(&mut regs);
+                self.restarted = Some(regs);
+            }
+            regs.d0 = d0;
+            regs.d1 = d1;
+            regs.d2 = d2;
+            regs.d3 = d3;
+            regs.d4 = d4;
+            regs.d5 = d5;
+            regs.d6 = d6;
+            regs.d7 = d7;
+            regs.a0 = a0;
+            regs.a1 = a1;
+            regs.a2 = a2;
+            regs.a3 = a3;
+            regs.a4 = a4;
+            regs.a5 = a5;
+            regs.a6 = a6;
+            regs.x = x;
+            regs.c = c;
+            regs.unwound = unw;
+            return;
         }
     }
 
@@ -16264,132 +16333,6 @@ impl Game {
                 regs.unwound = unw;
                 return;
             }
-        }
-    }
-
-    #[cfg(feature = "exact")]
-    #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn r_01906e(&mut self, regs: &mut Regs) {
-        let mut d0: u32 = regs.d0;
-        let mut d1: u32 = regs.d1;
-        let mut d2: u32 = regs.d2;
-        let mut d3: u32 = regs.d3;
-        let mut d4: u32 = regs.d4;
-        let mut d5: u32 = regs.d5;
-        let mut d6: u32 = regs.d6;
-        let mut d7: u32 = regs.d7;
-        let mut a0: u32 = regs.a0;
-        let mut a1: u32 = regs.a1;
-        let mut a2: u32 = regs.a2;
-        let mut a3: u32 = regs.a3;
-        let mut a4: u32 = regs.a4;
-        let mut a5: u32 = regs.a5;
-        let mut a6: u32 = regs.a6;
-        let mut x: bool = regs.x;
-        let mut n: bool = false;
-        let mut z: bool = false;
-        let mut v: bool = false;
-        let mut c: bool = regs.c;
-        let mut unw: bool = false;
-        self.insn(0x01906E, 18);
-        let mut unwound = false;
-        (c, unwound) = self.r_001bb4();
-        if unwound {
-            regs.d0 = d0;
-            regs.d1 = d1;
-            regs.d2 = d2;
-            regs.d3 = d3;
-            regs.d4 = d4;
-            regs.d5 = d5;
-            regs.d6 = d6;
-            regs.d7 = d7;
-            regs.a0 = a0;
-            regs.a1 = a1;
-            regs.a2 = a2;
-            regs.a3 = a3;
-            regs.a4 = a4;
-            regs.a5 = a5;
-            regs.a6 = a6;
-            regs.x = x;
-            regs.c = c;
-            regs.unwound = unw;
-            return;
-        }
-        self.insn(0x019072, 20);
-        (d0, a0) = self.r_01914a(d4, d5, d6, a0);
-        self.insn(0x019078, 12);
-        d6 = (d6 & 0xFFFF_FF00) | u32::from(self.read8(0xFFFF80EE_u32));
-        self.insn(0x01907C, 18);
-        (d6, a6, x) = self.r_0005f8(d6);
-        self.insn(0x019080, 16);
-        self.write16(a6.wrapping_add(0x1A_u32), 0x30_u16);
-        self.insn(0x019086, 18);
-        let mut unwound = false;
-        (x, c, unwound) = self.r_000522(d6, 0x1908A_u32);
-        if unwound {
-            regs.d0 = d0;
-            regs.d1 = d1;
-            regs.d2 = d2;
-            regs.d3 = d3;
-            regs.d4 = d4;
-            regs.d5 = d5;
-            regs.d6 = d6;
-            regs.d7 = d7;
-            regs.a0 = a0;
-            regs.a1 = a1;
-            regs.a2 = a2;
-            regs.a3 = a3;
-            regs.a4 = a4;
-            regs.a5 = a5;
-            regs.a6 = a6;
-            regs.x = x;
-            regs.c = c;
-            regs.unwound = unw;
-            return;
-        }
-        {
-            let mut unwound = false;
-            {
-                let mut regs = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, n, z, v, c, unwound: false };
-                self.r_01908a(&mut regs);
-                d0 = regs.d0;
-                d1 = regs.d1;
-                d2 = regs.d2;
-                d3 = regs.d3;
-                d4 = regs.d4;
-                d5 = regs.d5;
-                d6 = regs.d6;
-                d7 = regs.d7;
-                a0 = regs.a0;
-                a1 = regs.a1;
-                a2 = regs.a2;
-                a3 = regs.a3;
-                a4 = regs.a4;
-                a5 = regs.a5;
-                a6 = regs.a6;
-                x = regs.x;
-                c = regs.c;
-                unwound = regs.unwound;
-            }
-            regs.d0 = d0;
-            regs.d1 = d1;
-            regs.d2 = d2;
-            regs.d3 = d3;
-            regs.d4 = d4;
-            regs.d5 = d5;
-            regs.d6 = d6;
-            regs.d7 = d7;
-            regs.a0 = a0;
-            regs.a1 = a1;
-            regs.a2 = a2;
-            regs.a3 = a3;
-            regs.a4 = a4;
-            regs.a5 = a5;
-            regs.a6 = a6;
-            regs.x = x;
-            regs.c = c;
-            regs.unwound = unw;
-            return;
         }
     }
 

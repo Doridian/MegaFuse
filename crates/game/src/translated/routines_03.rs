@@ -8347,8 +8347,9 @@ impl Game {
         return;
     }
 
+    #[cfg(feature = "exact")]
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn r_007aae(&mut self, regs: &mut Regs) {
+    pub fn t_007aae(&mut self, regs: &mut Regs) {
         let mut d0: u32 = regs.d0;
         let mut d1: u32 = regs.d1;
         let mut d2: u32 = regs.d2;
@@ -8701,7 +8702,7 @@ impl Game {
                                     }
                                 }
                                 self.insn(0x007C12, 20);
-                                (d2, d3, d4, d5, a1, a2, a3, a4, a5) = self.r_003486(d0, d1, d2, d3, d4, d5, d6, d7, a2, a3, a4, a5, a6);
+                                (d2, d3, d4, d5, a1, a2, a3, a4, a5) = self.w_003486(d0, d1, d2, d3, d4, d5, d6, d7, a2, a3, a4, a5, a6);
                                 self.insn(0x007C18, 8);
                                 a0 = 0xFFFF8000_u32;
                                 self.insn(0x007C1C, 8);
@@ -8777,8 +8778,9 @@ impl Game {
         }
     }
 
+    #[cfg(feature = "exact")]
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn r_007c5a(&mut self) {
+    pub fn t_007c5a(&mut self) {
         let mut d0: u32 = 0;
         let mut d1: u32 = 0;
         let mut d2: u32 = 0;
@@ -9049,7 +9051,7 @@ impl Game {
                                                                         self.insn(0x007DB4, 16);
                                                                         self.set_ipl(s62_w_ipl);
                                                                         self.insn(0x007DB6, 20);
-                                                                        d0 = self.r_007e1e(d1, d7);
+                                                                        d0 = self.w_007e1e(d1, d7);
                                                                         break 'l007dbc;
                                                                     }
                                                                 }
@@ -9195,8 +9197,9 @@ impl Game {
         return d7;
     }
 
+    #[cfg(feature = "exact")]
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn r_007e1e(&mut self, d1: u32, d7: u32) -> u32 {
+    pub fn t_007e1e(&mut self, d1: u32, d7: u32) -> u32 {
         let mut d0: u32 = 0;
         let mut d1: u32 = d1;
         let mut d2: u32 = 0;
@@ -9275,7 +9278,7 @@ impl Game {
                                 self.insn(0x007E70, 4);
                                 d0 = 0_u32;
                                 self.insn(0x007E72, 18);
-                                d0 = self.r_007e92(d0, d7, a1);
+                                d0 = self.w_007e92(d0, d7, a1);
                                 self.insn(0x007E76, 8);
                                 self.write8(a1, (d0 as u8));
                                 self.insn(0x007E78, 12);
@@ -9288,7 +9291,7 @@ impl Game {
                                     self.insn(0x007E80, 4);
                                     d0 = 4_u32;
                                     self.insn(0x007E82, 18);
-                                    d0 = self.r_007e92(d0, d7, a1);
+                                    d0 = self.w_007e92(d0, d7, a1);
                                     self.insn(0x007E86, 12);
                                     self.write8(a1.wrapping_add(1_u32), (d0 as u8));
                                     break 'l007e8a;
@@ -9311,8 +9314,9 @@ impl Game {
         }
     }
 
+    #[cfg(feature = "exact")]
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn r_007e92(&mut self, d0: u32, d7: u32, a1: u32) -> u32 {
+    pub fn t_007e92(&mut self, d0: u32, d7: u32, a1: u32) -> u32 {
         let mut d0: u32 = d0;
         let mut d1: u32 = 0;
         let mut d2: u32 = 0;
@@ -9372,7 +9376,7 @@ impl Game {
         self.insn(0x007EB0, 8);
         a0 = a0.wrapping_add(((d0 as u16) as i16 as i32 as u32));
         self.insn(0x007EB2, 18);
-        (d0, d1) = self.r_007ee8(d1, a0);
+        (d0, d1) = self.w_007ee8(d1, a0);
         self.insn(0x007EB4, 8);
         s42_w = (d0 as u16);
         self.insn(0x007EB6, 8);
@@ -9493,8 +9497,9 @@ impl Game {
         return;
     }
 
+    #[cfg(feature = "exact")]
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn r_007ed4(&mut self, regs: &mut Regs) {
+    pub fn t_007ed4(&mut self, regs: &mut Regs) {
         let mut d0: u32 = regs.d0;
         let mut d1: u32 = regs.d1;
         let mut d2: u32 = 0;
@@ -9907,8 +9912,9 @@ impl Game {
         }
     }
 
+    #[cfg(feature = "exact")]
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn r_007ee8(&mut self, d1: u32, a0: u32) -> (u32, u32) {
+    pub fn t_007ee8(&mut self, d1: u32, a0: u32) -> (u32, u32) {
         let mut d0: u32 = 0;
         let mut d1: u32 = d1;
         let mut d2: u32 = 0;
@@ -9940,7 +9946,7 @@ impl Game {
         self.insn(0x007EEE, 12);
         self.write8(a0, 0x70_u8);
         self.insn(0x007EF2, 18);
-        (d0, d1) = self.r_007f04(d0, d1, a0);
+        (d0, d1) = self.w_007f04(d0, d1, a0);
         self.insn(0x007EF4, 4);
         d1 = d1.rotate_left(0x10_u32);
         self.insn(0x007EF6, 12);
@@ -9950,7 +9956,7 @@ impl Game {
         let t2: u16 = t1.wrapping_add((d0 as u16));
         d0 = (d0 & 0xFFFF_0000) | u32::from(t2);
         self.insn(0x007EFC, 18);
-        (d0, d1) = self.r_007f04(d0, d1, a0);
+        (d0, d1) = self.w_007f04(d0, d1, a0);
         self.insn(0x007EFE, 12);
         self.extra(16);
         self.skip_refresh();
@@ -9958,8 +9964,9 @@ impl Game {
         return (d0, d1);
     }
 
+    #[cfg(feature = "exact")]
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn r_007f04(&mut self, d0: u32, d1: u32, a0: u32) -> (u32, u32) {
+    pub fn t_007f04(&mut self, d0: u32, d1: u32, a0: u32) -> (u32, u32) {
         let mut d0: u32 = d0;
         let mut d1: u32 = d1;
         let mut d2: u32 = 0;
@@ -10137,8 +10144,9 @@ impl Game {
         return (d1, a1, c);
     }
 
+    #[cfg(feature = "exact")]
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn r_007fc2(&mut self, d0: u32, d1: u32, d7: u32, a0: u32, a1: u32) {
+    pub fn t_007fc2(&mut self, d0: u32, d1: u32, d7: u32, a0: u32, a1: u32) {
         let mut d0: u32 = d0;
         let mut d1: u32 = d1;
         let mut d2: u32 = 0;
@@ -10193,7 +10201,7 @@ impl Game {
                         break 'l007fee;
                     } else {
                         self.insn(0x007FEA, 18);
-                        (d0, d1, d6, d7, a1, c) = self.r_007ff4(d0, d1, d6, d7, a0, a1);
+                        (d0, d1, d6, d7, a1, c) = self.w_007ff4(d0, d1, d6, d7, a0, a1);
                         break 'l007fee;
                     }
                 }
@@ -10205,8 +10213,9 @@ impl Game {
         return;
     }
 
+    #[cfg(feature = "exact")]
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn r_007ff4(&mut self, d0: u32, d1: u32, d6: u32, d7: u32, a0: u32, a1: u32) -> (u32, u32, u32, u32, u32, bool) {
+    pub fn t_007ff4(&mut self, d0: u32, d1: u32, d6: u32, d7: u32, a0: u32, a1: u32) -> (u32, u32, u32, u32, u32, bool) {
         let mut d0: u32 = d0;
         let mut d1: u32 = d1;
         let mut d2: u32 = 0;
@@ -10721,7 +10730,7 @@ impl Game {
         self.insn(0x00812E, 10);
         {
             let mut unwound = false;
-            (d0, d1, d6, d7, a1, c) = self.r_007ff4(d0, d1, d6, d7, a0, a1);
+            (d0, d1, d6, d7, a1, c) = self.w_007ff4(d0, d1, d6, d7, a0, a1);
             regs.d0 = d0;
             regs.d1 = d1;
             regs.d6 = d6;
@@ -11027,7 +11036,7 @@ impl Game {
         self.insn(0x00821C, 20);
         x = self.r_0103d4();
         self.insn(0x008222, 18);
-        (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a4, a5, a6) = self.r_0082fa(d4);
+        (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a4, a5, a6) = self.w_0082fa(d4);
         self.insn(0x008226, 18);
         let mut unwound = false;
         (x, c, unwound) = self.r_000522(d6, 0x822A_u32);
@@ -11686,8 +11695,9 @@ impl Game {
         return (d0, a0, a1);
     }
 
+    #[cfg(feature = "exact")]
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn r_0082fa(&mut self, d4: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
+    pub fn t_0082fa(&mut self, d4: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
         let mut d0: u32 = 0;
         let mut d1: u32 = 0;
         let mut d2: u32 = 0;

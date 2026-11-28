@@ -247,6 +247,13 @@ Normal game from password 0515 (the final area) to the ending, with RAM
 writes (`FRAME =ADDR VALUE`) for what random play can't do: room 5, the
 room's targets and enemies, the player into the open gate, the player's
 energy, and each form of the final boss.  us's timings and RAM.''', 24000)
+    # Start after the credits: the soft reset (func_01748E jumps to the
+    # reset after its yield, resuming at 0x174AE)
+    ev = ending_events()
+    press(ev, 21000, 1, 'S', 6)
+    write('ending-reset.txt', ev, '''
+ending.txt, then Start after the credits: the game starts again (a soft
+reset).''', 24000)
     # each form left alone for a while: what it does that the ending
     # doesn't wait for (form 1's func_013638, form 3's func_012F4C and
     # func_012E5A)

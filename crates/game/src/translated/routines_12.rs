@@ -6,6 +6,57 @@ use crate::{Game, Regs};
 impl Game {
     #[cfg(feature = "exact")]
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
+    pub fn r_01b684(&mut self, a5: u32, a6: u32) -> (u32, bool, bool) {
+        let mut d0: u32 = 0;
+        let mut d1: u32 = 0;
+        let mut d2: u32 = 0;
+        let mut d3: u32 = 0;
+        let mut d4: u32 = 0;
+        let mut d5: u32 = 0;
+        let mut d6: u32 = 0;
+        let mut d7: u32 = 0;
+        let mut a0: u32 = 0;
+        let mut a1: u32 = 0;
+        let mut a2: u32 = 0;
+        let mut a3: u32 = 0;
+        let mut a4: u32 = 0;
+        let mut a5: u32 = a5;
+        let mut a6: u32 = a6;
+        let mut x: bool = false;
+        let mut n: bool = false;
+        let mut z: bool = false;
+        let mut v: bool = false;
+        let mut c: bool = false;
+        let mut unw: bool = false;
+        self.insn(0x01B684, 20);
+        let t1: u16 = self.read16(0xFFFF80C4_u32);
+        self.write16(a6.wrapping_add(0xE_u32), t1);
+        self.insn(0x01B68A, 20);
+        let t2: u16 = self.read16(0xFFFF80C8_u32);
+        self.write16(a6.wrapping_add(0x10_u32), t2);
+        self.insn(0x01B690, 20);
+        let t3: u8 = self.read8(0xFFFF80CD_u32);
+        self.write8(a5.wrapping_add(5_u32), t3);
+        self.insn(0x01B696, 16);
+        self.write8(a5.wrapping_add(3_u32), 0_u8);
+        self.insn(0x01B69A, 16);
+        self.write8(a5.wrapping_add(4_u32), 0_u8);
+        self.insn(0x01B6A0, 18);
+        (d0, x, c) = self.r_001b7e(a5, a6);
+        self.insn(0x01B6A4, 28);
+        let t4: u32 = self.read32(0xFFFF80D0_u32);
+        self.write32(a6.wrapping_add(0x20_u32), t4);
+        self.insn(0x01B6AA, 16);
+        self.write8(a6.wrapping_add(0x12_u32), 0_u8);
+        self.insn(0x01B6AE, 16);
+        self.write8(a6.wrapping_add(0x13_u32), 0_u8);
+        c = false;
+        self.insn(0x01B6B2, 16);
+        return (d0, x, c);
+    }
+
+    #[cfg(feature = "exact")]
+    #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
     pub fn r_01b6b4(&mut self) {
         let mut d0: u32 = 0;
         let mut d1: u32 = 0;
@@ -14721,141 +14772,6 @@ impl Game {
         regs.c = c;
         regs.unwound = unw;
         return;
-    }
-
-    #[cfg(feature = "exact")]
-    #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn r_01e428(&mut self, d1: u32, d2: u32, a0: u32, a4: u32, a5: u32) -> (u32, u32, u32, bool) {
-        let mut d0: u32 = 0;
-        let mut d1: u32 = d1;
-        let mut d2: u32 = d2;
-        let mut d3: u32 = 0;
-        let mut d4: u32 = 0;
-        let mut d5: u32 = 0;
-        let mut d6: u32 = 0;
-        let mut d7: u32 = 0;
-        let mut a0: u32 = a0;
-        let mut a1: u32 = 0;
-        let mut a2: u32 = 0;
-        let mut a3: u32 = 0;
-        let mut a4: u32 = a4;
-        let mut a5: u32 = a5;
-        let mut a6: u32 = 0;
-        let mut x: bool = false;
-        let mut n: bool = false;
-        let mut z: bool = false;
-        let mut v: bool = false;
-        let mut c: bool = false;
-        let mut unw: bool = false;
-        'l01e486: {
-            self.insn(0x01E428, 12);
-            z = self.read8(0xFFFFAF04_u32) == 0;
-            self.insn(0x01E42C, 10);
-            self.extra(if !z { 0 } else { 2 });
-            if !z {
-                self.insn(0x01E45C, 18);
-                (d0, x) = self.r_0015e6(a4);
-                self.insn(0x01E460, 18);
-                (d0, d1, d2, a0, x, c) = self.r_006e7c(d1, d2, a0, a4, a5);
-                self.insn(0x01E464, 10);
-                self.extra(if c { 0 } else { 2 });
-                if c {
-                    break 'l01e486;
-                } else {
-                    self.insn(0x01E468, 12);
-                    let t6: u8 = self.read8(a4.wrapping_add(0x12_u32));
-                    d0 = (d0 & 0xFFFF_FF00) | u32::from(t6);
-                    z = t6 == 0;
-                    self.insn(0x01E46C, 10);
-                    self.extra(if !z { 0 } else { 2 });
-                    if !z {
-                        {
-                            let mut unwound = false;
-                            self.r_01e484();
-                            return (d0, d1, d2, x);
-                        }
-                    } else {
-                        self.insn(0x01E470, 16);
-                        self.write8(0xFFFFAF04_u32, 0_u8);
-                        self.insn(0x01E474, 16);
-                        self.write8(a4.wrapping_add(0x14_u32), 0_u8);
-                        {
-                            let mut unwound = false;
-                            (a0, x) = self.r_01e478(d0, a4);
-                            return (d0, d1, d2, x);
-                        }
-                    }
-                }
-            } else {
-                self.insn(0x01E430, 20);
-                let t1: u8 = self.read8(a4.wrapping_add(0x11_u32));
-                let t2: u8 = t1;
-                self.write8(0xFFFFAF05_u32, t2);
-                self.insn(0x01E436, 18);
-                (d0, x) = self.r_0015e6(a4);
-                self.insn(0x01E43A, 18);
-                (d0, d1, d2, a0, x, c) = self.r_006e7c(d1, d2, a0, a4, a5);
-                self.insn(0x01E43E, 10);
-                self.extra(if c { 0 } else { 2 });
-                if c {
-                    break 'l01e486;
-                } else {
-                    self.insn(0x01E442, 12);
-                    let t3: u8 = self.read8(a4.wrapping_add(0x11_u32));
-                    d0 = (d0 & 0xFFFF_FF00) | u32::from(t3);
-                    self.insn(0x01E446, 12);
-                    z = (d0 as u8) == self.read8(0xFFFFAF05_u32);
-                    self.insn(0x01E44A, 10);
-                    self.extra(if z { 0 } else { 2 });
-                    if z {
-                        {
-                            let mut unwound = false;
-                            self.r_01e484();
-                            return (d0, d1, d2, x);
-                        }
-                    } else {
-                        self.insn(0x01E44E, 16);
-                        let t4: u8 = self.read8(0xFFFFAF04_u32);
-                        let t5: u8 = t4.wrapping_add(1_u8);
-                        self.write8(0xFFFFAF04_u32, t5);
-                        c = (t5 < t4);
-                        x = c;
-                        self.insn(0x01E452, 16);
-                        self.write8(a4.wrapping_add(0x14_u32), 1_u8);
-                        self.insn(0x01E458, 10);
-                        {
-                            let mut unwound = false;
-                            (a0, x) = self.r_01e478(d0, a4);
-                            return (d0, d1, d2, x);
-                        }
-                    }
-                }
-            }
-        }
-        self.insn(0x01E486, 16);
-        self.write8(0xFFFFAEEE_u32, 0x80_u8);
-        self.insn(0x01E48C, 8);
-        d0 = (d0 & 0xFFFF_FF00) | u32::from(0x80_u8);
-        self.insn(0x01E490, 20);
-        let t7: u8 = self.read8(0xFFFF9548_u32);
-        let t8: u8 = (t7 | 1_u8);
-        self.write8(0xFFFF9548_u32, t8);
-        self.insn(0x01E496, 24);
-        self.write32(a4.wrapping_add(2_u32), 0x1E4B0_u32);
-        self.insn(0x01E49E, 16);
-        self.write8(a4.wrapping_add(0x14_u32), 2_u8);
-        self.insn(0x01E4A4, 20);
-        let t9: u8 = self.read8(0xFFFF9540_u32);
-        let t10: u8 = (t9 | 0x40_u8);
-        self.write8(0xFFFF9540_u32, t10);
-        self.insn(0x01E4AA, 16);
-        self.write8(0xFFFF954F_u32, 0_u8);
-        self.insn(0x01E4AE, 10);
-        {
-            let mut unwound = false;
-            (a0, x) = self.r_01e478(d0, a4);
-            return (d0, d1, d2, x);
-        }
     }
 
 }

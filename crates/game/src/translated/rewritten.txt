@@ -17420,6 +17420,190 @@
     }
 
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
+    pub fn t_003242(&mut self, regs: &mut Regs) {
+        let mut d0: u32 = regs.d0;
+        let mut d1: u32 = regs.d1;
+        let mut d2: u32 = regs.d2;
+        let mut d3: u32 = regs.d3;
+        let mut d4: u32 = regs.d4;
+        let mut d5: u32 = regs.d5;
+        let mut d6: u32 = regs.d6;
+        let mut d7: u32 = regs.d7;
+        let mut a0: u32 = regs.a0;
+        let mut a1: u32 = regs.a1;
+        let mut a2: u32 = regs.a2;
+        let mut a3: u32 = regs.a3;
+        let mut a4: u32 = regs.a4;
+        let mut a5: u32 = regs.a5;
+        let mut a6: u32 = regs.a6;
+        let mut x: bool = regs.x;
+        let mut n: bool = false;
+        let mut z: bool = false;
+        let mut v: bool = false;
+        let mut c: bool = regs.c;
+        let mut unw: bool = false;
+        self.insn(0x003242, 16);
+        let t1: u8 = self.read8(0xFFFF9543_u32);
+        let t2: u8 = t1.wrapping_sub(1_u8);
+        self.write8(0xFFFF9543_u32, t2);
+        n = (t2 as i8) < 0;
+        c = (t1 < 1_u8);
+        x = c;
+        self.insn(0x003246, 10);
+        self.extra(if !n { 0 } else { 2 });
+        if !n {
+            self.insn(0x003252, 16);
+            let t3: u8 = self.read8(0xFFFF9540_u32);
+            z = t3 & (1_u8 << 7_u32) == 0;
+            self.insn(0x003258, 10);
+            self.extra(if !z { 0 } else { 2 });
+            if !z {
+                self.insn(0x003260, 16);
+                z = self.read8(0xFFFF953A_u32) == 5_u8;
+                self.insn(0x003266, 10);
+                self.extra(if z { 0 } else { 2 });
+                if z {
+                    self.insn(0x003272, 20);
+                    (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.r_0127c2(d2, d3, d4, d5, d7, a1, a2, a3, a4, a5);
+                    if self.restarted.is_some() {
+                        regs.d0 = d0;
+                        regs.d1 = d1;
+                        regs.d2 = d2;
+                        regs.d3 = d3;
+                        regs.d4 = d4;
+                        regs.d5 = d5;
+                        regs.d6 = d6;
+                        regs.d7 = d7;
+                        regs.a0 = a0;
+                        regs.a1 = a1;
+                        regs.a2 = a2;
+                        regs.a3 = a3;
+                        regs.a4 = a4;
+                        regs.a5 = a5;
+                        regs.a6 = a6;
+                        regs.x = x;
+                        regs.c = c;
+                        regs.unwound = unw;
+                        return;
+                    }
+                    self.insn(0x003278, 16);
+                    regs.d0 = d0;
+                    regs.d1 = d1;
+                    regs.d2 = d2;
+                    regs.d3 = d3;
+                    regs.d4 = d4;
+                    regs.d5 = d5;
+                    regs.d6 = d6;
+                    regs.d7 = d7;
+                    regs.a0 = a0;
+                    regs.a1 = a1;
+                    regs.a2 = a2;
+                    regs.a3 = a3;
+                    regs.a4 = a4;
+                    regs.a5 = a5;
+                    regs.a6 = a6;
+                    regs.x = x;
+                    regs.c = c;
+                    regs.unwound = unw;
+                    return;
+                } else {
+                    self.insn(0x00326A, 20);
+                    (d0, d1, d6, a0, a6, x, c) = self.r_018860(d2, d3, d4, d5, d7, a1, a2, a3, a4, a5);
+                    self.insn(0x003270, 16);
+                    regs.d0 = d0;
+                    regs.d1 = d1;
+                    regs.d2 = d2;
+                    regs.d3 = d3;
+                    regs.d4 = d4;
+                    regs.d5 = d5;
+                    regs.d6 = d6;
+                    regs.d7 = d7;
+                    regs.a0 = a0;
+                    regs.a1 = a1;
+                    regs.a2 = a2;
+                    regs.a3 = a3;
+                    regs.a4 = a4;
+                    regs.a5 = a5;
+                    regs.a6 = a6;
+                    regs.x = x;
+                    regs.c = c;
+                    regs.unwound = unw;
+                    return;
+                }
+            } else {
+                self.insn(0x00325C, 10);
+                {
+                    let mut unwound = false;
+                    (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.r_0098fc(d2, d3, d4, d5, d7, a1, a2, a3, a4, a5);
+                    regs.d0 = d0;
+                    regs.d1 = d1;
+                    regs.d2 = d2;
+                    regs.d3 = d3;
+                    regs.d4 = d4;
+                    regs.d5 = d5;
+                    regs.d6 = d6;
+                    regs.d7 = d7;
+                    regs.a0 = a0;
+                    regs.a1 = a1;
+                    regs.a2 = a2;
+                    regs.a3 = a3;
+                    regs.a4 = a4;
+                    regs.a5 = a5;
+                    regs.a6 = a6;
+                    regs.x = x;
+                    regs.c = c;
+                    regs.unwound = unw;
+                    return;
+                }
+            }
+        } else {
+            self.insn(0x00324A, 20);
+            (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.r_01b816(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x);
+            if self.restarted.is_some() {
+                regs.d0 = d0;
+                regs.d1 = d1;
+                regs.d2 = d2;
+                regs.d3 = d3;
+                regs.d4 = d4;
+                regs.d5 = d5;
+                regs.d6 = d6;
+                regs.d7 = d7;
+                regs.a0 = a0;
+                regs.a1 = a1;
+                regs.a2 = a2;
+                regs.a3 = a3;
+                regs.a4 = a4;
+                regs.a5 = a5;
+                regs.a6 = a6;
+                regs.x = x;
+                regs.c = c;
+                regs.unwound = unw;
+                return;
+            }
+            self.insn(0x003250, 16);
+            regs.d0 = d0;
+            regs.d1 = d1;
+            regs.d2 = d2;
+            regs.d3 = d3;
+            regs.d4 = d4;
+            regs.d5 = d5;
+            regs.d6 = d6;
+            regs.d7 = d7;
+            regs.a0 = a0;
+            regs.a1 = a1;
+            regs.a2 = a2;
+            regs.a3 = a3;
+            regs.a4 = a4;
+            regs.a5 = a5;
+            regs.a6 = a6;
+            regs.x = x;
+            regs.c = c;
+            regs.unwound = unw;
+            return;
+        }
+    }
+
+    #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
     pub fn r_0032ae(&mut self, regs: &mut Regs) {
         let mut d0: u32 = regs.d0;
         let mut d1: u32 = regs.d1;
@@ -18058,6 +18242,89 @@
         regs.c = c;
         regs.unwound = unw;
         return;
+    }
+
+    #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
+    pub fn t_003486(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32) {
+        let mut d0: u32 = d0;
+        let mut d1: u32 = d1;
+        let mut d2: u32 = d2;
+        let mut d3: u32 = d3;
+        let mut d4: u32 = d4;
+        let mut d5: u32 = d5;
+        let mut d6: u32 = d6;
+        let mut d7: u32 = d7;
+        let mut a0: u32 = 0;
+        let mut a1: u32 = 0;
+        let mut a2: u32 = a2;
+        let mut a3: u32 = a3;
+        let mut a4: u32 = a4;
+        let mut a5: u32 = a5;
+        let mut a6: u32 = a6;
+        let mut x: bool = false;
+        let mut n: bool = false;
+        let mut z: bool = false;
+        let mut v: bool = false;
+        let mut c: bool = false;
+        let mut unw: bool = false;
+        let mut s12_l: u32 = 0;
+        let mut s16_l: u32 = 0;
+        let mut s20_l: u32 = 0;
+        let mut s24_l: u32 = 0;
+        let mut s28_l: u32 = 0;
+        let mut s32_l: u32 = 0;
+        let mut s36_l: u32 = 0;
+        let mut s40_l: u32 = 0;
+        let mut s44_l: u32 = 0;
+        let mut s48_l: u32 = 0;
+        let mut s4_l: u32 = 0;
+        let mut s52_l: u32 = 0;
+        let mut s56_l: u32 = 0;
+        let mut s60_l: u32 = 0;
+        let mut s64_l: u32 = 0;
+        let mut s8_l: u32 = 0;
+        self.insn(0x003486, 20);
+        (a0, a1) = self.r_00b7f4(d0);
+        self.insn(0x00348C, 8);
+        d0 = (d0 & 0xFFFF_0000) | u32::from(0x8000_u16);
+        'l003490: loop {
+            self.insn(0x003490, 8);
+            s12_l = a5;
+            s16_l = a4;
+            s20_l = a3;
+            s24_l = a2;
+            s28_l = a1;
+            s44_l = d5;
+            s48_l = d4;
+            s52_l = d3;
+            s56_l = d2;
+            s64_l = d0;
+            self.extra(128);
+            self.skip_refresh();
+            self.insn(0x003494, 12);
+            d0 = s64_l;
+            d2 = s56_l;
+            d3 = s52_l;
+            d4 = s48_l;
+            d5 = s44_l;
+            a1 = s28_l;
+            a2 = s24_l;
+            a3 = s20_l;
+            a4 = s16_l;
+            a5 = s12_l;
+            self.extra(128);
+            self.skip_refresh();
+            self.insn(0x003498, 10);
+            let t1: u16 = (d0 as u16).wrapping_sub(1);
+            d0 = (d0 & 0xFFFF_0000) | u32::from(t1);
+            self.extra(if t1 == 0xFFFF { 4 } else { 0 });
+            if t1 != 0xFFFF {
+                continue 'l003490;
+            } else {
+                self.insn(0x00349C, 16);
+                return (d2, d3, d4, d5, a1, a2, a3, a4, a5);
+            }
+        }
     }
 
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
@@ -43502,6 +43769,778 @@
     }
 
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
+    pub fn t_007aae(&mut self, regs: &mut Regs) {
+        let mut d0: u32 = regs.d0;
+        let mut d1: u32 = regs.d1;
+        let mut d2: u32 = regs.d2;
+        let mut d3: u32 = regs.d3;
+        let mut d4: u32 = regs.d4;
+        let mut d5: u32 = regs.d5;
+        let mut d6: u32 = regs.d6;
+        let mut d7: u32 = regs.d7;
+        let mut a0: u32 = regs.a0;
+        let mut a1: u32 = regs.a1;
+        let mut a2: u32 = regs.a2;
+        let mut a3: u32 = regs.a3;
+        let mut a4: u32 = regs.a4;
+        let mut a5: u32 = regs.a5;
+        let mut a6: u32 = regs.a6;
+        let mut x: bool = regs.x;
+        let mut n: bool = false;
+        let mut z: bool = false;
+        let mut v: bool = false;
+        let mut c: bool = regs.c;
+        let mut unw: bool = false;
+        'l007abc: {
+            self.insn(0x007AAE, 20);
+            let t1: u32 = self.read32(0xA10008_u32);
+            z = t1 == 0;
+            self.insn(0x007AB4, 8);
+            self.extra(if !z { 2 } else { 0 });
+            if !z {
+                break 'l007abc;
+            } else {
+                self.insn(0x007AB6, 16);
+                let t2: u16 = self.read16(0xA1000C_u32);
+                z = t2 == 0;
+                break 'l007abc;
+            }
+        }
+        'l007b3a: {
+            self.insn(0x007ABC, 8);
+            self.extra(if !z { 2 } else { 0 });
+            if !z {
+                break 'l007b3a;
+            } else {
+                'l007adc: {
+                    self.insn(0x007ABE, 8);
+                    a5 = 0x7B3C_u32;
+                    self.insn(0x007AC2, 12);
+                    let t3: u32 = a5;
+                    let t4: u32 = t3;
+                    d5 = (self.read16(t4.wrapping_add(0)) as i16 as i32 as u32);
+                    d6 = (self.read16(t4.wrapping_add(2)) as i16 as i32 as u32);
+                    d7 = (self.read16(t4.wrapping_add(4)) as i16 as i32 as u32);
+                    a5 = t4.wrapping_add(6);
+                    self.extra(12);
+                    self.insn(0x007AC6, 12);
+                    let t5: u32 = a5;
+                    let t6: u32 = t5;
+                    a0 = self.read32(t6.wrapping_add(0));
+                    a1 = self.read32(t6.wrapping_add(4));
+                    a2 = self.read32(t6.wrapping_add(8));
+                    a3 = self.read32(t6.wrapping_add(12));
+                    a4 = self.read32(t6.wrapping_add(16));
+                    a5 = t6.wrapping_add(20);
+                    self.extra(40);
+                    self.skip_refresh();
+                    self.insn(0x007ACA, 12);
+                    let t7: u8 = self.read8(a1.wrapping_add(0xFFFFEF01_u32));
+                    d0 = (d0 & 0xFFFF_FF00) | u32::from(t7);
+                    self.insn(0x007ACE, 8);
+                    let t8: u8 = (d0 as u8);
+                    let t9: u8 = (t8 & 0xF_u8);
+                    z = t9 == 0;
+                    self.insn(0x007AD2, 8);
+                    self.extra(if z { 2 } else { 0 });
+                    if z {
+                        break 'l007adc;
+                    } else {
+                        self.insn(0x007AD4, 24);
+                        self.write32(a1.wrapping_add(0x2F00_u32), 0x53454741_u32);
+                        break 'l007adc;
+                    }
+                }
+                self.insn(0x007ADC, 8);
+                let t10: u16 = self.read16(a4);
+                self.insn(0x007ADE, 4);
+                d0 = 0_u32;
+                self.insn(0x007AE0, 4);
+                a6 = d0;
+                self.insn(0x007AE2, 4);
+                self.insn(0x007AE4, 4);
+                d1 = 0x17_u32;
+                'l007ae6: loop {
+                    self.insn(0x007AE6, 8);
+                    let t11: u32 = a5;
+                    a5 = a5.wrapping_add(1_u32);
+                    let t12: u8 = self.read8(t11);
+                    d5 = (d5 & 0xFFFF_FF00) | u32::from(t12);
+                    self.insn(0x007AE8, 8);
+                    self.write16(a4, (d5 as u16));
+                    self.insn(0x007AEA, 4);
+                    let t13: u16 = (d5 as u16);
+                    let t14: u16 = t13.wrapping_add((d7 as u16));
+                    d5 = (d5 & 0xFFFF_0000) | u32::from(t14);
+                    self.insn(0x007AEC, 10);
+                    let t15: u16 = (d1 as u16).wrapping_sub(1);
+                    d1 = (d1 & 0xFFFF_0000) | u32::from(t15);
+                    self.extra(if t15 == 0xFFFF { 4 } else { 0 });
+                    if t15 != 0xFFFF {
+                        continue 'l007ae6;
+                    } else {
+                        self.insn(0x007AF0, 20);
+                        let t16: u32 = a5;
+                        a5 = a5.wrapping_add(4_u32);
+                        let t17: u32 = self.read32(t16);
+                        let t18: u32 = t17;
+                        self.write32(a4, t18);
+                        self.insn(0x007AF2, 8);
+                        self.write16(a3, (d0 as u16));
+                        self.insn(0x007AF4, 8);
+                        self.write16(a1, (d7 as u16));
+                        self.insn(0x007AF6, 8);
+                        self.write16(a2, (d7 as u16));
+                        'l007af8: loop {
+                            self.insn(0x007AF8, 8);
+                            let t19: u32 = a1;
+                            let t20: u8 = self.read8(t19);
+                            z = t20 & (1_u8 << (d0 & 7)) == 0;
+                            self.insn(0x007AFA, 8);
+                            self.extra(if !z { 2 } else { 0 });
+                            if !z {
+                                continue 'l007af8;
+                            } else {
+                                self.insn(0x007AFC, 4);
+                                d2 = 0x25_u32;
+                                'l007afe: loop {
+                                    self.insn(0x007AFE, 12);
+                                    let t21: u32 = a5;
+                                    a5 = a5.wrapping_add(1_u32);
+                                    let t22: u8 = self.read8(t21);
+                                    let t23: u8 = t22;
+                                    let t24: u32 = a0;
+                                    a0 = a0.wrapping_add(1_u32);
+                                    self.write8(t24, t23);
+                                    self.insn(0x007B00, 10);
+                                    let t25: u16 = (d2 as u16).wrapping_sub(1);
+                                    d2 = (d2 & 0xFFFF_0000) | u32::from(t25);
+                                    self.extra(if t25 == 0xFFFF { 4 } else { 0 });
+                                    if t25 != 0xFFFF {
+                                        continue 'l007afe;
+                                    } else {
+                                        self.insn(0x007B04, 8);
+                                        self.write16(a2, (d0 as u16));
+                                        self.insn(0x007B06, 8);
+                                        self.write16(a1, (d0 as u16));
+                                        self.insn(0x007B08, 8);
+                                        self.write16(a2, (d7 as u16));
+                                        'l007b0a: loop {
+                                            self.insn(0x007B0A, 12);
+                                            a6 = a6.wrapping_sub(4_u32);
+                                            self.write32(a6, d0);
+                                            self.insn(0x007B0C, 10);
+                                            let t26: u16 = (d6 as u16).wrapping_sub(1);
+                                            d6 = (d6 & 0xFFFF_0000) | u32::from(t26);
+                                            self.extra(if t26 == 0xFFFF { 4 } else { 0 });
+                                            if t26 != 0xFFFF {
+                                                continue 'l007b0a;
+                                            } else {
+                                                self.insn(0x007B10, 20);
+                                                let t27: u32 = a5;
+                                                a5 = a5.wrapping_add(4_u32);
+                                                let t28: u32 = self.read32(t27);
+                                                let t29: u32 = t28;
+                                                self.write32(a4, t29);
+                                                self.insn(0x007B12, 20);
+                                                let t30: u32 = a5;
+                                                a5 = a5.wrapping_add(4_u32);
+                                                let t31: u32 = self.read32(t30);
+                                                let t32: u32 = t31;
+                                                self.write32(a4, t32);
+                                                self.insn(0x007B14, 4);
+                                                d3 = 0x1F_u32;
+                                                'l007b16: loop {
+                                                    self.insn(0x007B16, 12);
+                                                    self.write32(a3, d0);
+                                                    self.insn(0x007B18, 10);
+                                                    let t33: u16 = (d3 as u16).wrapping_sub(1);
+                                                    d3 = (d3 & 0xFFFF_0000) | u32::from(t33);
+                                                    self.extra(if t33 == 0xFFFF { 4 } else { 0 });
+                                                    if t33 != 0xFFFF {
+                                                        continue 'l007b16;
+                                                    } else {
+                                                        self.insn(0x007B1C, 20);
+                                                        let t34: u32 = a5;
+                                                        a5 = a5.wrapping_add(4_u32);
+                                                        let t35: u32 = self.read32(t34);
+                                                        let t36: u32 = t35;
+                                                        self.write32(a4, t36);
+                                                        self.insn(0x007B1E, 4);
+                                                        d4 = 0x13_u32;
+                                                        'l007b20: loop {
+                                                            self.insn(0x007B20, 12);
+                                                            self.write32(a3, d0);
+                                                            self.insn(0x007B22, 10);
+                                                            let t37: u16 = (d4 as u16).wrapping_sub(1);
+                                                            d4 = (d4 & 0xFFFF_0000) | u32::from(t37);
+                                                            self.extra(if t37 == 0xFFFF { 4 } else { 0 });
+                                                            if t37 != 0xFFFF {
+                                                                continue 'l007b20;
+                                                            } else {
+                                                                self.insn(0x007B26, 4);
+                                                                d5 = 3_u32;
+                                                                'l007b28: loop {
+                                                                    self.insn(0x007B28, 16);
+                                                                    let t38: u32 = a5;
+                                                                    a5 = a5.wrapping_add(1_u32);
+                                                                    let t39: u8 = self.read8(t38);
+                                                                    let t40: u8 = t39;
+                                                                    self.write8(a3.wrapping_add(0x11_u32), t40);
+                                                                    self.insn(0x007B2C, 10);
+                                                                    let t41: u16 = (d5 as u16).wrapping_sub(1);
+                                                                    d5 = (d5 & 0xFFFF_0000) | u32::from(t41);
+                                                                    self.extra(if t41 == 0xFFFF { 4 } else { 0 });
+                                                                    if t41 != 0xFFFF {
+                                                                        continue 'l007b28;
+                                                                    } else {
+                                                                        self.insn(0x007B30, 8);
+                                                                        self.write16(a2, (d0 as u16));
+                                                                        self.insn(0x007B32, 12);
+                                                                        let t42: u32 = a6;
+                                                                        d0 = self.read32(t42.wrapping_add(0));
+                                                                        d1 = self.read32(t42.wrapping_add(4));
+                                                                        d2 = self.read32(t42.wrapping_add(8));
+                                                                        d3 = self.read32(t42.wrapping_add(12));
+                                                                        d4 = self.read32(t42.wrapping_add(16));
+                                                                        d5 = self.read32(t42.wrapping_add(20));
+                                                                        d6 = self.read32(t42.wrapping_add(24));
+                                                                        d7 = self.read32(t42.wrapping_add(28));
+                                                                        a0 = self.read32(t42.wrapping_add(32));
+                                                                        a1 = self.read32(t42.wrapping_add(36));
+                                                                        a2 = self.read32(t42.wrapping_add(40));
+                                                                        a3 = self.read32(t42.wrapping_add(44));
+                                                                        a4 = self.read32(t42.wrapping_add(48));
+                                                                        a5 = self.read32(t42.wrapping_add(52));
+                                                                        a6 = self.read32(t42.wrapping_add(56));
+                                                                        self.extra(120);
+                                                                        self.skip_refresh();
+                                                                        self.insn(0x007B36, 16);
+                                                                        let t43: u16 = 0x2700_u16;
+                                                                        self.set_ipl((t43 >> 8) as u8 & 7);
+                                                                        break 'l007b3a;
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        self.insn(0x007B3A, 10);
+        self.insn(0x007BA8, 16);
+        let t44: u16 = self.read16(0xC00004_u32);
+        'l007bae: loop {
+            self.insn(0x007BAE, 16);
+            let t45: u16 = self.read16(0xC00004_u32);
+            d3 = (d3 & 0xFFFF_0000) | u32::from(t45);
+            self.insn(0x007BB4, 10);
+            z = d3 & (1 << 1_u32) == 0;
+            self.insn(0x007BB8, 8);
+            self.extra(if !z { 2 } else { 0 });
+            if !z {
+                continue 'l007bae;
+            } else {
+                self.insn(0x007BBA, 20);
+                a2 = self.r_00841e();
+                self.insn(0x007BC0, 20);
+                (d1, d2, d3, a6) = self.r_00846c();
+                self.insn(0x007BC6, 12);
+                a0 = 0x1A4_u32;
+                self.insn(0x007BCC, 12);
+                let t46: u32 = self.read32(a0);
+                d1 = t46;
+                self.insn(0x007BCE, 8);
+                let t47: u32 = d1.wrapping_add(1_u32);
+                d1 = t47;
+                self.insn(0x007BD0, 12);
+                a0 = 0x200_u32;
+                self.insn(0x007BD6, 8);
+                let t48: u32 = d1.wrapping_sub(a0);
+                d1 = t48;
+                self.insn(0x007BD8, 10);
+                let t50: (u32, bool, bool, bool) = self.asr32(d1, 1_u32);
+                d1 = t50.0;
+                self.insn(0x007BDA, 4);
+                d2 = (d2 & 0xFFFF_0000) | u32::from((d1 as u16));
+                self.insn(0x007BDC, 4);
+                let t51: u16 = (d2 as u16);
+                let t52: u16 = t51.wrapping_sub(1_u16);
+                d2 = (d2 & 0xFFFF_0000) | u32::from(t52);
+                self.insn(0x007BDE, 4);
+                d1 = d1.rotate_left(0x10_u32);
+                self.insn(0x007BE0, 4);
+                d0 = 0_u32;
+                'l007be2: loop {
+                    self.insn(0x007BE2, 8);
+                    let t53: u32 = a0;
+                    a0 = a0.wrapping_add(2_u32);
+                    let t54: u16 = self.read16(t53);
+                    let t55: u16 = (d0 as u16);
+                    let t56: u16 = t55.wrapping_add(t54);
+                    d0 = (d0 & 0xFFFF_0000) | u32::from(t56);
+                    c = (t56 < t55);
+                    x = c;
+                    self.insn(0x007BE4, 10);
+                    let t57: u16 = (d2 as u16).wrapping_sub(1);
+                    d2 = (d2 & 0xFFFF_0000) | u32::from(t57);
+                    self.extra(if t57 == 0xFFFF { 4 } else { 0 });
+                    if t57 != 0xFFFF {
+                        continue 'l007be2;
+                    } else {
+                        self.insn(0x007BE8, 10);
+                        let t58: u16 = (d1 as u16).wrapping_sub(1);
+                        d1 = (d1 & 0xFFFF_0000) | u32::from(t58);
+                        self.extra(if t58 == 0xFFFF { 4 } else { 0 });
+                        if t58 != 0xFFFF {
+                            continue 'l007be2;
+                        } else {
+                            self.insn(0x007BEC, 12);
+                            z = (d0 as u16) == self.read16(0x18E_u32);
+                            self.insn(0x007BF0, 8);
+                            self.extra(if z { 2 } else { 0 });
+                            if z {
+                                'l007c12: {
+                                    self.insn(0x007C06, 20);
+                                    let t59: u8 = self.read8(0xA1000D_u32);
+                                    z = t59 & (1_u8 << 6_u32) == 0;
+                                    self.insn(0x007C0E, 8);
+                                    self.extra(if !z { 2 } else { 0 });
+                                    if !z {
+                                        break 'l007c12;
+                                    } else {
+                                        self.insn(0x007C10, 4);
+                                        break 'l007c12;
+                                    }
+                                }
+                                self.insn(0x007C12, 20);
+                                (d2, d3, d4, d5, a1, a2, a3, a4, a5) = self.w_003486(d0, d1, d2, d3, d4, d5, d6, d7, a2, a3, a4, a5, a6);
+                                self.insn(0x007C18, 8);
+                                a0 = 0xFFFF8000_u32;
+                                self.insn(0x007C1C, 8);
+                                d0 = (d0 & 0xFFFF_0000) | u32::from(0x17FF_u16);
+                                self.insn(0x007C20, 4);
+                                d1 = 0_u32;
+                                'l007c22: loop {
+                                    self.insn(0x007C22, 12);
+                                    let t60: u32 = a0;
+                                    a0 = a0.wrapping_add(4_u32);
+                                    self.write32(t60, d1);
+                                    self.insn(0x007C24, 10);
+                                    let t61: u16 = (d0 as u16).wrapping_sub(1);
+                                    d0 = (d0 & 0xFFFF_0000) | u32::from(t61);
+                                    self.extra(if t61 == 0xFFFF { 4 } else { 0 });
+                                    if t61 != 0xFFFF {
+                                        continue 'l007c22;
+                                    } else {
+                                        self.insn(0x007C28, 20);
+                                        d7 = self.r_007e08();
+                                        self.insn(0x007C2E, 20);
+                                        self.r_009310(d2, d3, d4, d5, d7, a1, a2, a3, a4, a5);
+                                        self.insn(0x007C34, 16);
+                                        self.write8(0xFFFF80C3_u32, 1_u8);
+                                        self.insn(0x007C3A, 20);
+                                        self.r_009086();
+                                        self.insn(0x007C40, 16);
+                                        self.write8(0xFFFF80C3_u32, 0_u8);
+                                        c = false;
+                                        self.insn(0x007C44, 20);
+                                        self.r_00b84c();
+                                        self.insn(0x007C4A, 16);
+                                        self.extra(8);
+                                        self.skip_refresh();
+                                        self.insn(0x007C50, 20);
+                                        self.set_ipl(self.ipl() & 0);
+                                        self.insn(0x007C54, 12);
+                                        regs.d0 = d0;
+                                        regs.d1 = d1;
+                                        regs.d2 = d2;
+                                        regs.d3 = d3;
+                                        regs.d4 = d4;
+                                        regs.d5 = d5;
+                                        regs.d6 = d6;
+                                        regs.d7 = d7;
+                                        regs.a0 = a0;
+                                        regs.a1 = a1;
+                                        regs.a2 = a2;
+                                        regs.a3 = a3;
+                                        regs.a4 = a4;
+                                        regs.a5 = a5;
+                                        regs.a6 = a6;
+                                        regs.x = x;
+                                        regs.c = c;
+                                        regs.unwound = unw;
+                                        return;
+                                    }
+                                }
+                            } else {
+                                'l007bf2: loop {
+                                    self.insn(0x007BF2, 28);
+                                    self.write32(0xC00004_u32, 0xC0000000_u32);
+                                    self.insn(0x007BFC, 20);
+                                    self.write16(0xC00000_u32, 0xE_u16);
+                                    self.insn(0x007C04, 10);
+                                    continue 'l007bf2;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
+    pub fn t_007c5a(&mut self) {
+        let mut d0: u32 = 0;
+        let mut d1: u32 = 0;
+        let mut d2: u32 = 0;
+        let mut d3: u32 = 0;
+        let mut d4: u32 = 0;
+        let mut d5: u32 = 0;
+        let mut d6: u32 = 0;
+        let mut d7: u32 = 0;
+        let mut a0: u32 = 0;
+        let mut a1: u32 = 0;
+        let mut a2: u32 = 0;
+        let mut a3: u32 = 0;
+        let mut a4: u32 = 0;
+        let mut a5: u32 = 0;
+        let mut a6: u32 = 0;
+        let mut x: bool = false;
+        let mut n: bool = false;
+        let mut z: bool = false;
+        let mut v: bool = false;
+        let mut c: bool = false;
+        let mut unw: bool = false;
+        let mut s12_l: u32 = 0;
+        let mut s16_l: u32 = 0;
+        let mut s20_l: u32 = 0;
+        let mut s24_l: u32 = 0;
+        let mut s28_l: u32 = 0;
+        let mut s32_l: u32 = 0;
+        let mut s36_l: u32 = 0;
+        let mut s40_l: u32 = 0;
+        let mut s44_l: u32 = 0;
+        let mut s48_l: u32 = 0;
+        let mut s4_l: u32 = 0;
+        let mut s52_l: u32 = 0;
+        let mut s56_l: u32 = 0;
+        let mut s60_l: u32 = 0;
+        let mut s62_w: u16 = 0;
+        let mut s62_w_fc: bool = false;
+        let mut s62_w_fn: bool = false;
+        let mut s62_w_fv: bool = false;
+        let mut s62_w_fx: bool = false;
+        let mut s62_w_fz: bool = false;
+        let mut s62_w_ipl: u8 = 0;
+        let mut s64_w: u16 = 0;
+        let mut s66_w: u16 = 0;
+        let mut s8_l: u32 = 0;
+        'l007df4: {
+            self.insn(0x007C5A, 8);
+            self.extra(120);
+            self.skip_refresh();
+            self.insn(0x007C5E, 12);
+            z = self.read8(0xFFFF80D5_u32) == 0;
+            self.insn(0x007C62, 10);
+            self.extra(if !z { 0 } else { 2 });
+            if !z {
+                break 'l007df4;
+            } else {
+                'l007dbc: {
+                    self.insn(0x007C66, 16);
+                    let t1: u8 = self.read8(0xFFFF80D5_u32);
+                    let t2: u8 = t1.wrapping_add(1_u8);
+                    self.write8(0xFFFF80D5_u32, t2);
+                    self.insn(0x007C6A, 12);
+                    z = self.read8(0xFFFF8A56_u32) == 0;
+                    self.insn(0x007C6E, 10);
+                    self.extra(if z { 0 } else { 2 });
+                    if z {
+                        break 'l007dbc;
+                    } else {
+                        self.insn(0x007C72, 12);
+                        a4 = 0xC00004_u32;
+                        self.insn(0x007C78, 12);
+                        d4 = (d4 & 0xFFFF_0000) | u32::from(self.read16(0xFFFFF006_u32));
+                        self.insn(0x007C7C, 10);
+                        d4 = (d4 | (1 << 4_u32));
+                        self.insn(0x007C80, 8);
+                        self.write16(a4, (d4 as u16));
+                        self.insn(0x007C82, 14);
+                        s62_w_ipl = self.ipl();
+                        self.insn(0x007C84, 20);
+                        self.set_ipl(self.ipl() | 7);
+                        self.insn(0x007C88, 20);
+                        let t3: u16 = self.read16(0xA11100_u32);
+                        let t4: u16 = t3;
+                        s64_w = t4;
+                        self.insn(0x007C8E, 16);
+                        let t5: u16 = (s64_w ^ 0x100_u16);
+                        s64_w = t5;
+                        self.insn(0x007C92, 20);
+                        self.write16(0xA11100_u32, 0x100_u16);
+                        self.insn(0x007C9A, 20);
+                        self.write32(a4, 0x94019300_u32);
+                        self.insn(0x007CA0, 20);
+                        self.write32(a4, 0x96EC9500_u32);
+                        self.insn(0x007CA6, 12);
+                        self.write16(a4, 0x977F_u16);
+                        self.insn(0x007CAA, 12);
+                        self.write16(a4, 0x7E00_u16);
+                        self.insn(0x007CAE, 12);
+                        s66_w = 0x83_u16;
+                        'l007cb2: loop {
+                            self.insn(0x007CB2, 20);
+                            let t6: u8 = self.read8(0xA11100_u32);
+                            z = t6 & (1_u8 << 0_u32) == 0;
+                            self.insn(0x007CBA, 8);
+                            self.extra(if !z { 2 } else { 0 });
+                            if !z {
+                                continue 'l007cb2;
+                            } else {
+                                self.insn(0x007CBC, 12);
+                                let t7: u16 = s66_w;
+                                self.write16(a4, t7);
+                                'l007cbe: loop {
+                                    self.insn(0x007CBE, 8);
+                                    let t8: u16 = self.read16(a4);
+                                    d0 = (d0 & 0xFFFF_0000) | u32::from(t8);
+                                    self.insn(0x007CC0, 10);
+                                    z = d0 & (1 << 1_u32) == 0;
+                                    self.insn(0x007CC4, 8);
+                                    self.extra(if !z { 2 } else { 0 });
+                                    if !z {
+                                        continue 'l007cbe;
+                                    } else {
+                                        self.insn(0x007CC6, 20);
+                                        let t9: u16 = s64_w;
+                                        self.write16(0xA11100_u32, t9);
+                                        self.insn(0x007CCC, 16);
+                                        let t10: u16 = self.read16(0xFFFFF006_u32);
+                                        self.write16(a4, t10);
+                                        self.insn(0x007CD0, 20);
+                                        self.write32(a4, 0x7E000003_u32);
+                                        self.insn(0x007CD6, 20);
+                                        let t11: u16 = self.read16(0xFFFFD800_u32);
+                                        self.write16(a4.wrapping_add(0xFFFFFFFC_u32), t11);
+                                        self.insn(0x007CDC, 16);
+                                        self.set_ipl(s62_w_ipl);
+                                        self.insn(0x007CDE, 12);
+                                        a4 = 0xC00004_u32;
+                                        self.insn(0x007CE4, 12);
+                                        d4 = (d4 & 0xFFFF_0000) | u32::from(self.read16(0xFFFFF006_u32));
+                                        self.insn(0x007CE8, 10);
+                                        d4 = (d4 | (1 << 4_u32));
+                                        self.insn(0x007CEC, 8);
+                                        self.write16(a4, (d4 as u16));
+                                        self.insn(0x007CEE, 14);
+                                        s62_w_ipl = self.ipl();
+                                        self.insn(0x007CF0, 20);
+                                        self.set_ipl(self.ipl() | 7);
+                                        self.insn(0x007CF4, 20);
+                                        let t12: u16 = self.read16(0xA11100_u32);
+                                        let t13: u16 = t12;
+                                        s64_w = t13;
+                                        self.insn(0x007CFA, 16);
+                                        let t14: u16 = (s64_w ^ 0x100_u16);
+                                        s64_w = t14;
+                                        self.insn(0x007CFE, 20);
+                                        self.write16(0xA11100_u32, 0x100_u16);
+                                        self.insn(0x007D06, 20);
+                                        self.write32(a4, 0x94009302_u32);
+                                        self.insn(0x007D0C, 20);
+                                        self.write32(a4, 0x96E89500_u32);
+                                        self.insn(0x007D12, 12);
+                                        self.write16(a4, 0x977F_u16);
+                                        self.insn(0x007D16, 12);
+                                        self.write16(a4, 0x7C00_u16);
+                                        self.insn(0x007D1A, 12);
+                                        s66_w = 0x83_u16;
+                                        'l007d1e: loop {
+                                            self.insn(0x007D1E, 20);
+                                            let t15: u8 = self.read8(0xA11100_u32);
+                                            z = t15 & (1_u8 << 0_u32) == 0;
+                                            self.insn(0x007D26, 8);
+                                            self.extra(if !z { 2 } else { 0 });
+                                            if !z {
+                                                continue 'l007d1e;
+                                            } else {
+                                                self.insn(0x007D28, 12);
+                                                let t16: u16 = s66_w;
+                                                self.write16(a4, t16);
+                                                'l007d2a: loop {
+                                                    self.insn(0x007D2A, 8);
+                                                    let t17: u16 = self.read16(a4);
+                                                    d0 = (d0 & 0xFFFF_0000) | u32::from(t17);
+                                                    self.insn(0x007D2C, 10);
+                                                    z = d0 & (1 << 1_u32) == 0;
+                                                    self.insn(0x007D30, 8);
+                                                    self.extra(if !z { 2 } else { 0 });
+                                                    if !z {
+                                                        continue 'l007d2a;
+                                                    } else {
+                                                        self.insn(0x007D32, 20);
+                                                        let t18: u16 = s64_w;
+                                                        self.write16(0xA11100_u32, t18);
+                                                        self.insn(0x007D38, 16);
+                                                        let t19: u16 = self.read16(0xFFFFF006_u32);
+                                                        self.write16(a4, t19);
+                                                        self.insn(0x007D3C, 20);
+                                                        self.write32(a4, 0x7C000003_u32);
+                                                        self.insn(0x007D42, 20);
+                                                        let t20: u16 = self.read16(0xFFFFD000_u32);
+                                                        self.write16(a4.wrapping_add(0xFFFFFFFC_u32), t20);
+                                                        self.insn(0x007D48, 16);
+                                                        self.set_ipl(s62_w_ipl);
+                                                        self.insn(0x007D4A, 12);
+                                                        a4 = 0xC00004_u32;
+                                                        self.insn(0x007D50, 12);
+                                                        d4 = (d4 & 0xFFFF_0000) | u32::from(self.read16(0xFFFFF006_u32));
+                                                        self.insn(0x007D54, 10);
+                                                        d4 = (d4 | (1 << 4_u32));
+                                                        self.insn(0x007D58, 8);
+                                                        self.write16(a4, (d4 as u16));
+                                                        self.insn(0x007D5A, 14);
+                                                        s62_w_ipl = self.ipl();
+                                                        self.insn(0x007D5C, 20);
+                                                        self.set_ipl(self.ipl() | 7);
+                                                        self.insn(0x007D60, 20);
+                                                        let t21: u16 = self.read16(0xA11100_u32);
+                                                        let t22: u16 = t21;
+                                                        s64_w = t22;
+                                                        self.insn(0x007D66, 16);
+                                                        let t23: u16 = (s64_w ^ 0x100_u16);
+                                                        s64_w = t23;
+                                                        self.insn(0x007D6A, 20);
+                                                        self.write16(0xA11100_u32, 0x100_u16);
+                                                        self.insn(0x007D72, 20);
+                                                        self.write32(a4, 0x94009328_u32);
+                                                        self.insn(0x007D78, 20);
+                                                        self.write32(a4, 0x96EA9500_u32);
+                                                        self.insn(0x007D7E, 12);
+                                                        self.write16(a4, 0x977F_u16);
+                                                        self.insn(0x007D82, 12);
+                                                        self.write16(a4, 0x4000_u16);
+                                                        self.insn(0x007D86, 12);
+                                                        s66_w = 0x90_u16;
+                                                        'l007d8a: loop {
+                                                            self.insn(0x007D8A, 20);
+                                                            let t24: u8 = self.read8(0xA11100_u32);
+                                                            z = t24 & (1_u8 << 0_u32) == 0;
+                                                            self.insn(0x007D92, 8);
+                                                            self.extra(if !z { 2 } else { 0 });
+                                                            if !z {
+                                                                continue 'l007d8a;
+                                                            } else {
+                                                                self.insn(0x007D94, 12);
+                                                                let t25: u16 = s66_w;
+                                                                self.write16(a4, t25);
+                                                                'l007d96: loop {
+                                                                    self.insn(0x007D96, 8);
+                                                                    let t26: u16 = self.read16(a4);
+                                                                    d0 = (d0 & 0xFFFF_0000) | u32::from(t26);
+                                                                    self.insn(0x007D98, 10);
+                                                                    z = d0 & (1 << 1_u32) == 0;
+                                                                    self.insn(0x007D9C, 8);
+                                                                    self.extra(if !z { 2 } else { 0 });
+                                                                    if !z {
+                                                                        continue 'l007d96;
+                                                                    } else {
+                                                                        self.insn(0x007D9E, 20);
+                                                                        let t27: u16 = s64_w;
+                                                                        self.write16(0xA11100_u32, t27);
+                                                                        self.insn(0x007DA4, 16);
+                                                                        let t28: u16 = self.read16(0xFFFFF006_u32);
+                                                                        self.write16(a4, t28);
+                                                                        self.insn(0x007DA8, 20);
+                                                                        self.write32(a4, 0x40000010_u32);
+                                                                        self.insn(0x007DAE, 20);
+                                                                        let t29: u16 = self.read16(0xFFFFD400_u32);
+                                                                        self.write16(a4.wrapping_add(0xFFFFFFFC_u32), t29);
+                                                                        self.insn(0x007DB4, 16);
+                                                                        self.set_ipl(s62_w_ipl);
+                                                                        self.insn(0x007DB6, 20);
+                                                                        d0 = self.w_007e1e(d1, d7);
+                                                                        break 'l007dbc;
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                'l007dd0: {
+                    self.insn(0x007DBC, 20);
+                    self.r_0094c8(d0);
+                    self.insn(0x007DC2, 12);
+                    z = self.read8(0xFFFF8A56_u32) == 0;
+                    self.insn(0x007DC6, 10);
+                    self.extra(if z { 0 } else { 2 });
+                    if z {
+                        break 'l007dd0;
+                    } else {
+                        self.insn(0x007DCA, 20);
+                        self.r_0097ce();
+                        break 'l007dd0;
+                    }
+                }
+                'l007dda: {
+                    self.insn(0x007DD0, 12);
+                    z = self.read8(0xFFFF805A_u32) == 0;
+                    self.insn(0x007DD4, 8);
+                    self.extra(if z { 2 } else { 0 });
+                    if z {
+                        break 'l007dda;
+                    } else {
+                        self.insn(0x007DD6, 16);
+                        self.write8(0xFFFF805A_u32, 0_u8);
+                        break 'l007dda;
+                    }
+                }
+                self.insn(0x007DDA, 20);
+                self.r_00b954();
+                self.insn(0x007DE0, 16);
+                self.write8(0xFFFF8A56_u32, 0_u8);
+                self.insn(0x007DE4, 16);
+                let t30: u8 = self.read8(0xFFFF80D4_u32);
+                let t31: u8 = t30.wrapping_add(1_u8);
+                self.write8(0xFFFF80D4_u32, t31);
+                self.insn(0x007DE8, 16);
+                let t32: u8 = self.read8(0xFFFFA400_u32);
+                let t33: u8 = t32.wrapping_add(1_u8);
+                self.write8(0xFFFFA400_u32, t33);
+                self.insn(0x007DEC, 16);
+                self.write8(0xFFFF9432_u32, 0_u8);
+                self.insn(0x007DF0, 16);
+                self.write8(0xFFFF80D5_u32, 0_u8);
+                break 'l007df4;
+            }
+        }
+        self.insn(0x007DF4, 12);
+        self.extra(120);
+        self.skip_refresh();
+        self.insn(0x007DF8, 20);
+        return;
+    }
+
+    #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
     pub fn t_007dfa(&mut self) {
         let mut d0: u32 = 0;
         let mut d1: u32 = 0;
@@ -43573,6 +44612,214 @@
         self.write8(0xA1000D_u32, (d7 as u8));
         self.insn(0x007E1C, 16);
         return d7;
+    }
+
+    #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
+    pub fn t_007e1e(&mut self, d1: u32, d7: u32) -> u32 {
+        let mut d0: u32 = 0;
+        let mut d1: u32 = d1;
+        let mut d2: u32 = 0;
+        let mut d3: u32 = 0;
+        let mut d4: u32 = 0;
+        let mut d5: u32 = 0;
+        let mut d6: u32 = 0;
+        let mut d7: u32 = d7;
+        let mut a0: u32 = 0;
+        let mut a1: u32 = 0;
+        let mut a2: u32 = 0;
+        let mut a3: u32 = 0;
+        let mut a4: u32 = 0;
+        let mut a5: u32 = 0;
+        let mut a6: u32 = 0;
+        let mut x: bool = false;
+        let mut n: bool = false;
+        let mut z: bool = false;
+        let mut v: bool = false;
+        let mut c: bool = false;
+        let mut unw: bool = false;
+        let mut s2_w: u16 = 0;
+        self.insn(0x007E1E, 20);
+        let t1: u16 = self.read16(0xA11100_u32);
+        let t2: u16 = t1;
+        s2_w = t2;
+        self.insn(0x007E24, 16);
+        let t3: u16 = (s2_w ^ 0x100_u16);
+        s2_w = t3;
+        self.insn(0x007E28, 20);
+        self.write16(0xA11100_u32, 0x100_u16);
+        self.insn(0x007E30, 8);
+        a1 = 0xFFFF8000_u32;
+        self.insn(0x007E34, 4);
+        d0 = 0_u32;
+        self.insn(0x007E36, 8);
+        let t4: u32 = d0.wrapping_sub(1_u32);
+        d0 = t4;
+        self.insn(0x007E38, 8);
+        self.write16(a1, (d0 as u16));
+        self.insn(0x007E3A, 16);
+        self.write32(a1.wrapping_add(2_u32), d0);
+        self.insn(0x007E3E, 16);
+        self.write32(a1.wrapping_add(6_u32), d0);
+        self.insn(0x007E42, 8);
+        a2 = a1.wrapping_add(0xA_u32);
+        self.insn(0x007E46, 4);
+        d0 = 7_u32;
+        'l007e48: loop {
+            self.insn(0x007E48, 12);
+            self.write16(a2, 0xFFFF_u16);
+            self.insn(0x007E4C, 8);
+            a2 = a2.wrapping_add(0xA_u32);
+            self.insn(0x007E50, 10);
+            let t5: u16 = (d0 as u16).wrapping_sub(1);
+            d0 = (d0 & 0xFFFF_0000) | u32::from(t5);
+            self.extra(if t5 == 0xFFFF { 4 } else { 0 });
+            if t5 != 0xFFFF {
+                continue 'l007e48;
+            } else {
+                'l007e54: loop {
+                    self.insn(0x007E54, 20);
+                    let t6: u8 = self.read8(0xA11100_u32);
+                    z = t6 & (1_u8 << 0_u32) == 0;
+                    self.insn(0x007E5C, 8);
+                    self.extra(if !z { 2 } else { 0 });
+                    if !z {
+                        continue 'l007e54;
+                    } else {
+                        'l007e8a: {
+                            self.insn(0x007E5E, 12);
+                            n = (self.read8(0xFFFF80C2_u32) as i8) < 0;
+                            self.insn(0x007E62, 10);
+                            self.extra(if !n { 0 } else { 2 });
+                            if !n {
+                                self.insn(0x007E70, 4);
+                                d0 = 0_u32;
+                                self.insn(0x007E72, 18);
+                                d0 = self.w_007e92(d0, d7, a1);
+                                self.insn(0x007E76, 8);
+                                self.write8(a1, (d0 as u8));
+                                self.insn(0x007E78, 12);
+                                n = (self.read16(0xFFFF800A_u32) as i16) < 0;
+                                self.insn(0x007E7C, 10);
+                                self.extra(if n { 0 } else { 2 });
+                                if n {
+                                    break 'l007e8a;
+                                } else {
+                                    self.insn(0x007E80, 4);
+                                    d0 = 4_u32;
+                                    self.insn(0x007E82, 18);
+                                    d0 = self.w_007e92(d0, d7, a1);
+                                    self.insn(0x007E86, 12);
+                                    self.write8(a1.wrapping_add(1_u32), (d0 as u8));
+                                    break 'l007e8a;
+                                }
+                            } else {
+                                self.insn(0x007E66, 20);
+                                d0 = self.r_00912a(d1);
+                                self.insn(0x007E6C, 10);
+                                break 'l007e8a;
+                            }
+                        }
+                        self.insn(0x007E8A, 20);
+                        let t7: u16 = s2_w;
+                        self.write16(0xA11100_u32, t7);
+                        self.insn(0x007E90, 16);
+                        return d0;
+                    }
+                }
+            }
+        }
+    }
+
+    #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
+    pub fn t_007e92(&mut self, d0: u32, d7: u32, a1: u32) -> u32 {
+        let mut d0: u32 = d0;
+        let mut d1: u32 = 0;
+        let mut d2: u32 = 0;
+        let mut d3: u32 = 0;
+        let mut d4: u32 = 0;
+        let mut d5: u32 = 0;
+        let mut d6: u32 = 0;
+        let mut d7: u32 = d7;
+        let mut a0: u32 = 0;
+        let mut a1: u32 = a1;
+        let mut a2: u32 = 0;
+        let mut a3: u32 = 0;
+        let mut a4: u32 = 0;
+        let mut a5: u32 = 0;
+        let mut a6: u32 = 0;
+        let mut x: bool = false;
+        let mut n: bool = false;
+        let mut z: bool = false;
+        let mut v: bool = false;
+        let mut c: bool = false;
+        let mut unw: bool = false;
+        let mut s12_l: u32 = 0;
+        let mut s16_l: u32 = 0;
+        let mut s20_l: u32 = 0;
+        let mut s24_l: u32 = 0;
+        let mut s28_l: u32 = 0;
+        let mut s32_l: u32 = 0;
+        let mut s36_l: u32 = 0;
+        let mut s40_l: u32 = 0;
+        let mut s42_w: u16 = 0;
+        let mut s4_l: u32 = 0;
+        let mut s8_l: u32 = 0;
+        self.insn(0x007E92, 8);
+        self.extra(80);
+        self.skip_refresh();
+        self.insn(0x007E96, 12);
+        a2 = a1.wrapping_add(2_u32).wrapping_add(((d0 as u16) as i16 as i32 as u32));
+        self.insn(0x007E9A, 4);
+        d1 = (d1 & 0xFFFF_0000) | u32::from((d0 as u16));
+        self.insn(0x007E9C, 4);
+        let t1: u16 = 0xA_u16;
+        self.mulu_time(t1);
+        let t2: u32 = u32::from((d1 as u16)) * u32::from(t1);
+        d1 = t2;
+        self.insn(0x007EA0, 12);
+        a1 = a1.wrapping_add(0xA_u32).wrapping_add(((d1 as u16) as i16 as i32 as u32));
+        self.insn(0x007EA4, 12);
+        a0 = 0xA10003_u32;
+        self.insn(0x007EAA, 8);
+        let t3: u16 = (d0 as u16);
+        let t5: (u16, bool, bool, bool) = self.lsr16(t3, 1_u32);
+        d0 = (d0 & 0xFFFF_0000) | u32::from(t5.0);
+        self.insn(0x007EAC, 8);
+        let t6: u16 = (d0 as u16);
+        let t7: u16 = (t6 & 0xFFFE_u16);
+        d0 = (d0 & 0xFFFF_0000) | u32::from(t7);
+        self.insn(0x007EB0, 8);
+        a0 = a0.wrapping_add(((d0 as u16) as i16 as i32 as u32));
+        self.insn(0x007EB2, 18);
+        (d0, d1) = self.w_007ee8(d1, a0);
+        self.insn(0x007EB4, 8);
+        s42_w = (d0 as u16);
+        self.insn(0x007EB6, 8);
+        let t8: u16 = (d0 as u16);
+        let t9: u16 = (t8 & 0xE_u16);
+        d0 = (d0 & 0xFFFF_0000) | u32::from(t9);
+        self.insn(0x007EBA, 4);
+        let t10: u16 = (d0 as u16);
+        let t11: u16 = t10.wrapping_add((d0 as u16));
+        d0 = (d0 & 0xFFFF_0000) | u32::from(t11);
+        self.insn(0x007EBC, 22);
+        let mut unwound = false;
+        {
+            let mut regs = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, n, z, v, c, unwound: false };
+            self.call_family_13(0x7EC8_u32.wrapping_add(d0 as u16 as i16 as i32 as u32), &mut regs);
+            d0 = regs.d0;
+            unwound = regs.unwound;
+        }
+        if unwound {
+            return d0;
+        }
+        self.insn(0x007EC0, 8);
+        d0 = (d0 & 0xFFFF_0000) | u32::from(s42_w);
+        self.insn(0x007EC2, 12);
+        self.extra(80);
+        self.skip_refresh();
+        self.insn(0x007EC6, 16);
+        return d0;
     }
 
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
@@ -43658,6 +44905,177 @@
         let mut unw: bool = false;
         self.insn(0x007ED0, 4);
         self.insn(0x007ED2, 16);
+        regs.unwound = unw;
+        return;
+    }
+
+    #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
+    pub fn t_007ed4(&mut self, regs: &mut Regs) {
+        let mut d0: u32 = regs.d0;
+        let mut d1: u32 = regs.d1;
+        let mut d2: u32 = 0;
+        let mut d3: u32 = 0;
+        let mut d4: u32 = 0;
+        let mut d5: u32 = 0;
+        let mut d6: u32 = 0;
+        let mut d7: u32 = regs.d7;
+        let mut a0: u32 = regs.a0;
+        let mut a1: u32 = regs.a1;
+        let mut a2: u32 = regs.a2;
+        let mut a3: u32 = 0;
+        let mut a4: u32 = 0;
+        let mut a5: u32 = 0;
+        let mut a6: u32 = 0;
+        let mut x: bool = false;
+        let mut n: bool = false;
+        let mut z: bool = false;
+        let mut v: bool = false;
+        let mut c: bool = false;
+        let mut unw: bool = false;
+        self.insn(0x007ED4, 10);
+        'l00810e: {
+            self.insn(0x008090, 12);
+            self.write8(a0, 0x20_u8);
+            self.insn(0x008094, 16);
+            self.write8(a0.wrapping_add(6_u32), 0x60_u8);
+            self.insn(0x00809A, 8);
+            d7 = (d7 & 0xFFFF_0000) | u32::from(0xFF_u16);
+            self.insn(0x00809E, 12);
+            let t1: u32 = a0;
+            let t2: u8 = self.read8(t1);
+            z = t2 & (1_u8 << 4_u32) == 0;
+            self.insn(0x0080A2, 10);
+            self.extra(if z { 0 } else { 2 });
+            if z {
+                break 'l00810e;
+            } else {
+                self.insn(0x0080A6, 18);
+                (d0, d7, c) = self.r_0081ae(d0, d7, a0);
+                self.insn(0x0080AA, 10);
+                self.extra(if c { 0 } else { 2 });
+                if c {
+                    break 'l00810e;
+                } else {
+                    self.insn(0x0080AE, 8);
+                    let t3: u8 = (d0 as u8);
+                    let t4: u8 = (t3 & 0xF_u8);
+                    d0 = (d0 & 0xFFFF_FF00) | u32::from(t4);
+                    self.insn(0x0080B2, 18);
+                    (d0, d7, c) = self.r_00819a(d0, d7, a0);
+                    self.insn(0x0080B6, 10);
+                    self.extra(if c { 0 } else { 2 });
+                    if c {
+                        break 'l00810e;
+                    } else {
+                        self.insn(0x0080BA, 8);
+                        let t5: u8 = (d0 as u8);
+                        let t6: u8 = (t5 & 0xF_u8);
+                        d0 = (d0 & 0xFFFF_FF00) | u32::from(t6);
+                        self.insn(0x0080BE, 18);
+                        (d0, d7, c) = self.r_0081ae(d0, d7, a0);
+                        self.insn(0x0080C2, 10);
+                        self.extra(if c { 0 } else { 2 });
+                        if c {
+                            break 'l00810e;
+                        } else {
+                            self.insn(0x0080C6, 8);
+                            let t7: u32 = a2;
+                            a2 = a2.wrapping_add(1_u32);
+                            self.write8(t7, (d0 as u8));
+                            self.insn(0x0080C8, 18);
+                            (d0, d7, c) = self.r_00819a(d0, d7, a0);
+                            self.insn(0x0080CC, 10);
+                            self.extra(if c { 0 } else { 2 });
+                            if c {
+                                break 'l00810e;
+                            } else {
+                                self.insn(0x0080D0, 8);
+                                let t8: u32 = a2;
+                                a2 = a2.wrapping_add(1_u32);
+                                self.write8(t8, (d0 as u8));
+                                self.insn(0x0080D2, 18);
+                                (d0, d7, c) = self.r_0081ae(d0, d7, a0);
+                                self.insn(0x0080D6, 10);
+                                self.extra(if c { 0 } else { 2 });
+                                if c {
+                                    break 'l00810e;
+                                } else {
+                                    self.insn(0x0080DA, 8);
+                                    let t9: u32 = a2;
+                                    a2 = a2.wrapping_add(1_u32);
+                                    self.write8(t9, (d0 as u8));
+                                    self.insn(0x0080DC, 4);
+                                    d6 = 0_u32;
+                                    self.insn(0x0080DE, 18);
+                                    (d0, d6, d7, c) = self.r_008194(d0, d6, d7, a0);
+                                    self.insn(0x0080E2, 10);
+                                    self.extra(if c { 0 } else { 2 });
+                                    if c {
+                                        break 'l00810e;
+                                    } else {
+                                        self.insn(0x0080E6, 8);
+                                        let t10: u32 = a2;
+                                        a2 = a2.wrapping_add(1_u32);
+                                        self.write8(t10, (d0 as u8));
+                                        self.insn(0x0080E8, 30);
+                                        a2 = a2.wrapping_sub(4_u32);
+                                        let t11: u32 = a2;
+                                        let t12: u32 = self.read32(t11);
+                                        let t13: u32 = (t12 & 0xF0F0F0F_u32);
+                                        self.write32(t11, t13);
+                                        self.insn(0x0080EE, 18);
+                                        (d0, d1, d6, d7, a1, a2, c) = self.r_008114(d1, d6, d7, a0, a1, a2);
+                                        self.insn(0x0080F0, 10);
+                                        self.extra(if c { 0 } else { 2 });
+                                        if c {
+                                            break 'l00810e;
+                                        } else {
+                                            self.insn(0x0080F4, 12);
+                                            n = (self.read16(0xFFFF800A_u32) as i16) < 0;
+                                            self.insn(0x0080F8, 10);
+                                            self.extra(if n { 0 } else { 2 });
+                                            if n {
+                                                break 'l00810e;
+                                            } else {
+                                                self.insn(0x0080FC, 18);
+                                                (d0, d1, d6, d7, a1, a2, c) = self.r_008114(d1, d6, d7, a0, a1, a2);
+                                                self.insn(0x0080FE, 10);
+                                                self.extra(if c { 0 } else { 2 });
+                                                if c {
+                                                    break 'l00810e;
+                                                } else {
+                                                    self.insn(0x008102, 18);
+                                                    (d0, d1, d6, d7, a1, a2, c) = self.r_008114(d1, d6, d7, a0, a1, a2);
+                                                    self.insn(0x008104, 10);
+                                                    self.extra(if c { 0 } else { 2 });
+                                                    if c {
+                                                        break 'l00810e;
+                                                    } else {
+                                                        self.insn(0x008108, 18);
+                                                        (d0, d1, d6, d7, a1, a2, c) = self.r_008114(d1, d6, d7, a0, a1, a2);
+                                                        self.insn(0x00810A, 10);
+                                                        self.extra(if c { 0 } else { 2 });
+                                                        if c {
+                                                            break 'l00810e;
+                                                        } else {
+                                                            break 'l00810e;
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        self.insn(0x00810E, 12);
+        self.write8(a0, 0x60_u8);
+        self.insn(0x008112, 16);
+        regs.d0 = d0;
         regs.unwound = unw;
         return;
     }
@@ -43902,6 +45320,129 @@
     }
 
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
+    pub fn t_007ee8(&mut self, d1: u32, a0: u32) -> (u32, u32) {
+        let mut d0: u32 = 0;
+        let mut d1: u32 = d1;
+        let mut d2: u32 = 0;
+        let mut d3: u32 = 0;
+        let mut d4: u32 = 0;
+        let mut d5: u32 = 0;
+        let mut d6: u32 = 0;
+        let mut d7: u32 = 0;
+        let mut a0: u32 = a0;
+        let mut a1: u32 = 0;
+        let mut a2: u32 = 0;
+        let mut a3: u32 = 0;
+        let mut a4: u32 = 0;
+        let mut a5: u32 = 0;
+        let mut a6: u32 = 0;
+        let mut x: bool = false;
+        let mut n: bool = false;
+        let mut z: bool = false;
+        let mut v: bool = false;
+        let mut c: bool = false;
+        let mut unw: bool = false;
+        let mut s4_l: u32 = 0;
+        let mut s8_l: u32 = 0;
+        self.insn(0x007EE8, 8);
+        self.extra(16);
+        self.skip_refresh();
+        self.insn(0x007EEC, 4);
+        d0 = 0_u32;
+        self.insn(0x007EEE, 12);
+        self.write8(a0, 0x70_u8);
+        self.insn(0x007EF2, 18);
+        (d0, d1) = self.w_007f04(d0, d1, a0);
+        self.insn(0x007EF4, 4);
+        d1 = d1.rotate_left(0x10_u32);
+        self.insn(0x007EF6, 12);
+        self.write8(a0, 0x30_u8);
+        self.insn(0x007EFA, 4);
+        let t1: u16 = (d0 as u16);
+        let t2: u16 = t1.wrapping_add((d0 as u16));
+        d0 = (d0 & 0xFFFF_0000) | u32::from(t2);
+        self.insn(0x007EFC, 18);
+        (d0, d1) = self.w_007f04(d0, d1, a0);
+        self.insn(0x007EFE, 12);
+        self.extra(16);
+        self.skip_refresh();
+        self.insn(0x007F02, 16);
+        return (d0, d1);
+    }
+
+    #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
+    pub fn t_007f04(&mut self, d0: u32, d1: u32, a0: u32) -> (u32, u32) {
+        let mut d0: u32 = d0;
+        let mut d1: u32 = d1;
+        let mut d2: u32 = 0;
+        let mut d3: u32 = 0;
+        let mut d4: u32 = 0;
+        let mut d5: u32 = 0;
+        let mut d6: u32 = 0;
+        let mut d7: u32 = 0;
+        let mut a0: u32 = a0;
+        let mut a1: u32 = 0;
+        let mut a2: u32 = 0;
+        let mut a3: u32 = 0;
+        let mut a4: u32 = 0;
+        let mut a5: u32 = 0;
+        let mut a6: u32 = 0;
+        let mut x: bool = false;
+        let mut n: bool = false;
+        let mut z: bool = false;
+        let mut v: bool = false;
+        let mut c: bool = false;
+        let mut unw: bool = false;
+        'l007f10: {
+            self.insn(0x007F04, 8);
+            let t1: u8 = self.read8(a0);
+            d1 = (d1 & 0xFFFF_FF00) | u32::from(t1);
+            self.insn(0x007F06, 4);
+            d2 = (d2 & 0xFFFF_FF00) | u32::from((d1 as u8));
+            self.insn(0x007F08, 8);
+            let t2: u8 = (d2 as u8);
+            let t3: u8 = (t2 & 0xC_u8);
+            z = t3 == 0;
+            self.insn(0x007F0C, 8);
+            self.extra(if z { 2 } else { 0 });
+            if z {
+                break 'l007f10;
+            } else {
+                self.insn(0x007F0E, 4);
+                let t4: u16 = (d0 as u16);
+                let t5: u16 = t4.wrapping_add(1_u16);
+                d0 = (d0 & 0xFFFF_0000) | u32::from(t5);
+                break 'l007f10;
+            }
+        }
+        'l007f1c: {
+            self.insn(0x007F10, 4);
+            let t6: u16 = (d0 as u16);
+            let t7: u16 = t6.wrapping_add((d0 as u16));
+            d0 = (d0 & 0xFFFF_0000) | u32::from(t7);
+            self.insn(0x007F12, 4);
+            d3 = (d3 & 0xFFFF_FF00) | u32::from((d1 as u8));
+            self.insn(0x007F14, 8);
+            let t8: u16 = (d3 as u16);
+            let t9: u16 = (t8 & 3_u16);
+            z = t9 == 0;
+            self.insn(0x007F18, 8);
+            self.extra(if z { 2 } else { 0 });
+            if z {
+                break 'l007f1c;
+            } else {
+                self.insn(0x007F1A, 4);
+                let t10: u16 = (d0 as u16);
+                let t11: u16 = t10.wrapping_add(1_u16);
+                d0 = (d0 & 0xFFFF_0000) | u32::from(t11);
+                break 'l007f1c;
+            }
+        }
+        self.insn(0x007F1C, 16);
+        return (d0, d1);
+    }
+
+    #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
     pub fn r_007f26(&mut self, d0: u32, d1: u32, a0: u32, a1: u32) -> u32 {
         let mut d0: u32 = d0;
         let mut d1: u32 = d1;
@@ -44004,6 +45545,274 @@
         c = false;
         self.insn(0x007F54, 16);
         return (d1, a1, c);
+    }
+
+    #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
+    pub fn t_007fc2(&mut self, d0: u32, d1: u32, d7: u32, a0: u32, a1: u32) {
+        let mut d0: u32 = d0;
+        let mut d1: u32 = d1;
+        let mut d2: u32 = 0;
+        let mut d3: u32 = 0;
+        let mut d4: u32 = 0;
+        let mut d5: u32 = 0;
+        let mut d6: u32 = 0;
+        let mut d7: u32 = d7;
+        let mut a0: u32 = a0;
+        let mut a1: u32 = a1;
+        let mut a2: u32 = 0;
+        let mut a3: u32 = 0;
+        let mut a4: u32 = 0;
+        let mut a5: u32 = 0;
+        let mut a6: u32 = 0;
+        let mut x: bool = false;
+        let mut n: bool = false;
+        let mut z: bool = false;
+        let mut v: bool = false;
+        let mut c: bool = false;
+        let mut unw: bool = false;
+        'l007fee: {
+            self.insn(0x007FC2, 12);
+            self.write8(a0, 0x20_u8);
+            self.insn(0x007FC6, 16);
+            self.write8(a0.wrapping_add(6_u32), 0x60_u8);
+            self.insn(0x007FCC, 12);
+            let t1: u32 = a0;
+            let t2: u8 = self.read8(t1);
+            z = t2 & (1_u8 << 4_u32) == 0;
+            self.insn(0x007FD0, 10);
+            self.extra(if z { 0 } else { 2 });
+            if z {
+                break 'l007fee;
+            } else {
+                self.insn(0x007FD4, 8);
+                d7 = (d7 & 0xFFFF_0000) | u32::from(0xFF_u16);
+                self.insn(0x007FD8, 18);
+                (d0, d7, c) = self.r_0081ae(d0, d7, a0);
+                self.insn(0x007FDC, 10);
+                self.extra(if c { 0 } else { 2 });
+                if c {
+                    break 'l007fee;
+                } else {
+                    self.insn(0x007FE0, 4);
+                    d6 = 0_u32;
+                    self.insn(0x007FE2, 18);
+                    (d0, d6, d7, c) = self.r_008194(d0, d6, d7, a0);
+                    self.insn(0x007FE6, 10);
+                    self.extra(if c { 0 } else { 2 });
+                    if c {
+                        break 'l007fee;
+                    } else {
+                        self.insn(0x007FEA, 18);
+                        (d0, d1, d6, d7, a1, c) = self.w_007ff4(d0, d1, d6, d7, a0, a1);
+                        break 'l007fee;
+                    }
+                }
+            }
+        }
+        self.insn(0x007FEE, 12);
+        self.write8(a0, 0x60_u8);
+        self.insn(0x007FF2, 16);
+        return;
+    }
+
+    #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
+    pub fn t_007ff4(&mut self, d0: u32, d1: u32, d6: u32, d7: u32, a0: u32, a1: u32) -> (u32, u32, u32, u32, u32, bool) {
+        let mut d0: u32 = d0;
+        let mut d1: u32 = d1;
+        let mut d2: u32 = 0;
+        let mut d3: u32 = 0;
+        let mut d4: u32 = 0;
+        let mut d5: u32 = 0;
+        let mut d6: u32 = d6;
+        let mut d7: u32 = d7;
+        let mut a0: u32 = a0;
+        let mut a1: u32 = a1;
+        let mut a2: u32 = 0;
+        let mut a3: u32 = 0;
+        let mut a4: u32 = 0;
+        let mut a5: u32 = 0;
+        let mut a6: u32 = 0;
+        let mut x: bool = false;
+        let mut n: bool = false;
+        let mut z: bool = false;
+        let mut v: bool = false;
+        let mut c: bool = false;
+        let mut unw: bool = false;
+        self.insn(0x007FF4, 4);
+        d2 = 0_u32;
+        self.insn(0x007FF6, 18);
+        (d0, d6, d7, c) = self.r_008194(d0, d6, d7, a0);
+        self.insn(0x007FFA, 10);
+        self.extra(if c { 0 } else { 2 });
+        if c {
+            {
+                let mut unwound = false;
+                c = self.r_0081c2();
+                return (d0, d1, d6, d7, a1, c);
+            }
+        } else {
+            self.insn(0x007FFE, 8);
+            let t1: u16 = (d0 as u16);
+            let t2: u16 = (t1 & 0xF_u16);
+            d0 = (d0 & 0xFFFF_0000) | u32::from(t2);
+            self.insn(0x008002, 4);
+            d2 = (d2 & 0xFFFF_FF00) | u32::from((d0 as u8));
+            self.insn(0x008004, 18);
+            (d0, d6, d7, c) = self.r_008194(d0, d6, d7, a0);
+            self.insn(0x008008, 10);
+            self.extra(if c { 0 } else { 2 });
+            if c {
+                {
+                    let mut unwound = false;
+                    c = self.r_0081c2();
+                    return (d0, d1, d6, d7, a1, c);
+                }
+            } else {
+                self.insn(0x00800C, 14);
+                let t3: u8 = (d0 as u8);
+                let t5: (u8, bool, bool, bool) = self.asl8(t3, 4_u32);
+                d0 = (d0 & 0xFFFF_FF00) | u32::from(t5.0);
+                self.insn(0x00800E, 4);
+                let t6: u8 = (d2 as u8);
+                let t7: u8 = (t6 | (d0 as u8));
+                d2 = (d2 & 0xFFFF_FF00) | u32::from(t7);
+                self.insn(0x008010, 4);
+                d2 = d2.rotate_left(0x10_u32);
+                self.insn(0x008012, 18);
+                (d0, d2, d6, d7, c) = self.r_008022(d0, d2, d6, d7, a0);
+                self.insn(0x008014, 10);
+                self.extra(if c { 0 } else { 2 });
+                if c {
+                    {
+                        let mut unwound = false;
+                        c = self.r_0081c2();
+                        return (d0, d1, d6, d7, a1, c);
+                    }
+                } else {
+                    self.insn(0x008018, 14);
+                    let t8: u16 = (d2 as u16);
+                    let t10: (u16, bool, bool, bool) = self.asl16(t8, 4_u32);
+                    d2 = (d2 & 0xFFFF_0000) | u32::from(t10.0);
+                    self.insn(0x00801A, 18);
+                    (d0, d2, d6, d7, c) = self.r_008022(d0, d2, d6, d7, a0);
+                    self.insn(0x00801C, 10);
+                    self.extra(if c { 0 } else { 2 });
+                    if c {
+                        {
+                            let mut unwound = false;
+                            c = self.r_0081c2();
+                            return (d0, d1, d6, d7, a1, c);
+                        }
+                    } else {
+                        self.insn(0x008020, 10);
+                        'l008068: {
+                            self.insn(0x008042, 12);
+                            let t11: u32 = a1;
+                            a1 = a1.wrapping_add(2_u32);
+                            self.write16(t11, 2_u16);
+                            self.insn(0x008046, 4);
+                            d3 = (d3 & 0xFFFF_0000) | u32::from((d2 as u16));
+                            self.insn(0x008048, 4);
+                            d2 = d2.rotate_left(0x10_u32);
+                            self.insn(0x00804A, 4);
+                            d0 = (d0 & 0xFFFF_FF00) | u32::from((d2 as u8));
+                            self.insn(0x00804C, 18);
+                            (d1, a1, c) = self.r_007f4a(d0, d1, a1);
+                            self.insn(0x008050, 8);
+                            let t12: u32 = a1;
+                            a1 = a1.wrapping_add(2_u32);
+                            self.write16(t12, (d3 as u16));
+                            self.insn(0x008052, 8);
+                            let t13: u16 = (d3 as u16);
+                            let t14: u16 = (t13 & 0xFF_u16);
+                            d3 = (d3 & 0xFFFF_0000) | u32::from(t14);
+                            self.insn(0x008056, 4);
+                            d0 = 0_u32;
+                            self.insn(0x008058, 12);
+                            let t15: u8 = self.read8(a1.wrapping_add(0xFFFFFFFE_u32));
+                            d0 = (d0 & 0xFFFF_FF00) | u32::from(t15);
+                            self.insn(0x00805C, 16);
+                            let t16: u32 = a1.wrapping_add(0xFFFFFFFC_u32);
+                            let t17: u8 = self.read8(t16);
+                            z = t17 & (1_u8 << 0_u32) == 0;
+                            self.insn(0x008062, 8);
+                            self.extra(if z { 2 } else { 0 });
+                            if z {
+                                break 'l008068;
+                            } else {
+                                self.insn(0x008064, 8);
+                                let t18: u16 = (d0 as u16);
+                                let t19: u16 = t18.wrapping_sub(0x100_u16);
+                                d0 = (d0 & 0xFFFF_0000) | u32::from(t19);
+                                break 'l008068;
+                            }
+                        }
+                        'l008072: {
+                            self.insn(0x008068, 16);
+                            let t20: u32 = a1.wrapping_add(0xFFFFFFFC_u32);
+                            let t21: u8 = self.read8(t20);
+                            z = t21 & (1_u8 << 2_u32) == 0;
+                            self.insn(0x00806E, 8);
+                            self.extra(if z { 2 } else { 0 });
+                            if z {
+                                break 'l008072;
+                            } else {
+                                self.insn(0x008070, 4);
+                                d0 = (d0 & 0xFFFF_FF00) | u32::from(0_u8);
+                                break 'l008072;
+                            }
+                        }
+                        'l00807e: {
+                            self.insn(0x008072, 16);
+                            let t22: u32 = a1.wrapping_add(0xFFFFFFFC_u32);
+                            let t23: u8 = self.read8(t22);
+                            z = t23 & (1_u8 << 1_u32) == 0;
+                            self.insn(0x008078, 8);
+                            self.extra(if z { 2 } else { 0 });
+                            if z {
+                                break 'l00807e;
+                            } else {
+                                self.insn(0x00807A, 8);
+                                let t24: u16 = (d3 as u16);
+                                let t25: u16 = t24.wrapping_sub(0x100_u16);
+                                d3 = (d3 & 0xFFFF_0000) | u32::from(t25);
+                                break 'l00807e;
+                            }
+                        }
+                        'l008088: {
+                            self.insn(0x00807E, 16);
+                            let t26: u32 = a1.wrapping_add(0xFFFFFFFC_u32);
+                            let t27: u8 = self.read8(t26);
+                            z = t27 & (1_u8 << 3_u32) == 0;
+                            self.insn(0x008084, 8);
+                            self.extra(if z { 2 } else { 0 });
+                            if z {
+                                break 'l008088;
+                            } else {
+                                self.insn(0x008086, 4);
+                                d3 = (d3 & 0xFFFF_FF00) | u32::from(0_u8);
+                                break 'l008088;
+                            }
+                        }
+                        self.insn(0x008088, 4);
+                        let t28: u16 = (d3 as u16);
+                        let t29: u16 = t28.wrapping_neg();
+                        d3 = (d3 & 0xFFFF_0000) | u32::from(t29);
+                        self.insn(0x00808A, 8);
+                        let t30: u32 = a1;
+                        a1 = a1.wrapping_add(2_u32);
+                        self.write16(t30, (d0 as u16));
+                        self.insn(0x00808C, 8);
+                        let t31: u32 = a1;
+                        a1 = a1.wrapping_add(2_u32);
+                        self.write16(t31, (d3 as u16));
+                        c = false;
+                        self.insn(0x00808E, 16);
+                        return (d0, d1, d6, d7, a1, c);
+                    }
+                }
+            }
+        }
     }
 
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
@@ -44317,7 +46126,7 @@
         self.insn(0x00812E, 10);
         {
             let mut unwound = false;
-            (d0, d1, d6, d7, a1, c) = self.r_007ff4(d0, d1, d6, d7, a0, a1);
+            (d0, d1, d6, d7, a1, c) = self.w_007ff4(d0, d1, d6, d7, a0, a1);
             regs.d0 = d0;
             regs.d1 = d1;
             regs.d6 = d6;
@@ -44617,7 +46426,7 @@
         self.insn(0x00821C, 20);
         x = self.r_0103d4();
         self.insn(0x008222, 18);
-        (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a4, a5, a6) = self.r_0082fa(d4);
+        (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a4, a5, a6) = self.w_0082fa(d4);
         self.insn(0x008226, 18);
         let mut unwound = false;
         (x, c, unwound) = self.r_000522(d6, 0x822A_u32);
@@ -45268,6 +47077,211 @@
         }
         self.insn(0x0082B4, 16);
         return (d0, a0, a1);
+    }
+
+    #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
+    pub fn t_0082fa(&mut self, d4: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
+        let mut d0: u32 = 0;
+        let mut d1: u32 = 0;
+        let mut d2: u32 = 0;
+        let mut d3: u32 = 0;
+        let mut d4: u32 = d4;
+        let mut d5: u32 = 0;
+        let mut d6: u32 = 0;
+        let mut d7: u32 = 0;
+        let mut a0: u32 = 0;
+        let mut a1: u32 = 0;
+        let mut a2: u32 = 0;
+        let mut a3: u32 = 0;
+        let mut a4: u32 = 0;
+        let mut a5: u32 = 0;
+        let mut a6: u32 = 0;
+        let mut x: bool = false;
+        let mut n: bool = false;
+        let mut z: bool = false;
+        let mut v: bool = false;
+        let mut c: bool = false;
+        let mut unw: bool = false;
+        let mut s2_w: u16 = 0;
+        let mut s2_w_fc: bool = false;
+        let mut s2_w_fn: bool = false;
+        let mut s2_w_fv: bool = false;
+        let mut s2_w_fx: bool = false;
+        let mut s2_w_fz: bool = false;
+        let mut s2_w_ipl: u8 = 0;
+        let mut s4_w: u16 = 0;
+        let mut s6_w: u16 = 0;
+        self.insn(0x0082FA, 20);
+        self.set_ipl(self.ipl() | 7);
+        self.insn(0x0082FE, 20);
+        self.r_00855a();
+        self.insn(0x008304, 20);
+        (d1, d2, d3, a6) = self.r_00846c();
+        self.insn(0x00830A, 12);
+        a4 = 0xC00004_u32;
+        self.insn(0x008310, 8);
+        a2 = 0x840C_u32;
+        self.insn(0x008314, 4);
+        d0 = 8_u32;
+        self.insn(0x008316, 8);
+        a0 = 0xFFFFF004_u32;
+        'l00831a: loop {
+            'l008330: {
+                self.insn(0x00831A, 8);
+                let t1: u32 = a2;
+                a2 = a2.wrapping_add(2_u32);
+                let t2: u16 = self.read16(t1);
+                d1 = (d1 & 0xFFFF_0000) | u32::from(t2);
+                self.insn(0x00831C, 4);
+                d2 = (d2 & 0xFFFF_0000) | u32::from((d1 as u16));
+                self.insn(0x00831E, 20);
+                let t3: u16 = (d2 as u16);
+                let t5: (u16, bool, bool, bool) = self.lsr16(t3, 7_u32);
+                d2 = (d2 & 0xFFFF_0000) | u32::from(t5.0);
+                self.insn(0x008320, 8);
+                c = ((d2 as u16) < 0x130_u16);
+                self.insn(0x008324, 10);
+                self.extra(if !c { 0 } else { 2 });
+                if !c {
+                    break 'l008330;
+                } else {
+                    self.insn(0x008328, 8);
+                    let t6: u16 = (d2 as u16);
+                    let t7: u16 = (t6 & 0xFE_u16);
+                    d2 = (d2 & 0xFFFF_0000) | u32::from(t7);
+                    self.insn(0x00832C, 14);
+                    self.write16(a0.wrapping_add(0_u32).wrapping_add(((d2 as u16) as i16 as i32 as u32)), (d1 as u16));
+                    break 'l008330;
+                }
+            }
+            self.insn(0x008330, 8);
+            self.write16(a4, (d1 as u16));
+            self.insn(0x008332, 10);
+            let t8: u16 = (d0 as u16).wrapping_sub(1);
+            d0 = (d0 & 0xFFFF_0000) | u32::from(t8);
+            self.extra(if t8 == 0xFFFF { 4 } else { 0 });
+            if t8 != 0xFFFF {
+                continue 'l00831a;
+            } else {
+                self.insn(0x008336, 20);
+                (d0, d1, d2) = self.r_008490(d1);
+                self.insn(0x00833C, 12);
+                a4 = 0xC00004_u32;
+                self.insn(0x008342, 12);
+                d4 = (d4 & 0xFFFF_0000) | u32::from(self.read16(0xFFFFF006_u32));
+                self.insn(0x008346, 10);
+                d4 = (d4 | (1 << 4_u32));
+                self.insn(0x00834A, 8);
+                self.write16(a4, (d4 as u16));
+                self.insn(0x00834C, 14);
+                s2_w_ipl = self.ipl();
+                self.insn(0x00834E, 20);
+                self.set_ipl(self.ipl() | 7);
+                self.insn(0x008352, 20);
+                let t9: u16 = self.read16(0xA11100_u32);
+                let t10: u16 = t9;
+                s4_w = t10;
+                self.insn(0x008358, 16);
+                let t11: u16 = (s4_w ^ 0x100_u16);
+                s4_w = t11;
+                self.insn(0x00835C, 20);
+                self.write16(0xA11100_u32, 0x100_u16);
+                self.insn(0x008364, 20);
+                self.write32(a4, 0x94039310_u32);
+                self.insn(0x00836A, 20);
+                self.write32(a4, 0x96C09500_u32);
+                self.insn(0x008370, 12);
+                self.write16(a4, 0x9706_u16);
+                self.insn(0x008374, 12);
+                self.write16(a4, 0x4020_u16);
+                self.insn(0x008378, 12);
+                s6_w = 0x80_u16;
+                'l00837c: loop {
+                    self.insn(0x00837C, 20);
+                    let t12: u8 = self.read8(0xA11100_u32);
+                    z = t12 & (1_u8 << 0_u32) == 0;
+                    self.insn(0x008384, 8);
+                    self.extra(if !z { 2 } else { 0 });
+                    if !z {
+                        continue 'l00837c;
+                    } else {
+                        self.insn(0x008386, 12);
+                        let t13: u16 = s6_w;
+                        self.write16(a4, t13);
+                        'l008388: loop {
+                            self.insn(0x008388, 8);
+                            let t14: u16 = self.read16(a4);
+                            d0 = (d0 & 0xFFFF_0000) | u32::from(t14);
+                            self.insn(0x00838A, 10);
+                            z = d0 & (1 << 1_u32) == 0;
+                            self.insn(0x00838E, 8);
+                            self.extra(if !z { 2 } else { 0 });
+                            if !z {
+                                continue 'l008388;
+                            } else {
+                                'l0083dc: {
+                                    self.insn(0x008390, 20);
+                                    let t15: u16 = s4_w;
+                                    self.write16(0xA11100_u32, t15);
+                                    self.insn(0x008396, 16);
+                                    let t16: u16 = self.read16(0xFFFFF006_u32);
+                                    self.write16(a4, t16);
+                                    self.insn(0x00839A, 20);
+                                    self.write32(a4, 0x40200000_u32);
+                                    self.insn(0x0083A0, 24);
+                                    let t17: u16 = self.read16(0xD8000_u32);
+                                    self.write16(a4.wrapping_add(0xFFFFFFFC_u32), t17);
+                                    self.insn(0x0083A8, 16);
+                                    self.set_ipl(s2_w_ipl);
+                                    self.insn(0x0083AA, 4);
+                                    d7 = 0xB_u32;
+                                    self.insn(0x0083AC, 4);
+                                    d6 = 3_u32;
+                                    self.insn(0x0083AE, 12);
+                                    d5 = 0x661C0003_u32;
+                                    self.insn(0x0083B4, 12);
+                                    a6 = 0xD8620_u32;
+                                    self.insn(0x0083BA, 20);
+                                    (d2, d3, d5, d6, a5, a6) = self.r_008604(d2, d5, d6, d7, a6);
+                                    self.insn(0x0083C0, 16);
+                                    let t18: u8 = self.read8(0xA10001_u32);
+                                    n = (t18 as i8) < 0;
+                                    self.insn(0x0083C6, 8);
+                                    self.extra(if !n { 2 } else { 0 });
+                                    if !n {
+                                        break 'l0083dc;
+                                    } else {
+                                        self.insn(0x0083C8, 28);
+                                        self.write32(0xC00004_u32, 0x66300003_u32);
+                                        self.insn(0x0083D2, 28);
+                                        self.write32(0xC00000_u32, 0x300031_u32);
+                                        break 'l0083dc;
+                                    }
+                                }
+                                self.insn(0x0083DC, 16);
+                                self.write16(0xFFFF805E_u32, 0x28_u16);
+                                self.insn(0x0083E2, 16);
+                                self.write16(0xFFFF805C_u32, 0x12C_u16);
+                                self.insn(0x0083E8, 16);
+                                self.write8(0xFFFF8060_u32, 0xA_u8);
+                                self.insn(0x0083EE, 20);
+                                self.set_ipl(self.ipl() & 0);
+                                self.insn(0x0083F2, 20);
+                                self.w_007dfa();
+                                self.insn(0x0083F8, 20);
+                                self.write16(0xFF5800_u32, 0_u16);
+                                self.insn(0x0083FE, 12);
+                                a1 = 0x82B6_u32;
+                                self.insn(0x008404, 20);
+                                (d0, a1) = self.r_00856a(a1);
+                                self.insn(0x00840A, 16);
+                                return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a4, a5, a6);
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
@@ -50233,6 +52247,138 @@
         self.insn(0x009362, 18);
         (d0, d1, a0, x) = self.r_000704(d0);
         self.insn(0x009366, 16);
+        return;
+    }
+
+    #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
+    pub fn t_009368(&mut self, regs: &mut Regs) {
+        let mut d0: u32 = regs.d0;
+        let mut d1: u32 = regs.d1;
+        let mut d2: u32 = regs.d2;
+        let mut d3: u32 = regs.d3;
+        let mut d4: u32 = regs.d4;
+        let mut d5: u32 = regs.d5;
+        let mut d6: u32 = regs.d6;
+        let mut d7: u32 = regs.d7;
+        let mut a0: u32 = regs.a0;
+        let mut a1: u32 = regs.a1;
+        let mut a2: u32 = regs.a2;
+        let mut a3: u32 = regs.a3;
+        let mut a4: u32 = regs.a4;
+        let mut a5: u32 = regs.a5;
+        let mut a6: u32 = regs.a6;
+        let mut x: bool = regs.x;
+        let mut n: bool = false;
+        let mut z: bool = false;
+        let mut v: bool = false;
+        let mut c: bool = regs.c;
+        let mut unw: bool = false;
+        let mut s2_w: u16 = 0;
+        'l0093a0: {
+            self.insn(0x009368, 20);
+            self.w_007dfa();
+            self.insn(0x00936E, 12);
+            s2_w = 0xEEE_u16;
+            self.insn(0x009372, 18);
+            c = self.r_000296(s2_w);
+            self.insn(0x009376, 8);
+            self.insn(0x009378, 20);
+            (d1, a1, a2) = self.r_01041a(d1);
+            self.insn(0x00937E, 20);
+            self.r_010268(d0);
+            self.insn(0x009384, 16);
+            self.write8(0xFFFF806A_u32, 0_u8);
+            self.insn(0x009388, 16);
+            self.write8(0xFFFF9432_u32, 1_u8);
+            self.insn(0x00938E, 20);
+            (d0, d1, d2, d3, d4, d6, d7, a1, a2, a3, a4, a6) = self.r_0093ba(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a6);
+            if self.restarted.is_some() {
+                regs.d0 = d0;
+                regs.d1 = d1;
+                regs.d2 = d2;
+                regs.d3 = d3;
+                regs.d4 = d4;
+                regs.d5 = d5;
+                regs.d6 = d6;
+                regs.d7 = d7;
+                regs.a0 = a0;
+                regs.a1 = a1;
+                regs.a2 = a2;
+                regs.a3 = a3;
+                regs.a4 = a4;
+                regs.a5 = a5;
+                regs.a6 = a6;
+                regs.x = x;
+                regs.c = c;
+                regs.unwound = unw;
+                return;
+            }
+            self.insn(0x009394, 12);
+            z = self.read8(0xFFFF80E4_u32) == 0;
+            self.insn(0x009398, 10);
+            self.extra(if !z { 0 } else { 2 });
+            if !z {
+                break 'l0093a0;
+            } else {
+                self.insn(0x00939C, 18);
+                (d0, d1, d2, d3, d4, d6, d7, a3, a4, a6) = self.r_0005c0(d1, d2, d3, d4, d7, a1, a2, a3, a4);
+                if self.restarted.is_some() {
+                    regs.d0 = d0;
+                    regs.d1 = d1;
+                    regs.d2 = d2;
+                    regs.d3 = d3;
+                    regs.d4 = d4;
+                    regs.d5 = d5;
+                    regs.d6 = d6;
+                    regs.d7 = d7;
+                    regs.a0 = a0;
+                    regs.a1 = a1;
+                    regs.a2 = a2;
+                    regs.a3 = a3;
+                    regs.a4 = a4;
+                    regs.a5 = a5;
+                    regs.a6 = a6;
+                    regs.x = x;
+                    regs.c = c;
+                    regs.unwound = unw;
+                    return;
+                }
+                break 'l0093a0;
+            }
+        }
+        self.insn(0x0093A0, 18);
+        (d0, d1, d3, d6, d7, a3, a4, a6) = self.r_0008b2(d0, d1, d3, d6, d7, a3, a4, a6);
+        self.insn(0x0093A4, 20);
+        (d0, d1, d2, d5) = self.r_0096ce(d0, d1, d2);
+        self.insn(0x0093AA, 16);
+        let t1: u8 = self.read8(0xFFFF8A56_u32);
+        let t2: u8 = t1.wrapping_add(1_u8);
+        self.write8(0xFFFF8A56_u32, t2);
+        self.insn(0x0093AE, 16);
+        let t3: u8 = self.read8(0xFFFF80D8_u32);
+        let t4: u8 = t3.wrapping_add(1_u8);
+        self.write8(0xFFFF80D8_u32, t4);
+        c = (t4 < t3);
+        x = c;
+        self.insn(0x0093B2, 10);
+        regs.d0 = d0;
+        regs.d1 = d1;
+        regs.d2 = d2;
+        regs.d3 = d3;
+        regs.d4 = d4;
+        regs.d5 = d5;
+        regs.d6 = d6;
+        regs.d7 = d7;
+        regs.a0 = a0;
+        regs.a1 = a1;
+        regs.a2 = a2;
+        regs.a3 = a3;
+        regs.a4 = a4;
+        regs.a5 = a5;
+        regs.a6 = a6;
+        regs.x = x;
+        regs.c = c;
+        regs.unwound = unw;
         return;
     }
 
@@ -89246,6 +91392,205 @@
     }
 
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
+    pub fn t_010450(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
+        let mut d0: u32 = 0;
+        let mut d1: u32 = d1;
+        let mut d2: u32 = d2;
+        let mut d3: u32 = d3;
+        let mut d4: u32 = d4;
+        let mut d5: u32 = d5;
+        let mut d6: u32 = d6;
+        let mut d7: u32 = d7;
+        let mut a0: u32 = 0;
+        let mut a1: u32 = 0;
+        let mut a2: u32 = a2;
+        let mut a3: u32 = a3;
+        let mut a4: u32 = a4;
+        let mut a5: u32 = a5;
+        let mut a6: u32 = a6;
+        let mut x: bool = false;
+        let mut n: bool = false;
+        let mut z: bool = false;
+        let mut v: bool = false;
+        let mut c: bool = false;
+        let mut unw: bool = false;
+        self.insn(0x010450, 20);
+        (d0, a0, a1) = self.r_009840();
+        self.insn(0x010456, 16);
+        self.write8(0xFFFF80DF_u32, 0_u8);
+        self.insn(0x01045A, 12);
+        a0 = 0x2C_u32;
+        self.insn(0x010460, 4);
+        d0 = 4_u32;
+        self.insn(0x010462, 18);
+        (d0, d1, a0, x) = self.r_0011d2(d0, d1, a0);
+        self.insn(0x010466, 16);
+        self.write8(0xFFFF9540_u32, 0_u8);
+        self.insn(0x01046A, 20);
+        self.r_010b38(d0, d4, d5, d6, a4, a5, a6);
+        self.insn(0x010470, 20);
+        (d0, d4, d5, d6, a4, a5, a6, x) = self.r_010b8c(d0, d4, d5, d6, a4, a5, a6);
+        self.insn(0x010476, 16);
+        self.write8(0xFFFFAD3F_u32, 0_u8);
+        self.insn(0x01047C, 16);
+        self.write8(0xFFFFAD3B_u32, 0_u8);
+        self.insn(0x010480, 16);
+        self.write8(0xFFFF9541_u32, 2_u8);
+        self.insn(0x010486, 16);
+        self.write8(0xFFFF9542_u32, 3_u8);
+        self.insn(0x01048C, 16);
+        self.write8(0xFFFFAD3A_u32, 0_u8);
+        self.insn(0x010490, 16);
+        self.write16(0xFFFF9F06_u32, 0xE0_u16);
+        self.insn(0x010496, 16);
+        self.write16(0xFFFFD402_u32, 0xE0_u16);
+        self.insn(0x01049C, 20);
+        let mut unwound = false;
+        {
+            let mut regs = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, n, z, v, c, unwound: false };
+            self.r_008664(&mut regs);
+            d0 = regs.d0;
+            d1 = regs.d1;
+            d2 = regs.d2;
+            d3 = regs.d3;
+            d4 = regs.d4;
+            d5 = regs.d5;
+            d6 = regs.d6;
+            d7 = regs.d7;
+            a0 = regs.a0;
+            a1 = regs.a1;
+            a2 = regs.a2;
+            a3 = regs.a3;
+            a4 = regs.a4;
+            a5 = regs.a5;
+            a6 = regs.a6;
+            x = regs.x;
+            c = regs.c;
+            unwound = regs.unwound;
+        }
+        self.insn(0x0104A2, 20);
+        (d0, d1, d6, a0, a6, x) = self.r_01052e(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x);
+        self.insn(0x0104A8, 12);
+        a0 = 0x10A18_u32;
+        {
+            let mut unwound = false;
+            (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.w_0104ae(d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5);
+            return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c);
+        }
+    }
+
+    #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
+    pub fn t_0104ae(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
+        let mut d0: u32 = 0;
+        let mut d1: u32 = d1;
+        let mut d2: u32 = d2;
+        let mut d3: u32 = d3;
+        let mut d4: u32 = d4;
+        let mut d5: u32 = d5;
+        let mut d6: u32 = d6;
+        let mut d7: u32 = d7;
+        let mut a0: u32 = a0;
+        let mut a1: u32 = a1;
+        let mut a2: u32 = a2;
+        let mut a3: u32 = a3;
+        let mut a4: u32 = a4;
+        let mut a5: u32 = a5;
+        let mut a6: u32 = 0;
+        let mut x: bool = false;
+        let mut n: bool = false;
+        let mut z: bool = false;
+        let mut v: bool = false;
+        let mut c: bool = false;
+        let mut unw: bool = false;
+        let mut s4_l: u32 = 0;
+        let mut s6_b: u8 = 0;
+        self.insn(0x0104AE, 4);
+        d0 = 8_u32;
+        self.insn(0x0104B0, 18);
+        (d6, a6, x, c) = self.r_000404(d0, d4, d5, d6, a0);
+        self.insn(0x0104B4, 16);
+        self.write8(0xFFFFAD40_u32, 0_u8);
+        self.insn(0x0104B8, 16);
+        self.write8(0xFFFFAABD_u32, 2_u8);
+        self.insn(0x0104BE, 16);
+        self.write16(0xFFFF9F04_u32, 0_u16);
+        self.insn(0x0104C2, 16);
+        self.write16(0xFFFFD002_u32, 0_u16);
+        self.insn(0x0104C6, 20);
+        let mut unwound = false;
+        {
+            let mut regs = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, n, z, v, c, unwound: false };
+            self.r_008664(&mut regs);
+            d0 = regs.d0;
+            d1 = regs.d1;
+            d2 = regs.d2;
+            d3 = regs.d3;
+            d4 = regs.d4;
+            d5 = regs.d5;
+            d6 = regs.d6;
+            d7 = regs.d7;
+            a0 = regs.a0;
+            a1 = regs.a1;
+            a2 = regs.a2;
+            a3 = regs.a3;
+            a4 = regs.a4;
+            a5 = regs.a5;
+            a6 = regs.a6;
+            x = regs.x;
+            c = regs.c;
+            unwound = regs.unwound;
+        }
+        self.insn(0x0104CC, 16);
+        self.write8(0xFFFFAD02_u32, 0_u8);
+        self.insn(0x0104D0, 24);
+        self.write32(0xFFFF92FA_u32, 0x9C24_u32);
+        self.insn(0x0104D8, 20);
+        (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.r_0094d8(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x);
+        if self.restarted.is_some() {
+            return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c);
+        }
+        self.insn(0x0104DE, 24);
+        self.write32(0xFFFF92FA_u32, 0x1054E_u32);
+        self.insn(0x0104E6, 20);
+        (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.r_0094d8(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x);
+        if self.restarted.is_some() {
+            return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c);
+        }
+        self.insn(0x0104EC, 8);
+        d0 = (d0 & 0xFFFF_FF00) | u32::from(0x16_u8);
+        self.insn(0x0104F0, 18);
+        self.r_0034b6(d0);
+        self.insn(0x0104F4, 20);
+        s4_l = 0x10566_u32;
+        self.insn(0x0104FA, 12);
+        s6_b = 9_u8;
+        self.insn(0x0104FE, 18);
+        (d6, a6, x, c) = self.r_0003e8(d4, d5, d6, s6_b, s4_l);
+        self.insn(0x010502, 8);
+        self.insn(0x010504, 16);
+        self.write8(0xFFFFAD43_u32, 0_u8);
+        self.insn(0x010508, 16);
+        self.write8(0xFFFFAD44_u32, 0_u8);
+        self.insn(0x01050C, 20);
+        c = self.r_011a82();
+        self.insn(0x010512, 20);
+        (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.w_010578(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+        if self.restarted.is_some() {
+            return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c);
+        }
+        self.insn(0x010518, 20);
+        (d1, d2, d4, d5, d6, a0, a4, a5, a6) = self.r_011b62(d0, d2, d3, d4, d5, d6, d7, a1, a2, a3, a5, a6);
+        self.insn(0x01051E, 20);
+        (d5, d6, a5, a6) = self.r_01091c(d4, d5, d6, a5);
+        self.insn(0x010524, 4);
+        d0 = 1_u32;
+        self.insn(0x010526, 20);
+        (d0, a1, x, c) = self.r_00a506(d0, d1, d2, d3, d4, d5, d6, d7, a2, a3, a4, a5);
+        self.insn(0x01052C, 16);
+        return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c);
+    }
+
+    #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
     pub fn r_01052e(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32, x: bool) -> (u32, u32, u32, u32, u32, bool) {
         let mut d0: u32 = d0;
         let mut d1: u32 = d1;
@@ -89353,6 +91698,111 @@
         regs.c = c;
         regs.unwound = unw;
         return;
+    }
+
+    #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
+    pub fn t_010578(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
+        let mut d0: u32 = d0;
+        let mut d1: u32 = d1;
+        let mut d2: u32 = d2;
+        let mut d3: u32 = d3;
+        let mut d4: u32 = d4;
+        let mut d5: u32 = d5;
+        let mut d6: u32 = d6;
+        let mut d7: u32 = d7;
+        let mut a0: u32 = a0;
+        let mut a1: u32 = a1;
+        let mut a2: u32 = a2;
+        let mut a3: u32 = a3;
+        let mut a4: u32 = a4;
+        let mut a5: u32 = a5;
+        let mut a6: u32 = a6;
+        let mut x: bool = false;
+        let mut n: bool = false;
+        let mut z: bool = false;
+        let mut v: bool = false;
+        let mut c: bool = false;
+        let mut unw: bool = false;
+        self.insn(0x010578, 18);
+        (d0, x) = self.r_0105b0(d0);
+        self.insn(0x01057C, 12);
+        d0 = (d0 & 0xFFFF_FF00) | u32::from(self.read8(0xFFFFAD3A_u32));
+        self.insn(0x010580, 4);
+        let t1: u8 = (d0 as u8);
+        let t2: u8 = t1.wrapping_add((d0 as u8));
+        d0 = (d0 & 0xFFFF_FF00) | u32::from(t2);
+        self.insn(0x010582, 4);
+        let t3: u8 = (d0 as u8);
+        let t4: u8 = t3.wrapping_add((d0 as u8));
+        d0 = (d0 & 0xFFFF_FF00) | u32::from(t4);
+        c = (t4 < t3);
+        x = c;
+        self.insn(0x010584, 4);
+        let t5: u16 = ((d0 as u8) as i8 as i16 as u16);
+        d0 = (d0 & 0xFFFF_0000) | u32::from(t5);
+        self.insn(0x010586, 30);
+        let t6: u32 = self.read32(0x105D2_u32.wrapping_add(((d0 as u16) as i16 as i32 as u32)));
+        let t7: u32 = t6;
+        self.write32(0xFFFF92FA_u32, t7);
+        self.insn(0x01058C, 20);
+        (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.r_0094d8(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x);
+        if self.restarted.is_some() {
+            return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c);
+        }
+        self.insn(0x010592, 12);
+        d0 = (d0 & 0xFFFF_FF00) | u32::from(self.read8(0xFFFFAD3A_u32));
+        self.insn(0x010596, 4);
+        let t8: u8 = (d0 as u8);
+        let t9: u8 = t8.wrapping_add((d0 as u8));
+        d0 = (d0 & 0xFFFF_FF00) | u32::from(t9);
+        self.insn(0x010598, 4);
+        let t10: u8 = (d0 as u8);
+        let t11: u8 = t10.wrapping_add((d0 as u8));
+        d0 = (d0 & 0xFFFF_FF00) | u32::from(t11);
+        c = (t11 < t10);
+        x = c;
+        self.insn(0x01059A, 4);
+        let t12: u16 = ((d0 as u8) as i8 as i16 as u16);
+        d0 = (d0 & 0xFFFF_0000) | u32::from(t12);
+        self.insn(0x01059C, 18);
+        let t13: u32 = self.read32(0x105E6_u32.wrapping_add(((d0 as u16) as i16 as i32 as u32)));
+        a0 = t13;
+        self.insn(0x0105A0, 16);
+        let mut unwound = false;
+        {
+            let mut regs = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, n, z, v, c, unwound: false };
+            self.call_family_5(a0, &mut regs);
+            d0 = regs.d0;
+            d1 = regs.d1;
+            d2 = regs.d2;
+            d3 = regs.d3;
+            d4 = regs.d4;
+            d5 = regs.d5;
+            d6 = regs.d6;
+            d7 = regs.d7;
+            a0 = regs.a0;
+            a1 = regs.a1;
+            a2 = regs.a2;
+            a3 = regs.a3;
+            a4 = regs.a4;
+            a5 = regs.a5;
+            a6 = regs.a6;
+            x = regs.x;
+            unwound = regs.unwound;
+        }
+        if unwound {
+            return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c);
+        }
+        if self.restarted.is_some() {
+            return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c);
+        }
+        self.insn(0x0105A2, 20);
+        self.w_007dfa();
+        self.insn(0x0105A8, 16);
+        self.write8(0xFFFF9432_u32, 1_u8);
+        c = false;
+        self.insn(0x0105AE, 16);
+        return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c);
     }
 
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
@@ -90857,6 +93307,149 @@
     }
 
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
+    pub fn t_010a7e(&mut self, regs: &mut Regs) {
+        let mut d0: u32 = regs.d0;
+        let mut d1: u32 = regs.d1;
+        let mut d2: u32 = regs.d2;
+        let mut d3: u32 = regs.d3;
+        let mut d4: u32 = regs.d4;
+        let mut d5: u32 = regs.d5;
+        let mut d6: u32 = regs.d6;
+        let mut d7: u32 = regs.d7;
+        let mut a0: u32 = regs.a0;
+        let mut a1: u32 = regs.a1;
+        let mut a2: u32 = regs.a2;
+        let mut a3: u32 = regs.a3;
+        let mut a4: u32 = regs.a4;
+        let mut a5: u32 = regs.a5;
+        let mut a6: u32 = regs.a6;
+        let mut x: bool = regs.x;
+        let mut n: bool = false;
+        let mut z: bool = false;
+        let mut v: bool = false;
+        let mut c: bool = regs.c;
+        let mut unw: bool = false;
+        self.insn(0x010A7E, 16);
+        let t1: u8 = self.read8(0xFFFFAD44_u32);
+        let t2: u8 = t1.wrapping_sub(1_u8);
+        self.write8(0xFFFFAD44_u32, t2);
+        self.insn(0x010A82, 24);
+        self.write32(a6.wrapping_add(0x1C_u32), 0x10BCE_u32);
+        self.insn(0x010A8A, 16);
+        let t3: u8 = self.read8(0xFFFFAD40_u32);
+        let t4: u8 = t3.wrapping_add(1_u8);
+        self.write8(0xFFFFAD40_u32, t4);
+        c = (t4 < t3);
+        x = c;
+        self.insn(0x010A8E, 10);
+        {
+            let mut unwound = false;
+            (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.w_010a9a(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+            regs.d0 = d0;
+            regs.d1 = d1;
+            regs.d2 = d2;
+            regs.d3 = d3;
+            regs.d4 = d4;
+            regs.d5 = d5;
+            regs.d6 = d6;
+            regs.d7 = d7;
+            regs.a0 = a0;
+            regs.a1 = a1;
+            regs.a2 = a2;
+            regs.a3 = a3;
+            regs.a4 = a4;
+            regs.a5 = a5;
+            regs.a6 = a6;
+            regs.x = x;
+            regs.c = c;
+            regs.unwound = unw;
+            return;
+        }
+    }
+
+    #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
+    pub fn t_010a92(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool) {
+        let mut d0: u32 = d0;
+        let mut d1: u32 = d1;
+        let mut d2: u32 = d2;
+        let mut d3: u32 = d3;
+        let mut d4: u32 = d4;
+        let mut d5: u32 = d5;
+        let mut d6: u32 = d6;
+        let mut d7: u32 = d7;
+        let mut a0: u32 = a0;
+        let mut a1: u32 = a1;
+        let mut a2: u32 = a2;
+        let mut a3: u32 = a3;
+        let mut a4: u32 = a4;
+        let mut a5: u32 = a5;
+        let mut a6: u32 = a6;
+        let mut x: bool = false;
+        let mut n: bool = false;
+        let mut z: bool = false;
+        let mut v: bool = false;
+        let mut c: bool = false;
+        let mut unw: bool = false;
+        self.insn(0x010A92, 8);
+        d0 = (d0 & 0xFFFF_FF00) | u32::from(0x21_u8);
+        self.insn(0x010A96, 18);
+        self.r_0034b6(d0);
+        {
+            let mut unwound = false;
+            (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.w_010a9a(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+            return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x);
+        }
+    }
+
+    #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
+    pub fn t_010a9a(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
+        let mut d0: u32 = d0;
+        let mut d1: u32 = d1;
+        let mut d2: u32 = d2;
+        let mut d3: u32 = d3;
+        let mut d4: u32 = d4;
+        let mut d5: u32 = d5;
+        let mut d6: u32 = d6;
+        let mut d7: u32 = d7;
+        let mut a0: u32 = a0;
+        let mut a1: u32 = a1;
+        let mut a2: u32 = a2;
+        let mut a3: u32 = a3;
+        let mut a4: u32 = a4;
+        let mut a5: u32 = a5;
+        let mut a6: u32 = a6;
+        let mut x: bool = false;
+        let mut n: bool = false;
+        let mut z: bool = false;
+        let mut v: bool = false;
+        let mut c: bool = false;
+        let mut unw: bool = false;
+        self.insn(0x010A9A, 16);
+        let t1: u8 = self.read8(0xFFFF9306_u32);
+        let t2: u8 = t1.wrapping_add(1_u8);
+        self.write8(0xFFFF9306_u32, t2);
+        self.insn(0x010A9E, 16);
+        let t3: u8 = self.read8(0xFFFFAD3A_u32);
+        let t4: u8 = t3.wrapping_add(1_u8);
+        self.write8(0xFFFFAD3A_u32, t4);
+        c = (t4 < t3);
+        x = c;
+        self.insn(0x010AA2, 16);
+        self.write8(a6.wrapping_add(0x16_u32), 0x80_u8);
+        self.insn(0x010AA8, 16);
+        self.write16(0xFFFF9EEE_u32, 0x100_u16);
+        self.insn(0x010AAE, 8);
+        d0 = (d0 & 0xFFFF_FF00) | u32::from(1_u8);
+        c = false;
+        self.insn(0x010AB2, 10);
+        {
+            let mut unwound = false;
+            (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.w_011a9c(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+            return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c);
+        }
+    }
+
+    #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
     pub fn r_010ab8(&mut self, regs: &mut Regs) {
         let mut d0: u32 = regs.d0;
         let mut d1: u32 = regs.d1;
@@ -91618,7 +94211,7 @@
             c = false;
             {
                 let mut unwound = false;
-                (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.r_010c04(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+                (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.w_010c04(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
                 regs.d0 = d0;
                 regs.d1 = d1;
                 regs.d2 = d2;
@@ -91639,6 +94232,136 @@
                 regs.unwound = unw;
                 return;
             }
+        }
+    }
+
+    #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
+    pub fn t_010c04(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
+        let mut d0: u32 = d0;
+        let mut d1: u32 = d1;
+        let mut d2: u32 = d2;
+        let mut d3: u32 = d3;
+        let mut d4: u32 = d4;
+        let mut d5: u32 = d5;
+        let mut d6: u32 = d6;
+        let mut d7: u32 = d7;
+        let mut a0: u32 = a0;
+        let mut a1: u32 = a1;
+        let mut a2: u32 = a2;
+        let mut a3: u32 = a3;
+        let mut a4: u32 = a4;
+        let mut a5: u32 = a5;
+        let mut a6: u32 = a6;
+        let mut x: bool = false;
+        let mut n: bool = false;
+        let mut z: bool = false;
+        let mut v: bool = false;
+        let mut c: bool = false;
+        let mut unw: bool = false;
+        self.insn(0x010C04, 8);
+        d0 = (d0 & 0xFFFF_FF00) | u32::from(0x22_u8);
+        self.insn(0x010C08, 18);
+        self.r_0034b6(d0);
+        self.insn(0x010C0C, 16);
+        let t1: u8 = self.read8(0xFFFF9306_u32);
+        let t2: u8 = t1.wrapping_sub(1_u8);
+        self.write8(0xFFFF9306_u32, t2);
+        self.insn(0x010C10, 16);
+        let t3: u8 = self.read8(0xFFFFAD3A_u32);
+        let t4: u8 = t3.wrapping_sub(1_u8);
+        self.write8(0xFFFFAD3A_u32, t4);
+        c = (t3 < 1_u8);
+        x = c;
+        self.insn(0x010C14, 16);
+        self.write8(a6.wrapping_add(0x16_u32), 0x80_u8);
+        self.insn(0x010C1A, 16);
+        self.write16(0xFFFF9EEE_u32, 0xFF00_u16);
+        self.insn(0x010C20, 8);
+        d0 = (d0 & 0xFFFF_FF00) | u32::from(3_u8);
+        c = false;
+        self.insn(0x010C24, 10);
+        {
+            let mut unwound = false;
+            (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.w_011a9c(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+            return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c);
+        }
+    }
+
+    #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
+    pub fn t_010c54(&mut self, regs: &mut Regs) {
+        let mut d0: u32 = regs.d0;
+        let mut d1: u32 = regs.d1;
+        let mut d2: u32 = regs.d2;
+        let mut d3: u32 = regs.d3;
+        let mut d4: u32 = regs.d4;
+        let mut d5: u32 = regs.d5;
+        let mut d6: u32 = regs.d6;
+        let mut d7: u32 = regs.d7;
+        let mut a0: u32 = regs.a0;
+        let mut a1: u32 = regs.a1;
+        let mut a2: u32 = regs.a2;
+        let mut a3: u32 = regs.a3;
+        let mut a4: u32 = regs.a4;
+        let mut a5: u32 = regs.a5;
+        let mut a6: u32 = regs.a6;
+        let mut x: bool = regs.x;
+        let mut n: bool = false;
+        let mut z: bool = false;
+        let mut v: bool = false;
+        let mut c: bool = regs.c;
+        let mut unw: bool = false;
+        self.insn(0x010C54, 16);
+        let t1: u8 = self.read8(0xFFFFAD44_u32);
+        let t2: u8 = t1.wrapping_sub(1_u8);
+        self.write8(0xFFFFAD44_u32, t2);
+        self.insn(0x010C58, 24);
+        self.write32(a6.wrapping_add(0x1C_u32), 0x10CC6_u32);
+        self.insn(0x010C60, 20);
+        (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.w_010a9a(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+        if self.restarted.is_some() {
+            regs.d0 = d0;
+            regs.d1 = d1;
+            regs.d2 = d2;
+            regs.d3 = d3;
+            regs.d4 = d4;
+            regs.d5 = d5;
+            regs.d6 = d6;
+            regs.d7 = d7;
+            regs.a0 = a0;
+            regs.a1 = a1;
+            regs.a2 = a2;
+            regs.a3 = a3;
+            regs.a4 = a4;
+            regs.a5 = a5;
+            regs.a6 = a6;
+            regs.x = x;
+            regs.c = c;
+            regs.unwound = unw;
+            return;
+        }
+        self.insn(0x010C66, 10);
+        {
+            let mut unwound = false;
+            (d0, c) = self.r_011a6e(d0);
+            regs.d0 = d0;
+            regs.d1 = d1;
+            regs.d2 = d2;
+            regs.d3 = d3;
+            regs.d4 = d4;
+            regs.d5 = d5;
+            regs.d6 = d6;
+            regs.d7 = d7;
+            regs.a0 = a0;
+            regs.a1 = a1;
+            regs.a2 = a2;
+            regs.a3 = a3;
+            regs.a4 = a4;
+            regs.a5 = a5;
+            regs.a6 = a6;
+            regs.x = x;
+            regs.c = c;
+            regs.unwound = unw;
+            return;
         }
     }
 
@@ -92084,7 +94807,7 @@
                             self.write8(0xFFFFAD3B_u32, 0_u8);
                             c = false;
                             self.insn(0x010DCE, 20);
-                            (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x) = self.r_010a92(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+                            (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x) = self.w_010a92(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
                             if self.restarted.is_some() {
                                 regs.d0 = d0;
                                 regs.d1 = d1;
@@ -92142,7 +94865,7 @@
                             self.insn(0x010DBE, 10);
                             {
                                 let mut unwound = false;
-                                (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.r_01109a(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+                                (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.w_01109a(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
                                 regs.d0 = d0;
                                 regs.d1 = d1;
                                 regs.d2 = d2;
@@ -92171,7 +94894,7 @@
                     self.insn(0x010D78, 16);
                     self.write8(0xFFFFAD3B_u32, 0_u8);
                     self.insn(0x010D7C, 20);
-                    (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.r_010c04(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+                    (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.w_010c04(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
                     if self.restarted.is_some() {
                         regs.d0 = d0;
                         regs.d1 = d1;
@@ -92954,7 +95677,7 @@
                         if !c {
                             {
                                 let mut unwound = false;
-                                (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.r_01109a(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+                                (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.w_01109a(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
                                 regs.d0 = d0;
                                 regs.d1 = d1;
                                 regs.d2 = d2;
@@ -93007,7 +95730,7 @@
                     self.insn(0x01106C, 24);
                     self.write32(a6.wrapping_add(0x1C_u32), 0x10CC6_u32);
                     self.insn(0x011074, 20);
-                    (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.r_010c04(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+                    (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.w_010c04(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
                     if self.restarted.is_some() {
                         regs.d0 = d0;
                         regs.d1 = d1;
@@ -93055,6 +95778,61 @@
                     }
                 }
             }
+        }
+    }
+
+    #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
+    pub fn t_01109a(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
+        let mut d0: u32 = d0;
+        let mut d1: u32 = d1;
+        let mut d2: u32 = d2;
+        let mut d3: u32 = d3;
+        let mut d4: u32 = d4;
+        let mut d5: u32 = d5;
+        let mut d6: u32 = d6;
+        let mut d7: u32 = d7;
+        let mut a0: u32 = a0;
+        let mut a1: u32 = a1;
+        let mut a2: u32 = a2;
+        let mut a3: u32 = a3;
+        let mut a4: u32 = a4;
+        let mut a5: u32 = a5;
+        let mut a6: u32 = a6;
+        let mut x: bool = false;
+        let mut n: bool = false;
+        let mut z: bool = false;
+        let mut v: bool = false;
+        let mut c: bool = false;
+        let mut unw: bool = false;
+        self.insn(0x01109A, 8);
+        d0 = (d0 & 0xFFFF_FF00) | u32::from(0x21_u8);
+        self.insn(0x01109E, 18);
+        self.r_0034b6(d0);
+        self.insn(0x0110A2, 24);
+        self.write32(a6.wrapping_add(0x1C_u32), 0x1111E_u32);
+        self.insn(0x0110AA, 16);
+        let t1: u8 = self.read8(0xFFFF9306_u32);
+        let t2: u8 = t1.wrapping_add(1_u8);
+        self.write8(0xFFFF9306_u32, t2);
+        self.insn(0x0110AE, 16);
+        let t3: u8 = self.read8(0xFFFFAD3A_u32);
+        let t4: u8 = t3.wrapping_add(1_u8);
+        self.write8(0xFFFFAD3A_u32, t4);
+        self.insn(0x0110B2, 16);
+        self.write8(a6.wrapping_add(0x16_u32), 0x70_u8);
+        self.insn(0x0110B8, 16);
+        self.write16(0xFFFF9EF0_u32, 0xFF20_u16);
+        self.insn(0x0110BE, 8);
+        d0 = (d0 & 0xFFFF_FF00) | u32::from(0_u8);
+        self.insn(0x0110C2, 20);
+        (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.w_011a9c(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+        if self.restarted.is_some() {
+            return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c);
+        }
+        {
+            let mut unwound = false;
+            self.r_0110c8();
+            return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c);
         }
     }
 
@@ -93182,6 +95960,604 @@
                     self.insn(0x011102, 16);
                     return (x, c);
                 }
+            }
+        }
+    }
+
+    #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
+    pub fn t_01111e(&mut self, regs: &mut Regs) {
+        let mut d0: u32 = regs.d0;
+        let mut d1: u32 = regs.d1;
+        let mut d2: u32 = regs.d2;
+        let mut d3: u32 = regs.d3;
+        let mut d4: u32 = regs.d4;
+        let mut d5: u32 = regs.d5;
+        let mut d6: u32 = regs.d6;
+        let mut d7: u32 = regs.d7;
+        let mut a0: u32 = regs.a0;
+        let mut a1: u32 = regs.a1;
+        let mut a2: u32 = regs.a2;
+        let mut a3: u32 = regs.a3;
+        let mut a4: u32 = regs.a4;
+        let mut a5: u32 = regs.a5;
+        let mut a6: u32 = regs.a6;
+        let mut x: bool = regs.x;
+        let mut n: bool = false;
+        let mut z: bool = false;
+        let mut v: bool = false;
+        let mut c: bool = regs.c;
+        let mut unw: bool = false;
+        let mut s4_l: u32 = 0;
+        self.insn(0x01111E, 18);
+        let mut unwound = false;
+        (c, unwound) = self.r_001bb4();
+        if unwound {
+            regs.d0 = d0;
+            regs.d1 = d1;
+            regs.d2 = d2;
+            regs.d3 = d3;
+            regs.d4 = d4;
+            regs.d5 = d5;
+            regs.d6 = d6;
+            regs.d7 = d7;
+            regs.a0 = a0;
+            regs.a1 = a1;
+            regs.a2 = a2;
+            regs.a3 = a3;
+            regs.a4 = a4;
+            regs.a5 = a5;
+            regs.a6 = a6;
+            regs.x = x;
+            regs.c = c;
+            regs.unwound = unw;
+            return;
+        }
+        self.insn(0x011122, 20);
+        (d0, x) = self.r_0105b0(d0);
+        self.insn(0x011128, 20);
+        (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6) = self.r_010846(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+        if self.restarted.is_some() {
+            regs.d0 = d0;
+            regs.d1 = d1;
+            regs.d2 = d2;
+            regs.d3 = d3;
+            regs.d4 = d4;
+            regs.d5 = d5;
+            regs.d6 = d6;
+            regs.d7 = d7;
+            regs.a0 = a0;
+            regs.a1 = a1;
+            regs.a2 = a2;
+            regs.a3 = a3;
+            regs.a4 = a4;
+            regs.a5 = a5;
+            regs.a6 = a6;
+            regs.x = x;
+            regs.c = c;
+            regs.unwound = unw;
+            return;
+        }
+        self.insn(0x01112E, 20);
+        c = self.r_0094b2();
+        self.insn(0x011134, 16);
+        self.write8(0xFFFFAD3C_u32, 0_u8);
+        self.insn(0x011138, 16);
+        self.write8(0xFFFFAD40_u32, 1_u8);
+        self.insn(0x01113E, 16);
+        self.write8(0xFFFFAD43_u32, 1_u8);
+        self.insn(0x011144, 20);
+        s4_l = 0x11150_u32;
+        self.insn(0x01114A, 18);
+        (x, c) = self.r_00053e(d6, s4_l);
+        self.insn(0x01114E, 8);
+        {
+            let mut unwound = false;
+            {
+                let mut regs = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, n, z, v, c, unwound: false };
+                self.w_011150(&mut regs);
+                d0 = regs.d0;
+                d1 = regs.d1;
+                d2 = regs.d2;
+                d3 = regs.d3;
+                d4 = regs.d4;
+                d5 = regs.d5;
+                d6 = regs.d6;
+                d7 = regs.d7;
+                a0 = regs.a0;
+                a1 = regs.a1;
+                a2 = regs.a2;
+                a3 = regs.a3;
+                a4 = regs.a4;
+                a5 = regs.a5;
+                a6 = regs.a6;
+                x = regs.x;
+                c = regs.c;
+                unwound = regs.unwound;
+            }
+            regs.d0 = d0;
+            regs.d1 = d1;
+            regs.d2 = d2;
+            regs.d3 = d3;
+            regs.d4 = d4;
+            regs.d5 = d5;
+            regs.d6 = d6;
+            regs.d7 = d7;
+            regs.a0 = a0;
+            regs.a1 = a1;
+            regs.a2 = a2;
+            regs.a3 = a3;
+            regs.a4 = a4;
+            regs.a5 = a5;
+            regs.a6 = a6;
+            regs.x = x;
+            regs.c = c;
+            regs.unwound = unw;
+            return;
+        }
+    }
+
+    #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
+    pub fn t_011150(&mut self, regs: &mut Regs) {
+        let mut d0: u32 = regs.d0;
+        let mut d1: u32 = regs.d1;
+        let mut d2: u32 = regs.d2;
+        let mut d3: u32 = regs.d3;
+        let mut d4: u32 = regs.d4;
+        let mut d5: u32 = regs.d5;
+        let mut d6: u32 = regs.d6;
+        let mut d7: u32 = regs.d7;
+        let mut a0: u32 = regs.a0;
+        let mut a1: u32 = regs.a1;
+        let mut a2: u32 = regs.a2;
+        let mut a3: u32 = regs.a3;
+        let mut a4: u32 = regs.a4;
+        let mut a5: u32 = regs.a5;
+        let mut a6: u32 = regs.a6;
+        let mut x: bool = regs.x;
+        let mut n: bool = false;
+        let mut z: bool = false;
+        let mut v: bool = false;
+        let mut c: bool = regs.c;
+        let mut unw: bool = false;
+        let mut s4_l: u32 = 0;
+        self.insn(0x011150, 12);
+        d0 = (d0 & 0xFFFF_FF00) | u32::from(self.read8(0xFFFFAD02_u32));
+        self.insn(0x011154, 8);
+        let t1: u8 = (d0 as u8);
+        let t2: u8 = (t1 & 0xE0_u8);
+        d0 = (d0 & 0xFFFF_FF00) | u32::from(t2);
+        z = t2 == 0;
+        self.insn(0x011158, 10);
+        self.extra(if z { 0 } else { 2 });
+        if z {
+            self.insn(0x011194, 16);
+            let t3: u8 = self.read8(0xFFFFAD02_u32);
+            z = t3 & (1_u8 << 4_u32) == 0;
+            self.insn(0x01119A, 10);
+            self.extra(if z { 0 } else { 2 });
+            if z {
+                self.insn(0x011200, 20);
+                d0 = self.r_0102e8(d0);
+                self.insn(0x011206, 22);
+                let t11: u16 = (d0 as u16);
+                let t13: (u16, bool, bool, bool) = self.lsr16(t11, 8_u32);
+                x = t13.3;
+                d0 = (d0 & 0xFFFF_0000) | u32::from(t13.0);
+                self.insn(0x011208, 4);
+                d1 = (d1 & 0xFFFF_FF00) | u32::from((d0 as u8));
+                self.insn(0x01120A, 8);
+                let t14: u8 = (d1 as u8);
+                let t15: u8 = (t14 & 0xC_u8);
+                d1 = (d1 & 0xFFFF_FF00) | u32::from(t15);
+                z = t15 == 0;
+                c = false;
+                self.insn(0x01120E, 10);
+                self.extra(if z { 0 } else { 2 });
+                if z {
+                    self.insn(0x011292, 16);
+                    regs.d0 = d0;
+                    regs.d1 = d1;
+                    regs.d2 = d2;
+                    regs.d3 = d3;
+                    regs.d4 = d4;
+                    regs.d5 = d5;
+                    regs.d6 = d6;
+                    regs.d7 = d7;
+                    regs.a0 = a0;
+                    regs.a1 = a1;
+                    regs.a2 = a2;
+                    regs.a3 = a3;
+                    regs.a4 = a4;
+                    regs.a5 = a5;
+                    regs.a6 = a6;
+                    regs.x = x;
+                    regs.c = c;
+                    regs.unwound = unw;
+                    return;
+                } else {
+                    self.insn(0x011212, 8);
+                    s4_l = d0;
+                    self.extra(8);
+                    self.skip_refresh();
+                    self.insn(0x011216, 8);
+                    d0 = (d0 & 0xFFFF_FF00) | u32::from(0x24_u8);
+                    self.insn(0x01121A, 18);
+                    self.r_0034b6(d0);
+                    self.insn(0x01121E, 12);
+                    d0 = s4_l;
+                    self.extra(8);
+                    self.skip_refresh();
+                    self.insn(0x011222, 10);
+                    z = d0 & (1 << 2_u32) == 0;
+                    self.insn(0x011226, 10);
+                    self.extra(if z { 0 } else { 2 });
+                    if z {
+                        self.insn(0x01125E, 24);
+                        self.write32(a6.wrapping_add(0x1C_u32), 0x1111E_u32);
+                        self.insn(0x011266, 20);
+                        (d0, x) = self.r_0105b0(d0);
+                        self.insn(0x01126C, 18);
+                        (d0, x) = self.r_011294(d0);
+                        self.insn(0x011270, 20);
+                        (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6) = self.r_0108ae(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x);
+                        if self.restarted.is_some() {
+                            regs.d0 = d0;
+                            regs.d1 = d1;
+                            regs.d2 = d2;
+                            regs.d3 = d3;
+                            regs.d4 = d4;
+                            regs.d5 = d5;
+                            regs.d6 = d6;
+                            regs.d7 = d7;
+                            regs.a0 = a0;
+                            regs.a1 = a1;
+                            regs.a2 = a2;
+                            regs.a3 = a3;
+                            regs.a4 = a4;
+                            regs.a5 = a5;
+                            regs.a6 = a6;
+                            regs.x = x;
+                            regs.c = c;
+                            regs.unwound = unw;
+                            return;
+                        }
+                        self.insn(0x011276, 18);
+                        let mut unwound = false;
+                        (x, c, unwound) = self.r_000522(d6, 0x1127A_u32);
+                        if unwound {
+                            regs.d0 = d0;
+                            regs.d1 = d1;
+                            regs.d2 = d2;
+                            regs.d3 = d3;
+                            regs.d4 = d4;
+                            regs.d5 = d5;
+                            regs.d6 = d6;
+                            regs.d7 = d7;
+                            regs.a0 = a0;
+                            regs.a1 = a1;
+                            regs.a2 = a2;
+                            regs.a3 = a3;
+                            regs.a4 = a4;
+                            regs.a5 = a5;
+                            regs.a6 = a6;
+                            regs.x = x;
+                            regs.c = c;
+                            regs.unwound = unw;
+                            return;
+                        }
+                        {
+                            let mut unwound = false;
+                            {
+                                let mut regs = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, n, z, v, c, unwound: false };
+                                self.r_01127a(&mut regs);
+                                d0 = regs.d0;
+                                d1 = regs.d1;
+                                d2 = regs.d2;
+                                d3 = regs.d3;
+                                d4 = regs.d4;
+                                d5 = regs.d5;
+                                d6 = regs.d6;
+                                d7 = regs.d7;
+                                a0 = regs.a0;
+                                a1 = regs.a1;
+                                a2 = regs.a2;
+                                a3 = regs.a3;
+                                a4 = regs.a4;
+                                a5 = regs.a5;
+                                a6 = regs.a6;
+                                x = regs.x;
+                                c = regs.c;
+                                unwound = regs.unwound;
+                            }
+                            regs.d0 = d0;
+                            regs.d1 = d1;
+                            regs.d2 = d2;
+                            regs.d3 = d3;
+                            regs.d4 = d4;
+                            regs.d5 = d5;
+                            regs.d6 = d6;
+                            regs.d7 = d7;
+                            regs.a0 = a0;
+                            regs.a1 = a1;
+                            regs.a2 = a2;
+                            regs.a3 = a3;
+                            regs.a4 = a4;
+                            regs.a5 = a5;
+                            regs.a6 = a6;
+                            regs.x = x;
+                            regs.c = c;
+                            regs.unwound = unw;
+                            return;
+                        }
+                    } else {
+                        self.insn(0x01122A, 24);
+                        self.write32(a6.wrapping_add(0x1C_u32), 0x1111E_u32);
+                        self.insn(0x011232, 20);
+                        (d0, x) = self.r_0105b0(d0);
+                        self.insn(0x011238, 18);
+                        (d0, x) = self.r_0112aa(d0);
+                        self.insn(0x01123C, 20);
+                        (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6) = self.r_0108ae(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x);
+                        if self.restarted.is_some() {
+                            regs.d0 = d0;
+                            regs.d1 = d1;
+                            regs.d2 = d2;
+                            regs.d3 = d3;
+                            regs.d4 = d4;
+                            regs.d5 = d5;
+                            regs.d6 = d6;
+                            regs.d7 = d7;
+                            regs.a0 = a0;
+                            regs.a1 = a1;
+                            regs.a2 = a2;
+                            regs.a3 = a3;
+                            regs.a4 = a4;
+                            regs.a5 = a5;
+                            regs.a6 = a6;
+                            regs.x = x;
+                            regs.c = c;
+                            regs.unwound = unw;
+                            return;
+                        }
+                        self.insn(0x011242, 18);
+                        let mut unwound = false;
+                        (x, c, unwound) = self.r_000522(d6, 0x11246_u32);
+                        if unwound {
+                            regs.d0 = d0;
+                            regs.d1 = d1;
+                            regs.d2 = d2;
+                            regs.d3 = d3;
+                            regs.d4 = d4;
+                            regs.d5 = d5;
+                            regs.d6 = d6;
+                            regs.d7 = d7;
+                            regs.a0 = a0;
+                            regs.a1 = a1;
+                            regs.a2 = a2;
+                            regs.a3 = a3;
+                            regs.a4 = a4;
+                            regs.a5 = a5;
+                            regs.a6 = a6;
+                            regs.x = x;
+                            regs.c = c;
+                            regs.unwound = unw;
+                            return;
+                        }
+                        {
+                            let mut unwound = false;
+                            {
+                                let mut regs = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, n, z, v, c, unwound: false };
+                                self.r_011246(&mut regs);
+                                d0 = regs.d0;
+                                d1 = regs.d1;
+                                d2 = regs.d2;
+                                d3 = regs.d3;
+                                d4 = regs.d4;
+                                d5 = regs.d5;
+                                d6 = regs.d6;
+                                d7 = regs.d7;
+                                a0 = regs.a0;
+                                a1 = regs.a1;
+                                a2 = regs.a2;
+                                a3 = regs.a3;
+                                a4 = regs.a4;
+                                a5 = regs.a5;
+                                a6 = regs.a6;
+                                x = regs.x;
+                                c = regs.c;
+                                unwound = regs.unwound;
+                            }
+                            regs.d0 = d0;
+                            regs.d1 = d1;
+                            regs.d2 = d2;
+                            regs.d3 = d3;
+                            regs.d4 = d4;
+                            regs.d5 = d5;
+                            regs.d6 = d6;
+                            regs.d7 = d7;
+                            regs.a0 = a0;
+                            regs.a1 = a1;
+                            regs.a2 = a2;
+                            regs.a3 = a3;
+                            regs.a4 = a4;
+                            regs.a5 = a5;
+                            regs.a6 = a6;
+                            regs.x = x;
+                            regs.c = c;
+                            regs.unwound = unw;
+                            return;
+                        }
+                    }
+                }
+            } else {
+                'l0111d8: {
+                    self.insn(0x01119E, 20);
+                    (d0, x) = self.r_0105b0(d0);
+                    self.insn(0x0111A4, 20);
+                    (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6) = self.r_0108ae(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x);
+                    if self.restarted.is_some() {
+                        regs.d0 = d0;
+                        regs.d1 = d1;
+                        regs.d2 = d2;
+                        regs.d3 = d3;
+                        regs.d4 = d4;
+                        regs.d5 = d5;
+                        regs.d6 = d6;
+                        regs.d7 = d7;
+                        regs.a0 = a0;
+                        regs.a1 = a1;
+                        regs.a2 = a2;
+                        regs.a3 = a3;
+                        regs.a4 = a4;
+                        regs.a5 = a5;
+                        regs.a6 = a6;
+                        regs.x = x;
+                        regs.c = c;
+                        regs.unwound = unw;
+                        return;
+                    }
+                    self.insn(0x0111AA, 20);
+                    c = self.r_0094b2();
+                    self.insn(0x0111B0, 16);
+                    let t4: u8 = self.read8(0xFFFF9540_u32);
+                    z = t4 & (1_u8 << 1_u32) == 0;
+                    self.insn(0x0111B6, 10);
+                    self.extra(if !z { 0 } else { 2 });
+                    if !z {
+                        self.insn(0x0111D0, 24);
+                        self.write32(a6.wrapping_add(0x1C_u32), 0x10FEE_u32);
+                        break 'l0111d8;
+                    } else {
+                        self.insn(0x0111BA, 16);
+                        let t5: u8 = self.read8(0xFFFFAD3A_u32);
+                        let t6: u8 = t5.wrapping_sub(1_u8);
+                        self.write8(0xFFFFAD3A_u32, t6);
+                        self.insn(0x0111BE, 20);
+                        (d0, c) = self.r_011a6e(d0);
+                        self.insn(0x0111C4, 24);
+                        self.write32(a6.wrapping_add(0x1C_u32), 0x10CC6_u32);
+                        self.insn(0x0111CC, 10);
+                        break 'l0111d8;
+                    }
+                }
+                self.insn(0x0111D8, 8);
+                d0 = (d0 & 0xFFFF_FF00) | u32::from(0x22_u8);
+                self.insn(0x0111DC, 18);
+                self.r_0034b6(d0);
+                self.insn(0x0111E0, 16);
+                self.write8(0xFFFFAD43_u32, 0_u8);
+                self.insn(0x0111E4, 16);
+                let t7: u8 = self.read8(0xFFFF9306_u32);
+                let t8: u8 = t7.wrapping_add(1_u8);
+                self.write8(0xFFFF9306_u32, t8);
+                self.insn(0x0111E8, 16);
+                let t9: u8 = self.read8(0xFFFFAD3A_u32);
+                let t10: u8 = t9.wrapping_sub(1_u8);
+                self.write8(0xFFFFAD3A_u32, t10);
+                c = (t9 < 1_u8);
+                x = c;
+                self.insn(0x0111EC, 16);
+                self.write8(a6.wrapping_add(0x16_u32), 0x70_u8);
+                self.insn(0x0111F2, 16);
+                self.write16(0xFFFF9EF0_u32, 0xE0_u16);
+                self.insn(0x0111F8, 8);
+                d0 = (d0 & 0xFFFF_FF00) | u32::from(2_u8);
+                c = false;
+                self.insn(0x0111FC, 10);
+                {
+                    let mut unwound = false;
+                    (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.w_011a9c(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+                    regs.d0 = d0;
+                    regs.d1 = d1;
+                    regs.d2 = d2;
+                    regs.d3 = d3;
+                    regs.d4 = d4;
+                    regs.d5 = d5;
+                    regs.d6 = d6;
+                    regs.d7 = d7;
+                    regs.a0 = a0;
+                    regs.a1 = a1;
+                    regs.a2 = a2;
+                    regs.a3 = a3;
+                    regs.a4 = a4;
+                    regs.a5 = a5;
+                    regs.a6 = a6;
+                    regs.x = x;
+                    regs.c = c;
+                    regs.unwound = unw;
+                    return;
+                }
+            }
+        } else {
+            self.insn(0x01115C, 20);
+            (x, c) = self.r_0112bc();
+            self.insn(0x011162, 10);
+            self.extra(if !c { 0 } else { 2 });
+            if !c {
+                self.insn(0x011170, 8);
+                d0 = (d0 & 0xFFFF_FF00) | u32::from(0x21_u8);
+                self.insn(0x011174, 18);
+                self.r_0034b6(d0);
+                self.insn(0x011178, 24);
+                self.write32(a6.wrapping_add(0x1C_u32), 0x11312_u32);
+                self.insn(0x011180, 20);
+                s4_l = 0x1212_u32;
+                self.insn(0x011186, 18);
+                (x, c) = self.r_00053e(d6, s4_l);
+                self.insn(0x01118A, 8);
+                self.insn(0x01118C, 4);
+                d0 = 4_u32;
+                c = false;
+                self.insn(0x01118E, 12);
+                {
+                    let mut unwound = false;
+                    (d0, a1, x, c) = self.r_00a51a(d0, d1, d2, d3, d4, d5, d6, d7, a2, a3, a4, a5);
+                    regs.d0 = d0;
+                    regs.d1 = d1;
+                    regs.d2 = d2;
+                    regs.d3 = d3;
+                    regs.d4 = d4;
+                    regs.d5 = d5;
+                    regs.d6 = d6;
+                    regs.d7 = d7;
+                    regs.a0 = a0;
+                    regs.a1 = a1;
+                    regs.a2 = a2;
+                    regs.a3 = a3;
+                    regs.a4 = a4;
+                    regs.a5 = a5;
+                    regs.a6 = a6;
+                    regs.x = x;
+                    regs.c = c;
+                    regs.unwound = unw;
+                    return;
+                }
+            } else {
+                self.insn(0x011166, 8);
+                d0 = (d0 & 0xFFFF_FF00) | u32::from(0x31_u8);
+                c = false;
+                self.insn(0x01116A, 18);
+                self.r_0034b6(d0);
+                self.insn(0x01116E, 16);
+                regs.d0 = d0;
+                regs.d1 = d1;
+                regs.d2 = d2;
+                regs.d3 = d3;
+                regs.d4 = d4;
+                regs.d5 = d5;
+                regs.d6 = d6;
+                regs.d7 = d7;
+                regs.a0 = a0;
+                regs.a1 = a1;
+                regs.a2 = a2;
+                regs.a3 = a3;
+                regs.a4 = a4;
+                regs.a5 = a5;
+                regs.a6 = a6;
+                regs.x = x;
+                regs.c = c;
+                regs.unwound = unw;
+                return;
             }
         }
     }
@@ -95810,6 +99186,98 @@
     }
 
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
+    pub fn t_011a38(&mut self, regs: &mut Regs) {
+        let mut d0: u32 = regs.d0;
+        let mut d1: u32 = regs.d1;
+        let mut d2: u32 = regs.d2;
+        let mut d3: u32 = regs.d3;
+        let mut d4: u32 = regs.d4;
+        let mut d5: u32 = regs.d5;
+        let mut d6: u32 = regs.d6;
+        let mut d7: u32 = regs.d7;
+        let mut a0: u32 = regs.a0;
+        let mut a1: u32 = regs.a1;
+        let mut a2: u32 = regs.a2;
+        let mut a3: u32 = regs.a3;
+        let mut a4: u32 = regs.a4;
+        let mut a5: u32 = regs.a5;
+        let mut a6: u32 = regs.a6;
+        let mut x: bool = regs.x;
+        let mut n: bool = false;
+        let mut z: bool = false;
+        let mut v: bool = false;
+        let mut c: bool = regs.c;
+        let mut unw: bool = false;
+        self.insn(0x011A38, 20);
+        let t1: u8 = self.read8(0xFFFF9540_u32);
+        let t2: u8 = (t1 & 2_u8);
+        self.write8(0xFFFF9540_u32, t2);
+        self.insn(0x011A3E, 20);
+        (d0, d1, d6, a0, a6, x) = self.r_01052e(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x);
+        self.insn(0x011A44, 20);
+        (d0, d4, d5, d6, a4, a5, a6, x) = self.r_010b74(d0, d4, d5, d6, a4, a5, a6);
+        self.insn(0x011A4A, 16);
+        self.write8(0xFFFFAD3C_u32, 1_u8);
+        self.insn(0x011A50, 16);
+        self.write16(0xFFFFD402_u32, 0_u16);
+        self.insn(0x011A54, 20);
+        let mut unwound = false;
+        {
+            let mut regs = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, n, z, v, c, unwound: false };
+            self.r_008664(&mut regs);
+            d0 = regs.d0;
+            d1 = regs.d1;
+            d2 = regs.d2;
+            d3 = regs.d3;
+            d4 = regs.d4;
+            d5 = regs.d5;
+            d6 = regs.d6;
+            d7 = regs.d7;
+            a0 = regs.a0;
+            a1 = regs.a1;
+            a2 = regs.a2;
+            a3 = regs.a3;
+            a4 = regs.a4;
+            a5 = regs.a5;
+            a6 = regs.a6;
+            x = regs.x;
+            c = regs.c;
+            unwound = regs.unwound;
+        }
+        self.insn(0x011A5A, 16);
+        self.write16(0xFFFF9F06_u32, 0_u16);
+        self.insn(0x011A5E, 16);
+        self.write8(0xFFFFAD3A_u32, 4_u8);
+        c = false;
+        self.insn(0x011A64, 12);
+        a0 = 0x1111E_u32;
+        self.insn(0x011A6A, 10);
+        {
+            let mut unwound = false;
+            (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.w_0104ae(d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5);
+            regs.d0 = d0;
+            regs.d1 = d1;
+            regs.d2 = d2;
+            regs.d3 = d3;
+            regs.d4 = d4;
+            regs.d5 = d5;
+            regs.d6 = d6;
+            regs.d7 = d7;
+            regs.a0 = a0;
+            regs.a1 = a1;
+            regs.a2 = a2;
+            regs.a3 = a3;
+            regs.a4 = a4;
+            regs.a5 = a5;
+            regs.a6 = a6;
+            regs.x = x;
+            regs.c = c;
+            regs.unwound = unw;
+            return;
+        }
+    }
+
+    #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
     pub fn r_011a6e(&mut self, d0: u32) -> (u32, bool) {
         let mut d0: u32 = d0;
         let mut d1: u32 = 0;
@@ -95911,6 +99379,39 @@
         c = false;
         self.insn(0x011A8A, 16);
         return c;
+    }
+
+    #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
+    pub fn t_011a9c(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
+        let mut d0: u32 = d0;
+        let mut d1: u32 = d1;
+        let mut d2: u32 = d2;
+        let mut d3: u32 = d3;
+        let mut d4: u32 = d4;
+        let mut d5: u32 = d5;
+        let mut d6: u32 = d6;
+        let mut d7: u32 = d7;
+        let mut a0: u32 = a0;
+        let mut a1: u32 = a1;
+        let mut a2: u32 = a2;
+        let mut a3: u32 = a3;
+        let mut a4: u32 = a4;
+        let mut a5: u32 = a5;
+        let mut a6: u32 = a6;
+        let mut x: bool = false;
+        let mut n: bool = false;
+        let mut z: bool = false;
+        let mut v: bool = false;
+        let mut c: bool = false;
+        let mut unw: bool = false;
+        self.insn(0x011A9C, 18);
+        self.r_011aa4(d0, d6, a6);
+        self.insn(0x011AA0, 10);
+        {
+            let mut unwound = false;
+            (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.w_010578(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+            return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c);
+        }
     }
 
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
@@ -97791,6 +101292,368 @@
         regs.c = c;
         regs.unwound = unw;
         return;
+    }
+
+    #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
+    pub fn t_0120b4(&mut self, regs: &mut Regs) {
+        let mut d0: u32 = regs.d0;
+        let mut d1: u32 = regs.d1;
+        let mut d2: u32 = regs.d2;
+        let mut d3: u32 = regs.d3;
+        let mut d4: u32 = regs.d4;
+        let mut d5: u32 = regs.d5;
+        let mut d6: u32 = regs.d6;
+        let mut d7: u32 = regs.d7;
+        let mut a0: u32 = regs.a0;
+        let mut a1: u32 = regs.a1;
+        let mut a2: u32 = regs.a2;
+        let mut a3: u32 = regs.a3;
+        let mut a4: u32 = regs.a4;
+        let mut a5: u32 = regs.a5;
+        let mut a6: u32 = regs.a6;
+        let mut x: bool = regs.x;
+        let mut n: bool = false;
+        let mut z: bool = false;
+        let mut v: bool = false;
+        let mut c: bool = regs.c;
+        let mut unw: bool = false;
+        let mut s4_l: u32 = 0;
+        let mut s6_b: u8 = 0;
+        'l0120f4: {
+            'l0120f0: {
+                self.insn(0x0120B4, 18);
+                let mut unwound = false;
+                (c, unwound) = self.r_001bb4();
+                if unwound {
+                    regs.d0 = d0;
+                    regs.d1 = d1;
+                    regs.d2 = d2;
+                    regs.d3 = d3;
+                    regs.d4 = d4;
+                    regs.d5 = d5;
+                    regs.d6 = d6;
+                    regs.d7 = d7;
+                    regs.a0 = a0;
+                    regs.a1 = a1;
+                    regs.a2 = a2;
+                    regs.a3 = a3;
+                    regs.a4 = a4;
+                    regs.a5 = a5;
+                    regs.a6 = a6;
+                    regs.x = x;
+                    regs.c = c;
+                    regs.unwound = unw;
+                    return;
+                }
+                self.insn(0x0120B8, 20);
+                (d0, d4, d6, a4, a6, x, c) = self.r_011fd4(d0, d4, d5, d6, a6);
+                self.insn(0x0120BE, 16);
+                let t9: u8 = self.read8(0xFFFF9540_u32);
+                z = t9 & (1_u8 << 1_u32) == 0;
+                self.insn(0x0120C4, 10);
+                self.extra(if !z { 0 } else { 2 });
+                if !z {
+                    self.insn(0x0120D2, 16);
+                    self.write8(0xFFFF80DF_u32, 0_u8);
+                    self.insn(0x0120D6, 16);
+                    self.write8(0xFFFFAD41_u32, 0_u8);
+                    self.insn(0x0120DA, 12);
+                    d0 = (d0 & 0xFFFF_FF00) | u32::from(self.read8(0xFFFFAC8B_u32));
+                    z = self.read8(0xFFFFAC8B_u32) == 0;
+                    self.insn(0x0120DE, 10);
+                    self.extra(if !z { 0 } else { 2 });
+                    if !z {
+                        break 'l0120f4;
+                    } else {
+                        self.insn(0x0120E2, 16);
+                        self.write8(0xFFFFAD41_u32, 0x40_u8);
+                        self.insn(0x0120E8, 12);
+                        d0 = (d0 & 0xFFFF_FF00) | u32::from(self.read8(0xFFFFAC8A_u32));
+                        z = self.read8(0xFFFFAC8A_u32) == 0;
+                        c = false;
+                        self.insn(0x0120EC, 10);
+                        self.extra(if !z { 0 } else { 2 });
+                        if !z {
+                            break 'l0120f4;
+                        } else {
+                            break 'l0120f0;
+                        }
+                    }
+                } else {
+                    self.insn(0x0120C8, 4);
+                    z = (d0 as u8) == 0;
+                    c = false;
+                    self.insn(0x0120CA, 10);
+                    self.extra(if z { 0 } else { 2 });
+                    if z {
+                        break 'l0120f0;
+                    } else {
+                        self.insn(0x0120CE, 10);
+                        break 'l0120f4;
+                    }
+                }
+            }
+            self.insn(0x0120F0, 10);
+            {
+                let mut unwound = false;
+                {
+                    let mut regs = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, n, z, v, c, unwound: false };
+                    self.r_01151a(&mut regs);
+                    d0 = regs.d0;
+                    d1 = regs.d1;
+                    d2 = regs.d2;
+                    d3 = regs.d3;
+                    d4 = regs.d4;
+                    d5 = regs.d5;
+                    d6 = regs.d6;
+                    d7 = regs.d7;
+                    a0 = regs.a0;
+                    a1 = regs.a1;
+                    a2 = regs.a2;
+                    a3 = regs.a3;
+                    a4 = regs.a4;
+                    a5 = regs.a5;
+                    a6 = regs.a6;
+                    x = regs.x;
+                    c = regs.c;
+                    unwound = regs.unwound;
+                }
+                regs.d0 = d0;
+                regs.d1 = d1;
+                regs.d2 = d2;
+                regs.d3 = d3;
+                regs.d4 = d4;
+                regs.d5 = d5;
+                regs.d6 = d6;
+                regs.d7 = d7;
+                regs.a0 = a0;
+                regs.a1 = a1;
+                regs.a2 = a2;
+                regs.a3 = a3;
+                regs.a4 = a4;
+                regs.a5 = a5;
+                regs.a6 = a6;
+                regs.x = x;
+                regs.c = c;
+                regs.unwound = unw;
+                return;
+            }
+        }
+        self.insn(0x0120F4, 10);
+        'l01164c: {
+            self.insn(0x0115E8, 16);
+            self.write8(0xFFFF80DF_u32, 0_u8);
+            self.insn(0x0115EC, 20);
+            (d0, d1, d6, a0, a6, x) = self.r_01052e(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x);
+            self.insn(0x0115F2, 16);
+            self.write8(0xFFFFAD3A_u32, 6_u8);
+            self.insn(0x0115F8, 24);
+            self.write32(0xFFFF92FA_u32, 0x1169E_u32);
+            self.insn(0x011600, 20);
+            (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.r_0094d8(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x);
+            if self.restarted.is_some() {
+                regs.d0 = d0;
+                regs.d1 = d1;
+                regs.d2 = d2;
+                regs.d3 = d3;
+                regs.d4 = d4;
+                regs.d5 = d5;
+                regs.d6 = d6;
+                regs.d7 = d7;
+                regs.a0 = a0;
+                regs.a1 = a1;
+                regs.a2 = a2;
+                regs.a3 = a3;
+                regs.a4 = a4;
+                regs.a5 = a5;
+                regs.a6 = a6;
+                regs.x = x;
+                regs.c = c;
+                regs.unwound = unw;
+                return;
+            }
+            self.insn(0x011606, 16);
+            let t1: u8 = self.read8(0xFFFF9540_u32);
+            z = t1 & (1_u8 << 1_u32) == 0;
+            self.insn(0x01160C, 10);
+            self.extra(if z { 0 } else { 2 });
+            if z {
+                self.insn(0x011622, 24);
+                self.write32(0xFFFF92FA_u32, 0x116B6_u32);
+                self.insn(0x01162A, 20);
+                (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.r_0094d8(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x);
+                if self.restarted.is_some() {
+                    regs.d0 = d0;
+                    regs.d1 = d1;
+                    regs.d2 = d2;
+                    regs.d3 = d3;
+                    regs.d4 = d4;
+                    regs.d5 = d5;
+                    regs.d6 = d6;
+                    regs.d7 = d7;
+                    regs.a0 = a0;
+                    regs.a1 = a1;
+                    regs.a2 = a2;
+                    regs.a3 = a3;
+                    regs.a4 = a4;
+                    regs.a5 = a5;
+                    regs.a6 = a6;
+                    regs.x = x;
+                    regs.c = c;
+                    regs.unwound = unw;
+                    return;
+                }
+                self.insn(0x011630, 12);
+                d0 = (d0 & 0xFFFF_FF00) | u32::from(self.read8(0xFFFF9541_u32));
+                self.insn(0x011634, 4);
+                let t2: u8 = (d0 as u8);
+                let t3: u8 = t2.wrapping_add((d0 as u8));
+                d0 = (d0 & 0xFFFF_FF00) | u32::from(t3);
+                self.insn(0x011636, 4);
+                let t4: u8 = (d0 as u8);
+                let t5: u8 = t4.wrapping_add((d0 as u8));
+                d0 = (d0 & 0xFFFF_FF00) | u32::from(t5);
+                c = (t5 < t4);
+                x = c;
+                self.insn(0x011638, 4);
+                let t6: u16 = ((d0 as u8) as i8 as i16 as u16);
+                d0 = (d0 & 0xFFFF_0000) | u32::from(t6);
+                self.insn(0x01163A, 12);
+                a0 = 0x116C2_u32;
+                self.insn(0x011640, 30);
+                let t7: u32 = self.read32(a0.wrapping_add(0xFFFFFFF8_u32).wrapping_add(((d0 as u16) as i16 as i32 as u32)));
+                let t8: u32 = t7;
+                self.write32(0xFFFF92FA_u32, t8);
+                self.insn(0x011646, 20);
+                (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.r_0094d8(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x);
+                if self.restarted.is_some() {
+                    regs.d0 = d0;
+                    regs.d1 = d1;
+                    regs.d2 = d2;
+                    regs.d3 = d3;
+                    regs.d4 = d4;
+                    regs.d5 = d5;
+                    regs.d6 = d6;
+                    regs.d7 = d7;
+                    regs.a0 = a0;
+                    regs.a1 = a1;
+                    regs.a2 = a2;
+                    regs.a3 = a3;
+                    regs.a4 = a4;
+                    regs.a5 = a5;
+                    regs.a6 = a6;
+                    regs.x = x;
+                    regs.c = c;
+                    regs.unwound = unw;
+                    return;
+                }
+                break 'l01164c;
+            } else {
+                self.insn(0x011610, 24);
+                self.write32(0xFFFF92FA_u32, 0x116BC_u32);
+                self.insn(0x011618, 20);
+                (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.r_0094d8(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x);
+                if self.restarted.is_some() {
+                    regs.d0 = d0;
+                    regs.d1 = d1;
+                    regs.d2 = d2;
+                    regs.d3 = d3;
+                    regs.d4 = d4;
+                    regs.d5 = d5;
+                    regs.d6 = d6;
+                    regs.d7 = d7;
+                    regs.a0 = a0;
+                    regs.a1 = a1;
+                    regs.a2 = a2;
+                    regs.a3 = a3;
+                    regs.a4 = a4;
+                    regs.a5 = a5;
+                    regs.a6 = a6;
+                    regs.x = x;
+                    regs.c = c;
+                    regs.unwound = unw;
+                    return;
+                }
+                self.insn(0x01161E, 10);
+                break 'l01164c;
+            }
+        }
+        self.insn(0x01164C, 20);
+        (d0, d1, d3, d4, a0) = self.r_0116e4(d0, d1, d3, d4, a0, a6);
+        self.insn(0x011652, 20);
+        (d0, d2, d4, d5, d6, a0, a4, a5) = self.r_01179c(d0, d1, d2, d4, d5, d6, a0, a5);
+        self.insn(0x011658, 20);
+        s4_l = 0x118C4_u32;
+        self.insn(0x01165E, 12);
+        s6_b = 8_u8;
+        self.insn(0x011662, 18);
+        (d6, a6, x, c) = self.r_0003e8(d4, d5, d6, s6_b, s4_l);
+        self.insn(0x011666, 8);
+        self.insn(0x011668, 16);
+        self.write8(a6.wrapping_add(0x16_u32), 0_u8);
+        self.insn(0x01166C, 8);
+        d0 = (d0 & 0xFFFF_FF00) | u32::from(0x19_u8);
+        self.insn(0x011670, 18);
+        self.r_0034b6(d0);
+        self.insn(0x011674, 16);
+        self.write16(0xFFFF80D0_u32, 0xA01E_u16);
+        self.insn(0x01167A, 16);
+        self.write16(0xFFFF80D2_u32, 0x8011_u16);
+        self.insn(0x011680, 16);
+        self.write8(0xFFFF80C9_u32, 0x4C_u8);
+        self.insn(0x011686, 20);
+        (d0, d1, a0, a6, x) = self.r_0113a2(d0, d1, a0, a6);
+        self.insn(0x01168C, 20);
+        let mut unwound = false;
+        {
+            let mut regs = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, n, z, v, c, unwound: false };
+            self.r_00b4c6(&mut regs);
+            d0 = regs.d0;
+            d1 = regs.d1;
+            d2 = regs.d2;
+            d3 = regs.d3;
+            d4 = regs.d4;
+            d5 = regs.d5;
+            d6 = regs.d6;
+            d7 = regs.d7;
+            a0 = regs.a0;
+            a1 = regs.a1;
+            a2 = regs.a2;
+            a3 = regs.a3;
+            a4 = regs.a4;
+            a5 = regs.a5;
+            a6 = regs.a6;
+            x = regs.x;
+            c = regs.c;
+            unwound = regs.unwound;
+        }
+        self.insn(0x011692, 24);
+        self.write32(0xFFFFA40A_u32, 0xABA4_u32);
+        c = false;
+        self.insn(0x01169A, 10);
+        {
+            let mut unwound = false;
+            (d0, d1, d2, d4, d5, d6, a0, a1, a4, a5, a6, x, c) = self.r_011360(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x);
+            regs.d0 = d0;
+            regs.d1 = d1;
+            regs.d2 = d2;
+            regs.d3 = d3;
+            regs.d4 = d4;
+            regs.d5 = d5;
+            regs.d6 = d6;
+            regs.d7 = d7;
+            regs.a0 = a0;
+            regs.a1 = a1;
+            regs.a2 = a2;
+            regs.a3 = a3;
+            regs.a4 = a4;
+            regs.a5 = a5;
+            regs.a6 = a6;
+            regs.x = x;
+            regs.c = c;
+            regs.unwound = unw;
+            return;
+        }
     }
 
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
@@ -129669,37 +133532,29 @@
                 regs.unwound = unw;
                 return;
             }
-            self.insn(0x0174AE, 18);
-            let mut unwound = false;
-            (c, unwound) = self.r_001bb4();
-            if unwound {
-                regs.d0 = d0;
-                regs.d1 = d1;
-                regs.d2 = d2;
-                regs.d3 = d3;
-                regs.d4 = d4;
-                regs.d5 = d5;
-                regs.d6 = d6;
-                regs.d7 = d7;
-                regs.a0 = a0;
-                regs.a1 = a1;
-                regs.a2 = a2;
-                regs.a3 = a3;
-                regs.a4 = a4;
-                regs.a5 = a5;
-                regs.a6 = a6;
-                regs.x = x;
-                regs.c = c;
-                regs.unwound = unw;
-                return;
-            }
-            self.insn(0x0174B2, 12);
             {
                 let mut unwound = false;
                 {
                     let mut regs = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, n, z, v, c, unwound: false };
-                    self.r_007aae(&mut regs);
-                    self.restarted = Some(regs);
+                    self.r_0174ae(&mut regs);
+                    d0 = regs.d0;
+                    d1 = regs.d1;
+                    d2 = regs.d2;
+                    d3 = regs.d3;
+                    d4 = regs.d4;
+                    d5 = regs.d5;
+                    d6 = regs.d6;
+                    d7 = regs.d7;
+                    a0 = regs.a0;
+                    a1 = regs.a1;
+                    a2 = regs.a2;
+                    a3 = regs.a3;
+                    a4 = regs.a4;
+                    a5 = regs.a5;
+                    a6 = regs.a6;
+                    x = regs.x;
+                    c = regs.c;
+                    unwound = regs.unwound;
                 }
                 regs.d0 = d0;
                 regs.d1 = d1;
@@ -153326,7 +157181,7 @@
         self.extra(if z { 0 } else { 2 });
         if z {
             self.insn(0x01A74A, 20);
-            (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.r_010450(d1, d2, d3, d4, d5, d6, d7, a2, a3, a4, a5, a6);
+            (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.w_010450(d1, d2, d3, d4, d5, d6, d7, a2, a3, a4, a5, a6);
             if self.restarted.is_some() {
                 regs.d0 = d0;
                 regs.d1 = d1;
@@ -153675,7 +157530,7 @@
             let mut unwound = false;
             {
                 let mut regs = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, n, z, v, c, unwound: false };
-                self.r_007aae(&mut regs);
+                self.w_007aae(&mut regs);
                 self.restarted = Some(regs);
             }
             regs.d0 = d0;

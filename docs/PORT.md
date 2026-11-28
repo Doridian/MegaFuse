@@ -215,11 +215,22 @@ the scripts that reach them, up to 24000 calls): the start's task
 (`lo_*.rs`, with additions to `vdp.rs`, `task.rs` and `sprite.rs`).
 `func_000E9E`, `func_00108C`, `func_001030`, `func_0179EA`,
 `func_018876` and `func_018D80` differ as their translation does.
-What stays translated waits for the frame (`func_007DFA` or a loop on
-0xFF805A): the main loop, the menus' loops through `func_010578`,
-`func_0082FA`; or is entered in another routine's middle
-(`func_0120B4`); and the reset, the interrupts and the pads.  A
-routine that takes
+Then the routines that wait for the frame (`rewritten/waits/`, checked
+through the waits build): the reset (`func_007AAE`), the main loop's
+pass (`loc_009368`) and `func_0082FA` (`wa_main.rs`, `wa_screen.rs`),
+the vertical interrupt's handler (`wa_vint.rs`) and the pads read in it
+(`wa_pads.rs`), the menu's page changes and waits through
+`func_010578` (`wb_*.rs`), and the reset's Z80 start and pause, the
+task after a life is lost and `func_0120B4` (`wc_*.rs`).  Nothing of
+the game stays translated.  In battle.txt two passes of the main loop
+(frames 25857 and 26817, the arena set up within one pass, some 147
+frames) differ in the waits build: the random numbers take in
+0xFFA400, which the vertical interrupt counts, and the rewrite spends
+no time of its own.  `func_003242` spends the 64 cycles its
+translation does before the stage starts again (`pass(64)`), whose
+random numbers take in the time too; `func_003486`'s pause is spent
+turn by turn, as the vertical interrupt comes in it at a soft reset.
+A routine that takes
 arguments on the stack (`func_001222`, `func_0003E8`) is checked
 through its callers: the tasks, run by the scheduler, which the check
 covers.
