@@ -155,8 +155,8 @@ impl Game {
     }
 
     /// `func_0193C6` (a task's routine): a task `SQUARE_TASK`
-    /// (`func_0003E8`) at the cell of the column and row (x 2, + 3 and
-    /// + 2; in `CELL_X`, `CELL_Y`), with two sprites (`func_000796`),
+    /// (`func_0003E8`) at the cell of the column and row (x 2, + 3 and +
+    /// 2; in `CELL_X`, `CELL_Y`), with two sprites (`func_000796`),
     /// at its place (x: column x 16; y: row x 16 + `CELL_TOP`) and
     /// `DROP_START` above it; the column counted, and after the last
     /// `ROW_WAIT` frames and the next row (`func_019484`).

@@ -177,8 +177,8 @@ impl Game {
 
     /// `func_004348`: whether point B is within `d0` (its low byte) of
     /// point A both ways.  If so, d0's low byte 0 and C set; if not, the
-    /// direction it is off by (x: 3 if B - A >= 0, else 1; then y: 0 or
-    /// 2) to d0's low byte, C clear.  d0's low word keeps the last
+    /// direction it is off by (x: 3 if B - A >= 0, else 1; then y: 0 or 2)
+    /// to d0's low byte, C clear.  d0's low word keeps the last
     /// difference's high byte.  Gives back d0, X and C.
     pub fn r_004348(&mut self, d0: u32) -> (u32, bool, bool) {
         let near = d0 as u8;

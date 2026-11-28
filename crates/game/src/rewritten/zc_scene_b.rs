@@ -234,8 +234,8 @@ impl Game {
     /// a circle of radius `OBJ_26` at angle `OBJ_27` (`func_01776C`,
     /// `func_017770`; y less 0x28, x plus 8), the radius one less and
     /// the angle one more; once the radius is 0 its sprite's flags
-    /// 0x87, its facing one on, a new animation, `ARRIVED` with `COUNT`
-    /// 0.  Placed.
+    /// 0x87, its facing one on, a new animation, `ARRIVED` with `COUNT` 0.
+    /// Placed.
     pub fn r_01cc22(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
@@ -435,8 +435,8 @@ impl Game {
 
     /// `func_01CE6A`: a cell above object 0: from its position, y less
     /// each of `LOOK_UP`'s bytes in turn until the cell there
-    /// (`func_0015D4`, `func_00167A`) isn't 0; its middle (column x 16
-    /// + 8, row x 16 + 8) into `FOUND_COLUMN`, `FOUND_ROW` and the
+    /// (`func_0015D4`, `func_00167A`) isn't 0; its middle (column x 16 +
+    /// 8, row x 16 + 8) into `FOUND_COLUMN`, `FOUND_ROW` and the
     /// object's `OBJ_26`, `OBJ_27`.  d4-d6 and a4-a6 are kept (movem).
     /// Gives back a0 (the cell's address) and a1 (past the byte used).
     pub fn r_01ce6a(&mut self, d4: u32, a4: u32) -> (u32, u32) {

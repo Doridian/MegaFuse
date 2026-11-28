@@ -84,6 +84,7 @@ fn set_out(r: &mut Regs, o: Out) {
     (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x, r.c) = o;
 }
 
+#[allow(clippy::type_complexity)]
 fn set_regs(r: &mut Regs, o: (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32)) {
     (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) = o;
 }

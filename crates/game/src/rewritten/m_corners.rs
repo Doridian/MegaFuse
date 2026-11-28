@@ -129,8 +129,8 @@ impl Game {
 
     /// `func_00DA58`, `func_00D9FA`'s task: on frames with bits 0 and
     /// 1 of `FRAME` set, its step one more (up to `LAST_STEP`; there
-    /// the mark is cleared) while its place's mark is set, one less (to
-    /// 0) while not, and the place drawn at that step.
+    /// the mark is cleared) while its place's mark is set, one less (to 0)
+    /// while not, and the place drawn at that step.
     pub fn r_00da58(&mut self, regs: &mut Regs) {
         regs.unwound = false;
         let a6 = regs.a6;

@@ -144,6 +144,7 @@ impl Game {
     /// from `FRAMES`, the bytes from `CLEARED` and the other words cleared,
     /// `func_008664`, `func_00A506` (4), and a task `SCREEN_TASK` whose
     /// `TASK_C` is 0xA.  Gives back d0, d6, a0, a1, a6 and X.
+    #[allow(clippy::too_many_arguments)]
     pub fn r_01c082(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32, x: bool) -> (u32, u32, u32, u32, u32, bool) {
         self.r_0002da();
         self.r_000776(1, FRAMES, a1);

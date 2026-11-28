@@ -246,8 +246,8 @@ impl Game {
     }
 
     /// `func_00A63A`: a fade in from black at speed `d0`: a task running
-    /// `func_00A664`, its first step taken at once (`func_00A702`, level
-    /// 0) and the next `FIRST_WAIT` frames on.  d6 is kept.  Gives back
+    /// `func_00A664`, its first step taken at once (`func_00A702`, level 0)
+    /// and the next `FIRST_WAIT` frames on.  d6 is kept.  Gives back
     /// d0 (the task's index), a1, X and C (clear).
     #[allow(clippy::too_many_arguments)]
     pub fn r_00a63a(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, bool, bool) {

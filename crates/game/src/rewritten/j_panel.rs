@@ -165,8 +165,8 @@ const LARGE_MARK: u32 = 0x0D;
 const LARGE_TENTHS: u32 = 0x12;
 const LARGE_X: u32 = 0xC0;
 const LARGE_Y: u32 = 0xC8;
-/// The digits' frames: 0x26 + the digit; the mark's, by the tenths (0xA
-/// + 0x26 below 5, else none), and the digits' offsets in x.
+/// The digits' frames: 0x26 + the digit; the mark's, by the tenths (0xA +
+/// 0x26 below 5, else none), and the digits' offsets in x.
 const DIGIT_FRAME: u8 = 0x26;
 const MARK_SHOWN: u32 = 0xA;
 const MARK_HIDDEN: u32 = 0xFFFF_FFDA;

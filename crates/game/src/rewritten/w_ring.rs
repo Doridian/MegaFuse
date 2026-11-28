@@ -222,8 +222,8 @@ impl Game {
 
     /// `func_0183B8`: a task running `RANDOM_TASK` (priority 0xB4,
     /// sprite depth 0x32) with animation `ANIM_DE228`, its sprite at a
-    /// random place: across 0x100 + 0-0x3F + `H_OFFSET_LOW`, down 0xD0
-    /// + 0-0x1F - `V_OFFSET_LOW` (`func_001BE2`; the high bytes by the
+    /// random place: across 0x100 + 0-0x3F + `H_OFFSET_LOW`, down 0xD0 +
+    /// 0-0x1F - `V_OFFSET_LOW` (`func_001BE2`; the high bytes by the
     /// borrows).  Gives back d0, d1, d5, d6, a5, a6, X (the last
     /// borrow) and C (clear).
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]

@@ -499,6 +499,7 @@ impl Game {
     /// or last by the facing.  Gives back d0, d1, d4, d5, d6, a0, a1,
     /// a4, a5, a6, X and C.
     #[allow(clippy::type_complexity)]
+    #[allow(clippy::too_many_arguments)]
     pub fn r_00d418(&mut self, d0: u32, d1: u32, d4: u32, d5: u32, d6: u32, a1: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
         let facing = self.read8(a6 + TASK_FACING);
         self.write8(FACING, facing);

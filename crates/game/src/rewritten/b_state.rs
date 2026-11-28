@@ -173,8 +173,8 @@ impl Game {
     /// `func_002CC0`: the view's offsets from `POINT_X`, `POINT_Y`
     /// (less 0x88 and 0x68), not below 0; x's only on a map not 0x10
     /// wide (0x100 on: its low byte cleared), y's only on one 0x1A high
-    /// (not above 0xD0).  Not in the effects' mode or with `MODE` bit
-    /// 7.  Gives back d0, X and C.
+    /// (not above 0xD0).  Not in the effects' mode or with `MODE` bit 7.
+    /// Gives back d0, X and C.
     pub fn r_002cc0(&mut self, d0: u32, x: bool, c: bool) -> (u32, bool, bool) {
         let mode = self.read8(MODE);
         if mode & 1 != 0 || mode & 0x80 != 0 {

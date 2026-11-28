@@ -276,8 +276,8 @@ impl Game {
     /// number's low byte kept in `CHECKED`, its bits 4-6 (less than 6;
     /// 5 only with no low bits, 0 only without bit 3) to `CODE_STAGE`
     /// and its copy; with `ALL_SET` the low bits (3 or 4 by the stage)
-    /// must miss exactly one, `CODE_FLAGS` then the low nibble x 0x10
-    /// + 0xF; without, they must not all be set, `CODE_FLAGS` the low
+    /// must miss exactly one, `CODE_FLAGS` then the low nibble x 0x10 +
+    /// 0xF; without, they must not all be set, `CODE_FLAGS` the low
     /// nibble twice.  Taken: `LONG_A40A`, `func_01C258`, its sound,
     /// `RESULT_956C` 1, the routine `func_01C0D8`; refused: its sound,
     /// the routine `func_01BFC2`, `RESULT_956D` 1.  Either way the

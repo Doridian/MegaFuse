@@ -172,8 +172,8 @@ impl Game {
         self.r_0099e6(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x)
     }
 
-    /// `func_009966`: `NUMBER` = `NUMBERS`[`STARTS`[kind] + `KIND_2`]
-    /// + `STEP`.  Gives back d0 (the number), d1 and X.
+    /// `func_009966`: `NUMBER` = `NUMBERS`[`STARTS`[kind] + `KIND_2`] +
+    /// `STEP`.  Gives back d0 (the number), d1 and X.
     pub fn r_009966(&mut self, d0: u32, d1: u32) -> (u32, u32, bool) {
         let kind = self.read8(KIND);
         let start = self.read8(STARTS + u32::from(kind));

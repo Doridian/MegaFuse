@@ -190,8 +190,8 @@ impl Game {
         (r.d0, r.d1, r.d6, r.a6, r.x)
     }
 
-    /// `func_000E6C` (the scroll's task, a frame at a time): `SCROLL_X`
-    /// + `ADD_X` to `SUM_X` (negated, to `H_FIRST`), `SCROLL_Y` +
+    /// `func_000E6C` (the scroll's task, a frame at a time): `SCROLL_X` +
+    /// `ADD_X` to `SUM_X` (negated, to `H_FIRST`), `SCROLL_Y` +
     /// `ADD_Y` to `SUM_Y` and `V_FIRST`; then `func_008664` and
     /// `func_002CC0`.  Gives back d0, X, N, Z and C as they leave them.
     pub fn r_000e6c(&mut self, regs: &mut Regs) {

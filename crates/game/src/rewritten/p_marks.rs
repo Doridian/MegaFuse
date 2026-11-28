@@ -189,6 +189,7 @@ impl Game {
     /// their routine (kind 2, direction 0), placed by it at once, and
     /// on the screens below 6 a mark each (`func_011F64`).  Gives back
     /// d1, d2, d4, d5, d6, a0, a4, a5 and a6.
+    #[allow(clippy::too_many_arguments)]
     pub fn r_011b62(&mut self, d0: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32) {
         let mut r = Regs { d0, d2, d3, d4: low_word(d4, 0), d5, d6, d7, a1, a2, a3, a5, a6, ..Regs::default() };
         loop {
@@ -223,6 +224,7 @@ impl Game {
     /// objects' number on, past `STILL_SIDE_PLACES`.  Then placed
     /// (`func_011C92`).  Gives back d0, d1, d2, d4, d5, a0, a4, a5 and
     /// X.
+    #[allow(clippy::too_many_arguments)]
     pub fn r_011bc0(&mut self, d0: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, bool) {
         let mut r = Regs { d0, d2, d3, d4: low_word(d4, 0), d5, d6, d7, a1, a2, a3, a5, a6, ..Regs::default() };
         self.write8(OTHERS, 0);
@@ -555,6 +557,7 @@ impl Game {
     /// `ONE_SIDE` + 0x10 and that object's number counted up and picked.
     /// The pick (0-7) in `PICK`, its x `PICK_X` by it.  Gives back d0,
     /// d2, d4, d5, d6, a0, a4 and a5.
+    #[allow(clippy::too_many_arguments)]
     pub fn r_01179c(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a0: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32) {
         self.write8(RUNNING, 1);
         let (routine, priority, depth) = PICKER;

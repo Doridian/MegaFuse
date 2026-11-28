@@ -677,8 +677,8 @@ impl Game {
         (r.d0, r.d1, r.x, r.c) = self.r_01c638(r.d1, r.a4, r.a5);
     }
 
-    /// `func_01C780`, `OBJ7_SWAY`: animated, moving right (0x300, facing
-    /// 2) on even sways (`OBJ_27`), left (-0x300, facing 1) on odd ones,
+    /// `func_01C780`, `OBJ7_SWAY`: animated, moving right (0x300, facing 2)
+    /// on even sways (`OBJ_27`), left (-0x300, facing 1) on odd ones,
     /// placed; each sway lasts `SWAYS`[`OBJ_27`] frames (`OBJ_26`), and
     /// after `SWAY_COUNT` it goes on as `OBJ7_LEAVE`, facing 1, a new
     /// animation.  Gives back d0 (the count) and d1 (the sway, a word).

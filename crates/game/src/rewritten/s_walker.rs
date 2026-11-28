@@ -29,8 +29,8 @@ const OBJ_ANIM_STEP: u32 = 0x25;
 const OBJ_CELLS: u32 = 0x27;
 const OBJ_2B: u32 = 0x2B;
 /// The made tasks' fields: their position (words), their count (they
-/// end at 0), their frame (with 1 added on odd frames of `FRAME`'s bit
-/// 1) and their velocity (x, its fraction, y, its fraction: bytes
+/// end at 0), their frame (with 1 added on odd frames of `FRAME`'s bit 1)
+/// and their velocity (x, its fraction, y, its fraction: bytes
 /// 0x18-0x1B, the order of `func_00410C`'s `VELOCITY_*`); its offset.
 const TASK_X: u32 = 0x0E;
 const TASK_Y: u32 = 0x10;

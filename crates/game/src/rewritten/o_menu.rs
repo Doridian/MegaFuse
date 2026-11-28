@@ -339,6 +339,7 @@ impl Game {
 
     /// `func_010B38`: bit 6 of the first five objects' `OBJ_FLAGS`
     /// cleared, unless bit 1 of `SETTINGS`.
+    #[allow(clippy::too_many_arguments)]
     pub fn r_010b38(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32, a6: u32) {
         if self.read8(SETTINGS) & 2 == 0 {
             self.o_each_object(d0, d4, d5, d6, a4, a5, a6, 0x010B58, |flags| flags & !0x40);
@@ -348,6 +349,7 @@ impl Game {
     /// `func_010B5C`: the first five objects' `OBJ_FLAGS` but bits 4
     /// and 6 cleared.
     /// No script calls it: reviewed by reading.
+    #[allow(clippy::too_many_arguments)]
     pub fn r_010b5c(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32, a6: u32) {
         self.o_each_object(d0, d4, d5, d6, a4, a5, a6, 0x010B72, |flags| flags & 0x50);
     }

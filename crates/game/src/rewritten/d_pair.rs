@@ -150,8 +150,8 @@ const JUMP_ROUTINES: u32 = 0x004A7E;
 const SPEEDS: u32 = 0x004AEA;
 /// `func_004ED8`'s routines by direction (D_004EF0).
 const MOVE_ROUTINES: u32 = 0x004EF0;
-/// A direction by sprite frame: the code reads `func_004B26` + 0x8F
-/// + the frame, the bytes after `func_004B26` (0x4BCA) being frames
+/// A direction by sprite frame: the code reads `func_004B26` + 0x8F +
+/// the frame, the bytes after `func_004B26` (0x4BCA) being frames
 /// 0x15 on.
 const DIRECTION_BY_FRAME: u32 = 0x004BB5;
 /// Bits by direction or'd into the other's record (D_009C68).

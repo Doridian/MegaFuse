@@ -274,6 +274,7 @@ impl Game {
     /// `func_011360`: direction 2, the scroll at (0xFE04, 0), the
     /// objects in their row (`func_011B62`), then `func_00A506`.
     /// Gives back d0, d1, d2, d4, d5, d6, a0, a1, a4, a5, a6, X and C.
+    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn r_011360(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32, x: bool) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
         let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, ..Regs::default() };
         self.write8(DIRECTION, 2);
@@ -327,6 +328,7 @@ impl Game {
     /// `SIDE_GRAPHICS` + the object's side and its word by the
     /// object's index, and loaded (`func_0094D8`).  Gives back the
     /// registers and X.
+    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn r_01141c(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a2: u32, a3: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool) {
         for i in 0..OBJECT_LIST_BYTES {
             let b = self.read8(OBJECT_LIST_FROM + i);
@@ -471,6 +473,7 @@ impl Game {
 
     /// `func_0115C2`: on to screen 5 (`p_leave`).  Gives back d0, d1,
     /// a1, X and C.
+    #[allow(clippy::too_many_arguments)]
     pub fn r_0115c2(&mut self, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, bool, bool) {
         let mut r = Regs { d2, d3, d4, d5, d6, d7, a2, a3, a4, a5, a6, ..Regs::default() };
         self.p_leave(&mut r, SCREEN_5);

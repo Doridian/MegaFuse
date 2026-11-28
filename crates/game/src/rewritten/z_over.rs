@@ -110,6 +110,7 @@ impl Game {
     /// sprites' set, `LIST_1B87E` loaded, `func_01C082`, a task
     /// `func_01B89A` and its music.  Gives back the registers, X and C
     /// (clear).
+    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn r_01b816(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32, x: bool) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
         let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, ..Regs::default() };
         self.write8(CLEARED_A945, 0);
@@ -269,6 +270,7 @@ impl Game {
     /// `LONG_A40A`, the tasks cleared (`func_0003DA`), and a task
     /// `func_01A598` (the title).  Gives back d0, d1, d6, a0, a6, X and
     /// C.
+    #[allow(clippy::too_many_arguments)]
     pub fn r_01ba12(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32, x: bool) -> (u32, u32, u32, u32, u32, bool, bool) {
         let r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, ..Regs::default() };
         self.z_over_no_window(&r);

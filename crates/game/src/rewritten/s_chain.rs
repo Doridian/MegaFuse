@@ -396,7 +396,7 @@ impl Game {
         self.write8(RING_AT, 0);
         self.write8(SHRINK, 0);
         let (d0, d1, a0, _) = self.r_0011d2(RING_SIZE, d1, RING);
-        self.write8(LINKS, (LAST - FIRST) as u8);
+        self.write8(LINKS, LAST - FIRST);
         let (mut d4, a4, x) = self.r_001cfa(low_byte(d4, FIRST));
         let (mut d0, mut d5, mut a5) = self.r_014912(d0, d5, a4, a5, x);
         self.write8(a4 + OBJ_FRAME, FIRST_FRAME);
@@ -453,13 +453,7 @@ impl Game {
         }
         let angle = self.read8(a4 + OBJ_ANGLE);
         let wanted = (d0 as u8).wrapping_add(angle);
-        let new = if wanted >= HIGHEST {
-            HIGHEST
-        } else if wanted < LOWEST {
-            LOWEST
-        } else {
-            wanted
-        };
+        let new = wanted.clamp(LOWEST, HIGHEST);
         let ring_at = self.read8(RING_AT);
         let d2 = low_word(d2, ring_at as i8 as u16);
         self.write8(RING.wrapping_add(ring_at as i8 as u32), new.wrapping_sub(angle));
