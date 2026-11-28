@@ -102,7 +102,8 @@ entry state (`megafuse --routines`): the same work RAM (but the stack,
 and what an interrupt during the call changes) and the same registers
 and flags the callers read. `tools/routine_check.py ADDR --script ...`
 does one routine, one script. A routine that waits for the frame can't
-run on its own (the check says so); one no script calls is reviewed by
+run on its own (the check says so and leaves it to the waits build);
+one no script calls is reviewed by
 reading only, and its doc comment says so.
 
 How a rewrite is written:
@@ -119,7 +120,16 @@ How a rewrite is written:
   their use too.
 - No `insn`, `extra` or `skip_refresh`: no console time. A wait for the
   hardware (the Z80's bus, a DMA) polls with `self.pass(cycles)` between
-  tries; the wait for the vertical blank is `self.idle()`.
+  tries; the wait for the vertical blank is `self.idle()`.  Where the
+  original's time shows in what the game does (the random numbers take
+  in the vertical interrupt's count, so where it comes in a wait
+  matters), a routine in `rewritten/waits/` spends it for the checks
+  only: `self.spend(cycles)` before an instruction's effects, the time
+  of the one before (`spends` for several, `spend_last` for a `jmp` or
+  `rts`), counted as the translation counts it (the bus refresh too);
+  the port spends none.  A pause the port keeps (the Z80's start) is
+  `self.tick(cycles)` (`tick_long` for a MOVEM.L): `pass` in the port,
+  the translation's count in the checks.
 - Only the flags the signature returns are computed, exactly as the
   original leaves them (X travels far: see below), and only where the
   analysis says a caller reads them.
@@ -222,14 +232,16 @@ the vertical interrupt's handler (`wa_vint.rs`) and the pads read in it
 (`wa_pads.rs`), the menu's page changes and waits through
 `func_010578` (`wb_*.rs`), and the reset's Z80 start and pause, the
 task after a life is lost and `func_0120B4` (`wc_*.rs`).  Nothing of
-the game stays translated.  In battle.txt two passes of the main loop
-(frames 25857 and 26817, the arena set up within one pass, some 147
-frames) differ in the waits build: the random numbers take in
-0xFFA400, which the vertical interrupt counts, and the rewrite spends
-no time of its own.  `func_003242` spends the 64 cycles its
-translation does before the stage starts again (`pass(64)`), whose
-random numbers take in the time too; `func_003486`'s pause is spent
-turn by turn, as the vertical interrupt comes in it at a soft reset.
+the game stays translated.  Every call of them is the same in the
+waits build over the scripts, to their ends.  The main loop's pass,
+`func_003242` (the 64 cycles before the stage starts again) and the
+reset spend the original's time (`spend`): at a soft reset (after the
+credits, ending-reset.txt) the interrupts are let in through the
+reset's checksum, the Z80's start and the clearing of work RAM, some
+150 frames, and where the vertical interrupt comes in the clearing
+decides which of its counts are kept, so the reset spends its time
+instruction by instruction and ends on the translation's cycle (the
+part only power on runs, with the interrupts masked, spends none).
 A routine that takes
 arguments on the stack (`func_001222`, `func_0003E8`) is checked
 through its callers: the tasks, run by the scheduler, which the check

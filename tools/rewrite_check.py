@@ -51,7 +51,10 @@ def rewritten():
                     if depth == 0:
                         break
                 j += 1
-            out[int(m.group(1), 16)] = 'self.idle()' in text[k:j]
+            # a wait for the frame: rewritten/waits/ (checked through the
+            # waits build, docs/PORT.md), or a wait in the body
+            out[int(m.group(1), 16)] = 'self.idle()' in text[k:j] or \
+                os.sep + 'waits' + os.sep in path
     return out
 
 
@@ -187,7 +190,8 @@ def main():
         else:
             print('%06X: %d calls, the same' % (x, calls[x]))
     for x in waits:
-        print('%06X: waits for the frame (not run on its own)' % x)
+        print('%06X: waits for the frame (not run on its own; the waits '
+              'build checks it)' % x)
     if a.keep:
         print('kept in %s' % tmp)
     else:

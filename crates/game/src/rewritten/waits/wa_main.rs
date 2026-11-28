@@ -93,39 +93,91 @@ impl Game {
     /// (`func_00B84C`); interrupts let in.  Gives back the registers.
     pub fn r_007aae(&mut self, regs: &mut Regs) {
         let r = regs;
-        let switched_on = self.read32(CONTROLS) == 0 && self.read16(CONTROL_3) == 0;
+        // the time the checks only, an instruction's at a time: each
+        // gone before the next's effects (`spend`, as `insn` counts it)
+        self.spend(0);
+        let switched_on = if self.read32(CONTROLS) != 0 {
+            // `tst.l` 20, `bne` 10 to the second `bne`, 10
+            self.spends(&[20, 10, 10]);
+            false
+        } else {
+            // `tst.l` 20, `bne` 8, `tst.w` 16, `bne` 8 or 10
+            self.spends(&[20, 8]);
+            let on = self.read16(CONTROL_3) == 0;
+            self.spends(&[16, if on { 8 } else { 10 }]);
+            on
+        };
         if switched_on {
             self.wa_power_on(r);
         }
+        // the `bra`
+        self.spend(10);
         let _ = self.read16(CONTROL);
+        self.spend(16);
         loop {
             let status = self.read16(CONTROL);
             r.d3 = low_word(r.d3, status);
             if status & DMA_BUSY == 0 {
                 break;
             }
-            self.pass(26);
+            // `move.w` 16, `btst` 10, `bne` 10
+            self.tick(16);
+            self.tick(10);
+            self.tick(10);
+            self.spend(0);
         }
+        // `move.w` 16, `btst` 10, `bne` 8, the `jsr` 20
+        self.spends(&[16, 10, 8, 20]);
         r.a2 = self.r_00841e();
+        self.spends(&[0, 20]);
         (r.d1, r.d2, r.d3, r.a6) = self.r_00846c();
         self.wa_checksum(r);
-        let _ = self.read8(DATA_3);
+        let version = self.read8(DATA_3);
+        // `btst` 20, then `bne` 10, or 8 and the `nop` 4; the `jsr` 20
+        self.spend(20);
+        if version & 0x40 != 0 {
+            self.spend(10);
+        } else {
+            self.spends(&[8, 4]);
+        }
+        self.spend(20);
         (r.d2, r.d3, r.d4, r.d5, r.a1, r.a2, r.a3, r.a4, r.a5) =
             self.r_003486(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5, r.a6);
+        // a long a turn, 22 cycles: some 135000, more than a frame.  At a
+        // soft reset the interrupts are let in, and the vertical
+        // interrupt comes during the clearing, as in the original, its
+        // counts kept where the clearing has passed (`lea` 8, `move.w` 8,
+        // `moveq` 4; `move.l` 12, `dbra` 10, the last 14; the `jsr` 20)
+        self.spends(&[0, 8, 8, 4]);
         for k in 0..WORK_LONGS {
+            if k > 0 {
+                self.spends(&[12, 10]);
+            }
             self.write32(WORK + 4 * k, 0);
         }
+        self.spends(&[12, 14, 20]);
         r.d0 = low_word(r.d0, 0xFFFF);
         r.d1 = 0;
         r.a0 = WORK + 4 * WORK_LONGS;
         r.d7 = self.r_007e08();
+        self.spends(&[0, 20]);
         self.r_009310(r.d2, r.d3, r.d4, r.d5, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        // (`move.b` 16, the `jsr` 20, `clr.b` 16, the `jsr` 20; the stack
+        // pointer's `movem.l` 24, `andi` 20 that lets the interrupts in,
+        // the `jmp` 12 when the pass starts)
+        self.spend(0);
         self.write8(PROBE, 1);
+        self.spends(&[16, 20]);
         self.r_009086();
+        self.spend(0);
         self.write8(PROBE, 0);
         r.c = false;
+        self.spends(&[16, 20]);
         self.r_00b84c();
+        self.spends(&[0, 24]);
         self.set_ipl(0);
+        self.spend(20);
+        self.spend_last(12);
         r.unwound = false;
     }
 
@@ -218,8 +270,16 @@ impl Game {
         let mut outer = (words >> 16) as u16;
         let mut at = SUMMED;
         let mut sum = 0_u16;
+        // the time the checks only, an instruction's at a time: from
+        // `movea.l` to `moveq`, `add.w` 8, `dbra` 10 (14 at the end of
+        // the count)
+        self.spends(&[0, 12, 12, 8, 12, 8, 10, 4, 4, 4]);
+        let mut before = 4;
         loop {
+            self.spend(before);
             let w = self.read16(at);
+            self.spend(8);
+            before = 10;
             at = at.wrapping_add(2);
             let (s, carry) = sum.overflowing_add(w);
             sum = s;
@@ -229,11 +289,16 @@ impl Game {
             if inner != 0xFFFF {
                 continue;
             }
+            self.spend(14);
             outer = outer.wrapping_sub(1);
             if outer == 0xFFFF {
                 break;
             }
         }
+        // the last `dbra` 14, `cmp.w` 12 and `beq` 10
+        self.spend(14);
+        self.spend(12);
+        self.spend(10);
         r.d0 = u32::from(sum);
         r.d1 = words << 16 | 0xFFFF;
         r.d2 = low_word(r.d2, 0xFFFF);
@@ -255,34 +320,54 @@ impl Game {
     /// there); the sprites (`func_0008B2`) and their patterns queued
     /// (`func_0096CE`); `READY` and `FRAME` counted up.  Gives back the
     /// registers, X and C (`FRAME`'s carry).
+    ///
+    /// The `spend`s are the original's own time between the calls (the
+    /// checks only): a pass that sets up an arena or a stage takes its
+    /// random numbers from the time.  The frame wait goes through its
+    /// wrapper, so the waits build waits as the original's loop does.
     pub fn r_009368(&mut self, regs: &mut Regs) {
         let r = regs;
         r.unwound = false;
-        self.r_007dfa();
+        self.spend(20);
+        self.w_007dfa();
+        self.spend(30);
         r.c = self.r_000296(BACKDROP);
+        self.spend(28);
         (r.d1, r.a1, r.a2) = self.r_01041a(r.d1);
+        self.spend(20);
         self.r_010268(r.d0);
         self.write8(CLEARED_6A, 0);
         self.write8(STEPPING, 1);
+        self.spend(52);
         (r.d0, r.d1, r.d2, r.d3, r.d4, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a6) =
             self.r_0093ba(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a6);
         if self.restarted.is_some() {
             return;
         }
         if self.read8(STEP_RESULT) == 0 {
+            self.spend(42);
             (r.d0, r.d1, r.d2, r.d3, r.d4, r.d6, r.d7, r.a3, r.a4, r.a6) =
                 self.r_0005c0(r.d1, r.d2, r.d3, r.d4, r.d7, r.a1, r.a2, r.a3, r.a4);
             if self.restarted.is_some() {
                 return;
             }
+            self.spend(18);
+        } else {
+            self.spend(40);
         }
         (r.d0, r.d1, r.d3, r.d6, r.d7, r.a3, r.a4, r.a6) =
             self.r_0008b2(r.d0, r.d1, r.d3, r.d6, r.d7, r.a3, r.a4, r.a6);
+        self.spend(20);
         (r.d0, r.d1, r.d2, r.d5) = self.r_0096ce(r.d0, r.d1, r.d2);
+        // each count after the time before it (the vertical interrupt
+        // clears `READY` when it comes between them)
+        self.spend(0);
         let ready = self.read8(READY);
         self.write8(READY, ready.wrapping_add(1));
+        self.spend(16);
         let (frame, carry) = self.read8(FRAME).overflowing_add(1);
         self.write8(FRAME, frame);
+        self.spend(26);
         r.x = carry;
         r.c = carry;
     }

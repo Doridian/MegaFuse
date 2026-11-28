@@ -39,7 +39,7 @@ impl Game {
             // taken (12), bra.w (10).  loc_0098FC restarts the stage over
             // many frames and its random numbers take in the time, so
             // without these 64 cycles they come out otherwise.
-            self.pass(64);
+            self.spend(64);
             (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x, r.c) =
                 self.r_0098fc(r.d2, r.d3, r.d4, r.d5, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
         } else if self.read8(NUMBER) == NUMBER_5 {

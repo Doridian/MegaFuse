@@ -128,6 +128,10 @@ pub struct Game {
     /// The waits build: the checks that differed so far.
     #[cfg(feature = "waits")]
     pub waits_differ: u32,
+    /// The waits build: the rehearsals under way (a check inside a
+    /// rewrite's run is one inside another).
+    #[cfg(feature = "waits")]
+    rehearsals: u32,
 }
 
 /// What the 68000's side keeps: work RAM, the time, the interrupt mask,
@@ -270,6 +274,8 @@ impl Game {
             shadow: false,
             #[cfg(feature = "waits")]
             waits_differ: 0,
+            #[cfg(feature = "waits")]
+            rehearsals: 0,
         }
     }
 
@@ -321,6 +327,25 @@ impl Game {
             self.delayed_insn(pc, base);
             return;
         }
+        self.take_pending();
+        if let Some(t) = &mut self.timeline {
+            t.record(pc, self.state.clock);
+        }
+        self.refresh();
+        self.pending = u64::from(base) * 7;
+    }
+
+    /// An instruction starts, unrecorded ([`Game::spend`], [`Game::tick`]).
+    #[cfg(feature = "exact")]
+    fn insn_start(&mut self) {
+        self.take_pending();
+        self.refresh();
+        self.check_deadline();
+    }
+
+    /// The time before an instruction gone: the interrupts due taken.
+    #[inline]
+    fn take_pending(&mut self) {
         loop {
             self.clock += self.pending;
             self.pending = 0;
@@ -328,14 +353,15 @@ impl Game {
                 break;
             }
         }
-        if let Some(t) = &mut self.timeline {
-            t.record(pc, self.state.clock);
-        }
+    }
+
+    /// The bus refresh, when due at an instruction's start.
+    #[inline]
+    fn refresh(&mut self) {
         if self.clock >= self.refresh_due {
             self.refresh_due = self.clock + REFRESH_EVERY;
             self.clock += REFRESH_TAKES;
         }
-        self.pending = u64::from(base) * 7;
     }
 
     /// The instruction after one that enabled a pending interrupt runs
@@ -468,9 +494,11 @@ impl Game {
         let before = self.save();
         let (restarted, deadline) = (self.restarted, self.deadline);
         self.deadline = Some(before.state.clock + 600 * FRAME);
+        self.rehearsals += 1;
         self.hw.rehearse(true);
         let g = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| got(self)));
-        self.hw.rehearse(false);
+        self.rehearsals -= 1;
+        self.hw.rehearse(self.rehearsals > 0);
         self.deadline = deadline;
         let ram_got = self.state.ram.clone();
         let restarted_got = self.restarted;
@@ -525,6 +553,74 @@ impl Game {
         self.clock = self.clock.max(self.seg_end);
         self.boundary();
         self.check_deadline();
+    }
+
+    /// Console time a rewrite spends only for the checks (docs/PORT.md,
+    /// "Rewriting"): `cycles` where the original's time shows in what
+    /// the game does (the random numbers take in the frame count), so
+    /// the exact and waits builds keep the original's time through the
+    /// rewrite.  The port spends none.  As [`Game::insn`] counts it:
+    /// the instruction before's `cycles` gone, the next starts (the
+    /// interrupts due, then the bus refresh).
+    #[inline]
+    pub fn spend(&mut self, cycles: u32) {
+        #[cfg(feature = "exact")]
+        {
+            self.pending += u64::from(cycles) * 7;
+            self.insn_start();
+        }
+        #[cfg(not(feature = "exact"))]
+        let _ = cycles;
+    }
+
+    /// [`Game::spend`] for a routine's last instruction (a `jmp`, an
+    /// `rts`): its time is spent when the next starts, the caller's.
+    #[inline]
+    pub fn spend_last(&mut self, cycles: u32) {
+        #[cfg(feature = "exact")]
+        {
+            self.pending += u64::from(cycles) * 7;
+        }
+        #[cfg(not(feature = "exact"))]
+        let _ = cycles;
+    }
+
+    /// [`Game::spend`] for instructions one after another: each's time
+    /// gone, the next starts.
+    #[inline]
+    pub fn spends(&mut self, each: &[u32]) {
+        for &cycles in each {
+            self.spend(cycles);
+        }
+    }
+
+    /// An instruction of a wait the port runs too (a pause the Z80
+    /// takes its time in): `cycles` pass in the port; the exact and
+    /// waits builds count them as [`Game::insn`] does (the bus refresh
+    /// in), so the checks see the original's time.
+    #[inline]
+    pub fn tick(&mut self, cycles: u32) {
+        #[cfg(feature = "exact")]
+        {
+            self.insn_start();
+            self.pending = u64::from(cycles) * 7;
+        }
+        #[cfg(not(feature = "exact"))]
+        self.pass(cycles);
+    }
+
+    /// [`Game::tick`] for a long instruction (MOVEM.L): `base` cycles,
+    /// then `long` more that the bus refresh due in them doesn't add to.
+    #[inline]
+    pub fn tick_long(&mut self, base: u32, long: u32) {
+        #[cfg(feature = "exact")]
+        {
+            self.tick(base);
+            self.extra(long);
+            self.skip_refresh();
+        }
+        #[cfg(not(feature = "exact"))]
+        self.pass(base + long);
     }
 
     /// The 68000 polls the hardware (a rewritten wait for the Z80's bus,
