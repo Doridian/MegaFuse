@@ -7,7 +7,9 @@
 //! only `self.r_XXXXXX`.
 
 mod frame;
+mod wa_main;
 mod wa_pads;
+mod wa_screen;
 mod wa_vint;
 mod wb_menu;
 mod wb_pages;

@@ -68,12 +68,12 @@ const VSCROLL: Dma = Dma {
 /// A DMA to the VDP as `wa_dma` makes it: the control port's longs
 /// and words, and where its first word is (`from`, read again after
 /// it).
-struct Dma {
-    length_source: [u32; 2],
-    source_high: u16,
-    command: [u16; 2],
-    again: u32,
-    from: u32,
+pub(super) struct Dma {
+    pub length_source: [u32; 2],
+    pub source_high: u16,
+    pub command: [u16; 2],
+    pub again: u32,
+    pub from: u32,
 }
 
 impl Game {
@@ -93,7 +93,7 @@ impl Game {
         let mut d0 = 0;
         if self.read8(READY) != 0 {
             for dma in [SPRITES, SCROLL, VSCROLL] {
-                self.wa_dma(&dma);
+                let _ = self.wa_dma(&dma);
             }
             d0 = self.r_007e1e(0, 0);
         }
@@ -120,7 +120,9 @@ impl Game {
     /// had, its second word (the DMA runs); after it the bus back as
     /// it was, `REG1` again, and the first word written again by hand
     /// (`dma.again`, the word at `dma.from`); the interrupt mask back.
-    fn wa_dma(&mut self, dma: &Dma) {
+    /// Gives back the word first written to the control port (`REG1`
+    /// with `DMA_ON`: `func_0082FA` leaves it in d4's low word).
+    pub(super) fn wa_dma(&mut self, dma: &Dma) -> u16 {
         let on = self.read16(REG1) | DMA_ON;
         self.write16(CONTROL, on);
         let ipl = self.ipl();
@@ -146,5 +148,6 @@ impl Game {
         let first = self.read16(dma.from);
         self.write16(DATA, first);
         self.set_ipl(ipl);
+        on
     }
 }
