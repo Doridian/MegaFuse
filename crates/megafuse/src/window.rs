@@ -251,6 +251,8 @@ impl GameApp {
                         *booted = true;
                     }
                 }
+                // an ended game (the browser's page stays) isn't run again
+                Run::Net(_) if self.ended => return idle,
                 Run::Net(d) => match d.tick(Duration::from_millis(8)) {
                     crate::netplay::Tick::Stepped => {}
                     crate::netplay::Tick::Waiting => return idle,

@@ -17,3 +17,4 @@ tools/mdtrace
 
 /target/
 /web/
+/.playwright-mcp/
