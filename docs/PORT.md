@@ -65,10 +65,13 @@ frames; the next step starts from those registers.
 Phase 4's second half: the translation rewritten as readable Rust,
 routine by routine (`crates/game/src/rewritten/`), as a port rather than
 an emulation: rewritten code has no console timing (no `insn`), only the
-game's logic. A rewritten routine keeps the translation's signature for
-now (its generated callers use it; tools/recomp writes the generated
-version to `translated/rewritten.txt`) and replaces it: tools/recomp
-gives the generated one `#[cfg(feature = "exact")]`.
+game's logic. A rewritten routine replaces the translation's:
+tools/recomp gives the generated one `#[cfg(feature = "exact")]`.  Its
+signature is the rewrite's own (it began as the translation's), but
+where generated code still calls it: the families' members
+(`translated/families.rs`, a call through a pointer) take `&mut Regs`,
+and so do the reset and the main loop's pass (`translated/mod.rs`,
+`call_reset` and `call_step`); the interrupts' handlers take nothing.
 
 Two builds, then:
 
@@ -102,7 +105,13 @@ return, as the yield's does, never ends, and the calls below it still
 do) and the port's routine from each
 entry state (`megafuse --routines`): the same work RAM (but the stack,
 and what an interrupt during the call changes) and the same registers
-and flags the callers read. `tools/routine_check.py ADDR --script ...`
+and flags the callers read (`Game::routine_outputs`, generated: the
+original's contract, whatever the rewrite's interface). The port calls
+the routine through its adapter (`Game::call_by_address`,
+`rewritten/adapters.rs`: each module's `adapter`, at its end, puts the
+original's registers into the routine's arguments and its results back
+into the registers the original leaves them in); the exact build calls
+the translation (`translated/by_address.rs`). `tools/routine_check.py ADDR --script ...`
 does one routine, one script. A routine that waits for the frame can't
 run on its own, nor can one that needs what a snapshot can't bring (the
 vertical interrupt's pads, the reset's pause, the time over frames:
@@ -113,10 +122,12 @@ says so.
 How a rewrite is written:
 
 - One module per part of the game (`frame.rs`, `vdp.rs`, `z80.rs`,
-  ...), each routine a method `r_XXXXXX` with the signature in
-  `translated/rewritten.txt` (until every caller is rewritten too; then
-  its interface can become what it means), its doc comment naming the
-  original (`func_XXXXXX`) and saying what it does.
+  ...), each routine a method `r_XXXXXX`, its doc comment naming the
+  original (`func_XXXXXX`) and saying what it does, its entry in the
+  module's `adapter` (the checks' call, above). A change to its
+  interface changes its adapter in the same commit; a routine folded
+  into its callers loses its entry, and the check moves up to them. A
+  family's member keeps `&mut Regs` (its dispatch is generated).
 - Addresses become constants named for what the code does with them
   (evidence, not guesses about the game: `QUEUE_COUNT`, `REG1`, not
   `MUSIC_VOLUME` before something shows it), the address in the

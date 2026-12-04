@@ -178,3 +178,36 @@ impl Game {
         (d0, d1, d6, d7, to.wrapping_add(4), c)
     }
 }
+
+/// The adapters of this module's routines (docs/PORT.md, "Rewriting"):
+/// the routine at `entry` called with its arguments from the original's
+/// registers, its results put back in the registers the original leaves
+/// them in, for the checks against the original
+/// (`Game::call_by_address`).  False when no routine here is at `entry`.
+pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
+    match entry {
+        0x008022 => {
+            (regs.d0, regs.d2, regs.d6, regs.d7, regs.c) =
+                game.r_008022(regs.d0, regs.d2, regs.d6, regs.d7, regs.a0)
+        }
+        0x008114 => {
+            (regs.d0, regs.d1, regs.d6, regs.d7, regs.a1, regs.a2, regs.c) =
+                game.r_008114(regs.d1, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2)
+        }
+        0x008126 => game.r_008126(regs),
+        0x00812A => game.r_00812a(regs),
+        0x00812E => game.r_00812e(regs),
+        0x008176 => {
+            (regs.d0, regs.d1, regs.d6, regs.d7, regs.c) =
+                game.r_008176(regs.d0, regs.d1, regs.d6, regs.d7, regs.a0)
+        }
+        0x008194 => {
+            (regs.d0, regs.d6, regs.d7, regs.c) = game.r_008194(regs.d0, regs.d6, regs.d7, regs.a0)
+        }
+        0x00819A => (regs.d0, regs.d7, regs.c) = game.r_00819a(regs.d0, regs.d7, regs.a0),
+        0x0081AE => (regs.d0, regs.d7, regs.c) = game.r_0081ae(regs.d0, regs.d7, regs.a0),
+        0x0081C2 => regs.c = game.r_0081c2(),
+        _ => return false,
+    }
+    true
+}

@@ -366,3 +366,46 @@ impl Game {
         (regs.d6, regs.x, regs.c) = self.r_000560(regs.d5, regs.d6, regs.x);
     }
 }
+
+/// The adapters of this module's routines (docs/PORT.md, "Rewriting"):
+/// the routine at `entry` called with its arguments from the original's
+/// registers, its results put back in the registers the original leaves
+/// them in, for the checks against the original
+/// (`Game::call_by_address`).  False when no routine here is at `entry`.
+pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
+    match entry {
+        0x00601E => {
+            (regs.d0, regs.d5, regs.a0, regs.a5, regs.x, regs.c) = game.r_00601e(regs.d5, regs.a6)
+        }
+        0x006072 => game.r_006072(),
+        0x006074 => (regs.d0, regs.x) = game.r_006074(regs.d0, regs.a6),
+        0x006E10 => game.r_006e10(regs.d0, regs.a0, regs.a4, regs.a5),
+        0x006E28 => {
+            (regs.d0, regs.d1, regs.d2, regs.a0, regs.x, regs.c) =
+                game.r_006e28(regs.d0, regs.d1, regs.d2, regs.a0, regs.a4, regs.a5)
+        }
+        0x006E7C => {
+            (regs.d0, regs.d1, regs.d2, regs.a0, regs.x, regs.c) =
+                game.r_006e7c(regs.d1, regs.d2, regs.a0, regs.a4, regs.a5)
+        }
+        0x006E82 => {
+            (regs.d0, regs.a0, regs.x, regs.c) = game.r_006e82(regs.d0, regs.a0, regs.a4, regs.a5)
+        }
+        0x006EE0 => game.r_006ee0(regs),
+        0x006F1A => {
+            (regs.d0, regs.d1, regs.x, regs.c) = game.r_006f1a(
+                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
+                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
+            )
+        }
+        0x006F42 => game.r_006f42(regs),
+        0x006F66 => game.r_006f66(regs),
+        0x006F9E => game.r_006f9e(regs),
+        0x006FA0 => game.r_006fa0(regs.a4),
+        0x006FC6 => game.r_006fc6(regs),
+        0x006FEE => game.r_006fee(),
+        0x006FF0 => game.r_006ff0(regs),
+        _ => return false,
+    }
+    true
+}

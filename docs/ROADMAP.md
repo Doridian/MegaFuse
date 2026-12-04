@@ -102,12 +102,12 @@ source with `.if`s, using us's names (docs/LAYOUT.md, "US and EU").
 - No asm in the port: the 68000 code is all translated, and so is the
   Z80 sound driver (done: tools/zrecomp.py).
 
-### Next: interfaces (planned, not started)
+### Next: interfaces (under way: step 1 done)
 
 The rewrite is done (docs/PORT.md, "Rewriting"): every routine is
 readable Rust and nothing stays translated.  But each still has the
 signature the translation gave it, registers in and a tuple of
-registers and flags out (`translated/rewritten.txt`), so that it could
+registers and flags out (what tools/recomp made of it), so that it could
 be checked call by call against the original while its callers were
 translated.  1001 of the 1964 take the family's whole `Regs`; 322 carry
 `#[allow(clippy::too_many_arguments, clippy::type_complexity)]`.  This
@@ -115,37 +115,59 @@ step gives each routine the interface of what it does, and the game's
 state types over the RAM.
 
 **Keeping the checks.**  rewrite_check calls a routine through
-`call_by_address` (`translated/by_address.rs`, generated from the
-register signatures) with the original's registers and compares RAM
-and the registers the callers read.  That table becomes the
-routines' adapters, hand-kept in `rewritten/` beside the routines: the
-original's registers to the new arguments, the new results back to the
+`call_by_address` with the original's registers and compares RAM and
+the registers the callers read.  It was generated from the register
+signatures; now (step 1) it is the routines' adapters, hand-kept in
+`rewritten/`, each module's `adapter` at its end: the original's
+registers to the new arguments, the new results back to the
 registers the original leaves.  A routine whose interface changes
 changes its adapter in the same commit, and stays checked call by call.
 A routine folded into its callers loses its entry, and the check moves
 up to them.  The scheduler check (`0005C0`) and port_check cover the
 rest.
 
-**The waits build** calls the translation's routines from
-`rewritten/waits/` under their register signatures, so it can't follow
-the new interfaces.  It is retired (decided): its checks passed on
-every script to its end with no wait differing, and from here on the
-waits are held to the original by port_check and the scheduler check.
+**The waits build** called the translation's routines from
+`rewritten/waits/` under their register signatures, so it couldn't
+follow the new interfaces.  It is retired (step 1): its checks passed
+on every script to its end with no wait differing.  What it checked
+is now checked less: port_check runs the exact build (the
+translation), the scheduler check doesn't reach the interrupt, the
+reset or the main loop's pass, and rewrite_check leaves out what can't
+run on its own (`NOT_ALONE`, 23 routines).  Those run only in the
+port's own run, which parts from the original's once timing matters.
+A switch that makes the port spend the original's time (below) would
+let port_check run the port too.
+
+**The port's time** (decided): in play the port spends none of the
+original's waiting (the reset's checksum, some 80 frames; the LZ
+decoding of the title's graphics, some 125; it is some 210 frames
+ahead by the title), so the pad scripts, timed for the original, land
+on other screens in it.  A switch for the checks and scripted runs
+only, never in play, makes it spend that time.
 
 **The steps,** each a commit that keeps every check passing (as in the
 rewrite: an area at a time, up to three agents, the main thread
 merging):
 
-1. The waits build goes (`make waits`, the `waits` feature,
+1. (Done.) The waits build goes (`make waits`, the `waits` feature,
    `check_wait` and the rehearsals, port_check's count of differing
-   waits; the `w_` wrappers become plain calls).  The adapters:
-   `call_by_address` moves out of the generated files; translate.py
-   stops writing `rewritten.txt` as the contract.
+   waits; the `w_` wrappers become plain calls, `rewritten/waits/`
+   folded into `rewritten/`, `spend` gone).  The adapters:
+   `call_by_address` is hand-kept per module (the exact build keeps a
+   generated one over the translation); `rewritten.txt` is gone.
 2. Flags: X, C, N and Z given back only where they mean something,
    and as what they mean.  For example `func_001222`'s C is "no task
-   free", so it returns `Option` of the task.  The X that travels
-   through `func_0012A0` into angles (docs/PORT.md) becomes an argument
-   with a name.
+   free", so it returns `Option` of the task.  A survey (the analysis
+   followed to each flag's readers) found most of it removal: of 791
+   flag results and 109 flag arguments, some 750 nothing reads (412 of
+   415 X results, every X argument: the families take and give every
+   flag, and the scheduler hands one task's X to the next unread).
+   The X that reaches the angles is a result, not an argument:
+   `func_0012B6`'s count wrapping past 0xFF, given back by
+   `func_0012A0` and read only by `roxr.b #4` at 0x1E3F0.  First,
+   `routine_outputs` per routine rather than per family (a member
+   gives back its whole family's flags today), so a member can drop a
+   flag its callers don't read and stay checked.
 3. Leaves to roots over the call graph: a routine's arguments and
    results named for what they are (a cell, an object, a task, a
    direction), registers it only passes through dropped, its callers

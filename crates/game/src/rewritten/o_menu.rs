@@ -404,3 +404,92 @@ impl Game {
         (ret, arg0, arg4, arg8, arg12, arg16, arg20, x, true)
     }
 }
+
+/// The adapters of this module's routines (docs/PORT.md, "Rewriting"):
+/// the routine at `entry` called with its arguments from the original's
+/// registers, its results put back in the registers the original leaves
+/// them in, for the checks against the original
+/// (`Game::call_by_address`).  False when no routine here is at `entry`.
+pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
+    match entry {
+        0x01052E => {
+            (regs.d0, regs.d1, regs.d6, regs.a0, regs.a6, regs.x) = game.r_01052e(
+                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
+                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x,
+            )
+        }
+        0x010566 => game.r_010566(regs),
+        0x0105B0 => (regs.d0, regs.x) = game.r_0105b0(regs.d0),
+        0x010662 => game.r_010662(regs),
+        0x0106B2 => {
+            (
+                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
+                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x,
+            ) = game.r_0106b2(
+                regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1,
+                regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
+            )
+        }
+        0x0106EC => game.r_0106ec(regs),
+        0x010718 => {
+            (
+                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
+                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x,
+            ) = game.r_010718(
+                regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1,
+                regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
+            )
+        }
+        0x010764 => game.r_010764(regs),
+        0x0107E0 => game.r_0107e0(regs),
+        0x010844 => game.r_010844(regs),
+        0x010846 => {
+            (
+                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
+                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
+            ) = game.r_010846(
+                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
+                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
+            )
+        }
+        0x0108AE => {
+            (
+                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
+                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
+            ) = game.r_0108ae(
+                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
+                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x,
+            )
+        }
+        0x0108CA => {
+            (regs.d0, regs.d5, regs.d6, regs.a5, regs.a6, regs.x) =
+                game.r_0108ca(regs.d4, regs.d5, regs.d6, regs.a5)
+        }
+        0x0108F2 => (regs.d0, regs.x) = game.r_0108f2(regs.d0, regs.a5, regs.a6),
+        0x01091C => {
+            (regs.d5, regs.d6, regs.a5, regs.a6) = game.r_01091c(regs.d4, regs.d5, regs.d6, regs.a5)
+        }
+        0x010B38 => game.r_010b38(
+            regs.d0, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6,
+        ),
+        0x010B5C => game.r_010b5c(
+            regs.d0, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6,
+        ),
+        0x010B74 => {
+            (
+                regs.d0, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6, regs.x,
+            ) = game.r_010b74(
+                regs.d0, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6,
+            )
+        }
+        0x010B8C => {
+            (
+                regs.d0, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6, regs.x,
+            ) = game.r_010b8c(
+                regs.d0, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6,
+            )
+        }
+        _ => return false,
+    }
+    true
+}

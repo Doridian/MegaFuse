@@ -840,3 +840,49 @@ impl Game {
         (low_word(d0, y), y < dy, false)
     }
 }
+
+/// The adapters of this module's routines (docs/PORT.md, "Rewriting"):
+/// the routine at `entry` called with its arguments from the original's
+/// registers, its results put back in the registers the original leaves
+/// them in, for the checks against the original
+/// (`Game::call_by_address`).  False when no routine here is at `entry`.
+pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
+    match entry {
+        0x01E12A => game.r_01e12a(regs),
+        0x01E16E => game.r_01e16e(regs),
+        0x01E1AC => game.r_01e1ac(regs),
+        0x01E1CA => game.r_01e1ca(regs),
+        0x01E21C => game.r_01e21c(regs),
+        0x01E300 => game.r_01e300(),
+        0x01E33A => game.r_01e33a(),
+        0x01E374 => game.r_01e374(regs),
+        0x01E38C => game.r_01e38c(regs),
+        0x01E3A0 => game.r_01e3a0(regs),
+        0x01E428 => {
+            (regs.d0, regs.d1, regs.d2, regs.x) =
+                game.r_01e428(regs.d1, regs.d2, regs.a0, regs.a4, regs.a5)
+        }
+        0x01E478 => (regs.a0, regs.x) = game.r_01e478(regs.d0, regs.a4),
+        0x01E484 => game.r_01e484(),
+        0x01E4B0 => game.r_01e4b0(regs),
+        0x01E4F4 => game.r_01e4f4(regs),
+        0x01E556 => game.r_01e556(regs),
+        0x01E570 => game.r_01e570(regs),
+        0x01E596 => game.r_01e596(regs.a4),
+        0x01E5C2 => {
+            (regs.d0, regs.d1, regs.d5, regs.d6, regs.a5) =
+                game.r_01e5c2(regs.d1, regs.d4, regs.d5, regs.d6, regs.a5)
+        }
+        0x01E60A => game.r_01e60a(regs),
+        0x01E648 => (regs.d0, regs.d1) = game.r_01e648(regs.d1),
+        0x01E66E => {
+            (regs.d5, regs.d6, regs.a5, regs.a6, regs.x, regs.c) =
+                game.r_01e66e(regs.d4, regs.d5, regs.d6, regs.a5)
+        }
+        0x01E6AC => game.r_01e6ac(regs.a6),
+        0x01E6CC => game.r_01e6cc(regs),
+        0x01E716 => (regs.d0, regs.x, regs.c) = game.r_01e716(regs.d0, regs.d3, regs.a6),
+        _ => return false,
+    }
+    true
+}

@@ -801,3 +801,61 @@ impl Game {
         (r.d6, r.a6, r.x, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, END_PRIORITY, ROUTINE_019262);
     }
 }
+
+/// The adapters of this module's routines (docs/PORT.md, "Rewriting"):
+/// the routine at `entry` called with its arguments from the original's
+/// registers, its results put back in the registers the original leaves
+/// them in, for the checks against the original
+/// (`Game::call_by_address`).  False when no routine here is at `entry`.
+pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
+    match entry {
+        0x01D028 => game.r_01d028(regs),
+        0x01D090 => {
+            (
+                regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5,
+                regs.a6,
+            ) = game.r_01d090(
+                regs.d0, regs.d1, regs.d2, regs.d5, regs.d6, regs.a0, regs.a5, regs.a6,
+            )
+        }
+        0x01D180 => {
+            (
+                regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5,
+                regs.a6,
+            ) = game.r_01d180(
+                regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5,
+                regs.a6,
+            )
+        }
+        0x01D208 => game.r_01d208(),
+        0x01D20A => game.r_01d20a(regs),
+        0x01D30A => regs.c = game.r_01d30a(regs.a4),
+        0x01D314 => game.r_01d314(regs),
+        0x01D31C => game.r_01d31c(regs),
+        0x01D3BC => game.r_01d3bc(regs),
+        0x01D3E0 => game.r_01d3e0(regs),
+        0x01D44E => game.r_01d44e(),
+        0x01D458 => {
+            (
+                regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.a0, regs.a4, regs.a5, regs.x,
+            ) = game.r_01d458(regs.d0, regs.d1, regs.d2, regs.d5, regs.a0, regs.a5)
+        }
+        0x01D4F4 => game.r_01d4f4(regs),
+        0x01D57E => game.r_01d57e(),
+        0x01D580 => game.r_01d580(regs),
+        0x01D59E => game.r_01d59e(regs),
+        0x01D5E0 => game.r_01d5e0(regs),
+        0x01D632 => {
+            (
+                regs.d0, regs.d1, regs.d2, regs.d5, regs.a0, regs.a5, regs.x, regs.c,
+            ) = game.r_01d632(regs.d0, regs.d1, regs.d2, regs.d5, regs.a4, regs.x)
+        }
+        0x01D670 => game.r_01d670(regs),
+        0x01D6A0 => game.r_01d6a0(),
+        0x01D6A2 => game.r_01d6a2(regs),
+        0x01D722 => game.r_01d722(regs),
+        0x01D740 => game.r_01d740(regs),
+        _ => return false,
+    }
+    true
+}

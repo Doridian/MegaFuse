@@ -701,3 +701,30 @@ impl Game {
         self.o_sound(r, NO_SOUND);
     }
 }
+
+/// The adapters of this module's routines (docs/PORT.md, "Rewriting"):
+/// the routine at `entry` called with its arguments from the original's
+/// registers, its results put back in the registers the original leaves
+/// them in, for the checks against the original
+/// (`Game::call_by_address`).  False when no routine here is at `entry`.
+pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
+    match entry {
+        0x010974 => game.r_010974(regs),
+        0x010996 => regs.c = game.r_010996(regs.a5),
+        0x0109AC => game.r_0109ac(regs),
+        0x010A18 => game.r_010a18(regs),
+        0x010AB8 => game.r_010ab8(regs),
+        0x010ADE => game.r_010ade(regs),
+        0x010BB6 => game.r_010bb6(regs),
+        0x010BCE => game.r_010bce(regs),
+        0x010C7C => game.r_010c7c(regs),
+        0x010CC6 => game.r_010cc6(regs),
+        0x010E20 => game.r_010e20(regs),
+        0x010E64 => regs.d0 = game.r_010e64(regs.d0, regs.a5, regs.a6),
+        0x010EA2 => game.r_010ea2(regs),
+        0x010FB0 => game.r_010fb0(regs),
+        0x010FEE => game.r_010fee(regs),
+        _ => return false,
+    }
+    true
+}

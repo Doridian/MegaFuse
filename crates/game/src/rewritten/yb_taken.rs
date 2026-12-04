@@ -372,3 +372,26 @@ impl Game {
         self.yb_yield(r, AFTER_FADE);
     }
 }
+
+/// The adapters of this module's routines (docs/PORT.md, "Rewriting"):
+/// the routine at `entry` called with its arguments from the original's
+/// registers, its results put back in the registers the original leaves
+/// them in, for the checks against the original
+/// (`Game::call_by_address`).  False when no routine here is at `entry`.
+pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
+    match entry {
+        0x018D80 => game.r_018d80(regs),
+        0x018DCE => game.r_018dce(regs),
+        0x018DDC => game.r_018ddc(regs),
+        0x018DF4 => game.r_018df4(regs),
+        0x018E6E => game.r_018e6e(regs),
+        0x018E9E => game.r_018e9e(regs),
+        0x018EAE => game.r_018eae(regs),
+        0x018EEE => game.r_018eee(regs),
+        0x018F06 => game.r_018f06(regs),
+        0x018FA4 => game.r_018fa4(regs),
+        0x018FD6 => game.r_018fd6(regs),
+        _ => return false,
+    }
+    true
+}

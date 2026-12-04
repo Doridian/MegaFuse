@@ -163,3 +163,25 @@ impl Game {
         self.ya_yield(r, AFTER_01748E);
     }
 }
+
+/// The adapters of this module's routines (docs/PORT.md, "Rewriting"):
+/// the routine at `entry` called with its arguments from the original's
+/// registers, its results put back in the registers the original leaves
+/// them in, for the checks against the original
+/// (`Game::call_by_address`).  False when no routine here is at `entry`.
+pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
+    match entry {
+        0x00C8C8 => game.r_00c8c8(regs),
+        0x00D074 => (regs.d0, regs.x, regs.c) = game.r_00d074(regs.a5, regs.a6),
+        0x00E29E => game.r_00e29e(regs),
+        0x011246 => game.r_011246(regs),
+        0x01127A => game.r_01127a(regs),
+        0x0118B4 => game.r_0118b4(regs),
+        0x01748E => game.r_01748e(regs),
+        // not rewritten: `AFTER_01748E`, the translation's routine
+        // (translated/, in the port too), a member of a family
+        0x0174AE => game.r_0174ae(regs),
+        _ => return false,
+    }
+    true
+}

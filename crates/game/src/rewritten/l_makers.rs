@@ -588,3 +588,58 @@ impl Game {
         (r.d0, r.x, r.c) = self.r_00d074(r.a5, r.a6);
     }
 }
+
+/// The adapters of this module's routines (docs/PORT.md, "Rewriting"):
+/// the routine at `entry` called with its arguments from the original's
+/// registers, its results put back in the registers the original leaves
+/// them in, for the checks against the original
+/// (`Game::call_by_address`).  False when no routine here is at `entry`.
+pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
+    match entry {
+        0x00C796 => game.r_00c796(regs),
+        0x00C79C => {
+            (regs.d0, regs.d5, regs.d6, regs.a5, regs.a6, regs.x, regs.c) =
+                game.r_00c79c(regs.d0, regs.d4, regs.d5, regs.d6, regs.a5)
+        }
+        0x00C7C0 => game.r_00c7c0(regs),
+        0x00C7DA => game.r_00c7da(regs),
+        0x00C7E0 => {
+            (regs.d0, regs.d5, regs.d6, regs.a5, regs.a6, regs.x, regs.c) =
+                game.r_00c7e0(regs.d0, regs.d4, regs.d5, regs.d6, regs.a5)
+        }
+        0x00C80C => game.r_00c80c(regs),
+        0x00C822 => game.r_00c822(regs),
+        0x00C864 => (regs.d0, regs.x, regs.c) = game.r_00c864(regs.a5, regs.a6),
+        0x00C86E => {
+            (regs.d0, regs.d6, regs.a0, regs.x, regs.c) = game.r_00c86e(regs.d5, regs.d6, regs.a6)
+        }
+        0x00C886 => game.r_00c886(regs),
+        0x00C89E => game.r_00c89e(regs),
+        0x00C8F4 => game.r_00c8f4(regs),
+        0x00C8FE => game.r_00c8fe(regs),
+        0x00C904 => {
+            (regs.d0, regs.d5, regs.d6, regs.a5, regs.a6, regs.x, regs.c) =
+                game.r_00c904(regs.d0, regs.d4, regs.d5, regs.d6, regs.a5)
+        }
+        0x00C922 => (regs.d0, regs.c) = game.r_00c922(regs.d0, regs.a5),
+        0x00C938 => game.r_00c938(regs),
+        0x00C93C => game.r_00c93c(regs),
+        0x00CA06 => (regs.d0, regs.c) = game.r_00ca06(regs.d0, regs.a5, regs.a6),
+        0x00CA0E => game.r_00ca0e(regs),
+        0x00CA1E => game.r_00ca1e(regs),
+        0x00CA38 => game.r_00ca38(regs),
+        0x00CAC2 => game.r_00cac2(regs),
+        0x00CAE8 => game.r_00cae8(regs),
+        0x00CAF0 => game.r_00caf0(regs),
+        0x00CB22 => game.r_00cb22(regs),
+        0x00CB2C => game.r_00cb2c(regs),
+        0x00CB36 => game.r_00cb36(regs),
+        0x00CB40 => game.r_00cb40(regs),
+        0x00CF82 => game.r_00cf82(regs),
+        0x00CFB6 => game.r_00cfb6(regs),
+        0x00CFC0 => game.r_00cfc0(regs),
+        0x00CFF8 => game.r_00cff8(regs),
+        _ => return false,
+    }
+    true
+}

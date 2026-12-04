@@ -39,3 +39,23 @@ impl Game {
         (d2, d3, d4, d5, a1, a2, a3, a4, a5)
     }
 }
+
+/// The adapters of this module's routines (docs/PORT.md, "Rewriting"):
+/// the routine at `entry` called with its arguments from the original's
+/// registers, its results put back in the registers the original leaves
+/// them in, for the checks against the original
+/// (`Game::call_by_address`).  False when no routine here is at `entry`.
+pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
+    match entry {
+        0x003486 => {
+            (
+                regs.d2, regs.d3, regs.d4, regs.d5, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5,
+            ) = game.r_003486(
+                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a2,
+                regs.a3, regs.a4, regs.a5, regs.a6,
+            )
+        }
+        _ => return false,
+    }
+    true
+}

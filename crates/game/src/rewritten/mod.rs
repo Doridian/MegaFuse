@@ -1,10 +1,10 @@
 //! Routines rewritten by hand (docs/PORT.md, "Rewriting"): readable Rust
 //! in place of tools/recomp's translation, without the console's timing
-//! (no `insn`).  Each keeps the translation's signature, which the
-//! generated callers use (tools/recomp writes the generated version to
-//! `translated/rewritten.txt`), and is checked against the original call
-//! by call (tools/routine_check.py).
+//! (no `insn`).  Each is checked against the original call by call
+//! (tools/rewrite_check.py) through its adapter (`adapters.rs`), the
+//! original's registers to its arguments and its results back.
 
+mod adapters;
 mod a_cells;
 mod a_motion;
 mod a_objects;

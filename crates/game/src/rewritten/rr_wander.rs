@@ -420,3 +420,51 @@ impl Game {
         (d0, d1, d4, d5, d6, a4, a5, a6, x)
     }
 }
+
+/// The adapters of this module's routines (docs/PORT.md, "Rewriting"):
+/// the routine at `entry` called with its arguments from the original's
+/// registers, its results put back in the registers the original leaves
+/// them in, for the checks against the original
+/// (`Game::call_by_address`).  False when no routine here is at `entry`.
+pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
+    match entry {
+        0x0139DC => game.r_0139dc(regs),
+        0x013A04 => game.r_013a04(regs),
+        0x013A82 => game.r_013a82(),
+        0x013AB0 => game.r_013ab0(regs),
+        0x013ABC => game.r_013abc(regs),
+        0x013AD8 => game.r_013ad8(regs),
+        0x013B1C => {
+            (
+                regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6,
+            ) = game.r_013b1c(
+                regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6,
+            )
+        }
+        0x013B56 => {
+            (
+                regs.d0, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6,
+            ) = game.r_013b56(regs.d0, regs.d4, regs.d5, regs.d6, regs.a5)
+        }
+        0x013BA0 => (regs.d4, regs.d5, regs.a4, regs.a5) = game.r_013ba0(regs.d4, regs.d5),
+        0x013BB2 => game.r_013bb2(regs),
+        0x013BC4 => (regs.d6, regs.x, regs.c) = game.r_013bc4(regs.d5, regs.d6, regs.x),
+        0x013BC8 => game.r_013bc8(regs),
+        0x013BDC => {
+            (
+                regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6, regs.x,
+            ) = game.r_013bdc(
+                regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6, regs.x,
+            )
+        }
+        0x013C4E => {
+            (
+                regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6, regs.x,
+            ) = game.r_013c4e(
+                regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6, regs.x,
+            )
+        }
+        _ => return false,
+    }
+    true
+}

@@ -170,3 +170,25 @@ fn g_buttons(d1: u32) -> u8 {
     let high = (d1 >> 16) as u8 & 0x3F;
     !(low | high)
 }
+
+/// The adapters of this module's routines (docs/PORT.md, "Rewriting"):
+/// the routine at `entry` called with its arguments from the original's
+/// registers, its results put back in the registers the original leaves
+/// them in, for the checks against the original
+/// (`Game::call_by_address`).  False when no routine here is at `entry`.
+pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
+    match entry {
+        0x007E08 => regs.d7 = game.r_007e08(),
+        0x007EC8 => game.r_007ec8(regs),
+        0x007ECC => game.r_007ecc(regs),
+        0x007ED0 => game.r_007ed0(regs),
+        0x007ED8 => game.r_007ed8(regs),
+        0x007EDC => game.r_007edc(regs),
+        0x007EE0 => game.r_007ee0(regs),
+        0x007EE4 => game.r_007ee4(regs),
+        0x007F26 => regs.d0 = game.r_007f26(regs.d0, regs.d1, regs.a0, regs.a1),
+        0x007F4A => (regs.d1, regs.a1, regs.c) = game.r_007f4a(regs.d0, regs.d1, regs.a1),
+        _ => return false,
+    }
+    true
+}
