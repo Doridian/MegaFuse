@@ -91,8 +91,8 @@ impl Game {
             return (d5, a5);
         }
         self.write16(LEAVE_OUT, 0);
-        let (x, _) = self.r_00bfe4();
-        self.write16(LEAVE_OUT, u16::from(x));
+        let left_out = self.r_00bfe4();
+        self.write16(LEAVE_OUT, u16::from(left_out));
         let list = u32::from(self.read8(LIST_INDEX)) * 0x30 + LISTS;
         self.write32(LIST, list);
         self.write8(LIST_AT, 0);

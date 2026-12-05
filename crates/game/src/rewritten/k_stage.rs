@@ -314,7 +314,7 @@ impl Game {
         (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) = (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
     }
 
-    /// `func_00BF86`: if `func_00BFE4` gives C clear, a task running
+    /// `func_00BF86`: unless `func_00BFE4` leaves it out, a task running
     /// `func_00C054` (priority 0x42, sprite depth 3; `BYTE_AC91` 0xED
     /// first) and `func_00CA06`; else `func_00C766` and a task running
     /// `func_00C028` (priority 0x42, sprite depth 0x40) at its
@@ -323,8 +323,7 @@ impl Game {
     pub fn r_00bf86(&mut self, regs: &mut Regs) {
         regs.unwound = false;
         let r = &mut *regs;
-        let (_, c) = self.r_00bfe4();
-        if !c {
+        if !self.r_00bfe4() {
             self.write8(BYTE_AC91, 0xED);
             (r.d5, r.d6, r.a5, r.a6) = self.r_001222(r.d4, r.d5, r.d6, r.a5, 3, 0x42, ROUTINE_C054).unwrap_or_else(|left| left);
             self.r_00ca06(r.d0, r.a5, r.a6);
@@ -339,15 +338,15 @@ impl Game {
         r.c = false;
     }
 
-    /// `func_00BFE4`: C and X clear if `NUMBER` is `UPTO` and the bit
-    /// of `BITS` that `MASK_INDEX` picks (`MASKS`) is clear; else both
-    /// set.
-    pub fn r_00bfe4(&mut self) -> (bool, bool) {
-        let set = self.read8(UPTO) != self.read8(NUMBER) || {
+    /// `func_00BFE4`: whether this one is left out: not when `NUMBER`
+    /// is `UPTO` and the bit of `BITS` that `MASK_INDEX` picks
+    /// (`MASKS`) is clear.  The original gives it as both X (which
+    /// `func_00355E` keeps in `LEAVE_OUT`) and C (`func_00BF86`'s).
+    pub fn r_00bfe4(&mut self) -> bool {
+        self.read8(UPTO) != self.read8(NUMBER) || {
             let index = self.read8(MASK_INDEX) as i8 as u32;
             self.read8(BITS) & self.read8(MASKS.wrapping_add(index)) != 0
-        };
-        (set, set)
+        }
     }
 }
 
@@ -376,7 +375,10 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         }
         0x00BF28 => game.r_00bf28(regs),
         0x00BF86 => game.r_00bf86(regs),
-        0x00BFE4 => (regs.x, regs.c) = game.r_00bfe4(),
+        0x00BFE4 => {
+            let left_out = game.r_00bfe4();
+            (regs.x, regs.c) = (left_out, left_out);
+        }
         _ => return false,
     }
     true
