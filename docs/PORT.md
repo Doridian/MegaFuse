@@ -82,19 +82,16 @@ Two builds, then:
   cycle. tools/port_check.py, tools/timeline_check.py and
   tools/sound_check.py run it (or `MEGAFUSE=path`): the hardware's model,
   the sound and the translator stay held to the original.
-- the waits build (`make waits`: `--features waits`, in
-  `target/waits/`), for checking only: the exact build, but the
-  routines that wait for the frame (`rewritten/waits/`, which can't be
-  run on their own) are called through a wrapper (`w_XXXXXX`,
-  `translated/waits.rs`) that runs the rewrite and, from the same
-  state, the translation (`t_XXXXXX`), compares what they leave (work
-  RAM but the stack, the registers given back; `Game::check_wait`) and
-  goes on from the translation's, so the console's time stays the
-  original's to the cycle (the translation runs last, so what the
-  frontend is given for a frame ends as its). Every call of each is checked in the game's
-  own run: `MEGAFUSE=target/waits/release/megafuse tools/port_check.py`
-  must stay the same to the end, and the run prints `wait check:` for
-  each call that differs. In the port the wrapper is the rewrite.
+
+A third, the waits build (`make waits`), checked the routines that wait
+for the frame, which can't be run on their own: the exact build, but
+each of them called through a wrapper that ran the rewrite and, from the
+same state, the translation, compared what they left and went on from
+the translation's, with the console's time.  Its checks passed on every
+pad script to its end, no call differing, and it was retired (docs/
+ROADMAP.md, "Next: interfaces"): it called the translation under the
+register signatures the interfaces change.  Those routines are now run
+only in the port's own build.
 
 A rewrite is checked against the original call by call:
 `tools/rewrite_check.py [ADDR...]` (every rewritten routine by default)
@@ -107,9 +104,11 @@ entry state (`megafuse --routines`): the same work RAM (but the stack,
 and what an interrupt during the call changes) and the same registers
 and flags the callers read. `tools/routine_check.py ADDR --script ...`
 does one routine, one script. A routine that waits for the frame can't
-run on its own (the check says so and leaves it to the waits build);
-one no script calls is reviewed by
-reading only, and its doc comment says so.
+run on its own, nor can one that needs what a snapshot can't bring (the
+vertical interrupt's pads, the reset's pause, the time over frames:
+`NOT_ALONE` in the tool); the check names them and leaves them out.
+One no script calls is reviewed by reading only, and its doc comment
+says so.
 
 How a rewrite is written:
 
@@ -125,25 +124,17 @@ How a rewrite is written:
   their use too.
 - No `insn`, `extra` or `skip_refresh`: no console time. A wait for the
   hardware (the Z80's bus, a DMA) polls with `self.pass(cycles)` between
-  tries; the wait for the vertical blank is `self.idle()`.  Where the
-  original's time shows in what the game does (the random numbers take
-  in the vertical interrupt's count, so where it comes in a wait
-  matters), a routine in `rewritten/waits/` spends it for the checks
-  only: `self.spend(cycles)` before an instruction's effects, the time
-  of the one before (`spends` for several, `spend_last` for a `jmp` or
-  `rts`), counted as the translation counts it (the bus refresh too);
-  the port spends none.  A pause the port keeps (the Z80's start) is
-  `self.tick(cycles)` (`tick_long` for a MOVEM.L): `pass` in the port,
-  the translation's count in the checks.
+  tries; the wait for the vertical blank is `self.idle()`.  A pause the
+  port keeps (the Z80's start) passes an instruction at a time,
+  `self.tick(cycles)` (`tick_long` for a MOVEM.L).  Where the original's
+  time shows in what the game does (the random numbers take in the
+  vertical interrupt's count), the port parts from the original: it
+  spends no time where the rewrites run.
 - Only the flags the signature returns are computed, exactly as the
   original leaves them (X travels far: see below), and only where the
   analysis says a caller reads them.
 - The interrupt mask moves as in the original (`self.set_ipl`).
 - Calls go to `self.r_XXXXXX` whether the callee is rewritten or not.
-- A routine that waits for the frame (or never returns to its caller
-  within one, as the main loop's step) goes in `rewritten/waits/`,
-  with nothing of the other rewritten modules (the waits build hasn't
-  them): it is checked through the waits build.
 
 The analysis keeps the signatures tight (Translation, 4): no routine
 returns N, Z, V and C for nothing, and data registers go by byte, word
@@ -230,23 +221,22 @@ the scripts that reach them, up to 24000 calls): the start's task
 (`lo_*.rs`, with additions to `vdp.rs`, `task.rs` and `sprite.rs`).
 `func_000E9E`, `func_00108C`, `func_001030`, `func_0179EA`,
 `func_018876` and `func_018D80` differ as their translation does.
-Then the routines that wait for the frame (`rewritten/waits/`, checked
-through the waits build): the reset (`func_007AAE`), the main loop's
-pass (`loc_009368`) and `func_0082FA` (`wa_main.rs`, `wa_screen.rs`),
-the vertical interrupt's handler (`wa_vint.rs`) and the pads read in it
-(`wa_pads.rs`), the menu's page changes and waits through
-`func_010578` (`wb_*.rs`), and the reset's Z80 start and pause, the
-task after a life is lost and `func_0120B4` (`wc_*.rs`).  Nothing of
-the game stays translated.  Every call of them is the same in the
-waits build over the scripts, to their ends.  The main loop's pass,
-`func_003242` (the 64 cycles before the stage starts again) and the
-reset spend the original's time (`spend`): at a soft reset (after the
-credits, ending-reset.txt) the interrupts are let in through the
-reset's checksum, the Z80's start and the clearing of work RAM, some
-150 frames, and where the vertical interrupt comes in the clearing
-decides which of its counts are kept, so the reset spends its time
-instruction by instruction and ends on the translation's cycle (the
-part only power on runs, with the interrupts masked, spends none).
+Then the routines that wait for the frame (checked through the waits
+build, since retired): the frame wait (`frame.rs`), the reset
+(`func_007AAE`), the main loop's pass (`loc_009368`) and `func_0082FA`
+(`wa_main.rs`, `wa_screen.rs`), the vertical interrupt's handler
+(`wa_vint.rs`) and the pads read in it (`wa_pads.rs`), the menu's page
+changes and waits through `func_010578` (`wb_*.rs`), and the reset's
+Z80 start and pause, the task after a life is lost and `func_0120B4`
+(`wc_*.rs`).  Nothing of the game stays translated.  Every call of them
+was the same in the waits build over the scripts, to their ends.  For
+it, the main loop's pass, `func_003242` (the 64 cycles before the stage
+starts again) and the reset spent the original's time, instruction by
+instruction: at a soft reset (after the credits, ending-reset.txt) the
+interrupts are let in through the reset's checksum, the Z80's start and
+the clearing of work RAM, some 150 frames, and where the vertical
+interrupt comes in the clearing decides which of its counts are kept.
+The port spends none of it.
 What the rewriting found odd in
 the disassembly and the game is in docs/ODDITIES.md.  A routine that takes
 arguments on the stack (`func_001222`, `func_0003E8`) is checked
@@ -486,7 +476,8 @@ frame's start, so a rollback's snapshot doesn't carry it.
 
 ## Checking it
 
-`tools/port_check.py [SCRIPT...]` runs the port (`target/release/megafuse`)
+`tools/port_check.py [SCRIPT...]` runs the exact build
+(`target/exact/release/megafuse`, `make exact`; `MEGAFUSE=` another)
 and the original in Genesis Plus GX on the pad scripts with `--hashes`
 (each frame's CRC-32 of work RAM, the stack aside, and of the picture)
 and reports the first frame that differs, dumped: the RAM bytes, the

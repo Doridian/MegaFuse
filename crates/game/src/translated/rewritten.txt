@@ -17420,7 +17420,7 @@
     }
 
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn t_003242(&mut self, regs: &mut Regs) {
+    pub fn r_003242(&mut self, regs: &mut Regs) {
         let mut d0: u32 = regs.d0;
         let mut d1: u32 = regs.d1;
         let mut d2: u32 = regs.d2;
@@ -18245,7 +18245,7 @@
     }
 
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn t_003486(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32) {
+    pub fn r_003486(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32) {
         let mut d0: u32 = d0;
         let mut d1: u32 = d1;
         let mut d2: u32 = d2;
@@ -43769,7 +43769,7 @@
     }
 
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn t_007aae(&mut self, regs: &mut Regs) {
+    pub fn r_007aae(&mut self, regs: &mut Regs) {
         let mut d0: u32 = regs.d0;
         let mut d1: u32 = regs.d1;
         let mut d2: u32 = regs.d2;
@@ -44122,7 +44122,7 @@
                                     }
                                 }
                                 self.insn(0x007C12, 20);
-                                (d2, d3, d4, d5, a1, a2, a3, a4, a5) = self.w_003486(d0, d1, d2, d3, d4, d5, d6, d7, a2, a3, a4, a5, a6);
+                                (d2, d3, d4, d5, a1, a2, a3, a4, a5) = self.r_003486(d0, d1, d2, d3, d4, d5, d6, d7, a2, a3, a4, a5, a6);
                                 self.insn(0x007C18, 8);
                                 a0 = 0xFFFF8000_u32;
                                 self.insn(0x007C1C, 8);
@@ -44199,7 +44199,7 @@
     }
 
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn t_007c5a(&mut self) {
+    pub fn r_007c5a(&mut self) {
         let mut d0: u32 = 0;
         let mut d1: u32 = 0;
         let mut d2: u32 = 0;
@@ -44470,7 +44470,7 @@
                                                                         self.insn(0x007DB4, 16);
                                                                         self.set_ipl(s62_w_ipl);
                                                                         self.insn(0x007DB6, 20);
-                                                                        d0 = self.w_007e1e(d1, d7);
+                                                                        d0 = self.r_007e1e(d1, d7);
                                                                         break 'l007dbc;
                                                                     }
                                                                 }
@@ -44541,7 +44541,7 @@
     }
 
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn t_007dfa(&mut self) {
+    pub fn r_007dfa(&mut self) {
         let mut d0: u32 = 0;
         let mut d1: u32 = 0;
         let mut d2: u32 = 0;
@@ -44615,7 +44615,7 @@
     }
 
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn t_007e1e(&mut self, d1: u32, d7: u32) -> u32 {
+    pub fn r_007e1e(&mut self, d1: u32, d7: u32) -> u32 {
         let mut d0: u32 = 0;
         let mut d1: u32 = d1;
         let mut d2: u32 = 0;
@@ -44694,7 +44694,7 @@
                                 self.insn(0x007E70, 4);
                                 d0 = 0_u32;
                                 self.insn(0x007E72, 18);
-                                d0 = self.w_007e92(d0, d7, a1);
+                                d0 = self.r_007e92(d0, d7, a1);
                                 self.insn(0x007E76, 8);
                                 self.write8(a1, (d0 as u8));
                                 self.insn(0x007E78, 12);
@@ -44707,7 +44707,7 @@
                                     self.insn(0x007E80, 4);
                                     d0 = 4_u32;
                                     self.insn(0x007E82, 18);
-                                    d0 = self.w_007e92(d0, d7, a1);
+                                    d0 = self.r_007e92(d0, d7, a1);
                                     self.insn(0x007E86, 12);
                                     self.write8(a1.wrapping_add(1_u32), (d0 as u8));
                                     break 'l007e8a;
@@ -44731,7 +44731,7 @@
     }
 
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn t_007e92(&mut self, d0: u32, d7: u32, a1: u32) -> u32 {
+    pub fn r_007e92(&mut self, d0: u32, d7: u32, a1: u32) -> u32 {
         let mut d0: u32 = d0;
         let mut d1: u32 = 0;
         let mut d2: u32 = 0;
@@ -44791,7 +44791,7 @@
         self.insn(0x007EB0, 8);
         a0 = a0.wrapping_add(((d0 as u16) as i16 as i32 as u32));
         self.insn(0x007EB2, 18);
-        (d0, d1) = self.w_007ee8(d1, a0);
+        (d0, d1) = self.r_007ee8(d1, a0);
         self.insn(0x007EB4, 8);
         s42_w = (d0 as u16);
         self.insn(0x007EB6, 8);
@@ -44910,7 +44910,7 @@
     }
 
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn t_007ed4(&mut self, regs: &mut Regs) {
+    pub fn r_007ed4(&mut self, regs: &mut Regs) {
         let mut d0: u32 = regs.d0;
         let mut d1: u32 = regs.d1;
         let mut d2: u32 = 0;
@@ -45320,7 +45320,7 @@
     }
 
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn t_007ee8(&mut self, d1: u32, a0: u32) -> (u32, u32) {
+    pub fn r_007ee8(&mut self, d1: u32, a0: u32) -> (u32, u32) {
         let mut d0: u32 = 0;
         let mut d1: u32 = d1;
         let mut d2: u32 = 0;
@@ -45352,7 +45352,7 @@
         self.insn(0x007EEE, 12);
         self.write8(a0, 0x70_u8);
         self.insn(0x007EF2, 18);
-        (d0, d1) = self.w_007f04(d0, d1, a0);
+        (d0, d1) = self.r_007f04(d0, d1, a0);
         self.insn(0x007EF4, 4);
         d1 = d1.rotate_left(0x10_u32);
         self.insn(0x007EF6, 12);
@@ -45362,7 +45362,7 @@
         let t2: u16 = t1.wrapping_add((d0 as u16));
         d0 = (d0 & 0xFFFF_0000) | u32::from(t2);
         self.insn(0x007EFC, 18);
-        (d0, d1) = self.w_007f04(d0, d1, a0);
+        (d0, d1) = self.r_007f04(d0, d1, a0);
         self.insn(0x007EFE, 12);
         self.extra(16);
         self.skip_refresh();
@@ -45371,7 +45371,7 @@
     }
 
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn t_007f04(&mut self, d0: u32, d1: u32, a0: u32) -> (u32, u32) {
+    pub fn r_007f04(&mut self, d0: u32, d1: u32, a0: u32) -> (u32, u32) {
         let mut d0: u32 = d0;
         let mut d1: u32 = d1;
         let mut d2: u32 = 0;
@@ -45548,7 +45548,7 @@
     }
 
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn t_007fc2(&mut self, d0: u32, d1: u32, d7: u32, a0: u32, a1: u32) {
+    pub fn r_007fc2(&mut self, d0: u32, d1: u32, d7: u32, a0: u32, a1: u32) {
         let mut d0: u32 = d0;
         let mut d1: u32 = d1;
         let mut d2: u32 = 0;
@@ -45603,7 +45603,7 @@
                         break 'l007fee;
                     } else {
                         self.insn(0x007FEA, 18);
-                        (d0, d1, d6, d7, a1, c) = self.w_007ff4(d0, d1, d6, d7, a0, a1);
+                        (d0, d1, d6, d7, a1, c) = self.r_007ff4(d0, d1, d6, d7, a0, a1);
                         break 'l007fee;
                     }
                 }
@@ -45616,7 +45616,7 @@
     }
 
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn t_007ff4(&mut self, d0: u32, d1: u32, d6: u32, d7: u32, a0: u32, a1: u32) -> (u32, u32, u32, u32, u32, bool) {
+    pub fn r_007ff4(&mut self, d0: u32, d1: u32, d6: u32, d7: u32, a0: u32, a1: u32) -> (u32, u32, u32, u32, u32, bool) {
         let mut d0: u32 = d0;
         let mut d1: u32 = d1;
         let mut d2: u32 = 0;
@@ -46126,7 +46126,7 @@
         self.insn(0x00812E, 10);
         {
             let mut unwound = false;
-            (d0, d1, d6, d7, a1, c) = self.w_007ff4(d0, d1, d6, d7, a0, a1);
+            (d0, d1, d6, d7, a1, c) = self.r_007ff4(d0, d1, d6, d7, a0, a1);
             regs.d0 = d0;
             regs.d1 = d1;
             regs.d6 = d6;
@@ -46426,7 +46426,7 @@
         self.insn(0x00821C, 20);
         x = self.r_0103d4();
         self.insn(0x008222, 18);
-        (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a4, a5, a6) = self.w_0082fa(d4);
+        (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a4, a5, a6) = self.r_0082fa(d4);
         self.insn(0x008226, 18);
         let mut unwound = false;
         (x, c, unwound) = self.r_000522(d6, 0x822A_u32);
@@ -47080,7 +47080,7 @@
     }
 
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn t_0082fa(&mut self, d4: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
+    pub fn r_0082fa(&mut self, d4: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
         let mut d0: u32 = 0;
         let mut d1: u32 = 0;
         let mut d2: u32 = 0;
@@ -47267,7 +47267,7 @@
                                 self.insn(0x0083EE, 20);
                                 self.set_ipl(self.ipl() & 0);
                                 self.insn(0x0083F2, 20);
-                                self.w_007dfa();
+                                self.r_007dfa();
                                 self.insn(0x0083F8, 20);
                                 self.write16(0xFF5800_u32, 0_u16);
                                 self.insn(0x0083FE, 12);
@@ -52251,7 +52251,7 @@
     }
 
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn t_009368(&mut self, regs: &mut Regs) {
+    pub fn r_009368(&mut self, regs: &mut Regs) {
         let mut d0: u32 = regs.d0;
         let mut d1: u32 = regs.d1;
         let mut d2: u32 = regs.d2;
@@ -52276,7 +52276,7 @@
         let mut s2_w: u16 = 0;
         'l0093a0: {
             self.insn(0x009368, 20);
-            self.w_007dfa();
+            self.r_007dfa();
             self.insn(0x00936E, 12);
             s2_w = 0xEEE_u16;
             self.insn(0x009372, 18);
@@ -91392,7 +91392,7 @@
     }
 
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn t_010450(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
+    pub fn r_010450(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
         let mut d0: u32 = 0;
         let mut d1: u32 = d1;
         let mut d2: u32 = d2;
@@ -91474,13 +91474,13 @@
         a0 = 0x10A18_u32;
         {
             let mut unwound = false;
-            (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.w_0104ae(d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5);
+            (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.r_0104ae(d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5);
             return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c);
         }
     }
 
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn t_0104ae(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
+    pub fn r_0104ae(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
         let mut d0: u32 = 0;
         let mut d1: u32 = d1;
         let mut d2: u32 = d2;
@@ -91574,7 +91574,7 @@
         self.insn(0x01050C, 20);
         c = self.r_011a82();
         self.insn(0x010512, 20);
-        (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.w_010578(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+        (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.r_010578(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
         if self.restarted.is_some() {
             return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c);
         }
@@ -91701,7 +91701,7 @@
     }
 
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn t_010578(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
+    pub fn r_010578(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
         let mut d0: u32 = d0;
         let mut d1: u32 = d1;
         let mut d2: u32 = d2;
@@ -91797,7 +91797,7 @@
             return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c);
         }
         self.insn(0x0105A2, 20);
-        self.w_007dfa();
+        self.r_007dfa();
         self.insn(0x0105A8, 16);
         self.write8(0xFFFF9432_u32, 1_u8);
         c = false;
@@ -93307,7 +93307,7 @@
     }
 
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn t_010a7e(&mut self, regs: &mut Regs) {
+    pub fn r_010a7e(&mut self, regs: &mut Regs) {
         let mut d0: u32 = regs.d0;
         let mut d1: u32 = regs.d1;
         let mut d2: u32 = regs.d2;
@@ -93344,7 +93344,7 @@
         self.insn(0x010A8E, 10);
         {
             let mut unwound = false;
-            (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.w_010a9a(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+            (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.r_010a9a(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
             regs.d0 = d0;
             regs.d1 = d1;
             regs.d2 = d2;
@@ -93368,7 +93368,7 @@
     }
 
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn t_010a92(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool) {
+    pub fn r_010a92(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool) {
         let mut d0: u32 = d0;
         let mut d1: u32 = d1;
         let mut d2: u32 = d2;
@@ -93396,13 +93396,13 @@
         self.r_0034b6(d0);
         {
             let mut unwound = false;
-            (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.w_010a9a(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+            (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.r_010a9a(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
             return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x);
         }
     }
 
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn t_010a9a(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
+    pub fn r_010a9a(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
         let mut d0: u32 = d0;
         let mut d1: u32 = d1;
         let mut d2: u32 = d2;
@@ -93444,7 +93444,7 @@
         self.insn(0x010AB2, 10);
         {
             let mut unwound = false;
-            (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.w_011a9c(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+            (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.r_011a9c(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
             return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c);
         }
     }
@@ -94211,7 +94211,7 @@
             c = false;
             {
                 let mut unwound = false;
-                (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.w_010c04(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+                (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.r_010c04(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
                 regs.d0 = d0;
                 regs.d1 = d1;
                 regs.d2 = d2;
@@ -94236,7 +94236,7 @@
     }
 
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn t_010c04(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
+    pub fn r_010c04(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
         let mut d0: u32 = d0;
         let mut d1: u32 = d1;
         let mut d2: u32 = d2;
@@ -94282,13 +94282,13 @@
         self.insn(0x010C24, 10);
         {
             let mut unwound = false;
-            (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.w_011a9c(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+            (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.r_011a9c(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
             return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c);
         }
     }
 
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn t_010c54(&mut self, regs: &mut Regs) {
+    pub fn r_010c54(&mut self, regs: &mut Regs) {
         let mut d0: u32 = regs.d0;
         let mut d1: u32 = regs.d1;
         let mut d2: u32 = regs.d2;
@@ -94317,7 +94317,7 @@
         self.insn(0x010C58, 24);
         self.write32(a6.wrapping_add(0x1C_u32), 0x10CC6_u32);
         self.insn(0x010C60, 20);
-        (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.w_010a9a(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+        (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.r_010a9a(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
         if self.restarted.is_some() {
             regs.d0 = d0;
             regs.d1 = d1;
@@ -94807,7 +94807,7 @@
                             self.write8(0xFFFFAD3B_u32, 0_u8);
                             c = false;
                             self.insn(0x010DCE, 20);
-                            (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x) = self.w_010a92(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+                            (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x) = self.r_010a92(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
                             if self.restarted.is_some() {
                                 regs.d0 = d0;
                                 regs.d1 = d1;
@@ -94865,7 +94865,7 @@
                             self.insn(0x010DBE, 10);
                             {
                                 let mut unwound = false;
-                                (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.w_01109a(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+                                (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.r_01109a(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
                                 regs.d0 = d0;
                                 regs.d1 = d1;
                                 regs.d2 = d2;
@@ -94894,7 +94894,7 @@
                     self.insn(0x010D78, 16);
                     self.write8(0xFFFFAD3B_u32, 0_u8);
                     self.insn(0x010D7C, 20);
-                    (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.w_010c04(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+                    (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.r_010c04(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
                     if self.restarted.is_some() {
                         regs.d0 = d0;
                         regs.d1 = d1;
@@ -95677,7 +95677,7 @@
                         if !c {
                             {
                                 let mut unwound = false;
-                                (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.w_01109a(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+                                (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.r_01109a(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
                                 regs.d0 = d0;
                                 regs.d1 = d1;
                                 regs.d2 = d2;
@@ -95730,7 +95730,7 @@
                     self.insn(0x01106C, 24);
                     self.write32(a6.wrapping_add(0x1C_u32), 0x10CC6_u32);
                     self.insn(0x011074, 20);
-                    (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.w_010c04(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+                    (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.r_010c04(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
                     if self.restarted.is_some() {
                         regs.d0 = d0;
                         regs.d1 = d1;
@@ -95782,7 +95782,7 @@
     }
 
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn t_01109a(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
+    pub fn r_01109a(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
         let mut d0: u32 = d0;
         let mut d1: u32 = d1;
         let mut d2: u32 = d2;
@@ -95825,7 +95825,7 @@
         self.insn(0x0110BE, 8);
         d0 = (d0 & 0xFFFF_FF00) | u32::from(0_u8);
         self.insn(0x0110C2, 20);
-        (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.w_011a9c(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+        (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.r_011a9c(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
         if self.restarted.is_some() {
             return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c);
         }
@@ -95965,7 +95965,7 @@
     }
 
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn t_01111e(&mut self, regs: &mut Regs) {
+    pub fn r_01111e(&mut self, regs: &mut Regs) {
         let mut d0: u32 = regs.d0;
         let mut d1: u32 = regs.d1;
         let mut d2: u32 = regs.d2;
@@ -96054,7 +96054,7 @@
             let mut unwound = false;
             {
                 let mut regs = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, n, z, v, c, unwound: false };
-                self.w_011150(&mut regs);
+                self.r_011150(&mut regs);
                 d0 = regs.d0;
                 d1 = regs.d1;
                 d2 = regs.d2;
@@ -96097,7 +96097,7 @@
     }
 
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn t_011150(&mut self, regs: &mut Regs) {
+    pub fn r_011150(&mut self, regs: &mut Regs) {
         let mut d0: u32 = regs.d0;
         let mut d1: u32 = regs.d1;
         let mut d2: u32 = regs.d2;
@@ -96466,7 +96466,7 @@
                 self.insn(0x0111FC, 10);
                 {
                     let mut unwound = false;
-                    (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.w_011a9c(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+                    (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.r_011a9c(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
                     regs.d0 = d0;
                     regs.d1 = d1;
                     regs.d2 = d2;
@@ -99186,7 +99186,7 @@
     }
 
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn t_011a38(&mut self, regs: &mut Regs) {
+    pub fn r_011a38(&mut self, regs: &mut Regs) {
         let mut d0: u32 = regs.d0;
         let mut d1: u32 = regs.d1;
         let mut d2: u32 = regs.d2;
@@ -99254,7 +99254,7 @@
         self.insn(0x011A6A, 10);
         {
             let mut unwound = false;
-            (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.w_0104ae(d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5);
+            (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.r_0104ae(d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5);
             regs.d0 = d0;
             regs.d1 = d1;
             regs.d2 = d2;
@@ -99382,7 +99382,7 @@
     }
 
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn t_011a9c(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
+    pub fn r_011a9c(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
         let mut d0: u32 = d0;
         let mut d1: u32 = d1;
         let mut d2: u32 = d2;
@@ -99409,7 +99409,7 @@
         self.insn(0x011AA0, 10);
         {
             let mut unwound = false;
-            (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.w_010578(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+            (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.r_010578(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
             return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c);
         }
     }
@@ -101295,7 +101295,7 @@
     }
 
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn t_0120b4(&mut self, regs: &mut Regs) {
+    pub fn r_0120b4(&mut self, regs: &mut Regs) {
         let mut d0: u32 = regs.d0;
         let mut d1: u32 = regs.d1;
         let mut d2: u32 = regs.d2;
@@ -157181,7 +157181,7 @@
         self.extra(if z { 0 } else { 2 });
         if z {
             self.insn(0x01A74A, 20);
-            (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.w_010450(d1, d2, d3, d4, d5, d6, d7, a2, a3, a4, a5, a6);
+            (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) = self.r_010450(d1, d2, d3, d4, d5, d6, d7, a2, a3, a4, a5, a6);
             if self.restarted.is_some() {
                 regs.d0 = d0;
                 regs.d1 = d1;
@@ -157530,7 +157530,7 @@
             let mut unwound = false;
             {
                 let mut regs = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, n, z, v, c, unwound: false };
-                self.w_007aae(&mut regs);
+                self.r_007aae(&mut regs);
                 self.restarted = Some(regs);
             }
             regs.d0 = d0;

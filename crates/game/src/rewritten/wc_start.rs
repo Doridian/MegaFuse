@@ -18,9 +18,8 @@ impl Game {
     /// (the reset sets the status register only on the power-on path),
     /// so the vertical blank's handler runs some 74 times in the
     /// pause: it passes turn by turn, an instruction at a time
-    /// ([`Game::tick`]: in the checks as the translation counts it,
-    /// the bus refresh in).  Gives back d2-d5 and a2-a5 as
-    /// they came and a1 past the program's copy.
+    /// ([`Game::tick`]).  Gives back d2-d5 and a2-a5 as they came and
+    /// a1 past the program's copy.
     #[allow(clippy::too_many_arguments)]
     pub fn r_003486(&mut self, d0: u32, _d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, _d6: u32, _d7: u32, a2: u32, a3: u32, a4: u32, a5: u32, _a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32) {
         // the jsr

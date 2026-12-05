@@ -7,12 +7,6 @@ mod ops;
 // rewritten routines too: the console's time to the cycle
 #[cfg(not(feature = "exact"))]
 mod rewritten;
-// the routines that wait for the frame, rewritten: kept in the waits
-// build (feature `waits`), the exact build but these, which
-// tools/port_check.py holds to the original frame by frame
-#[cfg(any(not(feature = "exact"), feature = "waits"))]
-#[path = "rewritten/waits/mod.rs"]
-mod waits;
 mod translated;
 
 pub use translated::RESET;
@@ -67,10 +61,6 @@ pub trait Hardware {
     fn save(&self) -> Box<dyn std::any::Any + Send>;
     /// The hardware's state back.
     fn restore(&mut self, state: &dyn std::any::Any);
-    /// A rehearsal (the waits build's checks, [`Game::check_wait`]): the
-    /// frames that end meanwhile are run again after, so they take only
-    /// their input from the frontend, and give it nothing.
-    fn rehearse(&mut self, _on: bool) {}
 }
 
 /// The registers a family of routines called through a pointer share
@@ -121,17 +111,6 @@ pub struct Game {
     /// Tests: the clock past which a routine run on its own is taken to
     /// wait for ever (a wait whose end the snapshot can't bring).
     pub deadline: Option<u64>,
-    /// The waits build: a wait's translation running for its check
-    /// ([`Game::check_wait`]), whose waits run translated too.
-    #[cfg(feature = "waits")]
-    shadow: bool,
-    /// The waits build: the checks that differed so far.
-    #[cfg(feature = "waits")]
-    pub waits_differ: u32,
-    /// The waits build: the rehearsals under way (a check inside a
-    /// rewrite's run is one inside another).
-    #[cfg(feature = "waits")]
-    rehearsals: u32,
 }
 
 /// What the 68000's side keeps: work RAM, the time, the interrupt mask,
@@ -270,12 +249,6 @@ impl Game {
             timeline: None,
             restarted: None,
             deadline: None,
-            #[cfg(feature = "waits")]
-            shadow: false,
-            #[cfg(feature = "waits")]
-            waits_differ: 0,
-            #[cfg(feature = "waits")]
-            rehearsals: 0,
         }
     }
 
@@ -333,14 +306,6 @@ impl Game {
         }
         self.refresh();
         self.pending = u64::from(base) * 7;
-    }
-
-    /// An instruction starts, unrecorded ([`Game::spend`], [`Game::tick`]).
-    #[cfg(feature = "exact")]
-    fn insn_start(&mut self) {
-        self.take_pending();
-        self.refresh();
-        self.check_deadline();
     }
 
     /// The time before an instruction gone: the interrupts due taken.
@@ -470,80 +435,6 @@ impl Game {
         self.set_ipl(saved);
     }
 
-    /// The waits build (docs/PORT.md, "Rewriting"): a call of a
-    /// rewritten wait for the frame (`func_entry`), checked.  From the
-    /// same state the rewrite runs (`got`, up to 600 frames: a
-    /// menu loads its screen for longer than 30) and then the
-    /// translation (`want`); what they leave (work RAM below the stack,
-    /// the registers they give back, a soft reset, or a panic) is
-    /// compared, and the game goes on from the translation's, with the
-    /// console's time.  The rewrite's run is a rehearsal
-    /// ([`Hardware::rehearse`]: the frames ending in it take their
-    /// input, the pads, and give the frontend nothing).  Inside the
-    /// translation a wait runs translated, unchecked.
-    #[cfg(feature = "waits")]
-    pub(crate) fn check_wait<T: std::fmt::Debug>(
-        &mut self,
-        entry: u32,
-        want: impl FnOnce(&mut Self) -> T,
-        got: impl FnOnce(&mut Self) -> T,
-    ) -> T {
-        if self.shadow {
-            return want(self);
-        }
-        let before = self.save();
-        let (restarted, deadline) = (self.restarted, self.deadline);
-        self.deadline = Some(before.state.clock + 600 * FRAME);
-        self.rehearsals += 1;
-        self.hw.rehearse(true);
-        let g = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| got(self)));
-        self.rehearsals -= 1;
-        self.hw.rehearse(self.rehearsals > 0);
-        self.deadline = deadline;
-        let ram_got = self.state.ram.clone();
-        let restarted_got = self.restarted;
-        self.restore(&before);
-        self.restarted = restarted;
-        self.shadow = true;
-        let w = want(self);
-        self.shadow = false;
-        let mut diffs = Vec::new();
-        match &g {
-            Ok(g) => {
-                let (gs, ws) = (format!("{g:?}"), format!("{w:?}"));
-                if gs != ws {
-                    diffs.push(format!("results {gs} / {ws}"));
-                }
-                if restarted_got.is_some() != self.restarted.is_some() {
-                    diffs.push("the soft reset".to_string());
-                }
-                let ram: Vec<String> = (0..0xFE00)
-                    .filter(|&i| ram_got[i] != self.state.ram[i])
-                    .map(|i| format!("{i:04X}:{:02X}/{:02X}", ram_got[i], self.state.ram[i]))
-                    .collect();
-                if !ram.is_empty() {
-                    let more = if ram.len() > 8 { " ..." } else { "" };
-                    diffs.push(format!("RAM {}{more} ({} bytes)", ram[..ram.len().min(8)].join(" "), ram.len()));
-                }
-            }
-            Err(e) => diffs.push(format!(
-                "panic: {}",
-                e.downcast_ref::<String>().map(String::as_str)
-                    .or_else(|| e.downcast_ref::<&str>().copied())
-                    .unwrap_or("?")
-            )),
-        }
-        if !diffs.is_empty() {
-            self.waits_differ += 1;
-            eprintln!(
-                "wait check: func_{entry:06X} at frame {}: {} (rewrite/translation)",
-                before.state.clock / FRAME,
-                diffs.join("; ")
-            );
-        }
-        w
-    }
-
     /// The 68000 waits (a rewritten wait, docs/PORT.md "Rewriting"):
     /// time passes to the next of the frame's events (a line, the
     /// vertical interrupt), which come as they would.
@@ -555,71 +446,18 @@ impl Game {
         self.check_deadline();
     }
 
-    /// Console time a rewrite spends only for the checks (docs/PORT.md,
-    /// "Rewriting"): `cycles` where the original's time shows in what
-    /// the game does (the random numbers take in the frame count), so
-    /// the exact and waits builds keep the original's time through the
-    /// rewrite.  The port spends none.  As [`Game::insn`] counts it:
-    /// the instruction before's `cycles` gone, the next starts (the
-    /// interrupts due, then the bus refresh).
-    #[inline]
-    pub fn spend(&mut self, cycles: u32) {
-        #[cfg(feature = "exact")]
-        {
-            self.pending += u64::from(cycles) * 7;
-            self.insn_start();
-        }
-        #[cfg(not(feature = "exact"))]
-        let _ = cycles;
-    }
-
-    /// [`Game::spend`] for a routine's last instruction (a `jmp`, an
-    /// `rts`): its time is spent when the next starts, the caller's.
-    #[inline]
-    pub fn spend_last(&mut self, cycles: u32) {
-        #[cfg(feature = "exact")]
-        {
-            self.pending += u64::from(cycles) * 7;
-        }
-        #[cfg(not(feature = "exact"))]
-        let _ = cycles;
-    }
-
-    /// [`Game::spend`] for instructions one after another: each's time
-    /// gone, the next starts.
-    #[inline]
-    pub fn spends(&mut self, each: &[u32]) {
-        for &cycles in each {
-            self.spend(cycles);
-        }
-    }
-
     /// An instruction of a wait the port runs too (a pause the Z80
-    /// takes its time in): `cycles` pass in the port; the exact and
-    /// waits builds count them as [`Game::insn`] does (the bus refresh
-    /// in), so the checks see the original's time.
+    /// takes its time in, a DMA polled for): its `cycles` pass
+    /// ([`Game::pass`]).
     #[inline]
     pub fn tick(&mut self, cycles: u32) {
-        #[cfg(feature = "exact")]
-        {
-            self.insn_start();
-            self.pending = u64::from(cycles) * 7;
-        }
-        #[cfg(not(feature = "exact"))]
         self.pass(cycles);
     }
 
     /// [`Game::tick`] for a long instruction (MOVEM.L): `base` cycles,
-    /// then `long` more that the bus refresh due in them doesn't add to.
+    /// then `long` more.
     #[inline]
     pub fn tick_long(&mut self, base: u32, long: u32) {
-        #[cfg(feature = "exact")]
-        {
-            self.tick(base);
-            self.extra(long);
-            self.skip_refresh();
-        }
-        #[cfg(not(feature = "exact"))]
         self.pass(base + long);
     }
 

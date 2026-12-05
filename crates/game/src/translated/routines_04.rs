@@ -3760,7 +3760,7 @@ impl Game {
 
     #[cfg(feature = "exact")]
     #[allow(unused_mut, unused_variables, unused_assignments, unreachable_code, clippy::all)]
-    pub fn t_009368(&mut self, regs: &mut Regs) {
+    pub fn r_009368(&mut self, regs: &mut Regs) {
         let mut d0: u32 = regs.d0;
         let mut d1: u32 = regs.d1;
         let mut d2: u32 = regs.d2;
@@ -3785,7 +3785,7 @@ impl Game {
         let mut s2_w: u16 = 0;
         'l0093a0: {
             self.insn(0x009368, 20);
-            self.w_007dfa();
+            self.r_007dfa();
             self.insn(0x00936E, 12);
             s2_w = 0xEEE_u16;
             self.insn(0x009372, 18);

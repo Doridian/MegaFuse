@@ -3077,7 +3077,7 @@ impl Game {
             let mut unwound = false;
             {
                 let mut regs = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, n, z, v, c, unwound: false };
-                self.w_007aae(&mut regs);
+                self.r_007aae(&mut regs);
                 self.restarted = Some(regs);
             }
             regs.d0 = d0;

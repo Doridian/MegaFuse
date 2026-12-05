@@ -50,7 +50,7 @@ TARGET    = $(BUILD_DIR)/$(BASENAME).$(VERSION)
 S_FILES  := $(wildcard asm/*.s)
 O_FILES  := $(patsubst asm/%.s,$(BUILD_DIR)/asm/%.o,$(S_FILES))
 
-.PHONY: all extract clean distclean setup test check shift-check port exact waits
+.PHONY: all extract clean distclean setup test check shift-check port exact
 .DEFAULT_GOAL := all
 
 all: check
@@ -129,10 +129,6 @@ port:
 # (target/exact/release/megafuse: docs/PORT.md, "Rewriting")
 exact:
 	cargo build --release -p megafuse --features exact --target-dir target/exact
-
-# the exact build but the rewritten waits for the frame (their check)
-waits:
-	cargo build --release -p megafuse --features waits --target-dir target/waits
 
 clean:
 	rm -rf asm build

@@ -17,7 +17,6 @@ mod routines_12;
 mod routines_13;
 mod families;
 mod by_address;
-mod waits;
 
 /// The reset routine (the vector at 4).
 pub const RESET: u32 = 0x007AAE;
@@ -25,12 +24,12 @@ pub const RESET: u32 = 0x007AAE;
 impl crate::Game {
     /// The reset routine, to the main loop (the jump to it returns).
     pub(crate) fn call_reset(&mut self, regs: &mut crate::Regs) {
-        self.w_007aae(regs);
+        self.r_007aae(regs);
     }
 
     /// A pass of the main loop (routines.STEP).
     pub(crate) fn call_step(&mut self, regs: &mut crate::Regs) {
-        self.w_009368(regs);
+        self.r_009368(regs);
     }
 
     /// The handler of interrupt level (the vectors at 0x60 on).
@@ -41,7 +40,7 @@ impl crate::Game {
             3 => self.r_000260(),
             4 => self.r_000260(),
             5 => self.r_000260(),
-            6 => self.w_007c5a(),
+            6 => self.r_007c5a(),
             7 => self.r_000260(),
             _ => {}
         }

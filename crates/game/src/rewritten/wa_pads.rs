@@ -5,8 +5,8 @@
 //! (`.L007ED4`), and one record read that way (`func_007FF4`, with its
 //! caller of its own `func_007FC2`).  The readers of a pad and the
 //! nibbles' handshake are rewritten elsewhere (`g_pads.rs`,
-//! `h_pad.rs`); these run only in the interrupt, so they are checked
-//! in the waits build.
+//! `h_pad.rs`); these run only in the interrupt, so they are held to
+//! the original by tools/port_check.py.
 
 use crate::{Game, Regs};
 

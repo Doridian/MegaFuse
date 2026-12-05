@@ -12,8 +12,8 @@ routine from each entry state, and the results are compared as
 tools/routine_check.py does: work RAM but the stack and what an
 interrupt during the call changes, and the registers and flags the
 callers read.  A routine that waits for the frame (it calls `idle`)
-can't run on its own and is left out, as is one that takes arguments
-on the stack.  Exits 1 if any call differs.
+can't run on its own and is left out, as are those in `NOT_ALONE` and
+one that takes arguments on the stack.  Exits 1 if any call differs.
 """
 import argparse
 import glob
@@ -31,6 +31,25 @@ sys.path.insert(0, os.path.join(TOP, 'tools'))
 from routine_check import FLAGS, NAMES, STACK, TIMING  # noqa: E402
 
 REWRITTEN = os.path.join(TOP, 'crates', 'game', 'src', 'rewritten')
+
+# Rewritten routines that can't be run on their own either, besides
+# those that call `idle`: what they need the snapshot can't bring (the
+# frame's end, the pads' lines, the time over many frames).  Only the
+# port's own run of the game runs them (docs/PORT.md, "Rewriting").
+NOT_ALONE = {}
+for _why, _entries in [
+        ('waits for the frame in a routine it calls',
+         [0x009368, 0x010450, 0x0104AE, 0x010578, 0x010A7E, 0x010A92,
+          0x010A9A, 0x010C04, 0x010C54, 0x01109A, 0x011A38, 0x011A9C]),
+        ('the vertical interrupt and the pads it reads',
+         [0x007C5A, 0x007E1E, 0x007E92, 0x007ED4, 0x007EE8, 0x007F04,
+          0x007FC2, 0x007FF4]),
+        ('the reset and its pause of some 73 frames',
+         [0x007AAE, 0x003486]),
+        ('the stage started again over frames, its random numbers from '
+         'the time', [0x003242])]:
+    for _e in _entries:
+        NOT_ALONE[_e] = _why
 
 
 def rewritten():
@@ -51,10 +70,8 @@ def rewritten():
                     if depth == 0:
                         break
                 j += 1
-            # a wait for the frame: rewritten/waits/ (checked through the
-            # waits build, docs/PORT.md), or a wait in the body
-            out[int(m.group(1), 16)] = 'self.idle()' in text[k:j] or \
-                os.sep + 'waits' + os.sep in path
+            # a wait for the frame
+            out[int(m.group(1), 16)] = 'self.idle()' in text[k:j]
     return out
 
 
@@ -153,8 +170,8 @@ def main():
         addrs = [int(x, 16) for x in a.addrs]
     else:
         addrs = sorted(known)
-    waits = [x for x in addrs if known.get(x)]
-    addrs = [x for x in addrs if not known.get(x)]
+    waits = [x for x in addrs if known.get(x) or x in NOT_ALONE]
+    addrs = [x for x in addrs if x not in waits]
     if a.scripts:
         scripts = [os.path.join(TOP, 'tools/inputs', s + '.txt')
                    for s in a.scripts.split(',')]
@@ -190,8 +207,8 @@ def main():
         else:
             print('%06X: %d calls, the same' % (x, calls[x]))
     for x in waits:
-        print('%06X: waits for the frame (not run on its own; the waits '
-              'build checks it)' % x)
+        print('%06X: not run on its own (%s)' % (
+            x, NOT_ALONE.get(x, 'waits for the frame')))
     if a.keep:
         print('kept in %s' % tmp)
     else:
