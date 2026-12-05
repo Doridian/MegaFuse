@@ -63,19 +63,17 @@ fn low_byte(reg: u32, b: u8) -> u32 {
 
 impl Game {
     /// `func_016880`: the text's next entry, unless it waits (`WAIT`
-    /// one less each eighth frame).  Gives back d0, d1, d2, d6, a6, X
-    /// and C.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_016880(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a6: u32, x: bool) -> (u32, u32, u32, u32, u32, bool, bool) {
+    /// one less each eighth frame).  Gives back d0, d1, d2, d6 and a6.
+    #[allow(clippy::too_many_arguments)]
+    pub fn r_016880(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a6: u32) -> (u32, u32, u32, u32, u32) {
         let wait = self.read8(WAIT);
         let d0 = low_byte(d0, wait);
         if wait != 0 {
             let (d0, eighth) = self.r_0169fe(d0);
             if eighth {
                 self.write8(WAIT, wait - 1);
-                return (d0, d1, d2, d6, a6, false, false);
             }
-            return (d0, d1, d2, d6, a6, x, false);
+            return (d0, d1, d2, d6, a6);
         }
         let at = self.read32(a6 + TASK_ANIM);
         self.write32(READ_AT, at);
@@ -85,21 +83,20 @@ impl Game {
             let byte = d0 as u8 & 0x7F;
             let d0 = low_byte(d0, byte);
             if byte != 0 {
-                return (d0, d1, d2, d6, a6, x, false);
+                return (d0, d1, d2, d6, a6);
             }
             let d0 = self.r_00be40(d0);
             self.write8(WAIT, d0 as u8);
-            let (d0, c) = self.r_0168ba(a6);
-            return (d0, d1, d2, d6, a6, x, c);
+            let d0 = self.r_0168ba(a6);
+            return (d0, d1, d2, d6, a6);
         }
         self.write8(FLAGS, d0 as u8);
         let d0 = self.r_00be40(d0);
         self.write8(WAIT, d0 as u8);
         let d0 = self.r_00be40(d0);
         self.write8(STAYS, d0 as u8);
-        let (d0, _) = self.r_0168ba(a6);
+        let d0 = self.r_0168ba(a6);
         let (d6, a6) = self.r_0003e8(d4, d5, d6, 0x40, ROUTINE_16A16).unwrap_or_else(|left| left);
-        let x = false;
         let flags = self.read8(FLAGS);
         self.write8(a6 + TASK_FLAGS, flags);
         let stays = self.read8(STAYS);
@@ -107,40 +104,38 @@ impl Game {
         let text = self.read32(ARG_80C4);
         self.write32(a6 + TASK_ANIM, text);
         self.write8(BLANK, 0);
-        let (_, d1, d2, _) = self.r_01691e(d0, d1, d2, a6, x);
+        let (_, d1, d2) = self.r_01691e(d0, d1, d2, a6);
         let current = self.read8(CURRENT_TASK);
         let (d6, a6) = self.r_0005f8(low_byte(d6, current));
-        let x = false;
-        let (d0, c) = self.r_0168ba(a6);
-        (d0, d1, d2, d6, a6, x, c)
+        let d0 = self.r_0168ba(a6);
+        (d0, d1, d2, d6, a6)
     }
 
     /// `func_0168BA`: the place read to (`READ_AT`) kept in the task's
-    /// animation long, `ARG_80C4` and `KEPT_80D0`.  Gives back d0 (it)
-    /// and C (clear).
-    pub fn r_0168ba(&mut self, a6: u32) -> (u32, bool) {
+    /// animation long, `ARG_80C4` and `KEPT_80D0`.  Gives back d0 (it).
+    pub fn r_0168ba(&mut self, a6: u32) -> u32 {
         let at = self.read32(READ_AT);
         self.write32(a6 + TASK_ANIM, at);
         self.write32(ARG_80C4, at);
         self.write32(KEPT_80D0, at);
-        (at, false)
+        at
     }
 
     /// `.L0168CA`: returns.
     pub fn r_0168ca(&mut self) {}
 
     /// `func_01691E`: the text from the task's animation long written
-    /// to the end (a 0 byte; `READ_AT` after it).  Gives back d0, d1,
-    /// d2 and X.
-    pub fn r_01691e(&mut self, d0: u32, d1: u32, d2: u32, a6: u32, x: bool) -> (u32, u32, u32, bool) {
-        let (mut d0, mut d1, mut d2, mut x) = (d0, d1, d2, x);
+    /// to the end (a 0 byte; `READ_AT` after it).  Gives back d0, d1
+    /// and d2.
+    pub fn r_01691e(&mut self, d0: u32, d1: u32, d2: u32, a6: u32) -> (u32, u32, u32) {
+        let (mut d0, mut d1, mut d2) = (d0, d1, d2);
         let at = self.read32(a6 + TASK_ANIM);
         self.write32(READ_AT, at);
         loop {
             d0 = self.r_00be40(d0);
             let zero = d0 as u8 == 0;
             if zero {
-                return (d0, d1, d2, x);
+                return (d0, d1, d2);
             }
             match d0 as u8 {
                 1 => {
@@ -152,7 +147,6 @@ impl Game {
                 }
                 b'#' => {
                     self.r_00be74(d0);
-                    x = false;
                 }
                 letter => {
                     if letter == b' ' || self.read8(BLANK) != 0 {
@@ -168,15 +162,15 @@ impl Game {
                         d0 = low_byte(d0, upper.wrapping_add(1));
                         self.write8(LOWER, upper.wrapping_add(1));
                     }
-                    (d0, x) = self.r_0169a4(d0);
+                    d0 = self.r_0169a4(d0);
                 }
             }
         }
     }
 
     /// `func_0169A4`: the cells `UPPER` at `CELL` and `LOWER` a row
-    /// under it (interrupts masked), `CELL` 2 on.  Gives back d0 and X.
-    pub fn r_0169a4(&mut self, d0: u32) -> (u32, bool) {
+    /// under it (interrupts masked), `CELL` 2 on.  Gives back d0.
+    pub fn r_0169a4(&mut self, d0: u32) -> u32 {
         let ipl = self.ipl();
         self.set_ipl(7);
         let cell = self.read16(CELL);
@@ -192,9 +186,9 @@ impl Game {
         let d0 = (command & 0xFFFF_0000) | u32::from(high) << 8 | u32::from(lower);
         self.write16(DATA, d0 as u16);
         self.set_ipl(ipl);
-        let (next, x) = self.read16(CELL).overflowing_add(2);
+        let next = self.read16(CELL).wrapping_add(2);
         self.write16(CELL, next);
-        (d0, x)
+        d0
     }
 
     /// `func_0169FE`: C set on each eighth frame (`BYTE_80D8`'s low 3
@@ -214,7 +208,6 @@ impl Game {
         r.unwound = false;
         let eighth;
         (r.d0, eighth) = self.r_0169fe(r.d0);
-        r.c = false;
         if !eighth {
             return;
         }
@@ -224,7 +217,6 @@ impl Game {
             return;
         }
         self.write8(r.a6 + TASK_COUNT, count - 1);
-        r.x = false;
         if count != 1 {
             return;
         }
@@ -235,10 +227,9 @@ impl Game {
         if flags & 2 != 0 {
             self.write8(ARG_80C4, 0x78);
         }
-        r.c = false;
         if flags & 4 == 0 {
             r.d0 = 0x0E;
-            (r.x, r.c) = self.r_017828(r.d0, r.d4, r.d5, r.d6);
+            self.r_017828(r.d0, r.d4, r.d5, r.d6);
         }
     }
 
@@ -247,23 +238,20 @@ impl Game {
 
     /// `func_016A68`, the text's task's routine: after its count's
     /// frames the text written again as spaces (`BLANK`), its flags put
-    /// in `GONE`, and the task ends.  Gives back C (set when the count
-    /// was 0).
+    /// in `GONE`, and the task ends.
     pub fn r_016a68(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
         let count = self.read8(r.a6 + TASK_COUNT);
         let left = count.wrapping_sub(1);
         self.write8(r.a6 + TASK_COUNT, left);
-        r.x = count == 0;
-        r.c = r.x;
         if left != 0 {
             return;
         }
         let flags = self.read8(r.a6 + TASK_FLAGS);
         self.write8(FLAGS, flags);
         self.write8(BLANK, 1);
-        (r.d0, r.d1, r.d2, r.x) = self.r_01691e(r.d0, r.d1, r.d2, r.a6, r.x);
+        (r.d0, r.d1, r.d2) = self.r_01691e(r.d0, r.d1, r.d2, r.a6);
         let flags = self.read8(FLAGS);
         r.d0 = low_byte(r.d0, flags);
         let gone = self.read8(GONE);
@@ -280,17 +268,16 @@ impl Game {
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
         0x016880 => {
-            (regs.d0, regs.d1, regs.d2, regs.d6, regs.a6, regs.x, regs.c) = game.r_016880(
-                regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a6, regs.x,
+            (regs.d0, regs.d1, regs.d2, regs.d6, regs.a6) = game.r_016880(
+                regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a6,
             )
         }
-        0x0168BA => (regs.d0, regs.c) = game.r_0168ba(regs.a6),
+        0x0168BA => regs.d0 = game.r_0168ba(regs.a6),
         0x0168CA => game.r_0168ca(),
         0x01691E => {
-            (regs.d0, regs.d1, regs.d2, regs.x) =
-                game.r_01691e(regs.d0, regs.d1, regs.d2, regs.a6, regs.x)
+            (regs.d0, regs.d1, regs.d2) = game.r_01691e(regs.d0, regs.d1, regs.d2, regs.a6)
         }
-        0x0169A4 => (regs.d0, regs.x) = game.r_0169a4(regs.d0),
+        0x0169A4 => regs.d0 = game.r_0169a4(regs.d0),
         0x0169FE => (regs.d0, regs.c) = game.r_0169fe(regs.d0),
         0x016A16 => game.r_016a16(regs),
         0x016A66 => game.r_016a66(),

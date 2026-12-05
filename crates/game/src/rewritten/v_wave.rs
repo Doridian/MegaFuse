@@ -28,18 +28,16 @@ fn low_word(reg: u32, w: u16) -> u32 {
 
 impl Game {
     /// `func_01776C`: `func_017770` a quarter of a turn on (d0's low
-    /// byte plus `QUARTER`).  Gives back d0 and X.
-    pub fn r_01776c(&mut self, d0: u32, d1: u32, d3: u32) -> (u32, bool) {
+    /// byte plus `QUARTER`).  Gives back d0.
+    pub fn r_01776c(&mut self, d0: u32, d1: u32, d3: u32) -> u32 {
         let d0 = low_byte(d0, (d0 as u8).wrapping_add(QUARTER));
         self.r_017770(d0, d1, d3)
     }
 
-    /// `func_017770`: `func_01778A` plus `MIDDLE`.  Gives back d0 and X
-    /// (the add's carry: the value was 0x80 or more).
-    pub fn r_017770(&mut self, d0: u32, d1: u32, d3: u32) -> (u32, bool) {
+    /// `func_017770`: `func_01778A` plus `MIDDLE`.  Gives back d0.
+    pub fn r_017770(&mut self, d0: u32, d1: u32, d3: u32) -> u32 {
         let d0 = self.r_01778a(d0, d1, d3);
-        let value = d0 as u8;
-        (low_byte(d0, value.wrapping_add(MIDDLE)), value >= MIDDLE)
+        low_byte(d0, (d0 as u8).wrapping_add(MIDDLE))
     }
 
     /// `func_01777C`: `func_017780` a quarter of a turn on.  Gives back
@@ -84,8 +82,8 @@ impl Game {
 /// (`Game::call_by_address`).  False when no routine here is at `entry`.
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
-        0x01776C => (regs.d0, regs.x) = game.r_01776c(regs.d0, regs.d1, regs.d3),
-        0x017770 => (regs.d0, regs.x) = game.r_017770(regs.d0, regs.d1, regs.d3),
+        0x01776C => regs.d0 = game.r_01776c(regs.d0, regs.d1, regs.d3),
+        0x017770 => regs.d0 = game.r_017770(regs.d0, regs.d1, regs.d3),
         0x01777C => regs.d0 = game.r_01777c(regs.d0, regs.d1, regs.d3),
         0x017780 => regs.d0 = game.r_017780(regs.d0, regs.d1, regs.d3),
         0x01778A => regs.d0 = game.r_01778a(regs.d0, regs.d1, regs.d3),

@@ -133,17 +133,15 @@ impl Game {
             let (fraction, carry) = self.read8(found + TASK_FRACTION).overflowing_add(0xB0);
             self.write8(found + TASK_FRACTION, fraction);
             r.d1 = low_byte(r.d1, 0);
-            let (radius, over) = self.read8(found + TASK_RADIUS).overflowing_add(u8::from(carry));
+            let radius = self.read8(found + TASK_RADIUS).wrapping_add(u8::from(carry));
             r.d0 = low_byte(r.d0, radius);
             self.write8(found + TASK_RADIUS, radius);
-            r.x = over;
-            r.c = false;
             return;
         }
         self.yb_own(r);
         self.write8(r.a6 + TASK_ANGLE, 0x4D);
         self.write8(r.a6 + TASK_RADIUS, 0xFF);
-        r.c = self.r_017b46(r.a6);
+        self.r_017b46(r.a6);
         self.yb_sleep(r, 0x80, AFTER_GROWN);
     }
 
@@ -197,8 +195,8 @@ impl Game {
         let r = regs;
         r.unwound = false;
         self.write8(ACTIVE, 1);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x) =
-            self.r_018772(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x);
+        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
+            self.r_018772(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
         if self.restarted.is_some() {
             return;
         }
@@ -225,7 +223,7 @@ impl Game {
     pub fn r_018138(&mut self, regs: &mut Regs) {
         let r = regs;
         r.unwound = false;
-        if self.yb_stopped(r) {
+        if self.yb_stopped() {
             return;
         }
         self.r_0185cc();
@@ -242,7 +240,6 @@ impl Game {
         }
         self.y_next(r, RANDOM_LOOP);
         self.write8(r.a6 + TASK_TIMES, 4);
-        r.c = false;
         self.r_01816c(r);
     }
 
@@ -262,7 +259,7 @@ impl Game {
         if self.yb_waiting(r) {
             return;
         }
-        (r.d0, r.d1, r.d5, r.d6, r.a5, r.a6, r.x, r.c) =
+        (r.d0, r.d1, r.d5, r.d6, r.a5, r.a6) =
             self.r_0183b8(r.d1, r.d4, r.d5, r.d6, r.a5);
         self.yb_own(r);
         let times = self.read8(r.a6 + TASK_TIMES);
@@ -351,10 +348,8 @@ impl Game {
         self.yb_scroll(r);
         let radius = self.read8(r.a6 + TASK_RADIUS);
         if radius != 0xFF && self.read8(ACTIVE) != 0 {
-            let (more, carry) = radius.overflowing_add(1);
+            let more = radius.wrapping_add(1);
             self.write8(r.a6 + TASK_RADIUS, more);
-            r.x = carry;
-            r.c = carry;
             return;
         }
         self.yb_sleep(r, 0x100, AFTER_SCROLL);
@@ -377,7 +372,7 @@ impl Game {
     pub fn r_0182f0(&mut self, regs: &mut Regs) {
         let r = regs;
         r.unwound = false;
-        if self.yb_stopped(r) {
+        if self.yb_stopped() {
             return;
         }
         self.yb_sleep(r, 0x80, LAST_WAIT);
@@ -392,8 +387,7 @@ impl Game {
     pub fn r_01836c(&mut self, regs: &mut Regs) {
         let r = regs;
         r.unwound = false;
-        self.y_animate(r);
-        if r.c {
+        if self.y_animate(r) {
             self.yb_yield(r, RISE_ON);
             return;
         }
@@ -403,7 +397,6 @@ impl Game {
         self.write16(VELOCITY_Y, rate);
         self.write8(BYTE_9EC8, 0);
         (r.d0, r.d1) = self.r_001aa2(r.d0, r.d1, r.a6);
-        r.c = false;
         if self.read8(r.a6 + TASK_Y) != 0 {
             r.d6 = self.r_00121a(r.d5, r.d6);
         } else {
@@ -428,7 +421,6 @@ impl Game {
         r.d0 = low_byte(r.d0, radius);
         self.yb_own(r);
         self.write8(r.a6 + TASK_RADIUS, radius);
-        r.c = false;
         self.r_018564(r);
         let palette = self.read8(r.a6 + TASK_INDEX).wrapping_add(0x7A);
         r.d0 = low_byte(r.d0, palette);
@@ -436,8 +428,7 @@ impl Game {
         if self.read8(r.a5 + SPRITE_FRAME) == 0x1C && self.read8(r.a6 + TASK_FRAMES) == 4 {
             self.y_sound(r, 0x78);
         }
-        self.y_animate(r);
-        if r.c {
+        if self.y_animate(r) {
             self.write8(r.a6 + TASK_19, 1);
             self.yb_yield(r, ANGLE_END);
         }

@@ -94,13 +94,13 @@ impl Game {
         self.r_008624();
         self.write8(BYTE_80DF, 0);
         (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5) = self.r_018d1c(
-            r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x,
+            r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6,
         );
         if self.restarted.is_some() {
             return;
         }
         self.y_start_task(r, 0x28, TASK_1966A);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x, r.c) =
+        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
             self.r_018896(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5);
     }
 
@@ -114,14 +114,13 @@ impl Game {
     /// bit of `ENTRY_BITS` is clear, a task `func_018C1A` (depth 0x28,
     /// priority 0x3C, `ANIM_DE276`) with its offsets from `OFFSETS`;
     /// `CHOICE` the first entry whose bit is clear (0 if none), and the
-    /// task's routine `func_0189DC`.  Gives back every register, X and
-    /// C.
+    /// task's routine `func_0189DC`.  Gives back every register.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_018896(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
+    pub fn r_018896(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
         let mut regs = Regs { d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, ..Regs::default() };
         let r = &mut regs;
         self.yb_entries(r);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x, r.c)
+        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6)
     }
 
     /// `func_018896`'s work on the registers.
@@ -213,8 +212,8 @@ impl Game {
         let r = regs;
         r.unwound = false;
         self.write8(r.a5 + SPRITE_FRAME, 0x39);
-        (r.d0, r.x, r.c) = self.r_018a0a(r.d0, r.a5);
-        if self.yb_stopped(r) {
+        r.d0 = self.r_018a0a(r.d0, r.a5);
+        if self.yb_stopped() {
             return;
         }
         let down = self.read8(DOWN);
@@ -229,7 +228,7 @@ impl Game {
             }
             self.write8(ACROSS, across.wrapping_sub(2));
         }
-        (r.d0, r.x, r.c) = self.r_018a0a(r.d0, r.a5);
+        r.d0 = self.r_018a0a(r.d0, r.a5);
     }
 
     /// `func_018A30`, each frame, by the pad's byte: bit 2 moves
@@ -248,15 +247,13 @@ impl Game {
         let mut moved = false;
         if pad & PAD_BACK != 0 {
             self.write8(BLINK, 0);
-            let (choice, borrow) = self.read8(CHOICE).overflowing_sub(1);
+            let choice = self.read8(CHOICE).wrapping_sub(1);
             self.write8(CHOICE, choice);
-            r.x = borrow;
             r.d0 = low_byte(r.d0, choice);
             let count = self.read8(COUNT_ADD2);
             if choice >= count {
-                let (last, borrow) = count.overflowing_sub(1);
+                let last = count.wrapping_sub(1);
                 r.d0 = low_byte(r.d0, last);
-                r.x = borrow;
                 self.write8(CHOICE, last);
             }
             moved = true;
@@ -264,9 +261,8 @@ impl Game {
             r.d0 = low_byte(r.d0, pad & PAD_ON);
             if pad & PAD_ON != 0 {
                 self.write8(BLINK, 0);
-                let (choice, carry) = self.read8(CHOICE).overflowing_add(1);
+                let choice = self.read8(CHOICE).wrapping_add(1);
                 self.write8(CHOICE, choice);
-                r.x = carry;
                 r.d0 = low_byte(r.d0, choice);
                 if choice >= self.read8(COUNT_ADD2) {
                     self.write8(CHOICE, 0);
@@ -287,7 +283,6 @@ impl Game {
         }
         let take = self.read8(PAD) & PAD_TAKE;
         r.d0 = low_byte(r.d0, take);
-        r.c = false;
         if take == 0 {
             return;
         }
@@ -301,7 +296,7 @@ impl Game {
             self.yb_sleep(r, 0x30, AFTER_LAST);
         } else {
             self.y_next(r, AFTER_TAKEN);
-            (r.d0, r.d1, r.a1, r.x, r.c) =
+            (r.d0, r.d1, r.a1) =
                 self.r_018b0c(r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
         }
     }
@@ -317,8 +312,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x018876 => game.r_018876(regs),
         0x018896 => {
             (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x, regs.c,
+                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
             ) = game.r_018896(
                 regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1,
                 regs.a2, regs.a3, regs.a4, regs.a5,

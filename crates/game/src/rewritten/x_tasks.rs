@@ -107,13 +107,12 @@ impl Game {
     /// task `func_019060` with a sprite (`func_001222`) running
     /// `MADE_ANIM`, the sprite's flags `MADE_FLAGS` and its x and y
     /// (words) the current task's `TASK_X_BYTE`, `TASK_Y_BYTE`.  Gives
-    /// back d5, d6, a5, a6 (the current task) and X.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_01900e(&mut self, d4: u32, d5: u32, d6: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, bool) {
-        let (calls, x) = self.read8(CALLS).overflowing_add(1);
+    /// back d5, d6, a5 and a6 (the current task).
+    pub fn r_01900e(&mut self, d4: u32, d5: u32, d6: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32) {
+        let calls = self.read8(CALLS).wrapping_add(1);
         self.write8(CALLS, calls);
         if calls < EVERY {
-            return (d5, d6, a5, a6, x);
+            return (d5, d6, a5, a6);
         }
         self.write8(CALLS, 0);
         let (d5, d6, sprite, task) = self.r_001222(d4, d5, d6, a5, MADE_DEPTH, MADE_PRIORITY, MADE_ROUTINE).unwrap_or_else(|left| left);
@@ -121,14 +120,13 @@ impl Game {
         self.write8(sprite + SPRITE_FLAGS, MADE_FLAGS);
         let d6 = low_byte(d6, self.read8(CURRENT_TASK));
         let (d6, current) = self.r_0005f8(d6);
-        let x = false;
         let x_byte = self.read8(current + TASK_X_BYTE);
         self.write8(sprite + SPRITE_X_LOW, x_byte);
         let y_byte = self.read8(current + TASK_Y_BYTE);
         self.write8(sprite + SPRITE_Y_LOW, y_byte);
         self.write8(sprite + SPRITE_X, 0);
         self.write8(sprite + SPRITE_Y, 0);
-        (d5, d6, sprite, current, x)
+        (d5, d6, sprite, current)
     }
 
     /// `func_019060` (a task's routine, `func_01900E`'s): its animation
@@ -136,8 +134,9 @@ impl Game {
     /// (`func_00121A`).
     pub fn r_019060(&mut self, regs: &mut Regs) {
         let r = regs;
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
-        if r.c {
+        let ended;
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, ended) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
+        if ended {
             r.d6 = self.r_00121a(r.d5, r.d6);
         }
         r.unwound = false;
@@ -148,7 +147,6 @@ impl Game {
     pub fn r_0193ac(&mut self, regs: &mut Regs) {
         let r = regs;
         r.d0 = self.read32(LONG_ADC6) | self.read32(LONG_ADCA);
-        r.c = false;
         if r.d0 == 0 {
             r.d6 = self.r_00121a(r.d5, r.d6);
         }
@@ -161,7 +159,6 @@ impl Game {
         let r = regs;
         let count = self.read8(COUNT_ADE4);
         r.d0 = low_byte(r.d0, count);
-        r.c = false;
         if count == 0 {
             r.d6 = self.r_00121a(r.d5, r.d6);
         }
@@ -209,9 +206,9 @@ impl Game {
     /// `TASK_X_BYTE` and `TASK_Y_BYTE` - `drop` (d0's low byte, kept in
     /// `DROP`; y's high byte 0xFF when that borrows), and the frame of
     /// the task's sprite `TASK_SPRITE` (`func_000B5A`) by the drop.
-    /// Gives back d0 (its low byte the drop), d1 (its low byte 0), d5,
-    /// a5 (the task's sprite), X and C (clear).
-    pub fn r_01960e(&mut self, d0: u32, d1: u32, d5: u32, a6: u32) -> (u32, u32, u32, u32, bool, bool) {
+    /// Gives back d0 (its low byte the drop), d1 (its low byte 0), d5
+    /// and a5 (the task's sprite).
+    pub fn r_01960e(&mut self, d0: u32, d1: u32, d5: u32, a6: u32) -> (u32, u32, u32, u32) {
         let drop = d0 as u8;
         self.write8(DROP, drop);
         let sprite = self.read32(SLOT_ADDR);
@@ -222,7 +219,6 @@ impl Game {
         self.write8(sprite + SPRITE_Y, if borrow { 0xFF } else { 0 });
         let d5 = low_byte(d5, self.read8(a6 + TASK_SPRITE));
         let (d5, a5) = self.r_000b5a(d5);
-        let x = false;
         let drop = self.read8(DROP);
         let frame = if drop < DROP_LOW {
             FRAME_LOW
@@ -232,7 +228,7 @@ impl Game {
             FRAME_HIGH
         };
         self.write8(a5 + SPRITE_FRAME, frame);
-        (low_byte(d0, drop), low_byte(d1, 0), d5, a5, x, false)
+        (low_byte(d0, drop), low_byte(d1, 0), d5, a5)
     }
 
     /// `func_0197DC` (a routine of the horizontal interrupt's list,
@@ -283,7 +279,7 @@ impl Game {
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
         0x01900E => {
-            (regs.d5, regs.d6, regs.a5, regs.a6, regs.x) =
+            (regs.d5, regs.d6, regs.a5, regs.a6) =
                 game.r_01900e(regs.d4, regs.d5, regs.d6, regs.a5, regs.a6)
         }
         0x01905E => game.r_01905e(),
@@ -295,8 +291,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x0194A8 => game.r_0194a8(),
         0x0195FC => (regs.d0, regs.a0) = game.r_0195fc(),
         0x01960E => {
-            (regs.d0, regs.d1, regs.d5, regs.a5, regs.x, regs.c) =
-                game.r_01960e(regs.d0, regs.d1, regs.d5, regs.a6)
+            (regs.d0, regs.d1, regs.d5, regs.a5) = game.r_01960e(regs.d0, regs.d1, regs.d5, regs.a6)
         }
         0x0197DC => game.r_0197dc(regs),
         0x0198C2 => game.r_0198c2(regs),

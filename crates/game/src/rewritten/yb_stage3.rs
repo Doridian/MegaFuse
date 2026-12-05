@@ -27,15 +27,12 @@ impl Game {
     }
 
     /// `func_01A20C`, each frame: `TASK_COUNT` down; at 0, 0x12 again,
-    /// the Z80's command 0x5F and a yield to `func_01A228`.  Gives back
-    /// X and C (the count's borrow, or the yield's).
+    /// the Z80's command 0x5F and a yield to `func_01A228`.
     pub fn r_01a20c(&mut self, regs: &mut Regs) {
         let r = regs;
         r.unwound = false;
-        let (count, borrow) = self.read8(r.a6 + TASK_COUNT).overflowing_sub(1);
+        let count = self.read8(r.a6 + TASK_COUNT).wrapping_sub(1);
         self.write8(r.a6 + TASK_COUNT, count);
-        r.x = borrow;
-        r.c = borrow;
         if count != 0 {
             return;
         }
@@ -55,15 +52,12 @@ impl Game {
     }
 
     /// `func_01A314`, each frame: `TASK_COUNT` down; at 0, 0x10 again
-    /// and a yield to `func_01A328`.  Gives back X and C (the count's
-    /// borrow, or the yield's).
+    /// and a yield to `func_01A328`.
     pub fn r_01a314(&mut self, regs: &mut Regs) {
         let r = regs;
         r.unwound = false;
-        let (count, borrow) = self.read8(r.a6 + TASK_COUNT).overflowing_sub(1);
+        let count = self.read8(r.a6 + TASK_COUNT).wrapping_sub(1);
         self.write8(r.a6 + TASK_COUNT, count);
-        r.x = borrow;
-        r.c = borrow;
         if count != 0 {
             return;
         }

@@ -436,7 +436,7 @@ impl Game {
             self.write8(BITS, bits);
         }
         self.r_0099a2(r.d4);
-        (r.d0, r.d1, r.d6, r.a0, r.a6, r.x, r.c) = self.r_01884a(r.d2, r.d3, r.d4, r.d5, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.d1, r.d6, r.a0, r.a6) = self.r_01884a(r.d2, r.d3, r.d4, r.d5, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
     }
 }
 

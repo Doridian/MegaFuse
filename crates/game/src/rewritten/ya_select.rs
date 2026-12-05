@@ -101,10 +101,8 @@ impl Game {
 
     /// `func_001BB4` on the family's registers: true if the objects
     /// are stopped (the caller returns).
-    pub(super) fn ya_stopped(&mut self, r: &mut Regs) -> bool {
-        let stopped;
-        (r.c, stopped) = self.r_001bb4();
-        stopped
+    pub(super) fn ya_stopped(&mut self) -> bool {
+        self.r_001bb4().1
     }
 
     /// A family routine called on the registers: what it leaves in
@@ -140,8 +138,8 @@ impl Game {
 
     /// `func_018772` on the registers; true if the game restarted in it.
     fn ya_018772(&mut self, r: &mut Regs) -> bool {
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x) =
-            self.r_018772(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x);
+        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
+            self.r_018772(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
         self.restarted.is_some()
     }
 
@@ -163,18 +161,14 @@ impl Game {
 
     /// A task of the sparks (`func_0175A4`, its count `SPARKS`).
     fn ya_sparks(&mut self, r: &mut Regs) {
-        let made = self.r_0003e8(r.d4, r.d5, r.d6, PRIORITY_32, ROUTINE_0175A4);
-        r.c = made.is_err();
-        (r.d6, r.a6) = made.unwrap_or_else(|left| left);
+        (r.d6, r.a6) = self.r_0003e8(r.d4, r.d5, r.d6, PRIORITY_32, ROUTINE_0175A4).unwrap_or_else(|left| left);
         self.write8(r.a6 + TASK_0C, SPARKS);
     }
 
     /// The turning sprite's task (`func_001222` with `func_01868A`),
     /// its animation `ANIM_DE202`, its sprite's byte 5 0x81.
     fn ya_turning(&mut self, r: &mut Regs) {
-        let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, PRIORITY_32, SPRITE_KIND_B4, ROUTINE_01868A);
-        r.c = made.is_err();
-        (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
+        (r.d5, r.d6, r.a5, r.a6) = self.r_001222(r.d4, r.d5, r.d6, r.a5, PRIORITY_32, SPRITE_KIND_B4, ROUTINE_01868A).unwrap_or_else(|left| left);
         self.write32(r.a6 + ANIM, ANIM_DE202);
         self.write8(r.a5 + SPRITE_05, 0x81);
     }
@@ -191,7 +185,7 @@ impl Game {
     /// waits (the caller returns).
     fn ya_waiting(&mut self, r: &mut Regs) -> bool {
         let waiting;
-        (r.d6, r.a6, r.x, r.c, waiting) = self.r_01793a(r.d6);
+        (r.d6, r.a6, waiting) = self.r_01793a(r.d6);
         waiting
     }
 
@@ -205,7 +199,7 @@ impl Game {
 
     /// `func_0186E8` on the registers.
     fn ya_0186e8(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.d5, r.d6, r.a5, r.a6, r.x, r.c) =
+        (r.d0, r.d1, r.d5, r.d6, r.a5, r.a6) =
             self.r_0186e8(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5);
     }
 
@@ -241,15 +235,13 @@ impl Game {
         // d5 and a5 are saved around it (movem)
         let index = low_byte(r.d5, self.read8(r.a6 + TASK_SPRITE));
         let (index, record) = self.r_000b5a(index);
-        let x = false;
-        r.x = x;
         self.write8(KEPT_INDEX, index as u8);
         self.write32(KEPT_RECORD, record);
         self.ya_0186e8(r);
         let last = self.read8(LAST);
         self.write8(CHOICE, last);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x) =
-            self.r_017b5a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x);
+        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
+            self.r_017b5a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
         if self.restarted.is_some() {
             return;
         }
@@ -295,7 +287,7 @@ impl Game {
     pub fn r_017cd6(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        if self.ya_stopped(r) {
+        if self.ya_stopped() {
             return;
         }
         self.ya_sound(r, 3);
@@ -311,7 +303,6 @@ impl Game {
         r.unwound = false;
         let take = self.read8(PAD) & TAKE;
         r.d0 = low_byte(r.d0, take);
-        r.c = false;
         if take == 0 {
             self.ya_call(r, Game::r_018564);
             return;
@@ -326,9 +317,9 @@ impl Game {
     /// 0xFE (d1 0x20), a fade (`func_00A51A` with 4), and the task
     /// yields: to `loc_017D4C` when `CHOICE` is `LAST` or more and
     /// `func_017952` gives Z (its four bits set), to `loc_017D62`
-    /// otherwise.  Gives back d0, d1, d6, a0, a1, a6, X and C.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_017d20(&mut self, d0: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, bool, bool) {
+    /// otherwise.  Gives back d0, d1, d6, a0, a1 and a6.
+    #[allow(clippy::too_many_arguments)]
+    pub fn r_017d20(&mut self, d0: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32) {
         let d1 = 0x20;
         let d0 = low_byte(d0, 0xFE);
         self.r_00349e(d0);
@@ -340,9 +331,7 @@ impl Game {
         }
         let (d0, a1) = self.r_00a51a(4, d1, d2, d3, d4, d5, d6, d7, a2, a3, a4, a5);
         self.r_000522(d6, resume);
-        let x = false;
-        let c = false;
-        (d0, d1, d6, a0, a1, a6, x, c)
+        (d0, d1, d6, a0, a1, a6)
     }
 
     /// `func_017D6C` (`D_0179CE`'s first): `CHOICE` and `BITS`
@@ -353,9 +342,7 @@ impl Game {
         r.unwound = false;
         self.write8(CHOICE, 0);
         self.write8(BITS, 0);
-        let made = self.r_0003e8(r.d4, r.d5, r.d6, SCREEN_PRIORITY, ROUTINE_0179EA);
-        r.c = made.is_err();
-        (r.d6, r.a6) = made.unwrap_or_else(|left| left);
+        (r.d6, r.a6) = self.r_0003e8(r.d4, r.d5, r.d6, SCREEN_PRIORITY, ROUTINE_0179EA).unwrap_or_else(|left| left);
         self.ya_yield(r, AFTER_017D6C);
     }
 
@@ -372,10 +359,10 @@ impl Game {
         (r.d5, r.a5) = self.r_000b5a(r.d5);
         self.write8(r.a5 + SPRITE_FRAME, 0);
         self.write8(r.a5 + SPRITE_X_LOW, 0xFF);
-        if self.ya_stopped(r) {
+        if self.ya_stopped() {
             return;
         }
-        r.c = self.r_017b50(r.a6);
+        self.r_017b50(r.a6);
         self.ya_sound(r, 0x79);
         self.ya_yield(r, AFTER_017D88);
     }
@@ -400,7 +387,7 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         self.ya_0186e8(r);
-        if self.ya_stopped(r) || self.ya_waiting(r) {
+        if self.ya_stopped() || self.ya_waiting(r) {
             return;
         }
         self.ya_sound(r, 0x75);
@@ -462,7 +449,7 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         self.ya_0186e8(r);
-        if self.ya_stopped(r) || self.ya_waiting(r) {
+        if self.ya_stopped() || self.ya_waiting(r) {
             return;
         }
         self.ya_sound(r, 0x75);
@@ -502,7 +489,7 @@ impl Game {
     pub fn r_017f70(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        if self.ya_stopped(r) {
+        if self.ya_stopped() {
             return;
         }
         self.write8(r.a5 + SPRITE_FRAME, 0);
@@ -520,8 +507,7 @@ impl Game {
             self.r_000564(r.d5, r.d6);
             let next = (r.d2 as u8).wrapping_add(1);
             r.d2 = low_byte(r.d2, next);
-            r.c = next < 5;
-            if !r.c {
+            if next >= 5 {
                 break;
             }
         }
@@ -542,7 +528,7 @@ impl Game {
     pub fn r_017fe0(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        if self.ya_stopped(r) {
+        if self.ya_stopped() {
             return;
         }
         self.ya_wait(r, 0x80);
@@ -576,7 +562,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x017CE6 => game.r_017ce6(regs),
         0x017D20 => {
             (
-                regs.d0, regs.d1, regs.d6, regs.a0, regs.a1, regs.a6, regs.x, regs.c,
+                regs.d0, regs.d1, regs.d6, regs.a0, regs.a1, regs.a6,
             ) = game.r_017d20(
                 regs.d0, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a2,
                 regs.a3, regs.a4, regs.a5, regs.a6,

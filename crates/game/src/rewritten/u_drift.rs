@@ -108,7 +108,6 @@ impl Game {
     /// (0-0xFF), frame 0x18 for the first eight, 0x19 for the rest, its
     /// rate 0xFF less 0x10 for each before (the low bit set).  Gives
     /// back d0, d1, d5, d6, a0 and a5.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn r_016726(&mut self, d1: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32) {
         let (d6, _) = self.r_0003e8(d4, d5, d6, 0x41, ROUTINE_167A2).unwrap_or_else(|left| left);
         self.write8(NEXT_RATE, 0xFF);
@@ -142,7 +141,7 @@ impl Game {
     }
 
     /// `func_0167A2`, a task's routine: each of the 16 sprites with a
-    /// record moved (`func_0167C6`).  Gives back X and C (clear).
+    /// record moved (`func_0167C6`).
     pub fn r_0167a2(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
@@ -158,12 +157,10 @@ impl Game {
             }
             let next = (r.d1 as u8).wrapping_add(4);
             r.d0 = low_byte(low_word(r.d0, r.d1 as u16), next);
-            r.x = false;
             if next == ENTRIES_END {
                 break;
             }
         }
-        r.c = false;
     }
 
     /// One axis of `func_0167C6`: the sprite's word at `position` (its
@@ -250,7 +247,6 @@ impl Game {
                 break;
             }
         }
-        r.c = false;
     }
 
     /// `func_016E3E`, a task's routine: its animation a frame on
@@ -261,7 +257,7 @@ impl Game {
     pub fn r_016e3e(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, _) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
         let speed = self.read16(r.a6 + TASK_SPEED);
         self.write16(VELOCITY_X, speed);
         (r.d0, r.d1) = self.r_001a88(r.d0, r.d1, r.a6);
@@ -274,7 +270,7 @@ impl Game {
             }
         }
         self.u_hide_low(r.a5);
-        r.c = self.r_015f46(r.a5, r.a6);
+        self.r_015f46(r.a5, r.a6);
     }
 
     /// `func_016E7E`: at x 0x120 and the place and speed the script
@@ -298,13 +294,11 @@ impl Game {
         let anim = self.read32(ANIMS.wrapping_add(at as i16 as u32));
         self.write32(r.a6 + TASK_ANIM, anim);
         self.write8(r.a6 + TASK_COUNT, 0x70);
-        r.c = false;
     }
 
     /// `func_016EC4`: a task of `func_016F2E` (depth 0xFB, priority
     /// 0x42; not checked for being made) at the place, its speed
     /// `SPEED`, its sprite's flags 0.  Gives back d5, d6, a5 and a6.
-    #[allow(clippy::too_many_arguments)]
     pub fn r_016ec4(&mut self, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32) {
         let (d5, d6, a5, a6) = self.r_001222(d4, d5, d6, a5, 0xFB, 0x42, ROUTINE_16F2E).unwrap_or_else(|left| left);
         self.r_00152a(a6);
@@ -322,7 +316,7 @@ impl Game {
     pub fn r_016f2e(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, _) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
         let speed = self.read16(r.a6 + TASK_SPEED);
         self.write16(VELOCITY_X, speed);
         (r.d0, r.d1) = self.r_001a88(r.d0, r.d1, r.a6);
@@ -336,19 +330,17 @@ impl Game {
             }
         }
         self.u_hide_low(r.a5);
-        (r.d0, r.c) = self.r_016f66(r.d0, r.a5, r.a6);
+        r.d0 = self.r_016f66(r.d0, r.a5, r.a6);
     }
 
     /// `.L016F66`: the sprite placed (`func_015F46`) and the task's
     /// record at the depth its count gives (`func_0007D2`).  Gives back
-    /// d0 and C.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_016f66(&mut self, d0: u32, a5: u32, a6: u32) -> (u32, bool) {
+    /// d0.
+    pub fn r_016f66(&mut self, d0: u32, a5: u32, a6: u32) -> u32 {
         self.r_015f46(a5, a6);
         let d0 = low_byte(d0, self.read8(a6 + TASK_COUNT));
         self.r_0007d2(d0);
-        let c = false;
-        (d0, c)
+        d0
     }
 
     /// `func_016F74`: at the place and speed the script gives
@@ -357,7 +349,6 @@ impl Game {
     /// sprite's flags 0, with animation D_0D8F8A and count 0xFD, or
     /// D_0D8F92 and 0xFC when `CHOICE` isn't 0.
     /// No script calls it: reviewed by reading.
-    #[allow(clippy::too_many_arguments)]
     pub fn r_016f74(&mut self, d0: u32, d1: u32, d4: u32, d5: u32, d6: u32, a5: u32) {
         self.r_016efe(d0, d1);
         let (_, _, a5, a6) = self.r_001222(d4, d5, d6, a5, 0xFD, 0x42, ROUTINE_16FC2).unwrap_or_else(|left| left);
@@ -383,7 +374,7 @@ impl Game {
     pub fn r_016fc2(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, _) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
         let vx = self.read8(r.a6 + TASK_SPEED);
         self.write8(VELOCITY_X, vx);
         let vy = self.read8(r.a6 + TASK_SPEED_LOW);
@@ -397,7 +388,7 @@ impl Game {
             r.d6 = self.r_00121a(r.d5, r.d6);
             return;
         }
-        (r.d0, r.c) = self.r_016f66(r.d0, r.a5, r.a6);
+        r.d0 = self.r_016f66(r.d0, r.a5, r.a6);
     }
 }
 
@@ -424,7 +415,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
             (regs.d5, regs.d6, regs.a5, regs.a6) = game.r_016ec4(regs.d4, regs.d5, regs.d6, regs.a5)
         }
         0x016F2E => game.r_016f2e(regs),
-        0x016F66 => (regs.d0, regs.c) = game.r_016f66(regs.d0, regs.a5, regs.a6),
+        0x016F66 => regs.d0 = game.r_016f66(regs.d0, regs.a5, regs.a6),
         0x016F74 => game.r_016f74(regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a5),
         0x016FC2 => game.r_016fc2(regs),
         _ => return false,

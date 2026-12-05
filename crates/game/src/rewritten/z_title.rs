@@ -165,8 +165,10 @@ impl Game {
     }
 
     /// `func_0013D6`: the task's animation a frame on.
-    fn z_animate(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
+    fn z_animate(&mut self, r: &mut Regs) -> bool {
+        let ended;
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, ended) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
+        ended
     }
 
     /// `func_00053E`: `routine` the running task's routine.
@@ -177,7 +179,7 @@ impl Game {
     /// `func_01A8CA`: the running task's sprite record freed and the
     /// task ended.
     fn z_end(&mut self, r: &mut Regs) {
-        (r.d6, r.x, r.c) = self.r_01a8ca(r.d5, r.d6, r.x);
+        r.d6 = self.r_01a8ca(r.d5, r.d6);
     }
 
     /// `func_000560`: the running task ends.
@@ -185,25 +187,21 @@ impl Game {
         r.d6 = self.r_000560(r.d5, r.d6);
     }
 
-    /// `func_008664` with the registers: d0's low word, X and C from it.
+    /// `func_008664` with the registers: d0's low word from it.
     fn z_scroll(&mut self, r: &mut Regs) {
         let mut copy = *r;
         self.r_008664(&mut copy);
-        (r.d0, r.x, r.c) = (copy.d0, copy.x, copy.c);
+        r.d0 = copy.d0;
     }
 
     /// `func_001222`: a task running `routine` with a sprite record.
     fn z_sprite_task(&mut self, r: &mut Regs, depth: u8, priority: u8, routine: u32) {
-        let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, depth, priority, routine);
-        r.c = made.is_err();
-        (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
+        (r.d5, r.d6, r.a5, r.a6) = self.r_001222(r.d4, r.d5, r.d6, r.a5, depth, priority, routine).unwrap_or_else(|left| left);
     }
 
     /// `func_0003E8`: a task running `routine`.
     fn z_task(&mut self, r: &mut Regs, priority: u8, routine: u32) {
-        let made = self.r_0003e8(r.d4, r.d5, r.d6, priority, routine);
-        r.c = made.is_err();
-        (r.d6, r.a6) = made.unwrap_or_else(|left| left);
+        (r.d6, r.a6) = self.r_0003e8(r.d4, r.d5, r.d6, priority, routine).unwrap_or_else(|left| left);
     }
 
     /// The new sprite-task placed (`func_01B684`) at `x`, `y`, with
@@ -213,16 +211,15 @@ impl Game {
         self.write16(PLACE_Y, y);
         self.write16(PLACE_FLAGS, flags);
         self.write32(PLACE_ANIM, anim);
-        (r.d0, r.x, r.c) = self.r_01b684(r.a5, r.a6);
+        r.d0 = self.r_01b684(r.a5, r.a6);
     }
 
     /// Polls the VDP's line until it is `LINE` or more: d0's low word
-    /// the counter shifted down 8, X the last bit out.
+    /// the counter shifted down 8.
     fn z_wait_line(&mut self, r: &mut Regs) {
         loop {
             let hv = self.read16(HV_COUNTER);
             r.d0 = low_word(r.d0, hv >> 8);
-            r.x = hv & 0x80 != 0;
             if (hv >> 8) as u8 >= LINE {
                 break;
             }
@@ -231,25 +228,22 @@ impl Game {
     }
 
     /// Adds 1 to the task's byte at `field` and compares it with
-    /// `limit`: whether it got there (X the add's carry, C the
-    /// compare's).
+    /// `limit`: whether it got there.
     fn z_count(&mut self, r: &mut Regs, field: u32, limit: u8) -> bool {
-        let (count, carry) = self.read8(r.a6 + field).overflowing_add(1);
+        let count = self.read8(r.a6 + field).wrapping_add(1);
         self.write8(r.a6 + field, count);
-        r.x = carry;
-        r.c = count < limit;
         count == limit
     }
 
     /// A point on the swing: d1 the radius of step `step` (the step
     /// sign-extended in d1's low word first), d0 `angle`, then `sine`
     /// (`func_017770` or `func_01776C`).  Gives back d0's low byte.
-    fn z_swing(&mut self, r: &mut Regs, angle: u8, step: u8, sine: fn(&mut Self, u32, u32, u32) -> (u32, bool)) -> u8 {
+    fn z_swing(&mut self, r: &mut Regs, angle: u8, step: u8, sine: fn(&mut Self, u32, u32, u32) -> u32) -> u8 {
         r.d1 = ext(r.d1, step);
         let radius = self.read8(RADII.wrapping_add(step as i8 as u32));
         r.d1 = low_byte(r.d1, radius);
         r.d0 = low_byte(r.d0, angle);
-        (r.d0, r.x) = sine(self, r.d0, r.d1, r.d3);
+        r.d0 = sine(self, r.d0, r.d1, r.d3);
         r.d0 as u8
     }
 
@@ -280,7 +274,6 @@ impl Game {
             return;
         }
         if self.read8(ONCE_AECF) != 0 {
-            r.c = false;
             self.z_end(r);
             return;
         }
@@ -329,7 +322,7 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         self.z_animate(r);
-        for (field, sine, offset) in [(SPRITE_X_LOW, Self::r_017770 as fn(&mut Self, u32, u32, u32) -> (u32, bool), 0u8), (SPRITE_Y_LOW, Self::r_01776c, 0x30)] {
+        for (field, sine, offset) in [(SPRITE_X_LOW, Self::r_017770 as fn(&mut Self, u32, u32, u32) -> u32, 0u8), (SPRITE_Y_LOW, Self::r_01776c, 0x30)] {
             let index = self.read8(r.a6 + TASK_COUNT);
             r.d1 = ext(r.d1, index);
             let angle = self.read8(ANGLES.wrapping_add(index as i8 as u32));
@@ -351,7 +344,6 @@ impl Game {
     pub fn r_01b1be(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        r.c = false;
         if self.read8(ONCE_AECF) != 0 {
             self.z_end(r);
             return;
@@ -385,7 +377,6 @@ impl Game {
         }
         self.z_sprite_task(r, 0x1E, 0x50, R_01B270);
         self.z_place(r, 0x80, 0x58, 0x480, ANIM_DC292);
-        r.c = false;
         if self.read8(ONCE_AECF) != 0 {
             return;
         }
@@ -412,13 +403,11 @@ impl Game {
         self.z_animate(r);
         r.d6 = low_byte(r.d6, self.read8(r.a6 + TASK_COUNT));
         (r.d6, r.a6) = self.r_0005f8(r.d6);
-        r.c = false;
         if self.read8(r.a6 + FADE_RUNNING) != 0 {
             return;
         }
         self.z_next(r, R_01B294);
         self.write8(r.a6 + TASK_COUNT, 0);
-        r.c = false;
     }
 
     /// `func_01B294`, a task's routine: its animation; after 0x3C
@@ -435,7 +424,6 @@ impl Game {
         self.write32(r.a6 + TASK_ANIM, ANIM_DC2D8);
         self.write8(r.a6 + TASK_TIMER, 0);
         self.write8(r.a6 + TASK_STEP, 0);
-        r.c = false;
     }
 
     /// `func_01B2C2`, a task's routine: its animation; when it ends (C),
@@ -446,11 +434,9 @@ impl Game {
     pub fn r_01b2c2(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        self.z_animate(r);
-        if !r.c {
+        if !self.z_animate(r) {
             return;
         }
-        r.c = false;
         if self.read8(ONCE_AECF) != 0 {
             self.z_end(r);
             return;
@@ -468,7 +454,6 @@ impl Game {
         r.d0 = low_byte(r.d0, SOUND_01);
         self.r_0034b6(r.d0);
         r.d0 = low_byte(r.d0, SOUND_7E);
-        r.c = false;
         self.r_0034b6(r.d0);
     }
 
@@ -514,7 +499,6 @@ impl Game {
         self.r_000890();
         self.z_next(r, R_01B3CC);
         self.write8(r.a6 + TASK_COUNT, 0);
-        r.c = false;
     }
 
     /// `func_01B3CC`, a task's routine: after 0x1E calls the task ends,
@@ -531,7 +515,7 @@ impl Game {
         }
         self.r_0094b2();
         self.r_01b6b4();
-        (r.d6, r.a6, r.x, r.c) = self.r_01b6b6(r.d4, r.d5, r.d6);
+        (r.d6, r.a6) = self.r_01b6b6(r.d4, r.d5, r.d6);
     }
 
     /// `func_01B3FE`, a task's routine: its animation only.
@@ -557,15 +541,12 @@ impl Game {
         let count = self.read8(BYTE_AEC9);
         if count != 1 {
             self.write8(BYTE_AEC9, count.wrapping_sub(1));
-            let (b, borrow) = self.read8(BYTE_AE6A).overflowing_sub(1);
+            let b = self.read8(BYTE_AE6A).wrapping_sub(1);
             self.write8(BYTE_AE6A, b);
-            r.x = borrow;
-            r.c = borrow;
             return;
         }
         self.z_next(r, R_01B43C);
         self.write8(BYTE_AEC9, 0);
-        r.c = false;
     }
 
     /// `func_01B43C`, a task's routine: the vertical scroll 0 and the
@@ -583,7 +564,6 @@ impl Game {
         self.z_sprite_task(r, 0x0A, 0x3C, R_01B4BA);
         self.z_place(r, 0x60, 0xE0, 0, ANIM_DC308);
         self.write8(BYTE_AECA, 1);
-        r.c = false;
     }
 
     /// `func_01B49A`, a task's routine: the task ends, `LIST_1B77C` is
@@ -608,12 +588,10 @@ impl Game {
         self.z_animate(r);
         let x = self.read8(r.a5 + SPRITE_X_LOW).wrapping_add(1);
         self.write8(r.a5 + SPRITE_X_LOW, x);
-        let (y, borrow) = self.read16(r.a5 + SPRITE_Y).overflowing_sub(4);
+        let y = self.read16(r.a5 + SPRITE_Y).wrapping_sub(4);
         self.write16(r.a5 + SPRITE_Y, y);
         let y = self.read8(r.a5 + SPRITE_Y_LOW);
         r.d0 = low_byte(r.d0, y);
-        r.x = borrow;
-        r.c = y < 0x7C;
         if y == 0x7C {
             self.z_next(r, R_01B4E0);
         }
@@ -645,7 +623,7 @@ impl Game {
             r.d1 = low_word(r.d1, offset);
             let anim = self.read32(ROW_ANIMS.wrapping_add(offset as i16 as u32));
             self.write32(PLACE_ANIM, anim);
-            (r.d0, r.x, r.c) = self.r_01b684(r.a5, r.a6);
+            r.d0 = self.r_01b684(r.a5, r.a6);
             let index = self.read8(INDEX_AECC).wrapping_add(1);
             self.write8(INDEX_AECC, index);
             if index == ROW_SPRITES {
@@ -663,11 +641,9 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         self.z_animate(r);
-        let (y, carry) = (self.read8(CHOICE_AE89) << 4).overflowing_add(0x98);
+        let y = (self.read8(CHOICE_AE89) << 4).wrapping_add(0x98);
         r.d0 = low_byte(r.d0, y);
-        r.x = carry;
         self.write8(r.a5 + SPRITE_Y_LOW, y);
-        r.c = false;
     }
 
     /// `func_01B5C2`, a task's routine: its animation; while
@@ -681,18 +657,15 @@ impl Game {
         if self.read8(WATCH_AECB) & 1 == 0 {
             return;
         }
-        let (chosen, carry) = self.read8(CHOICE_AE89).overflowing_add(1);
-        r.x = carry;
+        let chosen = self.read8(CHOICE_AE89).wrapping_add(1);
         self.write8(INDEX_AECC, chosen);
         let index = self.read8(r.a6 + TASK_COUNT);
         r.d0 = low_byte(r.d0, index);
-        r.c = index < chosen;
         if index != chosen {
             return;
         }
         self.z_next(r, R_01B5F8);
         self.write8(r.a6 + TASK_COUNT, 0);
-        r.c = false;
     }
 
     /// `func_01B5F8`, a task's routine: its count up, and its sprite's
@@ -701,12 +674,10 @@ impl Game {
     pub fn r_01b5f8(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        let (count, carry) = self.read8(r.a6 + TASK_COUNT).overflowing_add(1);
+        let count = self.read8(r.a6 + TASK_COUNT).wrapping_add(1);
         self.write8(r.a6 + TASK_COUNT, count);
-        r.x = carry;
         r.d0 = if count & 8 != 0 { 1 } else { low_byte(r.d0, 0) };
         self.write8(r.a5 + SPRITE_Y, r.d0 as u8);
-        r.c = false;
     }
 
     /// `func_01B616`, a task's routine: the tasks and sprites cleared
@@ -730,7 +701,6 @@ impl Game {
         r.d0 = 1;
         (r.d0, r.a1) = self.r_00a506(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
         r.d0 = low_byte(r.d0, SOUND_01);
-        r.c = false;
         self.r_0034b6(r.d0);
     }
 
@@ -745,16 +715,15 @@ impl Game {
         }
         self.z_end_task(r);
         self.r_01b6b4();
-        (r.d6, r.a6, r.x, r.c) = self.r_01b6b6(r.d4, r.d5, r.d6);
+        (r.d6, r.a6) = self.r_01b6b6(r.d4, r.d5, r.d6);
         self.write8(BYTE_AEC8, 0);
-        r.c = false;
     }
 
     /// `func_01B684`: the task (a6) at `PLACE_X`, `PLACE_Y`, its
     /// sprite's (a5) flags `PLACE_FLAGS`' low byte, palette and frame
     /// 0, placed (`func_001B7E`), its animation `PLACE_ANIM` from the
-    /// start.  Gives back d0, X and C (clear).
-    pub fn r_01b684(&mut self, a5: u32, a6: u32) -> (u32, bool, bool) {
+    /// start.  Gives back d0.
+    pub fn r_01b684(&mut self, a5: u32, a6: u32) -> u32 {
         let value = self.read16(PLACE_X);
         self.write16(a6 + TASK_X, value);
         let value = self.read16(PLACE_Y);
@@ -764,26 +733,23 @@ impl Game {
         self.write8(a5 + SPRITE_PALETTE, 0);
         self.write8(a5 + SPRITE_FRAME, 0);
         let d0 = self.r_001b7e(a5, a6);
-        let x = false;
         let value = self.read32(PLACE_ANIM);
         self.write32(a6 + TASK_ANIM, value);
         self.write8(a6 + TASK_TIMER, 0);
         self.write8(a6 + TASK_STEP, 0);
-        (d0, x, false)
+        d0
     }
 
     /// `func_01B6B4`: an `rts`.
     pub fn r_01b6b4(&mut self) {}
 
     /// `func_01B6B6`: a task `func_01B404`, `BYTE_AECA` 2 and
-    /// `BYTE_AEC9` 0x31.  Gives back d6, a6 (the task's), X and C
-    /// (clear).
-    pub fn r_01b6b6(&mut self, d4: u32, d5: u32, d6: u32) -> (u32, u32, bool, bool) {
+    /// `BYTE_AEC9` 0x31.  Gives back d6 and a6 (the task's).
+    pub fn r_01b6b6(&mut self, d4: u32, d5: u32, d6: u32) -> (u32, u32) {
         let (d6, a6) = self.r_0003e8(d4, d5, d6, 0x32, R_01B404).unwrap_or_else(|left| left);
-        let x = false;
         self.write8(BYTE_AECA, 2);
         self.write8(BYTE_AEC9, 0x31);
-        (d6, a6, x, false)
+        (d6, a6)
     }
 }
 
@@ -818,9 +784,9 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x01B5F8 => game.r_01b5f8(regs),
         0x01B616 => game.r_01b616(regs),
         0x01B664 => game.r_01b664(regs),
-        0x01B684 => (regs.d0, regs.x, regs.c) = game.r_01b684(regs.a5, regs.a6),
+        0x01B684 => regs.d0 = game.r_01b684(regs.a5, regs.a6),
         0x01B6B4 => game.r_01b6b4(),
-        0x01B6B6 => (regs.d6, regs.a6, regs.x, regs.c) = game.r_01b6b6(regs.d4, regs.d5, regs.d6),
+        0x01B6B6 => (regs.d6, regs.a6) = game.r_01b6b6(regs.d4, regs.d5, regs.d6),
         _ => return false,
     }
     true

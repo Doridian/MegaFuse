@@ -161,20 +161,17 @@ impl Game {
 
     /// A thrown object gone: its first byte cleared, its sprite record
     /// freed (`func_000890`), `THROWN_LEFT` down; the last one clears
-    /// `STATE` unless the boss is beaten.  Gives back X and C.
-    fn zd_thrown_gone(&mut self, a4: u32) -> (bool, bool) {
+    /// `STATE` unless the boss is beaten.  Gives back whether
+    /// `THROWN_LEFT` was 0.
+    fn zd_thrown_gone(&mut self, a4: u32) -> bool {
         self.write8(a4 + OBJ_ID, 0);
         self.r_000890();
         let was = self.read8(THROWN_LEFT);
         self.write8(THROWN_LEFT, was.wrapping_sub(1));
-        let borrow = was == 0;
-        if was != 1 {
-            return (borrow, borrow);
-        }
-        if (self.read8(STATE) as i8) >= 0 {
+        if was == 1 && (self.read8(STATE) as i8) >= 0 {
             self.write8(STATE, 0);
         }
-        (borrow, false)
+        was == 0
     }
 
     /// `func_01DC7C`, object 7's routine (depth 4, `func_0007D2`): on as
@@ -210,21 +207,18 @@ impl Game {
                 let object_0 = self.read16(OBJECT_0_X);
                 let sum = centre.wrapping_sub(object_0);
                 r.d0 = low_word(r.d0, sum);
-                r.x = centre < object_0;
                 self.write16(SUM, sum);
                 // the original branches on C after the move, which is clear
                 self.write32(r.a4 + OBJ_ANIM, SWING_ANIM);
                 self.write8(STEP, SWING_STEP);
-                r.c = false;
                 return;
             }
             let ended;
-            (r.d0, r.x, ended) = self.r_01de14(r.d0);
+            (r.d0, ended) = self.r_01de14(r.d0);
             if ended {
                 self.write8(STEP, 0);
                 let state = self.read8(STATE);
                 self.write8(STATE, state & 0x80);
-                r.c = false;
                 return;
             }
             r.d0 = self.r_01de36(r.d0, r.d3);
@@ -236,14 +230,13 @@ impl Game {
             self.r_001300(r.a4);
             r.d0 = SWING_HIT;
             (r.d1, r.d2) = self.r_0034de(r.d0, r.d1, r.d2, r.a4);
-            (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, _, r.c) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4);
+            (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, _, _) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4);
             (r.d0, r.d1) = self.r_001b32(r.d1, r.a4, r.a5);
             return;
         }
         (r.d4, r.d5, r.a4, r.a5) = self.r_01dae0(r.d4, r.d5);
         let y = self.read16(POSITION_Y);
         self.write16(POSITION_Y, y.wrapping_sub(ABOVE));
-        r.x = y < ABOVE;
         self.r_001300(r.a4);
         if self.read8(HURT) != 0 {
             self.write8(r.a4 + OBJ_OFFSET, 0);
@@ -306,13 +299,12 @@ impl Game {
     }
 
     /// `func_01DE14`: `ANGLE` moved by `STEP` - 5; C set when it is
-    /// `END_ANGLE`.  Gives back d0 (the angle), X (the carry) and C.
-    pub fn r_01de14(&mut self, d0: u32) -> (u32, bool, bool) {
+    /// `END_ANGLE`.  Gives back d0 (the angle) and C.
+    pub fn r_01de14(&mut self, d0: u32) -> (u32, bool) {
         let step = self.read8(STEP).wrapping_sub(5);
-        let was = self.read8(ANGLE);
-        let angle = step.wrapping_add(was);
+        let angle = step.wrapping_add(self.read8(ANGLE));
         self.write8(ANGLE, angle);
-        (low_byte(d0, angle), angle < step, angle == self.read8(END_ANGLE))
+        (low_byte(d0, angle), angle == self.read8(END_ANGLE))
     }
 
     /// `func_01DE36`: the circle's x at `ANGLE`, `RADIUS`
@@ -346,21 +338,17 @@ impl Game {
         self.write16(AT_Y, y);
         self.write8(LEFT, 0);
         loop {
-            let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, TASK_DEPTH, TASK_PRIORITY, ROUTINE_01DC60);
-            r.c = made.is_err();
-            (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
+            (r.d5, r.d6, r.a5, r.a6) = self.r_001222(r.d4, r.d5, r.d6, r.a5, TASK_DEPTH, TASK_PRIORITY, ROUTINE_01DC60).unwrap_or_else(|left| left);
             self.r_01dec4();
             self.r_00152a(r.a6);
             self.write8(r.a5 + SPRITE_FLAGS, FLAGS);
             self.write32(r.a6 + TASK_ANIM, ANIM_EB536);
-            (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
+            (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, _) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
             r.d0 = self.r_001b7e(r.a5, r.a6);
             let was = self.read8(LEFT);
             let place = was.wrapping_add(2);
             self.write8(LEFT, place);
-            r.x = place < was;
             if place == PLACES_END {
-                r.c = false;
                 return;
             }
         }
@@ -385,7 +373,6 @@ impl Game {
         let was = self.read8(r.a4 + OBJ_COUNT);
         let count = was.wrapping_add(1);
         self.write8(r.a4 + OBJ_COUNT, count);
-        r.x = count < was;
         if count < END_FRAMES {
             (r.d0, r.d1) = self.r_001b32(r.d1, r.a4, r.a5);
             return;
@@ -394,7 +381,6 @@ impl Game {
         self.write8(r.a4 + OBJ_ID, 0);
         let state = self.read8(STATE);
         self.write8(STATE, state | 1);
-        r.c = false;
     }
 
     /// `func_01DF1E`, a thrown object's routine (depth 3,
@@ -421,7 +407,7 @@ impl Game {
             return;
         }
         self.r_001542(r.a4);
-        (r.d0, r.d1, r.d2, r.x) = self.r_01e032(r.d0, r.d1, r.d2, r.a4);
+        (r.d0, r.d1, r.d2) = self.r_01e032(r.d0, r.d1, r.d2, r.a4);
         self.write16(SPEED, THROWN_SPEED);
         r.d0 = low_byte(r.d0, self.read8(r.a4 + OBJ_ANGLE));
         (r.d0, r.d1, r.d2) = self.r_00410c(r.d0, r.d1, r.d2);
@@ -431,12 +417,12 @@ impl Game {
             (r.d0, out) = self.r_01e09a(r.d0);
         }
         if out {
-            (r.x, r.c) = self.zd_thrown_gone(r.a4);
+            self.zd_thrown_gone(r.a4);
             return;
         }
         self.r_001300(r.a4);
-        r.x = self.r_01e0bc(r.a4);
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, _, r.c) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4);
+        self.r_01e0bc(r.a4);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, _, _) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4);
         (r.d0, r.d1) = self.r_001b32(r.d1, r.a4, r.a5);
     }
 
@@ -494,8 +480,8 @@ impl Game {
     /// `func_01E032`: for its first `TURNS` frames (`OBJ_29`) the angle
     /// it aims at (byte 0x27) is the angle to object 0 (`func_0041D0`);
     /// its angle turns a step toward it (`func_0042FE`).  Gives back d0,
-    /// d1, d2 and X.
-    pub fn r_01e032(&mut self, d0: u32, d1: u32, d2: u32, a4: u32) -> (u32, u32, u32, bool) {
+    /// d1 and d2.
+    pub fn r_01e032(&mut self, d0: u32, d1: u32, d2: u32, a4: u32) -> (u32, u32, u32) {
         let count = self.read8(a4 + OBJ_29);
         let mut d0 = low_byte(d0, count);
         if count < TURNS {
@@ -509,9 +495,8 @@ impl Game {
         let d1 = low_byte(d1, self.read8(a4 + OBJ_ANGLE));
         let d2 = low_byte(d2, self.read8(a4 + OBJ_RADIUS));
         let d0 = self.r_0042fe(TURN_STEP, d1, d2);
-        let x = false;
         self.write8(a4 + OBJ_ANGLE, d0 as u8);
-        (d0, d1, d2, x)
+        (d0, d1, d2)
     }
 
     /// One axis's move for `func_01E078`, `func_01E09A`: the position
@@ -542,34 +527,26 @@ impl Game {
     /// `func_01E0BC`: when `POSITION` is within `NEAR` of object 0
     /// along x (words) and y (the low byte of the distance only), object
     /// 0 is hit (`func_0033C0`), the object goes on as `func_01E0FC`
-    /// and `MET` is set.  Gives back X (the last subtraction's or
-    /// negation's, or `func_0033C0`'s).
-    pub fn r_01e0bc(&mut self, a4: u32) -> bool {
-        let (dx, x) = self.zd_distance(POSITION_X, OBJECT_0_X);
-        if dx >= NEAR {
-            return x;
+    /// and `MET` is set.
+    pub fn r_01e0bc(&mut self, a4: u32) {
+        if self.zd_distance(POSITION_X, OBJECT_0_X) >= NEAR {
+            return;
         }
-        let (dy, x) = self.zd_distance(POSITION_Y, OBJECT_0_Y);
-        if dy as u8 >= NEAR as u8 {
-            return x;
+        if self.zd_distance(POSITION_Y, OBJECT_0_Y) as u8 >= NEAR as u8 {
+            return;
         }
         self.r_0033c0();
-        let x = false;
         self.write32(a4 + OBJ_ROUTINE, ROUTINE_01E0FC);
         self.write8(MET, 1);
-        x
     }
 
-    /// The distance (a word) from the word at `to` to the one at `at`,
-    /// with the X the subtraction (or the negation) leaves.
-    fn zd_distance(&mut self, at: u32, to: u32) -> (u16, bool) {
-        let a = self.read16(at);
-        let b = self.read16(to);
-        let d = a.wrapping_sub(b);
+    /// The distance (a word) from the word at `to` to the one at `at`.
+    fn zd_distance(&mut self, at: u32, to: u32) -> u16 {
+        let d = self.read16(at).wrapping_sub(self.read16(to));
         if (d as i16) < 0 {
-            (d.wrapping_neg(), true)
+            d.wrapping_neg()
         } else {
-            (d, a < b)
+            d
         }
     }
 
@@ -580,13 +557,14 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         self.write32(r.a4 + OBJ_ANIM, MEET_ANIM);
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, _, r.c) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4);
-        if !r.c {
+        let ended;
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, _, ended) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4);
+        if !ended {
             return;
         }
         let state = self.read8(STATE);
-        (r.x, r.c) = self.zd_thrown_gone(r.a4);
-        if !r.c && self.read8(THROWN_LEFT) == 0 {
+        let was_none = self.zd_thrown_gone(r.a4);
+        if !was_none && self.read8(THROWN_LEFT) == 0 {
             r.d0 = low_byte(r.d0, state);
         }
     }
@@ -603,7 +581,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x01DD58 => regs.d0 = game.r_01dd58(regs.d0, regs.d1, regs.d3, regs.a4),
         0x01DD9E => game.r_01dd9e(),
         0x01DE02 => game.r_01de02(),
-        0x01DE14 => (regs.d0, regs.x, regs.c) = game.r_01de14(regs.d0),
+        0x01DE14 => (regs.d0, regs.c) = game.r_01de14(regs.d0),
         0x01DE36 => regs.d0 = game.r_01de36(regs.d0, regs.d3),
         0x01DE4E => regs.d0 = game.r_01de4e(regs.d0, regs.d3),
         0x01DE66 => game.r_01de66(regs),
@@ -614,11 +592,11 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x01DFC0 => regs.d0 = game.r_01dfc0(regs.d0, regs.d3, regs.a4),
         0x01DFDC => game.r_01dfdc(regs.d0, regs.d1, regs.a4),
         0x01E032 => {
-            (regs.d0, regs.d1, regs.d2, regs.x) = game.r_01e032(regs.d0, regs.d1, regs.d2, regs.a4)
+            (regs.d0, regs.d1, regs.d2) = game.r_01e032(regs.d0, regs.d1, regs.d2, regs.a4)
         }
         0x01E078 => (regs.d0, regs.c) = game.r_01e078(regs.d0),
         0x01E09A => (regs.d0, regs.c) = game.r_01e09a(regs.d0),
-        0x01E0BC => regs.x = game.r_01e0bc(regs.a4),
+        0x01E0BC => game.r_01e0bc(regs.a4),
         0x01E0FC => game.r_01e0fc(regs),
         _ => return false,
     }

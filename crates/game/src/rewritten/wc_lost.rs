@@ -27,10 +27,8 @@ impl Game {
         let left = count.wrapping_sub(1);
         self.write8(LIVES, left);
         if (left as i8) < 0 {
-            // subq's X: the borrow, out of 0
-            let x = count == 0;
-            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x, r.c) =
-                self.r_01b816(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, x);
+            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
+                self.r_01b816(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
             return;
         }
         if self.read8(FLAGS) & FLAG_7 == 0 {
@@ -40,7 +38,7 @@ impl Game {
             (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x, r.c) =
                 self.r_0127c2(r.d2, r.d3, r.d4, r.d5, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
         } else {
-            (r.d0, r.d1, r.d6, r.a0, r.a6, r.x, r.c) =
+            (r.d0, r.d1, r.d6, r.a0, r.a6) =
                 self.r_018860(r.d2, r.d3, r.d4, r.d5, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
         }
     }

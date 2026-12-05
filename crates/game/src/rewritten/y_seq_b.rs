@@ -87,13 +87,10 @@ const SPRITE_Y: u32 = 0x0A;
 const SPRITE_Y_LOW: u32 = 0x0B;
 
 impl Game {
-    /// The task's count at 0x18 one up (X its carry); whether it is
-    /// now `to` (C: it is below).
+    /// The task's count at 0x18 one up; whether it is now `to`.
     fn y_count_to(&mut self, r: &mut Regs, to: u8) -> bool {
         let count = self.read8(r.a6 + TASK_ANGLE).wrapping_add(1);
         self.write8(r.a6 + TASK_ANGLE, count);
-        r.x = count == 0;
-        r.c = count < to;
         count == to
     }
 
@@ -101,14 +98,14 @@ impl Game {
     fn y_1776c(&mut self, r: &mut Regs, angle: u8, distance: u8) {
         r.d1 = low_byte(r.d1, distance);
         r.d0 = low_byte(r.d0, angle);
-        (r.d0, r.x) = self.r_01776c(r.d0, r.d1, r.d3);
+        r.d0 = self.r_01776c(r.d0, r.d1, r.d3);
     }
 
     /// `func_017770` on (d0's low byte `angle`, d1's `distance`).
     fn y_17770(&mut self, r: &mut Regs, angle: u8, distance: u8) {
         r.d1 = low_byte(r.d1, distance);
         r.d0 = low_byte(r.d0, angle);
-        (r.d0, r.x) = self.r_017770(r.d0, r.d1, r.d3);
+        r.d0 = self.r_017770(r.d0, r.d1, r.d3);
     }
 
     /// `func_01AAE6`, a task: `SEQ_STATE` 0, `func_01AB52` next with
@@ -136,7 +133,7 @@ impl Game {
     }
 
     /// `func_01AB52`, a task: after 0xA frames `func_01AB7A` next, its
-    /// count, `MADE` and `BYTE_AECB` 0.  Gives back X and C.
+    /// count, `MADE` and `BYTE_AECB` 0.
     pub fn r_01ab52(&mut self, regs: &mut Regs) {
         let r = regs;
         r.unwound = false;
@@ -147,7 +144,6 @@ impl Game {
         self.write8(r.a6 + TASK_ANGLE, 0);
         self.write8(MADE, 0);
         self.write8(BYTE_AECB, 0);
-        r.c = false;
     }
 
     /// `func_01AB7A`, a task: ends (`func_01A85E`) once `MADE` is
@@ -163,12 +159,10 @@ impl Game {
         r.unwound = false;
         let count = self.read8(r.a6 + TASK_ANGLE).wrapping_add(1);
         self.write8(r.a6 + TASK_ANGLE, count);
-        r.x = count == 0;
         let made = self.read8(MADE);
         r.d1 = low_byte(r.d1, made);
         if made == MAKE_COUNT {
-            r.c = false;
-            (r.d6, r.x, r.c) = self.r_01a85e(r.d5, r.d6, r.x);
+            r.d6 = self.r_01a85e(r.d5, r.d6);
             return;
         }
         r.d0 = low_byte(r.d0, count);
@@ -176,7 +170,6 @@ impl Game {
         r.d1 = low_word(r.d1, index as u16);
         r.a0 = MAKE_AT;
         let at = self.read8(MAKE_AT.wrapping_add(index as i32 as u32));
-        r.c = count < at;
         if count != at {
             return;
         }
@@ -190,7 +183,7 @@ impl Game {
         r.d2 = low_byte(r.d2, (r.d0 as u8).wrapping_sub(8));
         let y = r.d2;
         r.d0 = d0_kept;
-        (r.d0, r.x) = self.r_017770(r.d0, r.d1, r.d3);
+        r.d0 = self.r_017770(r.d0, r.d1, r.d3);
         let x = r.d0;
         self.y_make_task(r, 0xA, 0x1E, TURNING_IN);
         let angle = self.read8(BYTE_AECB);
@@ -214,10 +207,7 @@ impl Game {
         let made = self.read8(MADE).wrapping_add(1);
         self.write8(MADE, made);
         let angle = self.read8(BYTE_AECB);
-        let next = angle.wrapping_add(ANGLE_STEP);
-        self.write8(BYTE_AECB, next);
-        r.c = next < angle;
-        r.x = r.c;
+        self.write8(BYTE_AECB, angle.wrapping_add(ANGLE_STEP));
     }
 
     /// `func_01AC44`, a task: its animation on (`func_0013D6`); its
@@ -232,18 +222,15 @@ impl Game {
     pub fn r_01ac44(&mut self, regs: &mut Regs) {
         let r = regs;
         r.unwound = false;
-        self.y_animate(r);
-        if r.c {
+        if self.y_animate(r) {
             let angle = self.read8(r.a6 + TASK_ANGLE);
             if angle != 0xCC {
-                r.c = angle < 0xCC;
-                (r.d6, r.x, r.c) = self.r_01a8ca(r.d5, r.d6, r.x);
+                r.d6 = self.r_01a8ca(r.d5, r.d6);
                 return;
             }
             self.r_000890();
             self.y_next(r, AFTER_IN);
             self.write8(r.a6 + TASK_ANGLE, 0);
-            r.c = false;
             return;
         }
         let distance = self.read8(r.a6 + TASK_DISTANCE).wrapping_sub(5);
@@ -262,7 +249,6 @@ impl Game {
         self.write8(r.a5 + SPRITE_X_LOW, r.d0 as u8);
         let y = self.read8(BYTE_AECD);
         self.write8(r.a5 + SPRITE_Y_LOW, y);
-        r.c = false;
     }
 
     /// The running task's record (`func_0005F8` with `CURRENT_TASK`).
@@ -286,7 +272,6 @@ impl Game {
         }
         self.write8(SEQ_STATE, 1);
         self.y_end(r);
-        r.c = false;
         if self.read8(SKIPPED) != 0 {
             return;
         }
@@ -310,7 +295,7 @@ impl Game {
         regs.unwound = false;
         self.y_animate(regs);
         if self.read8(SEQ_STATE) & 0x01 != 0 {
-            (regs.d6, regs.x, regs.c) = self.r_01a8ca(regs.d5, regs.d6, regs.x);
+            regs.d6 = self.r_01a8ca(regs.d5, regs.d6);
         }
     }
 
@@ -327,13 +312,11 @@ impl Game {
         r.unwound = false;
         loop {
             if self.read8(SKIPPED) != 0 {
-                r.c = false;
-                (r.d6, r.x, r.c) = self.r_01a8ca(r.d5, r.d6, r.x);
+                r.d6 = self.r_01a8ca(r.d5, r.d6);
                 return;
             }
             let hv = self.read16(HV_COUNTER);
             r.d0 = low_word(r.d0, hv >> 8);
-            r.x = hv & 0x80 != 0;
             if (hv >> 8) as u8 >= LINE {
                 break;
             }
@@ -345,7 +328,7 @@ impl Game {
         self.write8(BYTE_AEC8, 1);
         self.y_animate(r);
         if self.read8(SEQ_STATE) & 0x01 == 0 {
-            (r.d6, r.x, r.c) = self.r_01a8ca(r.d5, r.d6, r.x);
+            r.d6 = self.r_01a8ca(r.d5, r.d6);
         }
     }
 
@@ -394,13 +377,10 @@ impl Game {
         self.y_1776c(r, angle, distance);
         let y = r.d0 as u8;
         r.d0 = low_byte(r.d0, y.wrapping_sub(8));
-        r.x = y < 8;
         self.write8(r.a5 + SPRITE_Y_LOW, r.d0 as u8);
-        r.c = false;
         if distance == 0 {
             self.y_next(r, AFTER_OUT);
             self.write8(STATE_AECE, 1);
-            r.c = false;
         }
     }
 
@@ -412,9 +392,8 @@ impl Game {
         r.unwound = false;
         self.y_animate(r);
         let state = self.read8(STATE_AECE);
-        r.c = state < 0xFF;
         if state == 0xFF {
-            (r.d6, r.x, r.c) = self.r_01a8ca(r.d5, r.d6, r.x);
+            r.d6 = self.r_01a8ca(r.d5, r.d6);
         }
     }
 
@@ -428,11 +407,10 @@ impl Game {
     pub fn r_01af90(&mut self, regs: &mut Regs) {
         let r = regs;
         r.unwound = false;
-        self.y_animate(r);
-        if !r.c {
+        if !self.y_animate(r) {
             return;
         }
-        (r.d6, r.x, r.c) = self.r_01a8ca(r.d5, r.d6, r.x);
+        r.d6 = self.r_01a8ca(r.d5, r.d6);
         self.write8(STATE_AECE, 0);
         loop {
             self.y_start_task(r, 0x64, FOLLOWING);
@@ -443,9 +421,7 @@ impl Game {
             self.write8(r.a6 + TASK_ANGLE, angle);
             self.write8(r.a6 + TASK_DISTANCE, 0);
             r.d0 = 0xA;
-            let made = self.r_000796(r.d0);
-            r.c = made.is_none();
-            (r.d5, r.a5) = made.unwrap_or((r.d5, r.a5));
+            (r.d5, r.a5) = self.r_000796(r.d0).unwrap_or((r.d5, r.a5));
             self.write8(r.a6 + TASK_SPRITE, r.d5 as u8);
             let number = self.read8(STATE_AECE);
             r.d0 = low_byte(r.d0, 0x33u8.wrapping_add(number));
@@ -456,8 +432,6 @@ impl Game {
             self.write8(r.a5 + SPRITE_FLAGS, 0x80);
             let number = number.wrapping_add(1);
             self.write8(STATE_AECE, number);
-            r.x = number == 0;
-            r.c = number < 3;
             if number == 3 {
                 break;
             }

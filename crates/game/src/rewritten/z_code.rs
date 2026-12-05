@@ -111,8 +111,8 @@ impl Game {
     /// `CODE_FLAGS` (the flags' high nibble when all are set) x 0x40
     /// plus a check of its low byte's bits (and `ALL_SET`), split into
     /// digits (`func_01BB2C`) and shown (`func_01BB9A`).  Gives back
-    /// d0, d3, d5, a0, a5, X and C as `func_01BB9A` leaves them.
-    pub fn r_01ba3c(&mut self, d3: u32, d5: u32, a5: u32) -> (u32, u32, u32, u32, u32, bool, bool) {
+    /// d0, d3, d5, a0 and a5 as `func_01BB9A` leaves them.
+    pub fn r_01ba3c(&mut self, d3: u32, d5: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
         let stage = self.read8(CODE_STAGE);
         self.write8(NUMBER_LOW, (stage & 7) << 4);
         let flags = self.read8(CODE_FLAGS);
@@ -130,12 +130,12 @@ impl Game {
         self.write8(NUMBER_2_HIGH, 0);
         let number = self.read16(NUMBER).wrapping_add(self.read16(NUMBER_2));
         self.write16(NUMBER, number);
-        let x = self.r_01bb2c();
+        self.r_01bb2c();
         for (i, from) in [UNITS, TENS, HUNDREDS, THOUSANDS].into_iter().enumerate() {
             let value = self.read8(from);
             self.write8(SHOWN + i as u32, value);
         }
-        self.r_01bb9a(d3, d5, a5, x)
+        self.r_01bb9a(d3, d5, a5)
     }
 
     /// `func_01BAF6`: d0's low byte's hundreds to `THOUSANDS`, its tens
@@ -157,21 +157,15 @@ impl Game {
 
     /// `func_01BB2C`: `NUMBER` split into its digits (`THOUSANDS` ..
     /// `TENS`), the rest left in `NUMBER` and its low byte in `UNITS`.
-    /// Gives back X (the last add's carry, set).
-    pub fn r_01bb2c(&mut self) -> bool {
+    pub fn r_01bb2c(&mut self) {
         let mut number = self.read16(NUMBER);
-        let mut x = false;
         for (unit, to) in [(1000u16, THOUSANDS), (100, HUNDREDS), (10, TENS)] {
             self.write8(to, (number / unit) as u8);
-            // the last subtraction borrows; adding `unit` back carries
-            let left = number % unit;
-            x = left.wrapping_sub(unit).overflowing_add(unit).1;
-            number = left;
+            number %= unit;
         }
         self.write16(NUMBER, number);
         let value = self.read8(NUMBER_LOW);
         self.write8(UNITS, value);
-        x
     }
 
     /// `func_01BB86`: `THOUSANDS` to `NUMBER_LOW`, `HUNDREDS` to
@@ -191,8 +185,8 @@ impl Game {
     /// 0x1E, `func_000796`) at `SHOWN_X` and y 0xA0, frame 0x74 + the
     /// digit, flags 0x80.  Gives back d0 (0x1E, its low byte the last
     /// frame), d3 (its low word 4), d5 and a5 (the last record), a0
-    /// (`SHOWN`), X and C (clear).
-    pub fn r_01bb9a(&mut self, d3: u32, d5: u32, a5: u32, _x: bool) -> (u32, u32, u32, u32, u32, bool, bool) {
+    /// (`SHOWN`).
+    pub fn r_01bb9a(&mut self, d3: u32, d5: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
         let (mut d0, mut d5, mut a0, mut a5) = (0, d5, 0, a5);
         for i in 0..4u8 {
             d0 = u32::from(DIGIT_DEPTH);
@@ -209,18 +203,16 @@ impl Game {
             self.write8(a5 + SPRITE_PALETTE, 0);
             self.write8(a5 + SPRITE_FLAGS, 0x80);
         }
-        // the count's add (to 4) carries nothing
-        (d0, low_word(d3, 4), d5, a0, a5, false, false)
+        (d0, low_word(d3, 4), d5, a0, a5)
     }
 
     /// The cursor's x: 0x44 + 0x28 x `CURSOR` (by bytes: d0 `CURSOR` <<
-    /// 5, d1 `CURSOR` << 3; X the last add's carry).
+    /// 5, d1 `CURSOR` << 3).
     fn z_cursor_x(&mut self, r: &mut Regs) -> u8 {
         let cursor = self.read8(CURSOR);
         r.d1 = low_byte(r.d1, cursor << 3);
-        let (x, carry) = (cursor << 5).wrapping_add(cursor << 3).overflowing_add(CURSOR_X);
+        let x = (cursor << 5).wrapping_add(cursor << 3).wrapping_add(CURSOR_X);
         r.d0 = low_byte(r.d0, x);
-        r.x = carry;
         x
     }
 
@@ -232,7 +224,6 @@ impl Game {
     pub fn r_01bd36(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        r.c = false;
         if self.read8(STOPPED) != 0 {
             return;
         }
@@ -240,7 +231,6 @@ impl Game {
         self.write8(r.a5 + SPRITE_X_LOW, x);
         let cursor = self.read8(CURSOR);
         r.d2 = low_word(low_byte(r.d2, cursor), cursor as i8 as u16);
-        r.c = false;
         let at = DIGITS.wrapping_add(cursor as i8 as u32);
         let pressed = self.read8(PRESSED);
         if pressed & 0x03 != 0 {
@@ -252,14 +242,12 @@ impl Game {
             let table = if pressed & 1 != 0 { DIGIT_UP } else { DIGIT_DOWN };
             let value = self.read8(table.wrapping_add(digit as i8 as u32));
             self.write8(at, value);
-            r.c = false;
         } else if pressed & 0x0C != 0 {
             r.d0 = low_byte(r.d0, SOUND_CURSOR);
             self.r_0034b6(r.d0);
             let table = if pressed & 8 != 0 { CURSOR_RIGHT } else { CURSOR_LEFT };
             let value = self.read8(table.wrapping_add(cursor as i8 as u32));
             self.write8(CURSOR, value);
-            r.c = false;
         } else if pressed & 0x10 != 0 {
             r.d0 = 4;
             (r.d0, r.a1) = self.r_00a51a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
@@ -312,7 +300,6 @@ impl Game {
         self.write8(RESULT_956C, 0);
         self.write8(RETRY, 0);
         self.write8(RESULT_956D, 1);
-        r.c = false;
     }
 
     /// The rest of `z_check` after its first test: whether the code is
@@ -375,15 +362,12 @@ impl Game {
     pub fn r_01bfc2(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        r.c = false;
         if self.read8(RETRY) == 0 {
             return;
         }
         self.r_00053e(r.d6, R_01BD36);
         r.d0 = u32::from(CURSOR_DEPTH);
-        let made = self.r_000796(r.d0);
-        r.c = made.is_none();
-        (r.d5, r.a5) = made.unwrap_or((r.d5, r.a5));
+        (r.d5, r.a5) = self.r_000796(r.d0).unwrap_or((r.d5, r.a5));
         self.write8(r.a6 + TASK_SPRITE, r.d5 as u8);
         self.write8(r.a5 + SPRITE_FRAME, CURSOR_FRAME);
         let x = self.z_cursor_x(r);
@@ -393,7 +377,6 @@ impl Game {
         self.write8(r.a5 + SPRITE_Y_HIGH, 0);
         self.write8(r.a5 + SPRITE_PALETTE, 0);
         self.write8(r.a5 + SPRITE_FLAGS, 0x80);
-        r.c = false;
     }
 }
 
@@ -405,15 +388,15 @@ impl Game {
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
         0x01BA3C => {
-            (regs.d0, regs.d3, regs.d5, regs.a0, regs.a5, regs.x, regs.c) =
+            (regs.d0, regs.d3, regs.d5, regs.a0, regs.a5) =
                 game.r_01ba3c(regs.d3, regs.d5, regs.a5)
         }
         0x01BAF6 => game.r_01baf6(regs.d0),
-        0x01BB2C => regs.x = game.r_01bb2c(),
+        0x01BB2C => game.r_01bb2c(),
         0x01BB86 => game.r_01bb86(),
         0x01BB9A => {
-            (regs.d0, regs.d3, regs.d5, regs.a0, regs.a5, regs.x, regs.c) =
-                game.r_01bb9a(regs.d3, regs.d5, regs.a5, regs.x)
+            (regs.d0, regs.d3, regs.d5, regs.a0, regs.a5) =
+                game.r_01bb9a(regs.d3, regs.d5, regs.a5)
         }
         0x01BD36 => game.r_01bd36(regs),
         0x01BFC2 => game.r_01bfc2(regs),

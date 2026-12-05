@@ -239,7 +239,7 @@ impl Game {
     pub fn r_015eac(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        (r.d0, r.d1, r.d2, r.d6, r.a6, r.x, r.c) = self.r_016880(r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a6, r.x);
+        (r.d0, r.d1, r.d2, r.d6, r.a6) = self.r_016880(r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a6);
     }
 
     /// `func_015EB4`, `FLYER`: its curve (`func_015ED0`), the script

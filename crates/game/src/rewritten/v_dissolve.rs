@@ -48,18 +48,15 @@ fn low_word(reg: u32, w: u16) -> u32 {
 impl Game {
     /// `func_017828`: `LAST_FRAME` and `LONG_ADCA` -1, and a task of
     /// `func_017870` (`func_0003E8`) for `d0` (its low byte) tiles from
-    /// the tile `START`.  d0, d1, d6, a0 and a6 are kept.  Gives back X
-    /// (the doubling's carry) and C (clear).
-    pub fn r_017828(&mut self, d0: u32, d4: u32, d5: u32, d6: u32) -> (bool, bool) {
+    /// the tile `START`.  d0, d1, d6, a0 and a6 are kept.
+    pub fn r_017828(&mut self, d0: u32, d4: u32, d5: u32, d6: u32) {
         self.write32(LAST_FRAME, 0xFFFF_FFFF);
         self.write32(LONG_ADCA, 0xFFFF_FFFF);
         let (_, task) = self.r_0003e8(d4, d5, d6, PRIORITY, ROUTINE_017870).unwrap_or_else(|left| left);
         self.write8(task + LEFT, FRAMES);
         let start = self.read16(START).wrapping_sub(START_LESS);
-        let (first, carry) = start.overflowing_add(start);
-        self.write16(task + FIRST, first);
+        self.write16(task + FIRST, start.wrapping_add(start));
         self.write8(task + TILES, d0 as u8);
-        (carry, false)
     }
 
     /// `func_017870`, a task's routine: until `LEFT` goes below 0 (then
@@ -72,7 +69,6 @@ impl Game {
         let left = self.read8(r.a6 + LEFT);
         r.d0 = low_byte(r.d0, left);
         if left & 0x80 != 0 {
-            r.c = false;
             r.d6 = self.r_000560(r.d5, r.d6);
             return;
         }
@@ -81,7 +77,6 @@ impl Game {
         r.d3 = low_word(r.d3, keep);
         let mut address = u16::from(r.d1 as u8).wrapping_add(self.read16(r.a6 + FIRST));
         self.write8(r.a6 + LEFT, left.wrapping_sub(1));
-        let borrow = left == 0;
         let ipl = self.ipl();
         self.set_ipl(ipl | 7);
         let mut tiles = u16::from(self.read8(r.a6 + TILES)).wrapping_sub(1);
@@ -105,9 +100,6 @@ impl Game {
         r.d2 = low_word(r.d2, tiles);
         r.d5 = low_word(r.d5, address);
         self.set_ipl(ipl);
-        // the status saved after the count's subq
-        r.x = borrow;
-        r.c = borrow;
     }
 
     /// `func_0178CE`: frame `d0` (its low byte, its word kept in
@@ -130,7 +122,7 @@ impl Game {
 /// (`Game::call_by_address`).  False when no routine here is at `entry`.
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
-        0x017828 => (regs.x, regs.c) = game.r_017828(regs.d0, regs.d4, regs.d5, regs.d6),
+        0x017828 => game.r_017828(regs.d0, regs.d4, regs.d5, regs.d6),
         0x017870 => game.r_017870(regs),
         0x0178CE => (regs.d0, regs.d1) = game.r_0178ce(regs.d0, regs.d1),
         _ => return false,

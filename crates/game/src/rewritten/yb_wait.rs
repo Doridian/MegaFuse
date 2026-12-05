@@ -27,7 +27,7 @@ impl Game {
     /// for the task).
     pub(crate) fn yb_waiting(&mut self, r: &mut Regs) -> bool {
         let waiting;
-        (r.d6, r.a6, r.x, r.c, waiting) = self.r_01793a(r.d6);
+        (r.d6, r.a6, waiting) = self.r_01793a(r.d6);
         waiting
     }
 
@@ -48,18 +48,14 @@ impl Game {
 
     /// `func_001BB4` with the registers: true when it stopped the task
     /// (returning past its caller).
-    pub(crate) fn yb_stopped(&mut self, r: &mut Regs) -> bool {
-        let stopped;
-        (r.c, stopped) = self.r_001bb4();
-        stopped
+    pub(crate) fn yb_stopped(&mut self) -> bool {
+        self.r_001bb4().1
     }
 
     /// `func_000796` with the registers: a sprite record at depth
     /// `d0` (its low byte; all of d0 is passed on).
     pub(crate) fn yb_new_sprite(&mut self, r: &mut Regs, d0: u32) {
         r.d0 = d0;
-        let made = self.r_000796(r.d0);
-        r.c = made.is_none();
-        (r.d5, r.a5) = made.unwrap_or((r.d5, r.a5));
+        (r.d5, r.a5) = self.r_000796(r.d0).unwrap_or((r.d5, r.a5));
     }
 }

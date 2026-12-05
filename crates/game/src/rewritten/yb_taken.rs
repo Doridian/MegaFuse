@@ -105,25 +105,22 @@ impl Game {
         let row = self.read8(ROW);
         r.d0 = low_byte(r.d0, row);
         if row < self.read8(LIMIT) {
-            r.c = true;
             self.r_018876(r);
             return;
         }
         let bits = self.read8(ENTRY_BITS);
         r.d0 = low_byte(r.d0, bits >> 4);
-        r.x = bits & 0x08 != 0;
         self.write8(HIGH_80C5, bits >> 4);
         let low = self.read8(ENTRY_BITS) & 0x0F;
         r.d0 = low_byte(r.d0, low);
         let high = self.read8(HIGH_80C5);
         if low == high {
-            r.c = false;
             self.r_018876(r);
             return;
         }
         self.write8(BYTE_80DF, 0);
         (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5) = self.r_018d1c(
-            r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x,
+            r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6,
         );
         if self.restarted.is_some() {
             return;
@@ -139,10 +136,9 @@ impl Game {
     pub fn r_018dce(&mut self, regs: &mut Regs) {
         let r = regs;
         r.unwound = false;
-        if self.yb_stopped(r) {
+        if self.yb_stopped() {
             return;
         }
-        r.c = false;
         if self.read8(BYTE_954F) == 0 {
             self.r_018ddc(r);
         }
@@ -171,9 +167,7 @@ impl Game {
         }
         self.yb_own(r);
         r.d0 = low_byte(r.d0, 0xFA);
-        let made = self.r_000796(r.d0);
-        r.c = made.is_none();
-        (r.d5, r.a5) = made.unwrap_or((r.d5, r.a5));
+        (r.d5, r.a5) = self.r_000796(r.d0).unwrap_or((r.d5, r.a5));
         self.write8(r.a6 + TASK_SLOT, r.d5 as u8);
         self.write8(r.a6 + TASK_FRAMES, 0);
         self.write8(r.a6 + TASK_13, 0);
@@ -248,13 +242,12 @@ impl Game {
         self.write8(STEPS, steps.wrapping_add(1));
         self.yb_trail(r);
         self.write8(r.a5 + SPRITE_FRAME, 0);
-        r.c = false;
     }
 
     /// `func_01900E` with the registers (`x_tasks.rs`): a task left
     /// where the running one is, every fifth call.
     fn yb_trail(&mut self, r: &mut Regs) {
-        (r.d5, r.d6, r.a5, r.a6, r.x) = self.r_01900e(r.d4, r.d5, r.d6, r.a5, r.a6);
+        (r.d5, r.d6, r.a5, r.a6) = self.r_01900e(r.d4, r.d5, r.d6, r.a5, r.a6);
     }
 
     /// `func_018EEE`, each frame of the wait: the sprite's frame 0;
@@ -306,21 +299,19 @@ impl Game {
         self.yb_trail(r);
         r.d0 = low_byte(r.d0, self.read8(r.a6 + TASK_ANGLE));
         r.d1 = low_byte(r.d1, self.read8(r.a6 + TASK_RADIUS));
-        (r.d0, r.x) = self.r_017770(r.d0, r.d1, r.d3);
+        r.d0 = self.r_017770(r.d0, r.d1, r.d3);
         self.write8(r.a6 + TASK_X, r.d0 as u8);
         r.d5 = low_byte(r.d5, self.read8(SLOT_INDEX));
         r.a5 = self.read32(SLOT_ADDR);
         self.write8(r.a5 + SPRITE_X_LOW, r.d0 as u8);
         r.d0 = low_byte(r.d0, self.read8(r.a6 + TASK_ANGLE));
         r.d1 = low_byte(r.d1, self.read8(r.a6 + TASK_RADIUS));
-        (r.d0, r.x) = self.r_01776c(r.d0, r.d1, r.d3);
-        let (y, carry) = (r.d0 as u8).overflowing_add(8);
+        r.d0 = self.r_01776c(r.d0, r.d1, r.d3);
+        let y = (r.d0 as u8).wrapping_add(8);
         r.d0 = low_byte(r.d0, y);
-        r.x = carry;
         self.write8(r.a6 + TASK_Y, y);
         self.write8(r.a5 + SPRITE_Y_LOW, y);
         self.write8(r.a5 + SPRITE_FRAME, 0);
-        r.c = false;
     }
 
     /// `func_018FA4` (after the wait): `COPY_SIZE` bytes of `COPY_FROM`
@@ -357,13 +348,11 @@ impl Game {
         let bits = self.read8(ENTRY_BITS);
         let high = bits << 4;
         r.d0 = low_byte(r.d0, high);
-        r.x = bits & 0x10 != 0;
         self.write8(ENTRY_BITS, bits | high);
-        r.c = false;
         let all;
         (r.d0, all) = self.r_017952(r.d0);
         if !all {
-            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x, r.c) =
+            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
                 self.r_018896(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5);
             return;
         }

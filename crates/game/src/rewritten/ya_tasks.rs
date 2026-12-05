@@ -51,7 +51,7 @@ impl Game {
     pub fn r_00c8c8(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        if self.ya_stopped(r) {
+        if self.ya_stopped() {
             return;
         }
         if self.read8(STAGE) == LAST_STAGE {

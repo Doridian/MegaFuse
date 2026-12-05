@@ -95,8 +95,9 @@ impl Game {
                 self.write32(r.a6 + TASK_ANIM, ANIM_TURNED);
             }
         }
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
-        if r.c {
+        let ended;
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, ended) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
+        if ended {
             r.d6 = self.r_00121a(r.d5, r.d6);
             return;
         }
@@ -116,7 +117,7 @@ impl Game {
         (r.d0, r.d1) = self.r_001aa2(r.d0, r.d1, r.a6);
         r.d6 = low_byte(r.d6, self.read8(SLOT_INDEX));
         r.a6 = self.read32(SLOT_ADDR);
-        r.c = self.r_015f46(r.a5, r.a6);
+        self.r_015f46(r.a5, r.a6);
     }
 
     /// `func_0161C0`, a task's routine: the first words of the scroll
@@ -126,19 +127,17 @@ impl Game {
     /// and the velocity by them (`func_00410C`), kept in
     /// `VELOCITY_X_KEPT`, `VELOCITY_Y_KEPT`; `OFFSET_X`'s low byte (and
     /// the fraction byte after the word) plus the x velocity, negated,
-    /// times 0x48 / 0x100.  Gives back X (the last carry) and C (clear).
+    /// times 0x48 / 0x100.
     pub fn r_0161c0(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
         let sum = self.read16(OFFSET_X).wrapping_add(self.read16(SCROLL_ADD));
         let scroll = sum.wrapping_neg();
         r.d0 = low_word(r.d0, scroll);
-        r.x = sum != 0;
         self.write16(H_SCROLL_FIRST, scroll);
         let offset_y = self.read16(OFFSET_Y);
         r.d0 = low_word(r.d0, offset_y);
         self.write16(V_SCROLL_FIRST, offset_y);
-        r.c = false;
         self.r_008664(r);
         let step = self.read8(TURN_B_STEP) as i8 as u16;
         let turn = step.wrapping_add(self.read16(TURN_B));
@@ -147,8 +146,7 @@ impl Game {
         self.write16(ANGLE_B, angle.wrapping_add(turn));
         let step = self.read8(SPEED_B_STEP) as i8 as u16;
         let old = self.read16(SPEED_B);
-        let (speed, carry) = step.overflowing_add(old);
-        r.x = carry;
+        let speed = step.wrapping_add(old);
         r.d0 = low_word(r.d0, speed);
         self.write16(SPEED_B, speed);
         self.write16(SPEED, speed);
@@ -171,11 +169,9 @@ impl Game {
         let low = self.read8(OFFSET_X_LOW);
         let sum = u16::from(low) + u16::from(whole) + u16::from(carry);
         r.d1 = low_byte(r.d1, sum as u8);
-        r.x = sum > 0xFF;
         self.write8(OFFSET_X_LOW, sum as u8);
         let vy = self.read16(VELOCITY_Y);
         self.write16(VELOCITY_Y_KEPT, vy);
-        r.c = false;
     }
 }
 

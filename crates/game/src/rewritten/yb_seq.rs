@@ -62,18 +62,14 @@ impl Game {
 
     /// `func_01AD76`, each frame: its animation on (`func_0013D6`),
     /// `TASK_FRAMES` up; at `FRAMES_BEFORE` a yield to `func_01AD90`.
-    /// Gives back X (the count's carry) and C (below
-    /// `FRAMES_BEFORE`), or the yield's.
     pub fn r_01ad76(&mut self, regs: &mut Regs) {
         let r = regs;
         r.unwound = false;
         self.y_animate(r);
-        let (frames, carry) = self.read16(r.a6 + TASK_FRAMES).overflowing_add(1);
+        let frames = self.read16(r.a6 + TASK_FRAMES).wrapping_add(1);
         r.d0 = (r.d0 & 0xFFFF_0000) | u32::from(frames);
-        r.x = carry;
         self.write16(r.a6 + TASK_FRAMES, frames);
         if frames != FRAMES_BEFORE {
-            r.c = frames < FRAMES_BEFORE;
             return;
         }
         self.yb_yield(r, MOVING);
@@ -95,15 +91,12 @@ impl Game {
         self.y_animate(r);
         let x = self.read8(r.a5 + SPRITE_X_LOW);
         self.write8(r.a5 + SPRITE_X_LOW, x.wrapping_sub(4));
-        let (y, carry) = self.read8(r.a5 + SPRITE_Y_LOW).overflowing_add(4);
+        let y = self.read8(r.a5 + SPRITE_Y_LOW).wrapping_add(4);
         self.write8(r.a5 + SPRITE_Y_LOW, y);
-        r.x = carry;
         if y < STOP_Y {
-            r.c = true;
             return;
         }
         self.r_000890();
-        r.c = false;
         if self.read8(SKIPPED) != 0 {
             return;
         }

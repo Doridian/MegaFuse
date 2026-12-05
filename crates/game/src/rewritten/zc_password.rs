@@ -101,12 +101,12 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         let stopped;
-        (r.c, stopped) = self.r_001bb4();
+        (_, stopped) = self.r_001bb4();
         if stopped {
             return;
         }
         self.r_000890();
-        (r.d0, r.d1, r.d6, r.a0, r.a6, r.x, r.c) = self.r_01ba12(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x);
+        (r.d0, r.d1, r.d6, r.a0, r.a6) = self.r_01ba12(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
     }
 
     /// `func_01C024`: the digits as a number into `NUMBER` (a word:
@@ -126,26 +126,23 @@ impl Game {
 
     /// `func_01C06A`, a digit's task: its sprite shows the digit
     /// `TASK_DIGIT` picks (`DIGIT_FRAME` on).  Gives back d0 (the
-    /// index's sign above the frame), a0 (`DIGITS`), X (the frame's
-    /// carry) and C (clear).
+    /// index's sign above the frame) and a0 (`DIGITS`).
     pub fn r_01c06a(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         let index = self.read8(r.a6 + TASK_DIGIT) as i8 as i16;
         r.a0 = 0xFFFF0000 | DIGITS;
         let digit = self.read8(r.a0.wrapping_add(index as i32 as u32));
-        let (frame, carry) = digit.overflowing_add(DIGIT_FRAME);
+        let frame = digit.wrapping_add(DIGIT_FRAME);
         r.d0 = low_byte(low_word(r.d0, index as u16), frame);
         self.write8(r.a5 + SPRITE_FRAME, frame);
-        r.x = carry;
-        r.c = false;
     }
 
     /// `func_01C082`: the screen's set-up: `func_0002DA`, the frames set 1
     /// from `FRAMES`, the bytes from `CLEARED` and the other words cleared,
     /// `func_008664`, `func_00A506` (4), and a task `SCREEN_TASK` whose
-    /// `TASK_C` is 0xA.  Gives back d0, d6, a0, a1, a6 and X.
+    /// `TASK_C` is 0xA.  Gives back d0, d6, a0, a1 and a6.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_01c082(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32, x: bool) -> (u32, u32, u32, u32, u32, bool) {
+    pub fn r_01c082(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32) {
         self.r_0002da();
         self.r_000776(1, FRAMES, a1);
         for i in 0..CLEARED_LEN {
@@ -155,24 +152,22 @@ impl Game {
         self.write16(WORD_D002, 0);
         self.write16(WORD_D402, 0);
         // dbra leaves d0's low word 0xFFFF, a0 past the bytes.
-        let mut r = Regs { d0: 0xFFFF, d1, d2, d3, d4, d5, d6, d7, a0: CLEARED + CLEARED_LEN, a1, a2, a3, a4, a5, a6, x, n: false, z: false, v: false, c: false, unwound: false };
+        let mut r = Regs { d0: 0xFFFF, d1, d2, d3, d4, d5, d6, d7, a0: CLEARED + CLEARED_LEN, a1, a2, a3, a4, a5, a6, ..Regs::default() };
         self.r_008664(&mut r);
         self.write32(LONG_80E6, 0);
         self.write16(WORD_80EA, 0);
         let (d0, a1) = self.r_00a506(4, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
         let (d6, a6) = self.r_0003e8(r.d4, r.d5, r.d6, SCREEN_PRIORITY, SCREEN_TASK).unwrap_or_else(|left| left);
-        let x = false;
         self.write8(a6 + TASK_C, 0xA);
-        (d0, d6, r.a0, a1, a6, x)
+        (d0, d6, r.a0, a1, a6)
     }
 
     /// `func_01C0D8`, a task's routine: once `STATE_6B` is set, on as
-    /// `WAIT_DONE` and `func_00A51A` (3).  C clear when it waits.
+    /// `WAIT_DONE` and `func_00A51A` (3).
     pub fn r_01c0d8(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
         if self.read8(STATE_6B) == 0 {
-            r.c = false;
             return;
         }
         self.r_00053e(r.d6, WAIT_DONE);
@@ -186,42 +181,40 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         let stopped;
-        (r.c, stopped) = self.r_001bb4();
+        (_, stopped) = self.r_001bb4();
         if stopped {
             return;
         }
         r.d6 = self.r_000560(r.d5, r.d6);
-        (r.d0, r.d1, r.d6, r.a0, r.a6, r.x, r.c) = self.r_01797a(r.d2, r.d3, r.d4, r.d5, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.d1, r.d6, r.a0, r.a6) = self.r_01797a(r.d2, r.d3, r.d4, r.d5, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
     }
 
-    /// The task's animation a frame on (`func_0013D6`); true (and C) at
-    /// its end.
+    /// The task's animation a frame on (`func_0013D6`); true at its
+    /// end.
     fn zc_task_animate(&mut self, r: &mut Regs) -> bool {
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
-        r.c
+        let ended;
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, ended) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
+        ended
     }
 
     /// The task on as `routine` (`func_00053E`) with `anim` from its
-    /// start.  Leaves C clear.
+    /// start.
     fn zc_task_next(&mut self, r: &mut Regs, routine: u32, anim: u32) {
         self.r_00053e(r.d6, routine);
         self.write32(r.a6 + TASK_ANIM, anim);
         self.write8(r.a6 + TASK_TIMER, 0);
         self.write8(r.a6 + TASK_STEP, 0);
-        r.c = false;
     }
 
     /// The task's sprite placed (`func_001B7E`), then: `STATE_6D` set,
     /// on as `b` with `anim_b`; else `STATE_6C` set, on as `c` with
-    /// `anim_c`.  Leaves C clear.
+    /// `anim_c`.
     fn zc_task_choose(&mut self, r: &mut Regs, b: (u32, u32), c: (u32, u32)) {
         r.d0 = self.r_001b7e(r.a5, r.a6);
         if self.read8(STATE_6D) != 0 {
             self.zc_task_next(r, b.0, b.1);
         } else if self.read8(STATE_6C) != 0 {
             self.zc_task_next(r, c.0, c.1);
-        } else {
-            r.c = false;
         }
     }
 
@@ -235,7 +228,7 @@ impl Game {
     }
 
     /// `func_01C15C`, `FIRST_B`: at its animation's end back to
-    /// `FIRST_A`.  C clear.
+    /// `FIRST_A`.
     pub fn r_01c15c(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
@@ -248,7 +241,6 @@ impl Game {
     pub fn r_01c180(&mut self) {}
 
     /// `func_01C182`, `FIRST_C`: at its animation's end on to `FIRST_D`.
-    /// C clear.
     pub fn r_01c182(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
@@ -258,14 +250,13 @@ impl Game {
     }
 
     /// `func_01C1A6`, `FIRST_D`: at its animation's end on as
-    /// `SECOND_IDLE`, `STATE_6B` set.  C clear.
+    /// `SECOND_IDLE`, `STATE_6B` set.
     pub fn r_01c1a6(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
         if self.zc_task_animate(r) {
             self.r_00053e(r.d6, SECOND_IDLE);
             self.write8(STATE_6B, 1);
-            r.c = false;
         }
     }
 
@@ -279,7 +270,7 @@ impl Game {
 
     /// `func_01C212`, `SECOND_B`: at its animation's end its sprite's
     /// frame `DONE_FRAME`, back to `SECOND_IDLE`, `STATE_6D` and
-    /// `STATE_6C` cleared and `STATE_6B` set.  C clear.
+    /// `STATE_6C` cleared and `STATE_6B` set.
     pub fn r_01c212(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
@@ -289,7 +280,6 @@ impl Game {
             self.write8(STATE_6D, 0);
             self.write8(STATE_6C, 0);
             self.write8(STATE_6B, 1);
-            r.c = false;
         }
     }
 
@@ -297,8 +287,7 @@ impl Game {
     pub fn r_01c23a(&mut self) {}
 
     /// `func_01C23C`, `SECOND_C`: at its animation's end `STATE_6C` and
-    /// `STATE_6D` cleared and back to `SECOND_IDLE`.  C as
-    /// `func_00053E` leaves it then, else clear.
+    /// `STATE_6D` cleared and back to `SECOND_IDLE`.
     pub fn r_01c23c(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
@@ -338,9 +327,9 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x01C024 => (regs.d0, regs.d3) = game.r_01c024(regs.d0, regs.d3),
         0x01C06A => game.r_01c06a(regs),
         0x01C082 => {
-            (regs.d0, regs.d6, regs.a0, regs.a1, regs.a6, regs.x) = game.r_01c082(
+            (regs.d0, regs.d6, regs.a0, regs.a1, regs.a6) = game.r_01c082(
                 regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2,
-                regs.a3, regs.a4, regs.a5, regs.a6, regs.x,
+                regs.a3, regs.a4, regs.a5, regs.a6,
             )
         }
         0x01C0D8 => game.r_01c0d8(regs),

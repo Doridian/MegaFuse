@@ -143,7 +143,6 @@ impl Game {
     /// (`func_0193BE`).
     pub fn r_0193ba(&mut self, regs: &mut Regs) {
         self.write8(regs.a6 + TASK_ROW, 0);
-        regs.c = false;
         self.r_0193be(regs);
     }
 
@@ -170,24 +169,17 @@ impl Game {
         let cell_y = row.wrapping_add(row).wrapping_add(2);
         r.d0 = low_byte(r.d0, cell_y);
         self.write8(CELL_Y, cell_y);
-        let made = self.r_0003e8(r.d4, r.d5, r.d6, SQUARE_PRIORITY, SQUARE_TASK);
-        r.c = made.is_err();
-        (r.d6, r.a6) = made.unwrap_or_else(|left| left);
+        (r.d6, r.a6) = self.r_0003e8(r.d4, r.d5, r.d6, SQUARE_PRIORITY, SQUARE_TASK).unwrap_or_else(|left| left);
         // the first sprite's depth: !(y + CELL_TOP) & 0xFE | 2
-        let (y, carry) = (self.read8(CELL_Y) << 4).overflowing_add(CELL_TOP);
-        r.x = carry;
+        let y = (self.read8(CELL_Y) << 4).wrapping_add(CELL_TOP);
         r.d0 = low_byte(r.d0, (!y & 0xFE) | 2);
-        let made = self.r_000796(r.d0);
-        r.c = made.is_none();
-        (r.d5, r.a5) = made.unwrap_or((r.d5, r.a5));
+        (r.d5, r.a5) = self.r_000796(r.d0).unwrap_or((r.d5, r.a5));
         self.write8(r.a6 + TASK_SPRITE, r.d5 as u8);
         self.write8(r.a5 + SPRITE_FRAME, FIRST_FRAME);
         self.write8(r.a5 + SPRITE_FLAGS, SPRITE_FLAGS_84);
         self.write16(r.a5 + SPRITE_Y, FIRST_Y);
         r.d0 = low_byte(r.d0, SECOND_DEPTH);
-        let made = self.r_000796(r.d0);
-        r.c = made.is_none();
-        (r.d5, r.a5) = made.unwrap_or((r.d5, r.a5));
+        (r.d5, r.a5) = self.r_000796(r.d0).unwrap_or((r.d5, r.a5));
         self.write8(r.a6 + TASK_SPRITE_2, r.d5 as u8);
         self.write8(r.a5 + SPRITE_FRAME, SECOND_FRAME);
         self.write8(r.a5 + SPRITE_FLAGS, SPRITE_FLAGS_84);
@@ -202,12 +194,10 @@ impl Game {
         self.write8(r.a5 + SPRITE_Y_LOW, y);
         r.d6 = low_byte(r.d6, self.read8(CURRENT_TASK));
         (r.d6, r.a6) = self.r_0005f8(r.d6);
-        let (column, carry) = self.read8(r.a6 + TASK_COLUMN).overflowing_add(1);
+        let column = self.read8(r.a6 + TASK_COLUMN).wrapping_add(1);
         self.write8(r.a6 + TASK_COLUMN, column);
-        r.x = carry;
         r.unwound = false;
         if column != COLUMNS {
-            r.c = column < COLUMNS;
             return;
         }
         self.yc_wait(r, ROW_WAIT, NEXT_ROW);
@@ -222,11 +212,9 @@ impl Game {
             return;
         }
         self.r_00053e(r.d6, ROW_START);
-        let (row, carry) = self.read8(r.a6 + TASK_ROW).overflowing_add(1);
+        let row = self.read8(r.a6 + TASK_ROW).wrapping_add(1);
         self.write8(r.a6 + TASK_ROW, row);
-        r.x = carry;
         if row != ROWS {
-            r.c = row < ROWS;
             return;
         }
         r.d6 = self.r_000560(r.d5, r.d6);
@@ -248,7 +236,7 @@ impl Game {
         let drop = drop.wrapping_sub(DROP_FALL);
         r.d0 = low_byte(r.d0, drop);
         self.write8(r.a6 + TASK_DROP, drop);
-        (r.d0, r.d1, r.d5, r.a5, r.x, r.c) = self.r_01960e(r.d0, r.d1, r.d5, r.a6);
+        (r.d0, r.d1, r.d5, r.a5) = self.r_01960e(r.d0, r.d1, r.d5, r.a6);
         r.unwound = false;
     }
 
@@ -261,16 +249,14 @@ impl Game {
         let drop = self.read8(r.a6 + TASK_DROP).wrapping_add(self.read8(r.a6 + TASK_STEP));
         self.write8(r.a6 + TASK_DROP, drop);
         r.d0 = low_byte(r.d0, drop >> 2);
-        (r.d0, r.d1, r.d5, r.a5, r.x, r.c) = self.r_01960e(r.d0, r.d1, r.d5, r.a6);
+        (r.d0, r.d1, r.d5, r.a5) = self.r_01960e(r.d0, r.d1, r.d5, r.a6);
         r.unwound = false;
         if drop == 0 {
             self.yc_wait(r, FLICKER_WAIT, FLICKERING);
             return;
         }
-        let (step, borrow) = self.read8(r.a6 + TASK_STEP).overflowing_sub(1);
+        let step = self.read8(r.a6 + TASK_STEP).wrapping_sub(1);
         self.write8(r.a6 + TASK_STEP, step);
-        r.x = borrow;
-        r.c = borrow;
     }
 
     /// `func_0195A6` (a task's routine): `TASK_STEP` counted and the
@@ -281,7 +267,7 @@ impl Game {
         let step = self.read8(r.a6 + TASK_STEP).wrapping_add(1);
         self.write8(r.a6 + TASK_STEP, step);
         r.d0 = low_byte(r.d0, step & 1);
-        (r.d0, r.d1, r.d5, r.a5, r.x, r.c) = self.r_01960e(r.d0, r.d1, r.d5, r.a6);
+        (r.d0, r.d1, r.d5, r.a5) = self.r_01960e(r.d0, r.d1, r.d5, r.a6);
         if self.yc_waiting(r) {
             return;
         }
