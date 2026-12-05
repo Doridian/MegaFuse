@@ -469,8 +469,9 @@ impl Game {
     /// `func_01E3A0`, state 0xA: once the task's animation is over,
     /// objects 8-0xF made (`func_0012A0`, routine `func_01DF1E`) round a
     /// centre 0x20 above the boss: frame 0x1F, flags 0x81, radius 0x50,
-    /// angle the index turned right 4 through X (the X `func_0012A0`
-    /// leaves: 0x80, 0x90, ...), phase and count 0.  State 0xC,
+    /// angle the index turned right 4 through X (whether the object's
+    /// count wrapped, from `func_0012A0`: 0x80, 0x90, ...), phase and
+    /// count 0.  State 0xC,
     /// `THROWN_LEFT` 8, d4 and a4 the running object again, and the Z80
     /// gets `THROW_SOUND`.
     pub fn r_01e3a0(&mut self, regs: &mut Regs) {
@@ -491,13 +492,14 @@ impl Game {
             let index = r.d4;
             (_, r.a4) = self.r_001cfa(index);
             self.write32(OBJ_INIT_ROUTINE, ROUTINE_01DF1E);
-            (r.d0, r.d5, r.a5, r.x) = self.r_0012a0(r.d0, r.d5, r.a4, r.a5);
+            let count_wrapped;
+            (r.d0, r.d5, r.a5, count_wrapped) = self.r_0012a0(r.d0, r.d5, r.a4, r.a5);
             self.write8(r.a5 + SPRITE_FRAME, THROWN_FRAME);
             self.write8(r.a5 + SPRITE_FLAGS, FLAGS_81);
             self.write8(r.a4 + OBJ_0F, 0x21);
             self.write8(r.a4 + OBJ_RADIUS, THROWN_RADIUS);
             let angle;
-            (angle, _) = roxr8(index as u8, 4, r.x);
+            (angle, _) = roxr8(index as u8, 4, count_wrapped);
             r.d0 = low_byte(index, angle);
             self.write8(r.a4 + OBJ_ANGLE, angle);
             self.write8(r.a4 + OBJ_PHASE, 0);

@@ -80,21 +80,23 @@ impl Game {
     /// `func_0012A0`: the object at a4 gets a sprite record (at depth
     /// 0x80, `func_000796`; whether it got one isn't looked at), frame
     /// 0, and is set up (`func_0012B6`).  Gives back d0, d5 and a5 (the
-    /// sprite record's index and address) and X.
+    /// sprite record's index and address) and whether the object's
+    /// count wrapped (the original's X).
     pub fn r_0012a0(&mut self, d0: u32, d5: u32, obj: u32, a5: u32) -> (u32, u32, u32, bool) {
         let d0 = low_byte(d0, 0x80);
         let (d5, sprite) = self.r_000796(d0).unwrap_or((d5, a5));
         self.write8(obj + OBJ_SPRITE, d5 as u8);
         self.write32(obj + OBJ_SPRITE_ADDR, sprite);
         self.write8(sprite + SPRITE_FRAME, 0);
-        let x = self.r_0012b6(obj);
-        (d0, d5, sprite, x)
+        let count_wrapped = self.r_0012b6(obj);
+        (d0, d5, sprite, count_wrapped)
     }
 
     /// `func_0012B6`: the object at `obj` set up: counted, its
     /// animations from `OBJ_INIT_ANIMS`, its state cleared, its position
-    /// from `POSITION` (`func_001300`).  Gives back X (the count's
-    /// carry).
+    /// from `POSITION` (`func_001300`).  Gives back whether its count
+    /// wrapped from 0xFF to 0 (the original's X, which only
+    /// `func_01E3A0` reads, through `func_0012A0`).
     pub fn r_0012b6(&mut self, obj: u32) -> bool {
         let count = self.read8(obj + OBJ_COUNT);
         self.write8(obj + OBJ_COUNT, count.wrapping_add(1));
