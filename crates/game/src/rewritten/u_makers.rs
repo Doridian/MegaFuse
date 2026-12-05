@@ -205,9 +205,8 @@ impl Game {
         let vx = self.read8(r.a6 + TASK_17);
         self.write8(VELOCITY_X, vx);
         (r.d0, r.d1) = self.r_001a88(r.d0, r.d1, r.a6);
-        let negative;
-        (r.d0, negative) = self.r_016312(r.a6);
-        if !negative {
+        r.d0 = self.r_016312(r.a6);
+        if (r.d0 as i8) >= 0 {
             r.d0 = 0x70;
             self.r_0007d2(r.d0);
         }
@@ -221,9 +220,9 @@ impl Game {
 
     /// `func_016312`: the task's word 0x1A up by 0x30, to `VELOCITY_Y`;
     /// its high byte at most 9 (when not negative), to the task and
-    /// `VELOCITY_Y`'s high byte.  Gives back d0 (the byte) and N (by
-    /// the byte).
-    pub fn r_016312(&mut self, a6: u32) -> (u32, bool) {
+    /// `VELOCITY_Y`'s high byte.  Gives back d0 (its low byte the
+    /// byte).
+    pub fn r_016312(&mut self, a6: u32) -> u32 {
         let word = self.read16(a6 + TASK_1A).wrapping_add(0x30);
         self.write16(a6 + TASK_1A, word);
         self.write16(VELOCITY_Y, word);
@@ -231,7 +230,7 @@ impl Game {
         let (high, d0) = if (high as i8) >= 9 { (9, 9) } else { (high, u32::from(word & 0xFF00) | u32::from(high)) };
         self.write8(a6 + TASK_1A, high);
         self.write8(VELOCITY_Y, high);
-        (d0, (high as i8) < 0)
+        d0
     }
 
     /// `func_016340`: a task of `func_016368` (depth 0x80) with
@@ -648,7 +647,10 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x016240 => game.r_016240(regs),
         0x016256 => game.r_016256(regs),
         0x0162E0 => game.r_0162e0(regs),
-        0x016312 => (regs.d0, regs.n) = game.r_016312(regs.a6),
+        0x016312 => {
+            regs.d0 = game.r_016312(regs.a6);
+            regs.n = (regs.d0 as i8) < 0;
+        }
         0x016340 => game.r_016340(regs),
         0x016368 => game.r_016368(regs),
         0x016392 => game.r_016392(regs),

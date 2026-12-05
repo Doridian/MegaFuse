@@ -191,8 +191,8 @@ impl Game {
         d0
     }
 
-    /// `func_0169FE`: C set on each eighth frame (`BYTE_80D8`'s low 3
-    /// bits 0).  Gives back d0 (those bits) and C.
+    /// `func_0169FE`: `BYTE_80D8`'s low 3 bits.  Gives back d0 (those
+    /// bits) and whether this is an eighth frame (they are 0; C).
     pub fn r_0169fe(&mut self, d0: u32) -> (u32, bool) {
         let bits = self.read8(BYTE_80D8) & 7;
         (low_byte(d0, bits), bits == 0)

@@ -159,7 +159,8 @@ impl Game {
     }
 
     /// `func_017952`: `BITS` (with bit 3 when `CHOICE` is 0) in
-    /// `SCRATCH`; gives back d0 (its low nibble) and Z: all four set.
+    /// `SCRATCH`; gives back d0 (its low nibble) and whether all four
+    /// are set (Z).
     pub fn r_017952(&mut self, d0: u32) -> (u32, bool) {
         let bits = self.read8(BITS);
         self.write8(SCRATCH, bits);

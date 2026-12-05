@@ -765,9 +765,9 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         self.write8(TASKS_RAN, 1);
-        let gone;
-        (r.d0, gone) = self.r_01e716(r.d0, r.d3, r.a6);
-        if gone {
+        let passed;
+        (r.d0, passed) = self.r_01e716(r.d0, r.d3, r.a6);
+        if passed {
             self.zd_task_ends(r);
             return;
         }
@@ -786,10 +786,10 @@ impl Game {
         }
     }
 
-    /// `func_01E716`: the task's angle 8 on and radius 4 more; C when
-    /// the radius passes 0xFF.  Else `POSITION` the circle's point
+    /// `func_01E716`: the task's angle 8 on and radius 4 more; unless
+    /// the radius passed 0xFF, `POSITION` the circle's point
     /// (`func_01DE36`, `func_01DE4E`) from `RING_X`, `RING_Y`.  Gives
-    /// back d0 and C.
+    /// back d0 and whether the radius passed 0xFF (C).
     pub fn r_01e716(&mut self, d0: u32, d3: u32, a6: u32) -> (u32, bool) {
         let angle = self.read8(a6 + TASK_ANGLE).wrapping_add(8);
         self.write8(a6 + TASK_ANGLE, angle);

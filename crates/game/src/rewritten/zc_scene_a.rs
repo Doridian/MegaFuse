@@ -461,7 +461,8 @@ impl Game {
     /// animation (`func_00130E`) a frame on, placed and its depth
     /// (`func_001B50`).  The interrupt mask is kept around the last two
     /// (an SR saved and restored).  Gives back d0, d1, d2, d5, a0, a5
-    /// and C: not Z of `func_001336`.
+    /// and whether the frame `func_001336` shows (at the animation's end
+    /// the sprite's index) isn't 0 (its Z clear; C).
     pub fn r_01c558(&mut self, d0: u32, d1: u32, d2: u32, d5: u32, a4: u32) -> (u32, u32, u32, u32, u32, u32, bool) {
         let direction = self.read8(a4 + OBJ_DIRECTION);
         let d1 = low_byte(d1, direction);
@@ -481,8 +482,8 @@ impl Game {
     }
 
     /// `func_01C592`, `OBJ6_WALK`: `STEPS` counted (the sound
-    /// `STEP_SOUND` at `STEP_SOUND_AT`; back to 0 when `func_01C558`
-    /// sets C), the walk toward object 0 (`func_003E44`, `func_00398C`
+    /// `STEP_SOUND` at `STEP_SOUND_AT`; back to 0 when the frame
+    /// `func_01C558` shows isn't 0), the walk toward object 0 (`func_003E44`, `func_00398C`
     /// at speed 0xCC), `func_0015E6`.  While object 7's `OBJ_11` isn't 0
     /// and object 6 meets nothing (`func_006E7C`) that's all; else object
     /// 6 goes: `OBJ6_GOING`, facing 0 of kind 4, a new animation,
@@ -500,9 +501,9 @@ impl Game {
         r.d0 = self.r_003e44();
         self.write16(MOVE_SPEED, 0xCC);
         (r.d0, r.d1, r.d4, r.a4) = self.r_00398c(r.d0, r.d1, r.d4, r.a4, r.a5);
-        let ended;
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, ended) = self.r_01c558(r.d0, r.d1, r.d2, r.d5, r.a4);
-        if ended {
+        let nonzero;
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, nonzero) = self.r_01c558(r.d0, r.d1, r.d2, r.d5, r.a4);
+        if nonzero {
             self.write8(STEPS, 0);
         }
         r.d0 = self.r_0015e6(r.a4);

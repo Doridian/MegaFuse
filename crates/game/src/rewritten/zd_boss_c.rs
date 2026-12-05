@@ -213,9 +213,9 @@ impl Game {
                 self.write8(STEP, SWING_STEP);
                 return;
             }
-            let ended;
-            (r.d0, ended) = self.r_01de14(r.d0);
-            if ended {
+            let at_end;
+            (r.d0, at_end) = self.r_01de14(r.d0);
+            if at_end {
                 self.write8(STEP, 0);
                 let state = self.read8(STATE);
                 self.write8(STATE, state & 0x80);
@@ -298,8 +298,8 @@ impl Game {
         self.write8(END_ANGLE, angle);
     }
 
-    /// `func_01DE14`: `ANGLE` moved by `STEP` - 5; C set when it is
-    /// `END_ANGLE`.  Gives back d0 (the angle) and C.
+    /// `func_01DE14`: `ANGLE` moved by `STEP` - 5.  Gives back d0 (the
+    /// angle) and whether it is `END_ANGLE` (C).
     pub fn r_01de14(&mut self, d0: u32) -> (u32, bool) {
         let step = self.read8(STEP).wrapping_sub(5);
         let angle = step.wrapping_add(self.read8(ANGLE));
@@ -500,9 +500,8 @@ impl Game {
     }
 
     /// One axis's move for `func_01E078`, `func_01E09A`: the position
-    /// word at `at` plus the velocity's; C set when it plus `MARGIN` is
-    /// `FIELD` or more (unsigned; the sum to `SUM`).  Gives back d0 and
-    /// C.
+    /// word at `at` plus the velocity's.  Gives back d0 and whether it
+    /// plus `MARGIN` is `FIELD` or more (unsigned; the sum to `SUM`).
     fn zd_fly(&mut self, d0: u32, at: u32, velocity: u32) -> (u32, bool) {
         let step = self.read16(velocity);
         let p = self.read16(at).wrapping_add(step);
@@ -512,14 +511,14 @@ impl Game {
         (low_word(d0, sum.wrapping_sub(FIELD)), sum >= FIELD)
     }
 
-    /// `func_01E078`: `POSITION_X` moved by `VELOCITY_X`; C set when it
-    /// is out of the field.  Gives back d0 and C.
+    /// `func_01E078`: `POSITION_X` moved by `VELOCITY_X`.  Gives back
+    /// d0 and whether it is out of the field (C).
     pub fn r_01e078(&mut self, d0: u32) -> (u32, bool) {
         self.zd_fly(d0, POSITION_X, VELOCITY_X)
     }
 
-    /// `func_01E09A`: `POSITION_Y` moved by `VELOCITY_Y`; C set when it
-    /// is out of the field.  Gives back d0 and C.
+    /// `func_01E09A`: `POSITION_Y` moved by `VELOCITY_Y`.  Gives back
+    /// d0 and whether it is out of the field (C).
     pub fn r_01e09a(&mut self, d0: u32) -> (u32, bool) {
         self.zd_fly(d0, POSITION_Y, VELOCITY_Y)
     }

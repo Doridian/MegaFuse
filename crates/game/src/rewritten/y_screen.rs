@@ -402,8 +402,9 @@ impl Game {
             self.y_end(r);
             return;
         }
-        (r.d0, r.c) = self.r_01a7d4(r.d0);
-        if !r.c {
+        let pressed;
+        (r.d0, pressed) = self.r_01a7d4(r.d0);
+        if !pressed {
             return;
         }
         self.y_next(r, WATCHING_2);
@@ -426,8 +427,8 @@ impl Game {
     /// `loc_01A7D2`: nothing.
     pub fn r_01a7d2(&mut self) {}
 
-    /// `func_01A7D4`: d0's low byte the pad's bits 4-7; C if any is
-    /// set.
+    /// `func_01A7D4`: d0's low byte the pad's bits 4-7 (its buttons);
+    /// gives back d0 and whether any is pressed (C).
     pub fn r_01a7d4(&mut self, d0: u32) -> (u32, bool) {
         let bits = self.read8(PAD) & 0xF0;
         (low_byte(d0, bits), bits != 0)
