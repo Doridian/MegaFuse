@@ -112,7 +112,7 @@ impl Game {
         (r.d0, r.d1) = self.r_0019c0(r.d0, r.d1, r.a4);
         (r.d0, r.d1) = self.r_0019da(r.d0, r.d1, r.a4);
         let there;
-        (r.d0, r.x, there) = self.r_004348(REACH);
+        (r.d0, there) = self.r_004348(REACH);
         if there {
             self.r_001852(r.a4);
             self.write32(r.a4 + OBJ_ROUTINE, ROUTINE_0133DA);
@@ -219,8 +219,8 @@ impl Game {
         r.c = count < COUNT_LOAD;
         if count == COUNT_LOAD {
             self.write32(LIST, LIST_0134DA);
-            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x, r.c) =
-                self.r_0094d8(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x);
+            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
+                self.r_0094d8(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
             if self.restarted.is_some() {
                 return;
             }
@@ -315,7 +315,7 @@ impl Game {
         self.write16(FROM_X, from_x);
         let from_y = self.read16(OBJECT_0_Y);
         self.write16(FROM_Y, from_y);
-        let (mut d0, _, there) = self.r_004348(REACH);
+        let (mut d0, there) = self.r_004348(REACH);
         if there {
             self.write8(BYTE_954F, 1);
             self.r_00053e(d6, ROUTINE_0137CA);

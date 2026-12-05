@@ -176,7 +176,7 @@ impl Game {
         r.unwound = false;
         self.s_animate(r);
         r.d0 = low_byte(r.d0, RATE_STEP);
-        (r.d0, r.x, _) = self.r_004424(r.d0, r.a4);
+        (r.d0, _) = self.r_004424(r.d0, r.a4);
         r.d0 = self.r_001abc(r.d0, r.a4);
         if r.d0 as u8 >= OFFSET_LANDED {
             (r.d0, r.d1, r.x, r.c) = self.r_013f98(r.d1, r.a4, r.a5);
@@ -386,9 +386,8 @@ impl Game {
             d0 = low_word(d0, step);
             let sprite_y = self.read16(a5 + SPRITE_Y);
             self.write16(a5 + SPRITE_Y, sprite_y.wrapping_add(step));
-            x = sprite_y.checked_add(step).is_none();
             d0 = low_byte(d0, self.read8(MADE_ANGLE));
-            (d0, d1, d2, _) = self.r_00410c(d0, d1, d2, x);
+            (d0, d1, d2) = self.r_00410c(d0, d1, d2);
             let v = self.read8(VELOCITY_X_FRACTION);
             self.write8(a6 + TASK_VELOCITY_X_FRACTION, v);
             let v = self.read8(VELOCITY_X);
@@ -467,13 +466,13 @@ impl Game {
                 break;
             }
             r.d0 = CELL_HIT;
-            (r.d1, r.d2, r.x) = self.r_0034de(r.d0, r.d1, r.d2, r.a4);
+            (r.d1, r.d2) = self.r_0034de(r.d0, r.d1, r.d2, r.a4);
             r.d0 = self.r_0015e6(r.a4);
             r.a0 = self.r_00167a();
             let cell = self.read8(r.a0);
             r.d0 = low_byte(r.d0, cell);
             if cell == CELL_PUT {
-                let _ = self.r_005e0e(r.d2, r.d6, r.a6);
+                self.r_005e0e(r.d6, r.a6);
             }
             let moves = self.read8(MOVES).wrapping_sub(1);
             self.write8(MOVES, moves);

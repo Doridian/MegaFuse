@@ -20,7 +20,7 @@ impl Game {
     /// animation by it (`func_00130E`) a frame on (`func_001336`), then
     /// `func_001B32`, `func_001B50` and `func_006E7C`.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_004096(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
+    pub fn r_004096(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, bool) {
         let (d0, d1, d4, obj) = self.r_00398c(d0, d1, d4, a4, a5);
         let next = self.read8(obj + OBJ_NEXT_DIRECTION);
         let d0 = (d0 & 0xFFFF_FF00) | u32::from(next);
@@ -32,8 +32,8 @@ impl Game {
         let (_, d1, d2, d5, a0, a5, _, _) = self.r_001336(d0, d1, d2, d5, obj);
         let (d0, d1) = self.r_001b32(d1, obj, a5);
         self.r_001b50(d0, obj, a5);
-        let (d0, d1, d2, a0, x, c) = self.r_006e7c(d1, d2, a0, obj, a5);
-        (d0, d1, d2, d4, d5, a0, obj, a5, x, c)
+        let (d0, d1, d2, a0, c) = self.r_006e7c(d1, d2, a0, obj, a5);
+        (d0, d1, d2, d4, d5, a0, obj, a5, c)
     }
 
     /// `func_0040C0`: `func_003E44`, `func_0015E6`, then `func_003E90`
@@ -71,7 +71,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
     match entry {
         0x004096 => {
             (
-                regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.a0, regs.a4, regs.a5, regs.x,
+                regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.a0, regs.a4, regs.a5,
                 regs.c,
             ) = game.r_004096(
                 regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.a4, regs.a5,

@@ -391,7 +391,7 @@ impl Game {
         self.write16(SPEED, 0x80);
         (r.d0, r.d1) = self.r_001be2(r.d1);
         r.d0 = low_byte(r.d0, (r.d0 as u8 & 0x7F) | 0x80);
-        (r.d0, r.d1, r.d2, r.x) = self.r_00410c(r.d0, r.d1, r.d2, r.x);
+        (r.d0, r.d1, r.d2) = self.r_00410c(r.d0, r.d1, r.d2);
         for i in 0..4 {
             let b = self.read8(VELOCITY_X + i);
             self.write8(r.a6 + TASK_18 + i, b);
@@ -457,7 +457,7 @@ impl Game {
             self.r_00152a(r.a6);
             self.write8(r.a5 + SPRITE_FLAGS, 0x40);
             let angle = self.read8(ANGLE);
-            (r.d0, r.d1, r.d2, r.x) = self.r_00410c(low_byte(r.d0, angle), r.d1, r.d2, r.x);
+            (r.d0, r.d1, r.d2) = self.r_00410c(low_byte(r.d0, angle), r.d1, r.d2);
             let vx = self.read8(VELOCITY_X);
             self.write8(r.a6 + TASK_18, vx);
             let vx_low = self.read8(VELOCITY_X_LOW);
@@ -599,7 +599,7 @@ impl Game {
         let speed = self.read16(r.a6 + TASK_1A);
         self.write16(SPEED, speed);
         let angle = self.read8(r.a6 + TASK_17);
-        (r.d0, r.d1, r.d2, r.x) = self.r_00410c(low_byte(r.d0, angle), r.d1, r.d2, r.x);
+        (r.d0, r.d1, r.d2) = self.r_00410c(low_byte(r.d0, angle), r.d1, r.d2);
         (r.d0, r.d1) = self.r_001a88(r.d0, r.d1, r.a6);
         (r.d0, r.d1) = self.r_001aa2(r.d0, r.d1, r.a6);
         r.c = self.r_015f46(r.a5, r.a6);

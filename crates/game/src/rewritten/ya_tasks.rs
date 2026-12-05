@@ -56,32 +56,32 @@ impl Game {
         }
         if self.read8(STAGE) == LAST_STAGE {
             self.ya_command_fe(r, 0x20);
-            (r.x, r.c) = self.r_0099a2(r.d4);
+            self.r_0099a2(r.d4);
             (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x, r.c) =
                 self.r_0127c2(r.d2, r.d3, r.d4, r.d5, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
             return;
         }
-        (r.x, r.c) = self.r_0099a2(r.d4);
+        self.r_0099a2(r.d4);
         (r.d0, r.d1, r.d6, r.a0, r.a6) = self.r_0003da(r.d2, r.d3, r.d4, r.d5, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
         (r.d0, r.d1, r.a0) = self.r_000704(r.d0);
         (r.d6, r.a6) = self.r_001c56(r.d4, r.d5, r.d6);
         self.r_0002e6();
         let stage = self.read8(STAGE);
         self.write8(STAGE, stage.wrapping_add(1));
-        (r.d0, r.d1, r.x) = self.r_009966(r.d0, r.d1);
+        (r.d0, r.d1) = self.r_009966(r.d0, r.d1);
         (r.d0, r.d1, r.d6, r.a6) = self.r_000e3e(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
         (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
             self.r_000e9e(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
         if self.restarted.is_some() {
             return;
         }
-        (r.d0, r.d1, r.d2, r.d3, r.a0, r.a1, r.a2, r.x) = self.r_00644a(r.d1, r.d2, r.d3);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x) =
-            self.r_00aba6(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x);
+        (r.d0, r.d1, r.d2, r.d3, r.a0, r.a1, r.a2) = self.r_00644a(r.d1, r.d2, r.d3);
+        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
+            self.r_00aba6(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
         if self.restarted.is_some() {
             return;
         }
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6, r.x) =
+        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6) =
             self.r_00af26(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6);
         self.write8(RUNNING, 1);
         (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
@@ -92,7 +92,7 @@ impl Game {
         self.write8(BYTE_A94C, 0);
         let flags = self.read8(FLAGS);
         self.write8(FLAGS, flags & 0xD7);
-        (r.d6, r.a6, r.x, r.c) = self.r_009aca(r.d4, r.d5, r.d6);
+        (r.d6, r.a6) = self.r_009aca(r.d4, r.d5, r.d6);
     }
 
     /// `loc_00D074`: the sprite at a5 placed for the task at a6

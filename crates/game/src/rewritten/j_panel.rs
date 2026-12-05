@@ -206,14 +206,13 @@ fn divu(value: u32, by: u16) -> u32 {
 
 impl Game {
     /// `func_00A030`: sprite record `a5` at task `a6`'s position, `d0`
-    /// (its low word) to the right.  Gives back d0 (its low word the x),
-    /// X (the carry) and C (clear).
-    pub fn r_00a030(&mut self, d0: u32, a5: u32, a6: u32) -> (u32, bool, bool) {
-        let (x, carry) = (d0 as u16).overflowing_add(self.read16(a6 + TASK_X));
+    /// (its low word) to the right.  Gives back d0 (its low word the x).
+    pub fn r_00a030(&mut self, d0: u32, a5: u32, a6: u32) -> u32 {
+        let x = (d0 as u16).wrapping_add(self.read16(a6 + TASK_X));
         self.write16(a5 + SPRITE_X, x);
         let y = self.read16(a6 + TASK_Y);
         self.write16(a5 + SPRITE_Y, y);
-        (low_word(d0, x), carry, false)
+        low_word(d0, x)
     }
 
     /// `func_00A040`: `d0` (its low word) added to task `a6`'s word
@@ -226,29 +225,29 @@ impl Game {
 
     /// `func_00ABA6`: `WORD_A422` and `WORD_A424` set, the mode's list
     /// loaded (`func_0094D8`) and the clock drawn (`func_00AD66`).
-    /// Gives back every register and X.
+    /// Gives back every register.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_00aba6(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32, x: bool) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool) {
+    pub fn r_00aba6(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
         self.write16(WORD_A422, 0);
         self.write16(WORD_A424, WORD_A424_START);
         let list = if self.read8(MODE) & MODE_0 != 0 { LOAD_MODE_0 } else { LOAD_OTHER };
         self.write32(LOAD_LIST, list);
-        let (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, _) =
-            self.r_0094d8(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x);
+        let (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6) =
+            self.r_0094d8(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
         if self.restarted.is_some() {
-            return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x);
+            return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
         }
-        let (d0, x) = self.r_00ad66(d0);
-        (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x)
+        let d0 = self.r_00ad66(d0);
+        (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6)
     }
 
     /// `func_00ABE0`: the clock set: `MODE_0_MINUTES` in mode 0, else
     /// `DEFAULT_MINUTES`, or (without `MODE_7`) the minutes from the
     /// tables by `SELECT_ROW` and `SELECT_ENTRY`; `LARGE_CLOCK_MADE`
     /// cleared (not in mode 0), the rest 0, the tick full.  Gives back
-    /// d0, d1 (their low words the bytes read) and X.
-    pub fn r_00abe0(&mut self, d0: u32, d1: u32, x: bool) -> (u32, u32, bool) {
-        let (mut d0, mut d1, mut x) = (d0, d1, x);
+    /// d0 and d1 (their low words the bytes read).
+    pub fn r_00abe0(&mut self, d0: u32, d1: u32) -> (u32, u32) {
+        let (mut d0, mut d1) = (d0, d1);
         let mode = self.read8(MODE);
         if mode & MODE_0 != 0 {
             self.write8(CLOCK_MINUTES, MODE_0_MINUTES);
@@ -260,9 +259,8 @@ impl Game {
                 d0 = low_word(d0, u16::from(row));
                 let entry = self.read8(SELECT_ENTRY);
                 let offset = self.read8(ROW_OFFSETS + u32::from(row));
-                let (index, carry) = entry.overflowing_add(offset);
+                let index = entry.wrapping_add(offset);
                 d1 = low_word(d1, u16::from(index));
-                x = carry;
                 let minutes = self.read8(MINUTES_TABLE + u32::from(index));
                 self.write8(CLOCK_MINUTES, minutes);
             }
@@ -270,15 +268,14 @@ impl Game {
         self.write8(CLOCK_TENTHS, 0);
         self.write8(CLOCK_SECONDS, 0);
         self.write8(CLOCK_TICK, TICK_FRAMES);
-        (d0, d1, x)
+        (d0, d1)
     }
 
     /// `func_00AC64`: `d0` (its low byte) added to `SUM` (0xFFFF at most)
     /// and taken from `STEP_LEFT`; when that is 0 or below, a `STEP`
     /// more there, a sound (`STEP_SOUND`) and a step counted
-    /// (`STEP_COUNT`, 0x7F at most).  `SUMMED` set.  Gives back d0 and
-    /// X.
-    pub fn r_00ac64(&mut self, d0: u32) -> (u32, bool) {
+    /// (`STEP_COUNT`, 0x7F at most).  `SUMMED` set.  Gives back d0.
+    pub fn r_00ac64(&mut self, d0: u32) -> u32 {
         let amount = u16::from(d0 as u8);
         let mut d0 = low_word(d0, amount);
         let (sum, carry) = self.read16(SUM).overflowing_add(amount);
@@ -286,21 +283,18 @@ impl Game {
         let left = self.read16(STEP_LEFT);
         let now = left.wrapping_sub(amount);
         self.write16(STEP_LEFT, now);
-        let mut x = left < amount;
         if now as i16 <= 0 {
             self.write16(STEP_LEFT, now.wrapping_add(STEP));
             d0 = low_byte(d0, STEP_SOUND);
             self.r_0034b6(d0);
             let count = self.read8(STEP_COUNT).wrapping_add(1);
             self.write8(STEP_COUNT, count);
-            x = count == 0;
             if count & 0x80 != 0 {
                 self.write8(STEP_COUNT, count - 1);
-                x = false;
             }
         }
         self.write8(SUMMED, 1);
-        (d0, x)
+        d0
     }
 
     /// `func_00ACA4`: unless the objects are stopped (`func_001BB4`) or
@@ -311,31 +305,30 @@ impl Game {
     /// and then the objects don't stop).  Then, in mode 0, at 1:01.0
     /// `func_00B1A2`; else with 0 minutes the large clock
     /// (`func_00ADF2`); and the clock drawn (`func_00AD66`).  Gives back
-    /// d0, d1, d5, d6, a0, a1, a5, a6 and X.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_00aca4(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32, x: bool) -> (u32, u32, u32, u32, u32, u32, u32, u32, bool) {
+    /// d0, d1, d5, d6, a0, a1, a5 and a6.
+    #[allow(clippy::too_many_arguments)]
+    pub fn r_00aca4(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32) {
         let (_, stopped) = self.r_001bb4();
         if stopped {
-            return (d0, d1, d5, d6, a0, a1, a5, a6, x);
+            return (d0, d1, d5, d6, a0, a1, a5, a6);
         }
-        let (mut d0, mut d1, mut d5, mut d6, mut a0, mut a1, mut a5, mut a6, mut x) = (d0, d1, d5, d6, a0, a1, a5, a6, x);
+        let (mut d0, mut d1, mut d5, mut d6, mut a0, mut a1, mut a5, mut a6) = (d0, d1, d5, d6, a0, a1, a5, a6);
         let held = self.read8(MODE) & CLOCK_HELD;
         d0 = low_byte(d0, held);
         if held != 0 {
-            return (d0, d1, d5, d6, a0, a1, a5, a6, x);
+            return (d0, d1, d5, d6, a0, a1, a5, a6);
         }
         let tick = self.read8(CLOCK_TICK);
         self.write8(CLOCK_TICK, tick.wrapping_sub(1));
-        x = tick == 0;
         if tick != 1 {
-            return (d0, d1, d5, d6, a0, a1, a5, a6, x);
+            return (d0, d1, d5, d6, a0, a1, a5, a6);
         }
         self.write8(CLOCK_TICK, TICK_FRAMES);
-        if self.j_clock_down(CLOCK_TENTHS, &mut x)
+        if self.j_clock_down(CLOCK_TENTHS)
             && self.j_reload(CLOCK_TENTHS, LAST_TENTH)
-            && self.j_clock_down(CLOCK_SECONDS, &mut x)
+            && self.j_clock_down(CLOCK_SECONDS)
             && self.j_reload(CLOCK_SECONDS, LAST_SECOND)
-            && self.j_clock_down(CLOCK_MINUTES, &mut x)
+            && self.j_clock_down(CLOCK_MINUTES)
         {
             self.write8(CLOCK_TENTHS, 0);
             self.write8(CLOCK_SECONDS, 0);
@@ -361,17 +354,16 @@ impl Game {
         } else if self.read8(CLOCK_TENTHS) == 0 && self.read8(CLOCK_SECONDS) == 1 && self.read8(CLOCK_MINUTES) == 1 {
             (d0, d1, d5, d6, a0, a5, a6) = self.r_00b1a2(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5);
         }
-        (d0, x) = self.r_00ad66(d0);
-        (d0, d1, d5, d6, a0, a1, a5, a6, x)
+        d0 = self.r_00ad66(d0);
+        (d0, d1, d5, d6, a0, a1, a5, a6)
     }
 
-    /// A count of the clock less 1 (X its borrow).  Gives back whether
-    /// it went below 0.
-    fn j_clock_down(&mut self, at: u32, x: &mut bool) -> bool {
+    /// A count of the clock less 1.  Gives back whether it went below
+    /// 0.
+    fn j_clock_down(&mut self, at: u32) -> bool {
         let count = self.read8(at);
         let now = count.wrapping_sub(1);
         self.write8(at, now);
-        *x = count == 0;
         now & 0x80 != 0
     }
 
@@ -381,8 +373,7 @@ impl Game {
         true
     }
 
-    /// The objects stopped (one more in `OBJECTS_STOPPED`; the X of
-    /// its addq is drawn over by `func_00AD66`'s).
+    /// The objects stopped (one more in `OBJECTS_STOPPED`).
     fn j_stop_objects(&mut self) {
         let stopped = self.read8(OBJECTS_STOPPED).wrapping_add(1);
         self.write8(OBJECTS_STOPPED, stopped);
@@ -391,8 +382,8 @@ impl Game {
     /// `func_00AD66`: the clock drawn at `CLOCK_AT` (two tiles to the
     /// left but in mode 0): the minutes (10 drawn as 0), the seconds'
     /// two digits and in mode 0 the tenths (`func_00ADC0`).  Gives back
-    /// d0 and X.
-    pub fn r_00ad66(&mut self, d0: u32) -> (u32, bool) {
+    /// d0.
+    pub fn r_00ad66(&mut self, d0: u32) -> u32 {
         self.write16(DRAW_AT, CLOCK_AT);
         let mode_0 = self.read8(MODE) & MODE_0 != 0;
         if !mode_0 {
@@ -405,12 +396,12 @@ impl Game {
         self.r_00adc0(low_byte(d0, minutes));
         self.j_move_draw(4);
         let seconds = self.read8(CLOCK_SECONDS);
-        let (d0, _) = self.r_00adc0(divu(u32::from(seconds), 10));
+        let d0 = self.r_00adc0(divu(u32::from(seconds), 10));
         let d0 = d0.rotate_left(16);
         self.j_move_draw(2);
-        let (d0, x) = self.r_00adc0(d0);
+        let d0 = self.r_00adc0(d0);
         if self.read8(MODE) & MODE_0 == 0 {
-            return (d0, x);
+            return d0;
         }
         self.j_move_draw(4);
         let tenths = self.read8(CLOCK_TENTHS);
@@ -425,17 +416,17 @@ impl Game {
 
     /// `func_00ADC0`: digit `d0` (its low byte) drawn at `DRAW_AT`
     /// (`func_00ADCA`): its tile the digit + 1 with `DIGIT_PRIORITY`.
-    /// Gives back d0 (the tile in its low word) and X (the + 1's carry).
-    pub fn r_00adc0(&mut self, d0: u32) -> (u32, bool) {
+    /// Gives back d0 (the tile in its low word).
+    pub fn r_00adc0(&mut self, d0: u32) -> u32 {
         let digit = d0 as u8;
         let tile = (d0 & 0xFFFF_0000) | u32::from(digit.wrapping_add(1)) | DIGIT_PRIORITY;
-        let x = self.r_00adca(tile, digit == 0xFF);
-        (tile, x)
+        self.r_00adca(tile);
+        tile
     }
 
     /// `func_00ADCA`: tile `d0` (its low word) written at `DRAW_AT`, with
-    /// interrupts masked.  Gives back X as it was.
-    pub fn r_00adca(&mut self, d0: u32, x: bool) -> bool {
+    /// interrupts masked.
+    pub fn r_00adca(&mut self, d0: u32) {
         let tile = d0 as u16;
         let at = self.read16(DRAW_AT);
         let command = self.r_000282(low_word(d0, at));
@@ -444,7 +435,6 @@ impl Game {
         self.write32(CONTROL, command);
         self.write16(DATA, tile);
         self.set_ipl(ipl);
-        x
     }
 
     /// `func_00ADF2`: the large clock, once (`LARGE_CLOCK_MADE`) and not
@@ -453,7 +443,6 @@ impl Game {
     /// `LARGE_X`, `LARGE_Y`; at 59 seconds a sound first
     /// (`LAST_MINUTE_SOUND`).  Gives back d0, d5, a5 (the last record's
     /// index and address), d6 and a6 (the task's).
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn r_00adf2(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32) {
         if self.read8(LARGE_CLOCK_MADE) != 0 || self.read8(MODE) & MODE_7 != 0 {
             return (d0, d5, d6, a5, a6);
@@ -482,8 +471,7 @@ impl Game {
     /// not at 0 seconds); the seconds' tens in the task's own sprite
     /// record, their ones in `LARGE_ONES`'s, the mark (shown for the
     /// first half of each second) in `LARGE_MARK`'s, the tenths in
-    /// `LARGE_TENTHS`'s (`func_00AEFA`).  Gives back d0, d3, d5, a5, X
-    /// and C.
+    /// `LARGE_TENTHS`'s (`func_00AEFA`).  Gives back d0, d3, d5 and a5.
     pub fn r_00ae6e(&mut self, regs: &mut Regs) {
         let task = regs.a6;
         if self.read8(MODE) & MODE_SOUND != 0 && self.read8(CLOCK_TICK) == TICK_FRAMES {
@@ -510,24 +498,24 @@ impl Game {
         let record = self.read8(task + LARGE_TENTHS);
         (d5, a5) = self.r_000b5a(low_byte(d5, record));
         let tenths = self.read8(CLOCK_TENTHS);
-        let (d0, d3, x, c) = self.r_00aefa(low_byte(mark, tenths), 0x24, a5, task);
-        (regs.d0, regs.d3, regs.d5, regs.a5, regs.x, regs.c) = (d0, d3, d5, a5, x, c);
+        let (d0, d3) = self.r_00aefa(low_byte(mark, tenths), 0x24, a5, task);
+        (regs.d0, regs.d3, regs.d5, regs.a5) = (d0, d3, d5, a5);
     }
 
     /// `func_00AEFA`: sprite record `a5` shows digit `d0` (its low byte;
     /// frame `DIGIT_FRAME` + it) at task `a6`'s position, `d3` (its low
     /// byte, signed) to the right.  Gives back d0 (the frame in its low
-    /// byte), d3 (the x in its low word), X (the carry) and C (clear).
-    pub fn r_00aefa(&mut self, d0: u32, d3: u32, a5: u32, a6: u32) -> (u32, u32, bool, bool) {
+    /// byte) and d3 (the x in its low word).
+    pub fn r_00aefa(&mut self, d0: u32, d3: u32, a5: u32, a6: u32) -> (u32, u32) {
         let frame = (d0 as u8).wrapping_add(DIGIT_FRAME);
         self.write8(a5 + SPRITE_FRAME, frame);
         self.write8(a5 + SPRITE_ATTR, DIGIT_ATTR);
         let offset = d3 as u8 as i8 as u16;
-        let (x, carry) = offset.overflowing_add(self.read16(a6 + TASK_X));
+        let x = offset.wrapping_add(self.read16(a6 + TASK_X));
         self.write16(a5 + SPRITE_X, x);
         let y = self.read16(a6 + TASK_Y);
         self.write16(a5 + SPRITE_Y, y);
-        (low_byte(d0, frame), low_word(d3, x), carry, false)
+        (low_byte(d0, frame), low_word(d3, x))
     }
 
     /// `func_00AF26`: in mode 0 the objects' marks (`j_marks`), else: the step count (`STEP_COUNT_TOP` at most) and
@@ -535,15 +523,15 @@ impl Game {
     /// a row of `BLOCK_ROW` blocks (`func_0101BA`): `MARKS` marks
     /// (`MARKS_OTHER` of them the other), the rest none.  With
     /// `MARKS_OTHER` 0 it becomes 0xFF and (without `MODE_7`) a task is
-    /// made (`AF26_TASK`).  Gives back d0-d6, a0, a4, a5, a6 and X.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_00af26(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool) {
+    /// made (`AF26_TASK`).  Gives back d0-d6, a0, a4, a5 and a6.
+    #[allow(clippy::too_many_arguments)]
+    pub fn r_00af26(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
         if self.read8(MODE) & MODE_0 != 0 {
             return self.j_marks(d0, d1, d2, d3, d4, d5, d6, a5, a6);
         }
         self.write16(DRAW_AT, STEP_COUNT_AT);
         let count = self.read8(STEP_COUNT).min(STEP_COUNT_TOP);
-        let (mut d0, _) = self.r_00adc0(low_byte(d0, count));
+        let mut d0 = self.r_00adc0(low_byte(d0, count));
         self.write16(DRAW_AT, SUM_AT);
         let mut leading = true;
         let mut a0 = PLACES;
@@ -560,7 +548,7 @@ impl Game {
             d0 = low_word(d0, digit as u16);
             d2 %= u32::from(place);
             if !leading || digit as u8 != 0 {
-                (d0, _) = self.r_00adc0(d0);
+                d0 = self.r_00adc0(d0);
                 leading = false;
             }
             self.j_move_draw(2);
@@ -593,7 +581,6 @@ impl Game {
             // dbra's end
             d3 = low_word(d3, 0xFFFF);
         }
-        let mut x;
         loop {
             self.write8(BLOCK_TILE, TILE_NONE);
             (d0, d1, a0, a6) = self.r_0101ba(d1, a0, a6);
@@ -601,7 +588,6 @@ impl Game {
             self.write16(BLOCK_AT, at.wrapping_add(2));
             let left = self.read8(BLOCKS_LEFT);
             self.write8(BLOCKS_LEFT, left.wrapping_sub(1));
-            x = left == 0;
             if left == 1 {
                 break;
             }
@@ -609,15 +595,13 @@ impl Game {
         let mut d6 = d6;
         if self.read8(MARKS_OTHER) == 0 {
             self.write8(MARKS_OTHER, 0xFF);
-            x = true;
             if self.read8(MODE) & MODE_7 == 0 {
                 let (index, task) = self.r_0003e8(d4, d5, d6, AF26_TASK_PRIORITY, AF26_TASK).unwrap_or_else(|left| left);
-                let task_x = false;
-                (d6, a6, x) = (index, task, task_x);
+                (d6, a6) = (index, task);
                 self.write8(a6 + AF26_TASK_FIELD, AF26_TASK_VALUE);
             }
         }
-        (d0, d1, d2, d3, d4, d5, d6, a0, a4, a5, a6, x)
+        (d0, d1, d2, d3, d4, d5, d6, a0, a4, a5, a6)
     }
 
     /// `func_00AF26` in mode 0: for each of `MARK_COUNT` objects marked
@@ -627,8 +611,8 @@ impl Game {
     /// only if it is the last (`MODE_COUNT` less 1) or its side differs
     /// from the next object's.  The marks' area cleared first
     /// (`func_00B126`).
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    fn j_marks(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool) {
+    #[allow(clippy::too_many_arguments)]
+    fn j_marks(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
         let (mut d0, mut d1, mut d4, mut d5, mut a5, mut a6) = (d0, d1, d4, d5, a5, a6);
         let (mut a0, mut a4);
         self.r_00b126(d1, d4);
@@ -638,7 +622,7 @@ impl Game {
         self.write16(BLOCK_AT, MARKS_BLOCK_AT);
         self.write8(BLOCK_ATTR, MARKS_ATTR);
         d0 = low_word(d0, 0);
-        let x = loop {
+        loop {
             let k = d0 as u8;
             self.write8(MARK_INDEX, k);
             d0 = low_word(d0, k as i8 as u16);
@@ -689,7 +673,7 @@ impl Game {
                 if draw {
                     let number = self.read8(a4 + OBJ_FLAGS) & FLAG_NUMBER;
                     d0 = low_word(d0, u16::from(number + 1) | DIGIT_PRIORITY as u16);
-                    self.r_00adca(d0, false);
+                    self.r_00adca(d0);
                     let at = self.read8(BLOCK_AT_LOW).wrapping_add(4);
                     self.write8(BLOCK_AT_LOW, at);
                     self.j_move_draw(4);
@@ -698,11 +682,10 @@ impl Game {
             let next = self.read8(MARK_INDEX) + 1;
             d0 = low_byte(d0, next);
             if next == MARK_COUNT {
-                // addq.b's carry: none
-                break false;
+                break;
             }
-        };
-        (d0, d1, d2, d3, d4, d5, d6, a0, a4, a5, a6, x)
+        }
+        (d0, d1, d2, d3, d4, d5, d6, a0, a4, a5, a6)
     }
 }
 
@@ -713,42 +696,42 @@ impl Game {
 /// (`Game::call_by_address`).  False when no routine here is at `entry`.
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
-        0x00A030 => (regs.d0, regs.x, regs.c) = game.r_00a030(regs.d0, regs.a5, regs.a6),
+        0x00A030 => regs.d0 = game.r_00a030(regs.d0, regs.a5, regs.a6),
         0x00A040 => regs.d0 = game.r_00a040(regs.d0, regs.a6),
         0x00ABA6 => {
             (
                 regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x,
+                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
             ) = game.r_00aba6(
                 regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x,
+                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
             )
         }
-        0x00ABE0 => (regs.d0, regs.d1, regs.x) = game.r_00abe0(regs.d0, regs.d1, regs.x),
-        0x00AC64 => (regs.d0, regs.x) = game.r_00ac64(regs.d0),
+        0x00ABE0 => (regs.d0, regs.d1) = game.r_00abe0(regs.d0, regs.d1),
+        0x00AC64 => regs.d0 = game.r_00ac64(regs.d0),
         0x00ACA4 => {
             (
-                regs.d0, regs.d1, regs.d5, regs.d6, regs.a0, regs.a1, regs.a5, regs.a6, regs.x,
+                regs.d0, regs.d1, regs.d5, regs.d6, regs.a0, regs.a1, regs.a5, regs.a6,
             ) = game.r_00aca4(
                 regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x,
+                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
             )
         }
-        0x00AD66 => (regs.d0, regs.x) = game.r_00ad66(regs.d0),
-        0x00ADC0 => (regs.d0, regs.x) = game.r_00adc0(regs.d0),
-        0x00ADCA => regs.x = game.r_00adca(regs.d0, regs.x),
+        0x00AD66 => regs.d0 = game.r_00ad66(regs.d0),
+        0x00ADC0 => regs.d0 = game.r_00adc0(regs.d0),
+        0x00ADCA => game.r_00adca(regs.d0),
         0x00ADF2 => {
             (regs.d0, regs.d5, regs.d6, regs.a5, regs.a6) =
                 game.r_00adf2(regs.d0, regs.d4, regs.d5, regs.d6, regs.a5, regs.a6)
         }
         0x00AE6E => game.r_00ae6e(regs),
         0x00AEFA => {
-            (regs.d0, regs.d3, regs.x, regs.c) = game.r_00aefa(regs.d0, regs.d3, regs.a5, regs.a6)
+            (regs.d0, regs.d3) = game.r_00aefa(regs.d0, regs.d3, regs.a5, regs.a6)
         }
         0x00AF26 => {
             (
                 regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4,
-                regs.a5, regs.a6, regs.x,
+                regs.a5, regs.a6,
             ) = game.r_00af26(
                 regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5,
                 regs.a6,

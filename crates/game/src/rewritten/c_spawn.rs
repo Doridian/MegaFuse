@@ -83,7 +83,6 @@ impl Game {
     /// `func_00355E`: the stage's objects, one by entry of its list (an
     /// entry with bit 7 of its kind set is none; `func_003608`), unless
     /// bit 0 or 7 of `MODE` is set.  Gives back d5 and a5.
-    #[allow(clippy::too_many_arguments)]
     pub fn r_00355e(&mut self, d1: u32, d4: u32, d5: u32, a4: u32, a5: u32) -> (u32, u32) {
         self.write8(CLEARED_2, 0);
         self.write8(COUNT, 0);
@@ -135,7 +134,6 @@ impl Game {
     /// low byte + 1, as the object's byte 0), d1 (its low byte bits
     /// 4-5 of the flags), d4, d5, a4 and a5 (the object and its sprite
     /// record).
-    #[allow(clippy::too_many_arguments)]
     pub fn r_003608(&mut self, d0: u32, d1: u32, d4: u32, d5: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32) {
         let leave_out = self.read16(LEAVE_OUT) != 0;
         if d0 as u8 == 0 {
@@ -185,7 +183,6 @@ impl Game {
     /// animations `OBJ_INIT_ANIMS` has), the next from object 6, its
     /// sprite record's flags 4; counted in `COUNT`.  Gives back d4, d5
     /// and a5.
-    #[allow(clippy::too_many_arguments)]
     pub fn r_0036d6(&mut self, d0: u32, d4: u32, d5: u32, a5: u32) -> (u32, u32, u32) {
         let count = self.read8(COUNT);
         self.write8(COUNT, count.wrapping_add(1));
@@ -214,7 +211,7 @@ impl Game {
         let picked = (d0 as u8) | row;
         let d0 = low_word(d0, picked as i8 as i16 as u16);
         let amount = self.read8(AMOUNTS.wrapping_add(picked as i8 as i32 as u32));
-        let (d0, _) = self.r_00ac64(low_byte(d0, amount));
+        let d0 = self.r_00ac64(low_byte(d0, amount));
         low_byte(d0, picked.min(0xD) + 1)
     }
 }

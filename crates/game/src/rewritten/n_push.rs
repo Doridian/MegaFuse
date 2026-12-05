@@ -140,12 +140,12 @@ impl Game {
         r.a5 = self.read32(SLOT_ADDR);
         self.write8(NO_SLIDE, 1);
         self.write8(FAST, 0);
-        (r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a4, r.a5, r.a6, r.x, r.c) = self.r_001fe6(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        (r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a4, r.a5, r.a6, r.c) = self.r_001fe6(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
         if r.c {
             return;
         }
         r.d0 = low_byte(r.d0, self.read8(WAY));
-        (r.d0, r.d1, r.d4, r.a4, r.x, r.c) = self.r_002b1a(r.d0, r.d1, r.d4);
+        (r.d0, r.d1, r.d4, r.a4, r.c) = self.r_002b1a(r.d0, r.d1, r.d4);
         let found = self.read8(FOUND);
         r.d0 = low_byte(r.d0, found);
         if found < 3 {
@@ -158,8 +158,8 @@ impl Game {
         if r.c {
             return;
         }
-        (r.d0, r.d1, r.d4, r.d5, r.a0, r.a4, r.a5, r.x, r.c) = self.r_0047c6(r.d0, r.d1, r.d4, r.d5, r.a4);
-        (r.d0, r.d1, r.d4, r.d5, r.a4, r.a5, r.x, r.c) = self.r_004828(r.d0, r.d1, r.d4, r.d5);
+        (r.d0, r.d1, r.d4, r.d5, r.a0, r.a4, r.a5) = self.r_0047c6(r.d0, r.d1, r.d4, r.d5, r.a4);
+        (r.d0, r.d1, r.d4, r.d5, r.a4, r.a5) = self.r_004828(r.d0, r.d1, r.d4, r.d5);
     }
 
     /// `func_00E7B2`: the speed `SLOW` less a frame (`SLOWER` while

@@ -75,49 +75,39 @@ impl Game {
     /// (`func_0055A0`, with a sound) at the cell of the object at a4,
     /// to move in direction `d0` (kept in `DIRECTION`), if the cell's
     /// byte is 2 and no such task is there (`func_005516`).  The
-    /// registers but d7 are kept.  Gives back X.
+    /// registers but d7 are kept.
     /// No script calls it: reviewed by reading.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_00555e(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32) -> bool {
+    pub fn r_00555e(&mut self, d0: u32, d1: u32, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32) {
         self.write8(DIRECTION, d0 as u8);
         let d0 = self.r_0015e6(a4);
         let direction = self.read8(DIRECTION);
-        let (d0, _, x, no) = self.r_002c36(low_byte(d0, direction), a4);
+        let (d0, _, no) = self.r_002c36(low_byte(d0, direction), a4);
         if no {
-            return x;
+            return;
         }
         let cell = self.r_00167a();
-        let x = false;
         let byte = self.read8(cell);
         let d0 = low_byte(d0, byte);
-        if byte != 2 {
-            return x;
+        if byte != 2 || self.r_005516() {
+            return;
         }
-        let (x, there) = self.r_005516(d0);
-        if there {
-            return x;
-        }
-        let (d0, _, _, _, _, _, x) = self.r_0055a0(d0, d1, d2, d4, d5, d6, a5);
+        let (d0, _, _, _, _, _) = self.r_0055a0(d0, d1, d4, d5, d6, a5);
         self.r_0034b6(low_byte(d0, MADE_SOUND));
-        x
     }
 
     /// `func_0055A0`: the task made (`func_001222`) at the cell `CELL`,
     /// in its middle, to move in `DIRECTION`; its index from
     /// `func_0066BE` if it gives one.  Gives back d0, d1, d5, d6, a5,
-    /// a6 (the task's slot and record) and X.
+    /// a6 (the task's slot and record).
     /// No script calls it: reviewed by reading.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_0055a0(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, bool) {
-        let made = self.r_001222(d4, d5, d6, a5, TASK_DEPTH, TASK_PRIORITY, TASK_ROUTINE);
-        let failed = made.is_err();
-        let (d5, d6, sprite, task) = made.unwrap_or_else(|left| left);
-        let x = false;
-        if failed {
-            return (d0, d1, d5, d6, sprite, task, x);
-        }
+    pub fn r_0055a0(&mut self, d0: u32, d1: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32) {
+        let (d5, d6, sprite, task) = match self.r_001222(d4, d5, d6, a5, TASK_DEPTH, TASK_PRIORITY, TASK_ROUTINE) {
+            Ok(made) => made,
+            Err((d5, d6, sprite, task)) => return (d0, d1, d5, d6, sprite, task),
+        };
         self.write8(task + TASK_INDEX, 0xFF);
-        let (d1, _, given) = self.r_0066be(d1, d2);
+        let (d1, given) = self.r_0066be(d1);
         if given {
             self.write8(task + TASK_INDEX, d1 as u8);
         }
@@ -132,8 +122,7 @@ impl Game {
         self.write16(task + TASK_CELL, cell);
         self.write8(sprite + SPRITE_FRAME, 0);
         self.write8(sprite + SPRITE_FLAGS, SPRITE_FLAGS_SET);
-        // asl.w #4 of a byte: no bit out
-        (low_word(d0, y_middle), d1, d5, d6, sprite, task, false)
+        (low_word(d0, y_middle), d1, d5, d6, sprite, task)
     }
 
     /// `func_00560A`, the task's routine while it moves: its cell
@@ -157,7 +146,7 @@ impl Game {
         if byte < 7 && byte != 3 {
             r.a2 = PUSHED;
             let stuck;
-            (r.d0, r.d1, r.d6, r.a6, stuck) = self.r_005f3a(r.d0, r.d1, r.d2, r.d6, r.a2);
+            (r.d0, r.d1, r.d6, r.a6, stuck) = self.r_005f3a(r.d0, r.d1, r.d6, r.a2);
             if stuck {
                 return self.e_cell_task_stuck(r);
             }
@@ -198,7 +187,7 @@ impl Game {
         self.write8(at, 0);
         r.a0 = at;
         let c;
-        (r.d0, r.d2, r.d5, r.d6, r.a5, r.a6, r.x, c) = self.r_0065b6(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        (r.d0, r.d2, r.d5, r.d6, r.a5, r.a6, c) = self.r_0065b6(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
         if !c {
             let at = self.read32(TABLE_0_AT);
             self.write8(at, 7);
@@ -266,7 +255,7 @@ impl Game {
         }
         self.r_001278();
         r.d0 = low_word(r.d0, REST_TILES);
-        (r.x, r.c) = self.r_005294(r.d0, r.d1);
+        self.r_005294(r.d0, r.d1);
         let direction = self.read8(r.a6 + TASK_DIRECTION);
         self.write8(DIRECTION, direction);
         r.d0 = low_word(r.d0, direction as i8 as i16 as u16);
@@ -282,11 +271,10 @@ impl Game {
         let byte = self.read8(r.a0);
         r.d0 = low_byte(r.d0, byte);
         if byte == 2 {
-            let there;
-            (r.x, there) = self.r_005516(r.d0);
+            let there = self.r_005516();
             r.c = there;
             if !there {
-                (r.d0, r.d1, r.d5, r.d6, r.a5, r.a6, r.x) = self.r_0055a0(r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a5);
+                (r.d0, r.d1, r.d5, r.d6, r.a5, r.a6) = self.r_0055a0(r.d0, r.d1, r.d4, r.d5, r.d6, r.a5);
             }
         }
         self.e_cell_task_ends(r);
@@ -301,13 +289,13 @@ impl Game {
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
         0x00555E => {
-            regs.x = game.r_00555e(
-                regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5,
+            game.r_00555e(
+                regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5,
             )
         }
         0x0055A0 => {
-            (regs.d0, regs.d1, regs.d5, regs.d6, regs.a5, regs.a6, regs.x) = game.r_0055a0(
-                regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a5,
+            (regs.d0, regs.d1, regs.d5, regs.d6, regs.a5, regs.a6) = game.r_0055a0(
+                regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a5,
             )
         }
         0x00560A => game.r_00560a(regs),

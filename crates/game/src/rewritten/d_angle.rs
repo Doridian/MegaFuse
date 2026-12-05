@@ -50,21 +50,21 @@ fn low_word(reg: u32, w: u16) -> u32 {
 impl Game {
     /// `func_00410C`: both of `func_004132`'s words, `VELOCITY_A` by
     /// the angle `d0` and `VELOCITY_B` by it + 0xC0 (left in `ANGLE`).
-    /// d1 and d2 are kept.  Gives back d0 (the second sine), X.
-    pub fn r_00410c(&mut self, d0: u32, d1: u32, d2: u32, x: bool) -> (u32, u32, u32, bool) {
-        let d0 = self.r_004132(d0, d1, x);
-        let (angle, x) = self.read8(ANGLE).overflowing_add(0xC0);
+    /// d1 and d2 are kept.  Gives back d0 (the second sine).
+    pub fn r_00410c(&mut self, d0: u32, d1: u32, d2: u32) -> (u32, u32, u32) {
+        let d0 = self.r_004132(d0, d1);
+        let angle = self.read8(ANGLE).wrapping_add(0xC0);
         self.write8(ANGLE, angle);
-        let (d0, velocity, x) = self.r_00414a(low_byte(d0, angle), d1, x);
+        let (d0, velocity) = self.r_00414a(low_byte(d0, angle), d1);
         self.write16(VELOCITY_B, velocity as u16);
-        (d0, d1, d2, x)
+        (d0, d1, d2)
     }
 
     /// `func_004132`: `VELOCITY_A` by the angle `d0` (left in
     /// `ANGLE`), `func_00414A`.  d1 and d2 are kept.  Gives back d0.
-    pub fn r_004132(&mut self, d0: u32, d1: u32, x: bool) -> u32 {
+    pub fn r_004132(&mut self, d0: u32, d1: u32) -> u32 {
         self.write8(ANGLE, d0 as u8);
-        let (d0, velocity, _) = self.r_00414a(d0, d1, x);
+        let (d0, velocity) = self.r_00414a(d0, d1);
         self.write16(VELOCITY_A, velocity as u16);
         d0
     }
@@ -72,11 +72,11 @@ impl Game {
     /// `func_00414A`: `SPEED` x the sine of the angle `d0` (its low
     /// byte), to d1: at 0x40 and 0xC0 `SPEED` itself, else by the table
     /// `SINE` (`func_0011CA`, / 0x100); negated (its low word) if
-    /// `ANGLE`'s bit 7 is set.  Gives back d0 (the sine), d1 and X.
-    pub fn r_00414a(&mut self, d0: u32, d1: u32, x: bool) -> (u32, u32, bool) {
+    /// `ANGLE`'s bit 7 is set.  Gives back d0 (the sine) and d1.
+    pub fn r_00414a(&mut self, d0: u32, d1: u32) -> (u32, u32) {
         let angle = d0 as u8;
-        let (d0, mut d1, mut x) = if angle == 0x40 || angle == 0xC0 {
-            (d0, low_word(d1, self.read16(SPEED)), x)
+        let (d0, mut d1) = if angle == 0x40 || angle == 0xC0 {
+            (d0, low_word(d1, self.read16(SPEED)))
         } else {
             // the second quarter mirrors the first
             let quarter = if angle & 0x40 != 0 { !angle } else { angle } & 0x3F;
@@ -84,15 +84,12 @@ impl Game {
             let d0 = low_word(d0, u16::from(sine));
             let speed = u32::from(self.read16(SPEED));
             let d1 = self.r_0011ca(d0, speed);
-            let x = false;
-            (d0, d1, x)
+            (d0, d1)
         };
         if self.read8(ANGLE) & 0x80 != 0 {
-            let w = d1 as u16;
-            d1 = low_word(d1, w.wrapping_neg());
-            x = w != 0;
+            d1 = low_word(d1, (d1 as u16).wrapping_neg());
         }
-        (d0, d1, x)
+        (d0, d1)
     }
 
     /// `func_0041D0`: the angle (to d0's low byte) of point A - point
@@ -160,57 +157,48 @@ impl Game {
     /// `func_0042FE`: d1's low byte a step of `d0` toward d2's: if they
     /// are at least `d0` / 2 (or 1) apart, d1 + `d0` (d1 - d2 negative)
     /// or d1 - `d0`, else d1 itself (C set), to d0's low byte.  d1 and
-    /// d2 are kept.  Gives back d0 and X.
-    pub fn r_0042fe(&mut self, d0: u32, d1: u32, d2: u32) -> (u32, bool) {
+    /// d2 are kept.  Gives back d0.
+    pub fn r_0042fe(&mut self, d0: u32, d1: u32, d2: u32) -> u32 {
         let step = d0 as u8;
         let near = (step >> 1) | 1;
-        let (diff, borrow) = (d1 as u8).overflowing_sub(d2 as u8);
+        let diff = (d1 as u8).wrapping_sub(d2 as u8);
         let negative = diff & 0x80 != 0;
-        // the neg of a negative difference sets X
-        let (size, x) = if negative { (diff.wrapping_neg(), true) } else { (diff, borrow) };
+        let size = if negative { diff.wrapping_neg() } else { diff };
         if size == 0 || size < near {
-            return (low_byte(d0, d1 as u8), x);
+            return low_byte(d0, d1 as u8);
         }
         let step = if negative { step } else { step.wrapping_neg() };
-        let (moved, x) = step.overflowing_add(d1 as u8);
-        (low_byte(d0, moved), x)
+        low_byte(d0, step.wrapping_add(d1 as u8))
     }
 
     /// `func_004348`: whether point B is within `d0` (its low byte) of
     /// point A both ways.  If so, d0's low byte 0 and C set; if not, the
     /// direction it is off by (x: 3 if B - A >= 0, else 1; then y: 0 or 2)
     /// to d0's low byte, C clear.  d0's low word keeps the last
-    /// difference's high byte.  Gives back d0, X and C.
-    pub fn r_004348(&mut self, d0: u32) -> (u32, bool, bool) {
+    /// difference's high byte.  Gives back d0 and C.
+    pub fn r_004348(&mut self, d0: u32) -> (u32, bool) {
         let near = d0 as u8;
         let high = d0 & 0xFFFF_0000;
         let mut last = 0;
-        let mut x = false;
         for (a, b, positive, negative) in [(A_X, B_X, 3u8, 1u8), (A_Y, B_Y, 0, 2)] {
-            let (diff, borrow) = self.read16(b).overflowing_sub(self.read16(a));
-            let (size, direction) = if diff & 0x8000 != 0 {
-                x = true;
-                (diff.wrapping_neg(), negative)
-            } else {
-                x = borrow;
-                (diff, positive)
-            };
+            let diff = self.read16(b).wrapping_sub(self.read16(a));
+            let (size, direction) =
+                if diff & 0x8000 != 0 { (diff.wrapping_neg(), negative) } else { (diff, positive) };
             last = size;
             if size >= 0x100 || size as u8 >= near {
-                return (high | u32::from(size & 0xFF00) | u32::from(direction), x, false);
+                return (high | u32::from(size & 0xFF00) | u32::from(direction), false);
             }
         }
-        (high | u32::from(last & 0xFF00), x, true)
+        (high | u32::from(last & 0xFF00), true)
     }
 
     /// `func_004424`: the byte `d0` (sign-extended to d0's low word)
-    /// added to the object's word `OBJ_28`.  Gives back d0, X and N.
-    pub fn r_004424(&mut self, d0: u32, obj: u32) -> (u32, bool, bool) {
+    /// added to the object's word `OBJ_28`.  Gives back d0 and N.
+    pub fn r_004424(&mut self, d0: u32, obj: u32) -> (u32, bool) {
         let d0 = low_word(d0, d0 as u8 as i8 as u16);
-        let old = self.read16(obj + OBJ_28);
-        let (new, carry) = old.overflowing_add(d0 as u16);
+        let new = self.read16(obj + OBJ_28).wrapping_add(d0 as u16);
         self.write16(obj + OBJ_28, new);
-        (d0, carry, new & 0x8000 != 0)
+        (d0, new & 0x8000 != 0)
     }
 
     /// `func_00442C`: `INDEX_A42C` against `BYTE_80D8`, bit 0 of each
@@ -240,15 +228,15 @@ impl Game {
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
         0x00410C => {
-            (regs.d0, regs.d1, regs.d2, regs.x) = game.r_00410c(regs.d0, regs.d1, regs.d2, regs.x)
+            (regs.d0, regs.d1, regs.d2) = game.r_00410c(regs.d0, regs.d1, regs.d2)
         }
-        0x004132 => regs.d0 = game.r_004132(regs.d0, regs.d1, regs.x),
-        0x00414A => (regs.d0, regs.d1, regs.x) = game.r_00414a(regs.d0, regs.d1, regs.x),
+        0x004132 => regs.d0 = game.r_004132(regs.d0, regs.d1),
+        0x00414A => (regs.d0, regs.d1) = game.r_00414a(regs.d0, regs.d1),
         0x0041D0 => regs.d0 = game.r_0041d0(regs.d0, regs.d1),
         0x0042EC => regs.d0 = game.r_0042ec(regs.d0, regs.d1),
-        0x0042FE => (regs.d0, regs.x) = game.r_0042fe(regs.d0, regs.d1, regs.d2),
-        0x004348 => (regs.d0, regs.x, regs.c) = game.r_004348(regs.d0),
-        0x004424 => (regs.d0, regs.x, regs.n) = game.r_004424(regs.d0, regs.a4),
+        0x0042FE => regs.d0 = game.r_0042fe(regs.d0, regs.d1, regs.d2),
+        0x004348 => (regs.d0, regs.c) = game.r_004348(regs.d0),
+        0x004424 => (regs.d0, regs.n) = game.r_004424(regs.d0, regs.a4),
         0x00442C => (regs.z, regs.c) = game.r_00442c(),
         0x004448 => game.r_004448(),
         0x004464 => game.r_004464(),

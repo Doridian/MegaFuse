@@ -294,7 +294,7 @@ impl Game {
             return;
         }
         self.write32(LONG_FF580A, 0);
-        r.c = self.r_0094b2();
+        self.r_0094b2();
         self.y_make_task(r, 0x14, 0x32, TASK_AD66);
         self.y_place(r, 0xD0, 0, 0, ANIM_DC280);
         self.y_make_task(r, 0xA, 0x3C, TASK_ADAC);

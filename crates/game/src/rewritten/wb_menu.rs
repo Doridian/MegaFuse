@@ -135,8 +135,8 @@ impl Game {
         self.write8(INPUT, 0);
         for list in [FIRST_LIST, MENU_LIST] {
             self.write32(LOAD_LIST, list);
-            let o = self.r_0094d8(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x);
-            set_out(&mut r, o);
+            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
+                self.r_0094d8(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
             if self.restarted.is_some() {
                 return out(&r);
             }
@@ -156,7 +156,7 @@ impl Game {
         }
         (r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6) = self.r_011b62(r.d0, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a5, r.a6);
         (r.d5, r.d6, r.a5, r.a6) = self.r_01091c(r.d4, r.d5, r.d6, r.a5);
-        (r.d0, r.a1, r.x, r.c) = self.r_00a506(FADE_SPEED, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.a1) = self.r_00a506(FADE_SPEED, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
         out(&r)
     }
 
@@ -203,11 +203,11 @@ impl Game {
     pub fn r_010578(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> Out {
         let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
         (r.d0, _) = self.r_0105b0(r.d0);
-        let (offset, carry) = self.wb_page_offset(&mut r);
+        let (offset, _) = self.wb_page_offset(&mut r);
         let list = self.read32(PAGE_LISTS.wrapping_add(offset));
         self.write32(LOAD_LIST, list);
-        let o = self.r_0094d8(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, carry);
-        set_out(&mut r, o);
+        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
+            self.r_0094d8(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
         if self.restarted.is_some() {
             return out(&r);
         }

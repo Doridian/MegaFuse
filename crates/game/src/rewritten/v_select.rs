@@ -143,8 +143,8 @@ impl Game {
         r.a0 = r.a0.wrapping_add(2);
         r.d0 = low_word(r.d0, count);
         r.d1 = COLOUR_AT;
-        r.x = self.r_00946e(r.d0, r.d1, r.a0);
-        r.c = self.r_0094b2();
+        self.r_00946e(r.d0, r.d1, r.a0);
+        self.r_0094b2();
     }
 
     /// `func_01793A`: the running task's `WAIT` (`func_0005F8`); while
@@ -313,8 +313,8 @@ impl Game {
         self.write16(ENTRY_C0, 0xC0);
         self.write8(ENTRY_END, 0xFF);
         self.write32(LIST, ENTRY);
-        let (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, _) =
-            self.r_0094d8(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x);
+        let (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6) =
+            self.r_0094d8(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
         (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x)
     }
 
@@ -360,7 +360,7 @@ impl Game {
         if self.v_stopped(r) {
             return;
         }
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x, r.c) =
+        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
             self.r_0098f8(r.d2, r.d3, r.d4, r.d5, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
     }
 
@@ -431,14 +431,14 @@ impl Game {
         let last = self.read8(LAST);
         let d0 = low_byte(d0, last.wrapping_sub(1));
         self.write8(CHOICE, d0 as u8);
-        let (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x) =
+        let (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, _) =
             self.r_018772(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, last == 0);
         if self.restarted.is_some() {
             return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5);
         }
         self.write32(LIST, LIST_187E0);
-        let (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, _, _, _) =
-            self.r_0094d8(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x);
+        let (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, _) =
+            self.r_0094d8(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
         if self.restarted.is_some() {
             return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5);
         }

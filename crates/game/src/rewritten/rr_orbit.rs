@@ -148,7 +148,8 @@ impl Game {
     /// 0x40 and direction 8.  Gives back d0 (the entry's offset), a0
     /// (`PLACED`), X and C (clear).
     pub fn r_0130ae(&mut self, d6: u32, a6: u32) -> (u32, u32, bool, bool) {
-        let (d0, a0, x) = self.r_0059f6(PLACED_KIND, d6 & 0xFFFF_0000);
+        let (d0, a0) = self.r_0059f6(PLACED_KIND, d6 & 0xFFFF_0000);
+        let x = false;
         let entry = a0.wrapping_add(d0 as u16 as i16 as u32);
         self.write8(entry, d6 as u8);
         self.write32(entry.wrapping_add(2), a6);
@@ -185,7 +186,7 @@ impl Game {
         let flags = self.read8(FLAGS_A5C2);
         self.write8(FLAGS_A5C2, flags | 0x80);
         self.write16(r.a4 + OBJ_RATE, 0xFC00);
-        (r.d0, r.x, r.c) = self.r_004fd0(r.d0, r.d4, r.d5, r.d6, r.a5);
+        r.d0 = self.r_004fd0(r.d0, r.d4, r.d5, r.d6, r.a5);
     }
 
     /// `func_013116`, an object's routine: its animation run
@@ -260,7 +261,7 @@ impl Game {
         if c {
             return (d0, d4, d5, d6, a4, a5, a6, x, false);
         }
-        let (d0, x, c) = self.r_004ff4(d0, d4, d5, d6, a5);
+        let d0 = self.r_004ff4(d0, d4, d5, d6, a5);
         (d0, d4, d5, d6, a4, a5, a6, x, c)
     }
 
@@ -346,7 +347,7 @@ impl Game {
             r.a0 = self.r_00167a();
             self.write8(BYTE_AABE, 8);
             r.d6 = self.r_00121a(r.d5, r.d6);
-            (r.d0, r.d1, r.d2, r.d5, r.d6, r.a0, r.a5, r.a6, r.x, r.c) = self.r_0060cc(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x, r.c);
+            (r.d0, r.d1, r.d2, r.d5, r.d6, r.a0, r.a5, r.a6) = self.r_0060cc(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
             return;
         }
         r.d0 = low_byte(r.d0, self.read8(r.a6 + TASK_DIRECTION));

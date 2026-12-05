@@ -113,7 +113,7 @@ impl Game {
     /// object took its last hit.
     fn y_obj_hit(&mut self, r: &mut Regs) {
         r.d0 = self.r_0015e6(r.a4);
-        (r.d0, r.d1, r.d2, r.a0, r.x, r.c) = self.r_006e7c(r.d1, r.d2, r.a0, r.a4, r.a5);
+        (r.d0, r.d1, r.d2, r.a0, r.c) = self.r_006e7c(r.d1, r.d2, r.a0, r.a4, r.a5);
     }
 
     /// The running task's record (`func_0005F8`), its angle one down
@@ -222,7 +222,7 @@ impl Game {
         let speed = if self.read8(r.a4 + OBJ_FACING) & 0x01 != 0 { 0xD0 } else { 0x90 };
         self.write16(SPEED, speed);
         self.write8(r.a4 + OBJ_26, 0);
-        (r.d0, r.d1, r.d2, r.d4, r.d5, r.a0, r.a4, r.a5, r.x, r.c) =
+        (r.d0, r.d1, r.d2, r.d4, r.d5, r.a0, r.a4, r.a5, r.c) =
             self.r_004096(r.d0, r.d1, r.d2, r.d4, r.d5, r.a4, r.a5);
         if r.c {
             (r.d0, r.d6, r.a6, r.x, r.c) = self.r_01a0fc(r.d0, r.d4, r.d5, r.d6, r.a4);

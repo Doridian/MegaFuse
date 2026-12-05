@@ -626,7 +626,7 @@ impl Game {
         let flags = self.read8(r.a5 + SPRITE_FLAGS) | 0x10;
         self.write8(r.a5 + SPRITE_FLAGS, flags);
         (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, _, _) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4);
-        r.c = self.r_0094b2();
+        self.r_0094b2();
     }
 
     /// `func_010FB0`, the cell's mark: ends while a page changes

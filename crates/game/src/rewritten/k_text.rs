@@ -35,27 +35,25 @@ impl Game {
 
     /// `func_00BE5A`: `CELL` the address of column `d1` (5 bits), row
     /// `d2` + 6 (5 bits).  Gives back d1 and d2 (the column, the
-    /// address: low words) and X.
+    /// address: low words).
     /// No script runs it (checked by reading).
-    pub fn r_00be5a(&mut self, d1: u32, d2: u32) -> (u32, u32, bool) {
+    pub fn r_00be5a(&mut self, d1: u32, d2: u32) -> (u32, u32) {
         let column = d1 as u16 & 0x1F;
         let row = (d2 as u16).wrapping_add(6) & 0x1F;
         let offset = (row << 5 | column) * 2;
-        let (cell, x) = offset.overflowing_add(TABLE);
+        let cell = offset.wrapping_add(TABLE);
         self.write16(CELL, cell);
-        (low_word(d1, column), low_word(d2, cell), x)
+        (low_word(d1, column), low_word(d2, cell))
     }
 
     /// `func_00BE74`: the next byte read as a hex digit ('0'-'9',
     /// 'A'-'F'), its low two bits put in bits 5-6 of `DIGIT_BITS`.
-    /// Gives back X (the digit's bit 3, shifted out).
     /// No script runs it (checked by reading).
-    pub fn r_00be74(&mut self, d0: u32) -> bool {
+    pub fn r_00be74(&mut self, d0: u32) {
         let (d0, _, _) = self.r_00be40(d0);
         let byte = d0 as u8;
         let digit = if byte < 0x3A { byte.wrapping_sub(0x30) } else { byte.wrapping_sub(0x37) };
         self.write8(DIGIT_BITS, (digit << 5) & 0x60);
-        digit & 0x08 != 0
     }
 }
 
@@ -67,8 +65,8 @@ impl Game {
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
         0x00BE40 => (regs.d0, regs.n, regs.z) = game.r_00be40(regs.d0),
-        0x00BE5A => (regs.d1, regs.d2, regs.x) = game.r_00be5a(regs.d1, regs.d2),
-        0x00BE74 => regs.x = game.r_00be74(regs.d0),
+        0x00BE5A => (regs.d1, regs.d2) = game.r_00be5a(regs.d1, regs.d2),
+        0x00BE74 => game.r_00be74(regs.d0),
         _ => return false,
     }
     true

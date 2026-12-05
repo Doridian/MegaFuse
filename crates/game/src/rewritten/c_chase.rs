@@ -222,16 +222,16 @@ impl Game {
             let anim = self.read8(obj + OBJ_ANIM_DIRECTION);
             self.write8(obj + OBJ_ANIM_DIRECTION, anim & 0x7F);
         }
-        let (d0, d1, _) = self.r_003a04(d0, d1, obj);
+        let (d0, d1) = self.r_003a04(d0, d1, obj);
         (d0, d1)
     }
 
     /// `func_003A04`: the object's velocity from `SPEED` by its
     /// direction (negated for 0 and 3; `SPEED` keeps it), the other
     /// axis's cleared (`func_001858`, `func_00186A`), and the move
-    /// (`func_0019DA` up or down, `func_0019C0` across).  Gives back d0,
-    /// d1 and X.
-    pub fn r_003a04(&mut self, d0: u32, d1: u32, obj: u32) -> (u32, u32, bool) {
+    /// (`func_0019DA` up or down, `func_0019C0` across).  Gives back d0
+    /// and d1.
+    pub fn r_003a04(&mut self, d0: u32, d1: u32, obj: u32) -> (u32, u32) {
         let direction = self.read8(obj + OBJ_DIRECTION);
         let d0 = low_byte(d0, direction >> 2);
         let backward = direction & 2 != 0;
@@ -243,8 +243,7 @@ impl Game {
             let value = self.read16(SPEED);
             self.write16(VELOCITY_Y, value);
             self.r_001858(obj);
-            let (d0, d1) = self.r_0019da(d0, d1, obj);
-            (d0, d1, false)
+            self.r_0019da(d0, d1, obj)
         } else {
             if backward {
                 self.negate_speed();
@@ -252,8 +251,7 @@ impl Game {
             self.r_00186a(obj);
             let value = self.read16(SPEED);
             self.write16(VELOCITY_X, value);
-            let (d0, d1) = self.r_0019c0(d0, d1, obj);
-            (d0, d1, false)
+            self.r_0019c0(d0, d1, obj)
         }
     }
 
@@ -749,7 +747,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
                 game.r_00398c(regs.d0, regs.d1, regs.d4, regs.a4, regs.a5)
         }
         0x0039C0 => (regs.d0, regs.d1) = game.r_0039c0(regs.d0, regs.d1, regs.a4),
-        0x003A04 => (regs.d0, regs.d1, regs.x) = game.r_003a04(regs.d0, regs.d1, regs.a4),
+        0x003A04 => (regs.d0, regs.d1) = game.r_003a04(regs.d0, regs.d1, regs.a4),
         0x003AC4 => regs.c = game.r_003ac4(regs.d0, regs.a4),
         0x003AEA => game.r_003aea(regs.a4),
         0x003B28 => (regs.d0, regs.n) = game.r_003b28(regs.d1, regs.a4, regs.a5),

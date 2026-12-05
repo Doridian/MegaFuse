@@ -261,7 +261,7 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         r.d0 = RISE_STEP;
-        (r.d0, r.x, _) = self.r_004424(r.d0, r.a4);
+        (r.d0, _) = self.r_004424(r.d0, r.a4);
         r.d0 = self.r_001abc(r.d0, r.a4);
         let n = (r.d0 as u8 as i8) < 0;
         if n {
@@ -270,7 +270,7 @@ impl Game {
         }
         self.write8(r.a4 + OBJ_2A, 0);
         r.d0 = RISE_TASK;
-        (r.d0, r.x) = self.r_0043a8(r.d0, r.d4, r.d5, r.d6);
+        r.d0 = self.r_0043a8(r.d0, r.d4, r.d5, r.d6);
         self.write8(r.a5 + SPRITE_FRAME, RISE_FRAME);
         self.write32(r.a4 + OBJ_ROUTINE, ROUTINE_14460);
         r.c = false;

@@ -147,45 +147,42 @@ impl Game {
     /// `OBJECT_BY_OBJECT` gives for it a new one (routine
     /// `func_004E5C`, `func_004FD0`), d4 and a4 the object being run
     /// after; one before 5 goes to `func_001EA2`.  Gives back d0, d1,
-    /// d4, d5, a0, a4, a5, X and C.
+    /// d4, d5, a0, a4, a5 and C.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_003032(&mut self, d0: u32, d1: u32, d4: u32, d5: u32, d6: u32, a0: u32, obj: u32, a5: u32, x: bool) -> (u32, u32, u32, u32, u32, u32, u32, bool, bool) {
-        let (mut d0, mut d1, mut a0, mut x) = (d0, d1, a0, x);
+    pub fn r_003032(&mut self, d0: u32, d1: u32, d4: u32, d5: u32, d6: u32, a0: u32, obj: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, bool) {
+        let (mut d0, mut d1, mut a0) = (d0, d1, a0);
         if self.read8(SPARED) != 0 {
-            return (d0, d1, d4, d5, a0, obj, a5, x, false);
+            return (d0, d1, d4, d5, a0, obj, a5, false);
         }
         if self.read8(obj + OBJ_COUNT) != 0 {
             a0 = self.read32(CELL_POINTER);
             let cell = self.read8(a0);
             d0 = low_byte(d0, cell);
             if cell != 3 && cell != 0 && cell < 7 {
-                return (d0, d1, d4, d5, a0, obj, a5, x, false);
+                return (d0, d1, d4, d5, a0, obj, a5, false);
             }
             if self.read8(obj + OBJ_FLAGS) & 0x80 != 0 {
-                return (d0, d1, d4, d5, a0, obj, a5, x, false);
+                return (d0, d1, d4, d5, a0, obj, a5, false);
             }
             let other_index = self.read8(OTHER_INDEX);
             let (_, other) = self.r_001cfa(low_byte(d4, other_index));
-            let x1 = false;
-            x = x1;
             let wait = self.read8(other + OBJ_WAIT);
             d0 = low_byte(d0, wait);
             if wait != 0 {
-                return (d0, d1, d4, d5, a0, obj, a5, x, false);
+                return (d0, d1, d4, d5, a0, obj, a5, false);
             }
             let count = self.read8(obj + OBJ_COUNT);
             self.write8(obj + OBJ_COUNT, count.wrapping_sub(1));
-            x = count == 0;
             if count != 1 {
                 self.write8(obj + OBJ_WAIT, 0x40);
-                return (d0, d1, d4, d5, a0, obj, a5, x, false);
+                return (d0, d1, d4, d5, a0, obj, a5, false);
             }
         }
         d0 = low_byte(d0, 0x32);
         self.r_0034b6(d0);
         self.write8(obj + OBJ_ANIM_DIRECTION, 0);
         self.write8(obj + OBJ_KIND, 0xC);
-        // (its a0 and X are set again below)
+        // (its a0 is set again below)
         self.r_00130e(d0, obj);
         self.write8(obj + OBJ_ANIM_TIMER, 0);
         self.write8(obj + OBJ_ANIM_STEP, 0);
@@ -195,8 +192,8 @@ impl Game {
         if (d4 as u8) < 5 {
             let b = self.read8(obj + OBJ_2D);
             self.write8(obj + OBJ_2D, b | 0x20);
-            (d0, d1, a0, x) = self.r_001ea2(d0, d4);
-            return (d0, d1, d4, d5, a0, obj, a5, x, true);
+            (d0, d1, a0) = self.r_001ea2(d0, d4);
+            return (d0, d1, d4, d5, a0, obj, a5, true);
         }
         if self.read8(MODE) & 1 == 0 {
             self.write8(OBJECT_0 + OBJ_WAIT, 0x60);
@@ -218,10 +215,10 @@ impl Game {
         self.write16(new + OBJ_26, 0);
         self.write32(new + OBJ_ROUTINE_KEPT, ROUTINE_1F7E);
         self.write32(new + OBJ_ROUTINE, ROUTINE_4E5C);
-        (d0, x, _) = self.r_004fd0(d0, d4, d5, d6, a5);
+        d0 = self.r_004fd0(d0, d4, d5, d6, a5);
         let d4 = low_byte(d4, self.read8(CURRENT_INDEX));
         let current = self.read32(CURRENT);
-        (d0, d1, d4, d5, a0, current, a5, x, true)
+        (d0, d1, d4, d5, a0, current, a5, true)
     }
 
     /// `func_003166` (an object's routine, after `func_003032`): its
@@ -275,16 +272,13 @@ impl Game {
         let obj = regs.a4;
         let timer = self.read8(obj + OBJ_ANIM_TIMER);
         self.write8(obj + OBJ_ANIM_TIMER, timer.wrapping_sub(1));
-        regs.x = timer == 0;
-        regs.c = regs.x;
         if timer != 1 {
             return;
         }
         self.write32(obj + OBJ_ROUTINE, ROUTINE_31F4);
         let mode = self.read8(MODE);
         self.write8(MODE, mode | 0xC);
-        let (d0, a1, x, c) = self.r_00a51a(4, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a2, regs.a3, regs.a4, regs.a5);
-        (regs.d0, regs.a1, regs.x, regs.c) = (d0, a1, x, c);
+        (regs.d0, regs.a1) = self.r_00a51a(4, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a2, regs.a3, regs.a4, regs.a5);
     }
 
     /// `func_0031F4`: object 0's byte 0 cleared, and a task running
@@ -302,8 +296,7 @@ impl Game {
     /// (`func_0003DA`), `func_001C56`, the sprites (`func_000704`), and
     /// a task running `func_003242`.
     pub fn r_00320a(&mut self, regs: &mut Regs) {
-        let (x, c) = self.r_0099a2(regs.d4);
-        (regs.x, regs.c) = (x, c);
+        self.r_0099a2(regs.d4);
         regs.d0 = low_byte(regs.d0, 3);
         let b = self.read8(BYTE_A939);
         self.write8(BYTE_A939, b & 3);
@@ -430,20 +423,19 @@ impl Game {
     /// `func_0033C0`: object 0 and 5's `OBJ_29` to 0xFF; object 0 or 5,
     /// while its count isn't out: sound 0x57, and the first time
     /// (`DIVERTED`), its routine kept in `OBJ_ROUTINE_KEPT` (that one in
-    /// `KEPT_ROUTINE`) and `func_00341E` run instead.  Gives back X.
-    /// (No script calls it: checked by reading.)
-    pub fn r_0033c0(&mut self) -> bool {
+    /// `KEPT_ROUTINE`) and `func_00341E` run instead.  (No script
+    /// calls it: checked by reading.)
+    pub fn r_0033c0(&mut self) {
         self.write8(OBJECT_0 + OBJ_29, 0xFF);
         self.write8(OBJECT_5 + OBJ_29, 0xFF);
         let (index, _) = self.object_0_or_5();
         let (_, obj) = self.r_001cfa(index);
-        let x = false;
         if self.read8(obj + OBJ_COUNT) == 0 {
-            return x;
+            return;
         }
         self.r_0034b6(0x57);
         if self.read8(DIVERTED) != 0 {
-            return x;
+            return;
         }
         self.write8(DIVERTED, 1);
         let kept = self.read32(obj + OBJ_ROUTINE_KEPT);
@@ -451,7 +443,6 @@ impl Game {
         let routine = self.read32(obj + OBJ_ROUTINE);
         self.write32(obj + OBJ_ROUTINE_KEPT, routine);
         self.write32(obj + OBJ_ROUTINE, ROUTINE_341E);
-        false
     }
 
     /// `func_00341E` (an object's routine, from `func_0033C0`):
@@ -475,14 +466,13 @@ impl Game {
             let kept = self.read32(KEPT_ROUTINE);
             self.write32(obj + OBJ_ROUTINE_KEPT, kept);
             self.write8(DIVERTED, 0);
-            let (d0, d1, a0, x) = self.r_001ea2(regs.d0, 0);
-            (regs.d0, regs.d1, regs.a0, regs.x) = (d0, d1, a0, x);
+            (regs.d0, regs.d1, regs.a0) = self.r_001ea2(regs.d0, 0);
         }
         let d0 = self.r_0015e6(obj);
         let a0 = self.r_00167a();
         let x = false;
         let r = *regs;
-        let (d0, d1, d4, d5, a0, a4, a5, x, c) = self.r_003032(d0, r.d1, r.d4, r.d5, r.d6, a0, obj, r.a5, x);
+        let (d0, d1, d4, d5, a0, a4, a5, c) = self.r_003032(d0, r.d1, r.d4, r.d5, r.d6, a0, obj, r.a5);
         (regs.d0, regs.d1, regs.d4, regs.d5, regs.a0, regs.a4, regs.a5, regs.x, regs.c) = (d0, d1, d4, d5, a0, a4, a5, x, c);
         if c {
             self.write8(DIVERTED, 0);
@@ -491,17 +481,17 @@ impl Game {
     }
 
     /// `func_0034DE`: `func_0034E6` for the object at a4's position.
-    /// Gives back d1, d2 and X.
-    pub fn r_0034de(&mut self, d0: u32, d1: u32, d2: u32, obj: u32) -> (u32, u32, bool) {
+    /// Gives back d1 and d2.
+    pub fn r_0034de(&mut self, d0: u32, d1: u32, d2: u32, obj: u32) -> (u32, u32) {
         let d1 = low_word(d1, self.read16(obj + OBJ_X));
         let d2 = low_word(d2, self.read16(obj + OBJ_Y));
-        let (d1, d2, x, _) = self.r_0034e6(d0, d1, d2);
-        (d1, d2, x)
+        let (d1, d2, _) = self.r_0034e6(d0, d1, d2);
+        (d1, d2)
     }
 
     /// `func_003554`: `func_0034E6` for the position at a6 + 0xE (a
-    /// task's, `anim.rs`).  Gives back d1, d2, X and C.
-    pub fn r_003554(&mut self, d0: u32, d1: u32, d2: u32, task: u32) -> (u32, u32, bool, bool) {
+    /// task's, `anim.rs`).  Gives back d1, d2 and C.
+    pub fn r_003554(&mut self, d0: u32, d1: u32, d2: u32, task: u32) -> (u32, u32, bool) {
         let d1 = low_word(d1, self.read16(task + 0xE));
         let d2 = low_word(d2, self.read16(task + 0x10));
         self.r_0034e6(d0, d1, d2)
@@ -512,41 +502,35 @@ impl Game {
     /// `SPARED` or object 0's `OBJ_WAIT` is set, object 0 or 5 (by
     /// object 0's `OBJ_WHICH`), unless it has ended, loses one of its
     /// count and object 0 gets `OBJ_WAIT` 0x80.  Gives back d1 and d2
-    /// (the distances), X and C (one lost).
-    pub fn r_0034e6(&mut self, d0: u32, d1: u32, d2: u32) -> (u32, u32, bool, bool) {
+    /// (the distances) and C (one lost).
+    pub fn r_0034e6(&mut self, d0: u32, d1: u32, d2: u32) -> (u32, u32, bool) {
         let range = d0 as u16;
-        let (d1, x) = self.distance_to(d1, OBJECT_0_X);
+        let d1 = self.distance_to(d1, OBJECT_0_X);
         if d1 as u16 >= range {
-            return (d1, d2, x, false);
+            return (d1, d2, false);
         }
-        let (d2, x) = self.distance_to(d2, OBJECT_0_Y);
+        let d2 = self.distance_to(d2, OBJECT_0_Y);
         if d2 as u16 >= range {
-            return (d1, d2, x, false);
+            return (d1, d2, false);
         }
         if self.read8(SPARED) != 0 || self.read8(OBJECT_0 + OBJ_WAIT) != 0 {
-            return (d1, d2, x, false);
+            return (d1, d2, false);
         }
         let (_, obj) = self.object_0_or_5();
         if self.read8(obj + OBJ_FLAGS) & 0x80 != 0 {
-            return (d1, d2, x, false);
+            return (d1, d2, false);
         }
         let count = self.read8(obj + OBJ_COUNT);
         self.write8(obj + OBJ_COUNT, count.wrapping_sub(1));
         self.write8(OBJECT_0 + OBJ_WAIT, 0x80);
-        (d1, d2, count == 0, true)
+        (d1, d2, true)
     }
 
     /// |`reg`'s low word - the word at `at`| (`sub.w`, then `neg.w`
-    /// where negative), and the X it leaves.
-    fn distance_to(&mut self, reg: u32, at: u32) -> (u32, bool) {
-        let w = reg as u16;
-        let other = self.read16(at);
-        let d = w.wrapping_sub(other);
-        if d & 0x8000 != 0 {
-            (low_word(reg, d.wrapping_neg()), true)
-        } else {
-            (low_word(reg, d), w < other)
-        }
+    /// where negative).
+    fn distance_to(&mut self, reg: u32, at: u32) -> u32 {
+        let d = (reg as u16).wrapping_sub(self.read16(at));
+        low_word(reg, if d & 0x8000 != 0 { d.wrapping_neg() } else { d })
     }
 }
 
@@ -559,9 +543,9 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
     match entry {
         0x003032 => {
             (
-                regs.d0, regs.d1, regs.d4, regs.d5, regs.a0, regs.a4, regs.a5, regs.x, regs.c,
+                regs.d0, regs.d1, regs.d4, regs.d5, regs.a0, regs.a4, regs.a5, regs.c,
             ) = game.r_003032(
-                regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5, regs.x,
+                regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5,
             )
         }
         0x003166 => game.r_003166(regs),
@@ -576,12 +560,12 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
                 regs.d0, regs.d1, regs.d2, regs.d5, regs.d6, regs.a0, regs.a6,
             )
         }
-        0x0033C0 => regs.x = game.r_0033c0(),
+        0x0033C0 => game.r_0033c0(),
         0x00341E => game.r_00341e(regs),
-        0x0034DE => (regs.d1, regs.d2, regs.x) = game.r_0034de(regs.d0, regs.d1, regs.d2, regs.a4),
-        0x0034E6 => (regs.d1, regs.d2, regs.x, regs.c) = game.r_0034e6(regs.d0, regs.d1, regs.d2),
+        0x0034DE => (regs.d1, regs.d2) = game.r_0034de(regs.d0, regs.d1, regs.d2, regs.a4),
+        0x0034E6 => (regs.d1, regs.d2, regs.c) = game.r_0034e6(regs.d0, regs.d1, regs.d2),
         0x003554 => {
-            (regs.d1, regs.d2, regs.x, regs.c) = game.r_003554(regs.d0, regs.d1, regs.d2, regs.a6)
+            (regs.d1, regs.d2, regs.c) = game.r_003554(regs.d0, regs.d1, regs.d2, regs.a6)
         }
         _ => return false,
     }

@@ -53,13 +53,13 @@ impl Game {
         r.unwound = false;
         self.write8(r.a5 + SPRITE_FRAME, 0x28);
         r.d0 = 0x10;
-        (r.d0, r.x, _) = self.r_004424(r.d0, r.a4);
+        (r.d0, _) = self.r_004424(r.d0, r.a4);
         r.d0 = self.r_001abc(r.d0, r.a4);
         let falling = (r.d0 as u8 as i8) < 0;
         if !falling {
             self.write8(HEIGHT, 0);
             r.d0 = 0x20;
-            (r.d0, r.x) = self.r_0043a8(r.d0, r.d4, r.d5, r.d6);
+            r.d0 = self.r_0043a8(r.d0, r.d4, r.d5, r.d6);
             if self.t_count_down(r, r.a4 + OBJ_26) {
                 self.write32(r.a4 + OBJ_ROUTINE, LANDED);
                 self.write32(r.a4 + OBJ_ANIM, ANIM_LANDED);
@@ -189,7 +189,7 @@ impl Game {
                 return;
             }
         }
-        (r.d0, r.x, r.c) = self.r_007438(r.d0, r.x);
+        (r.d0, r.c) = self.r_007438(r.d0);
         if r.c {
             self.write8(WAY, r.d0 as u8);
             if (self.t_random(r) as i8) < 0 {
@@ -279,7 +279,7 @@ impl Game {
         self.t_place(&mut r);
         self.t_depth_offset(&mut r);
         r.d0 = self.r_0015e6(a4);
-        (r.d0, r.d1, r.d2, r.a0, r.x, r.c) = self.r_006e28(r.d0, r.d1, r.d2, r.a0, a4, a5);
+        (r.d0, r.d1, r.d2, r.a0, r.c) = self.r_006e28(r.d0, r.d1, r.d2, r.a0, a4, a5);
         if r.c {
             r.c = self.r_015432(a4);
         }
@@ -328,7 +328,7 @@ impl Game {
             self.write16(r.a4 + OBJ_RATE, 0xFE00);
             self.write16(r.a4 + OBJ_26, 0x100);
             self.write8(r.a4 + OBJ_OFFSET, 0);
-            (r.d0, r.x, r.c) = self.r_004fd0(r.d0, r.d4, r.d5, r.d6, r.a5);
+            r.d0 = self.r_004fd0(r.d0, r.d4, r.d5, r.d6, r.a5);
             self.write32(r.a4 + OBJ_ROUTINE, JUMPING);
             self.write32(r.a4 + OBJ_SAVED, JUMP_LANDED);
         }
@@ -356,7 +356,7 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         r.d0 = 0x40;
-        (r.d0, r.x) = self.r_0043a8(r.d0, r.d4, r.d5, r.d6);
+        r.d0 = self.r_0043a8(r.d0, r.d4, r.d5, r.d6);
         self.write32(r.a4 + OBJ_ROUTINE, JUMP_END);
         r.c = false;
         self.r_0157ba(r);

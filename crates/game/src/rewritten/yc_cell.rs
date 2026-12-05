@@ -132,7 +132,7 @@ impl Game {
             self.yc_to_target(r);
             return;
         }
-        (r.d6, r.a6, r.x, _, r.c) = self.r_005a76(r.d2, r.d6, r.a6);
+        (r.d6, r.a6, r.c) = self.r_005a76(r.d6, r.a6);
         if !r.c {
             self.yc_to_target(r);
             return;
@@ -144,10 +144,10 @@ impl Game {
         self.write32(SLOT_ADDR, sprite);
         (r.d5, r.a5) = (d5, a5);
         self.write8(CURRENT_TASK, r.d6 as u8);
-        (r.d0, r.d4, r.d6, r.a0, r.a4, r.x, r.c) = self.r_005a4e(r.d0, r.d4, r.d5, r.d6, r.a6);
+        (r.d0, r.d4, r.d6, r.a0, r.a4) = self.r_005a4e(r.d0, r.d4, r.d5, r.d6, r.a6);
         (r.d0, r.a0) = self.r_00168c(r.d0);
         self.r_001278();
-        (r.x, r.c) = self.r_0052f0(r.d0);
+        self.r_0052f0(r.d0);
         let kept = self.read8(KEPT_TASK);
         self.write8(CURRENT_TASK, kept);
         r.d0 = low_byte(r.d0, TAKEN_SOUND);

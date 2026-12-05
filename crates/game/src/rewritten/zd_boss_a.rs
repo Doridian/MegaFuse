@@ -334,7 +334,7 @@ impl Game {
         r.unwound = false;
         self.zd_animate(r);
         r.d0 = 8;
-        (r.d1, r.d2, r.x) = self.r_0034de(r.d0, r.d1, r.d2, r.a4);
+        (r.d1, r.d2) = self.r_0034de(r.d0, r.d1, r.d2, r.a4);
         for (field, kept) in [
             (OBJ_X_HIGH, KEPT_X_HIGH),
             (OBJ_X_LOW, KEPT_X_LOW),
@@ -351,7 +351,7 @@ impl Game {
         self.write8(SPEED_LOW, 0);
         self.write8(SPEED_HIGH, 4);
         r.d0 = low_byte(r.d0, self.read8(r.a4 + OBJ_ANGLE));
-        (r.d0, r.d1, r.d2, r.x) = self.r_00410c(r.d0, r.d1, r.d2, r.x);
+        (r.d0, r.d1, r.d2) = self.r_00410c(r.d0, r.d1, r.d2);
         (r.d0, r.d1) = self.r_0019c0(r.d0, r.d1, r.a4);
         (r.d0, r.d1) = self.r_0019da(r.d0, r.d1, r.a4);
         self.write8(r.a4 + OBJ_TIMER, 0);
@@ -427,7 +427,7 @@ impl Game {
         self.zd_animate(r);
         self.zd_animate(r);
         r.d0 = self.r_0015e6(r.a4);
-        (r.d0, r.d1, r.d2, r.a0, r.x, r.c) = self.r_006e7c(r.d1, r.d2, r.a0, r.a4, r.a5);
+        (r.d0, r.d1, r.d2, r.a0, r.c) = self.r_006e7c(r.d1, r.d2, r.a0, r.a4, r.a5);
         if r.c {
             (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, r.c) = self.r_01d632(r.d0, r.d1, r.d2, r.d5, r.a4, r.x);
             return;
@@ -588,7 +588,7 @@ impl Game {
             self.zd_chase(r);
             let hits = self.read8(r.a4 + OBJ_HITS);
             self.write8(HITS_BEFORE, hits);
-            (r.d0, r.d1, r.d2, r.a0, r.x, r.c) = self.r_006e7c(r.d1, r.d2, r.a0, r.a4, r.a5);
+            (r.d0, r.d1, r.d2, r.a0, r.c) = self.r_006e7c(r.d1, r.d2, r.a0, r.a4, r.a5);
             let hits = self.read8(r.a4 + OBJ_HITS);
             r.d0 = low_byte(r.d0, hits);
             if hits == self.read8(HITS_BEFORE) {
@@ -664,7 +664,7 @@ impl Game {
         r.unwound = false;
         if self.read8(BACK) == 0 {
             self.zd_chase(r);
-            (r.d0, r.d1, r.d2, r.a0, r.x, r.c) = self.r_006e7c(r.d1, r.d2, r.a0, r.a4, r.a5);
+            (r.d0, r.d1, r.d2, r.a0, r.c) = self.r_006e7c(r.d1, r.d2, r.a0, r.a4, r.a5);
             if !r.c {
                 return;
             }
@@ -744,7 +744,7 @@ impl Game {
         r.d5 = low_byte(r.d5, self.read8(r.a4 + OBJ_SPRITE));
         r.a5 = self.read32(r.a4 + OBJ_SPRITE_ADDR);
         self.zd_place(r);
-        (r.d0, r.x, r.c) = self.r_004fd0(r.d0, r.d4, r.d5, r.d6, r.a5);
+        r.d0 = self.r_004fd0(r.d0, r.d4, r.d5, r.d6, r.a5);
         let count;
         (count, r.x) = self.zd_step(r.a4 + OBJ_COUNT);
         if count != 0x50 {

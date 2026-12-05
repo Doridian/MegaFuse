@@ -88,7 +88,7 @@ impl Game {
     /// and a yield.
     pub fn r_008268(&mut self, regs: &mut Regs) {
         self.r_009490();
-        regs.c = self.r_0094b2();
+        self.r_0094b2();
         self.h_yield(regs, AFTER_FADE, Game::r_008278);
     }
 

@@ -131,16 +131,14 @@ impl Game {
     /// (made from `DEFAULT_LIST` unless bit 0 of `FLAGS` picks one of
     /// `LISTS`) placed in records, each under one of the listed cells
     /// taken at random (`func_006540`).  Gives back d0, d1, d2, d3, a0
-    /// (after the list), a1 (after the last record), a2 and X.
-    #[allow(clippy::type_complexity)]
-    pub fn r_00644a(&mut self, d1: u32, d2: u32, d3: u32) -> (u32, u32, u32, u32, u32, u32, u32, bool) {
+    /// (after the list), a1 (after the last record) and a2.
+    pub fn r_00644a(&mut self, d1: u32, d2: u32, d3: u32) -> (u32, u32, u32, u32, u32, u32, u32) {
         for i in 0..u32::from(RECORDS_END) {
             self.write8(RECORDS + i, 0);
         }
         let mut d0: u32 = 0xFFFF;
         self.r_0010ec();
         let mut count: u16 = 0;
-        let mut x;
         let mut row = 0u8;
         loop {
             self.write8(CELL_Y, row);
@@ -161,9 +159,7 @@ impl Game {
                     break;
                 }
             }
-            let (next, carry) = self.read8(CELL_Y).overflowing_add(1);
-            row = next;
-            x = carry;
+            row = self.read8(CELL_Y).wrapping_add(1);
             if row == self.read8(HEIGHT) {
                 break;
             }
@@ -184,9 +180,7 @@ impl Game {
             let value = self.read8(PLACE_BY_SETTING + u32::from(setting));
             self.write8(LIST_THIRD_KIND, value);
         } else {
-            let (index, carry) = self.read8(LIST_INDEX).wrapping_mul(2).overflowing_add(self.read8(LIST_INDEX).wrapping_mul(2));
-            x = carry;
-            let index = index as i8 as i16;
+            let index = self.read8(LIST_INDEX).wrapping_mul(4) as i8 as i16;
             d2 = low_word(d2, index as u16);
             let value = self.read32(LISTS.wrapping_add(i32::from(index) as u32));
             self.write32(TO_PLACE, value);
@@ -200,7 +194,7 @@ impl Game {
             a0 = a0.wrapping_add(1);
             d2 = low_byte(d2, kind);
             if kind & 0x80 != 0 {
-                return (d0, d1, d2, d3, a0, at, FREE_Y, x);
+                return (d0, d1, d2, d3, a0, at, FREE_Y);
             }
             let mark = kind | KIND_MARK;
             d2 = low_byte(d2, mark);
@@ -226,7 +220,6 @@ impl Game {
                 self.write16(at + REC_CELL, value);
                 self.write8(at, mark);
                 at += u32::from(RECORD_SIZE);
-                x = times == 0;
                 times = times.wrapping_sub(1);
                 d3 = low_byte(d3, times);
                 if times == 0 {
@@ -263,16 +256,16 @@ impl Game {
     /// a task running `WITH_TASK_ROUTINE` (run once now, as the slot's
     /// routine) whose index the record keeps, the cell 5
     /// (`func_0019A2`); the others are drawn (`func_00667E`).  Gives
-    /// back d0, d2, d5, d6, a5, a6, X and C.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_0065b6(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, bool, bool) {
-        let (offset, x, found) = self.r_0066be(d1, d2);
+    /// back d0, d2, d5, d6, a5, a6 and C.
+    #[allow(clippy::too_many_arguments)]
+    pub fn r_0065b6(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, bool) {
+        let (offset, found) = self.r_0066be(d1);
         if !found {
-            return (d0, d2, d5, d6, a5, a6, x, false);
+            return (d0, d2, d5, d6, a5, a6, false);
         }
         if self.read8(record(offset)) != WITH_TASK {
-            let (d0, _, _, x) = self.r_00667e(d0, offset, RECORDS);
-            return (d0, d2, d5, d6, a5, a6, x, true);
+            let (d0, _, _) = self.r_00667e(d0, offset, RECORDS);
+            return (d0, d2, d5, d6, a5, a6, true);
         }
         let a0 = self.r_0019a2();
         self.r_001278();
@@ -280,19 +273,18 @@ impl Game {
         // whether a task could be had isn't looked at
         let (d5, d6, a5, a6) = self.r_001222(d4, d5, d6, a5, 0x80, 0x3F, WITH_TASK_ROUTINE).unwrap_or_else(|left| left);
         let d0 = self.r_001550(d0, a6);
-        let x = false;
         self.write32(a6 + TASK_ANIM, WITH_TASK_ANIM);
         self.write8(a5 + SPRITE_FLAGS, 4);
         let slot_index = self.read8(SLOT_INDEX);
         let slot_addr = self.read32(SLOT_ADDR);
         self.write8(SLOT_INDEX, d5 as u8);
         self.write32(SLOT_ADDR, a5);
-        let mut regs = Regs { d0, d1: offset, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c: false, ..Regs::default() };
+        let mut regs = Regs { d0, d1: offset, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
         self.r_006652(&mut regs);
         self.write32(SLOT_ADDR, slot_addr);
         self.write8(SLOT_INDEX, slot_index);
         self.write8(record(offset) + REC_TASK, regs.d6 as u8);
-        (regs.d0, regs.d2, regs.d5, regs.d6, regs.a5, regs.a6, regs.x, true)
+        (regs.d0, regs.d2, regs.d5, regs.d6, regs.a5, regs.a6, true)
     }
 
     /// `func_006652`, a task's routine: the task's sprite moved on
@@ -316,33 +308,31 @@ impl Game {
 
     /// `func_00667E`: the record at offset `d1`'s kind drawn at its cell
     /// (`func_005294`; the word from `KIND_DRAWN` and the kind), the
-    /// cell 5 (`func_0019A2`).  Gives back d0 (the word), d1, a0 and X.
-    pub fn r_00667e(&mut self, d0: u32, d1: u32, a0: u32) -> (u32, u32, u32, bool) {
+    /// cell 5 (`func_0019A2`).  Gives back d0 (the word), d1 and a0.
+    pub fn r_00667e(&mut self, d0: u32, d1: u32, a0: u32) -> (u32, u32, u32) {
         self.r_0019a2();
         let kind = self.read8(record(d1));
         let low = kind.wrapping_mul(4) | 0x80;
         let high = self.read8(KIND_DRAWN + u32::from(kind));
         let d0 = low_word(d0, u16::from_be_bytes([high, low]));
         self.r_001278();
-        let (x, _) = self.r_005294(d0, d1);
-        (d0, d1, a0, x)
+        self.r_005294(d0, d1);
+        (d0, d1, a0)
     }
 
     /// `func_0066BE`: the record at `CELL_X`, `CELL_Y` (C set when there
-    /// is one).  Gives back d1 (its offset, or `RECORDS_END`), X and C.
-    pub fn r_0066be(&mut self, d1: u32, d2: u32) -> (u32, bool, bool) {
+    /// is one).  Gives back d1 (its offset, or `RECORDS_END`) and C.
+    pub fn r_0066be(&mut self, d1: u32) -> (u32, bool) {
         let cell = self.read16(CELL_X);
-        // asl.w #8 of the column's word
-        let x = d2 & 0x100 != 0;
         let mut offset: u16 = 0;
         loop {
             let at = record(u32::from(offset));
             if self.read8(at) != 0 && self.read16(at + REC_CELL) == cell {
-                return (low_word(d1, offset), offset == 0 && x, true);
+                return (low_word(d1, offset), true);
             }
             offset += RECORD_SIZE;
             if offset == RECORDS_END {
-                return (low_word(d1, offset), false, false);
+                return (low_word(d1, offset), false);
             }
         }
     }
@@ -351,13 +341,12 @@ impl Game {
     /// its task (kind `WITH_TASK`) ended with its sprite
     /// (`func_000870`, `func_000564`), the cell's byte split into the
     /// cell map again and drawn as it is (`func_00168C`, `func_0052F0`),
-    /// and a task made to show it gone (`func_006766`).  Gives back d2
-    /// and X.
+    /// and a task made to show it gone (`func_006766`).  Gives back d2.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_0066fe(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, bool) {
-        let (offset, x, found) = self.r_0066be(d1, d2);
+    pub fn r_0066fe(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> u32 {
+        let (offset, found) = self.r_0066be(d1);
         if !found {
-            return (d2, x);
+            return d2;
         }
         let at = record(offset);
         let kind = self.read8(at);
@@ -383,32 +372,26 @@ impl Game {
         let (d0, a0) = self.r_00168c(d0);
         self.r_001278();
         self.r_0052f0(d0);
-        let (_, _, d2, _, x, _) = self.r_006766(d0, offset, d2, d4, d5, d6, a0, a5);
-        (d2, x)
+        let (_, _, d2, _) = self.r_006766(d0, offset, d2, d4, d5, d6, a0, a5);
+        d2
     }
 
     /// `func_006766`: a task running `GONE_ROUTINE` with a sprite
     /// (`func_001222`), its animation `GONE_ANIM` (`GONE_ANIM_MODE_2`
     /// when `MODE` is 2), run on once (`func_0013D6`).  Keeps d5, d6,
-    /// a5, a6; gives back d0, d1, d2, a0, X and C (set when no task
-    /// could be had).
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_006766(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a0: u32, a5: u32) -> (u32, u32, u32, u32, bool, bool) {
-        let made = self.r_001222(d4, d5, d6, a5, 0x20, 0xD0, GONE_ROUTINE);
-        let failed = made.is_err();
-        let (d5, _, a5, a6) = made.unwrap_or_else(|left| left);
-        let x = false;
-        if failed {
-            return (d0, d1, d2, a0, x, true);
-        }
+    /// a5, a6; gives back d0, d1, d2 and a0.
+    #[allow(clippy::too_many_arguments)]
+    pub fn r_006766(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a0: u32, a5: u32) -> (u32, u32, u32, u32) {
+        let Ok((d5, _, a5, a6)) = self.r_001222(d4, d5, d6, a5, 0x20, 0xD0, GONE_ROUTINE) else {
+            return (d0, d1, d2, a0);
+        };
         self.r_001550(d0, a6);
         self.write8(a5 + SPRITE_FLAGS, 4);
         let anim = if self.read8(MODE) == 2 { GONE_ANIM_MODE_2 } else { GONE_ANIM };
         self.write32(a6 + TASK_ANIM, anim);
         let d0 = self.r_001b7e(a5, a6);
-        let (d0, d1, d2, _, a0, _, c) = self.r_0013d6(d0, d1, d2, d5, a6);
-        let x = false;
-        (d0, d1, d2, a0, x, c)
+        let (d0, d1, d2, _, a0, _, _) = self.r_0013d6(d0, d1, d2, d5, a6);
+        (d0, d1, d2, a0)
     }
 
     /// `func_0067B4`, a task's routine: the sprite moved on
@@ -431,18 +414,18 @@ impl Game {
     /// of kind `WITH_TASK` (C set then), the cell's byte split into the
     /// cell map again and drawn (`func_00168C`, `func_0052F0`).  With no
     /// record there it looks at the byte after the records
-    /// (`FREE_COUNT`) instead.  Gives back d0, X and C.
-    pub fn r_0067c8(&mut self, d0: u32, d1: u32, d2: u32) -> (u32, bool, bool) {
-        let (offset, x, _) = self.r_0066be(d1, d2);
+    /// (`FREE_COUNT`) instead.  Gives back d0 and C.
+    pub fn r_0067c8(&mut self, d0: u32, d1: u32) -> (u32, bool) {
+        let (offset, _) = self.r_0066be(d1);
         let at = record(offset);
         if self.read8(at) == WITH_TASK {
-            return (d0, x, true);
+            return (d0, true);
         }
         self.write8(at, 0);
         let (d0, _) = self.r_00168c(d0);
         self.r_001278();
-        let (x, _) = self.r_0052f0(d0);
-        (d0, x, false)
+        self.r_0052f0(d0);
+        (d0, false)
     }
 
     /// `func_006802`: kinds placed for the object at a4's counts (each
@@ -513,7 +496,7 @@ impl Game {
         let value = self.read16(CELL_X);
         self.write16(at + REC_CELL, value);
         let d1 = low_word(d1, offset);
-        let (d0, d1, a0, _) = self.r_00667e(d0, d1, RECORDS);
+        let (d0, d1, a0) = self.r_00667e(d0, d1, RECORDS);
         let made = self.r_001222(d4, d5, d6, a5, 0xF0, 0xC0, PLACED_ROUTINE);
         let failed = made.is_err();
         let (d5, d6, a5, a6) = made.unwrap_or_else(|left| left);
@@ -562,7 +545,7 @@ impl Game {
     /// `KIND_ROUTINES` run for the object being run, the Z80 sent the
     /// command it gives back (d0).  Gives back d0, d1, d2, d4 and a4
     /// (the object being run), d5, d6, a0, a5, a6.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
+    #[allow(clippy::too_many_arguments)]
     pub fn r_006948(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
         let cell = self.r_00167a();
         let held = self.read8(cell);
@@ -570,14 +553,14 @@ impl Game {
         if held != 5 {
             return (d0, d1, d2, d4, d5, d6, cell, a4, a5, a6);
         }
-        let (offset, x, _) = self.r_0066be(d1, d2);
+        let (offset, _) = self.r_0066be(d1);
         self.write8(FOUND, offset as u8);
         let at = record(offset);
-        let mut r = Regs { d0, d1: offset, d2, d3, d4, d5, d6, d7, a0: RECORDS, a1, a2, a3, a4, a5, a6, x, ..Regs::default() };
+        let mut r = Regs { d0, d1: offset, d2, d3, d4, d5, d6, d7, a0: RECORDS, a1, a2, a3, a4, a5, a6, ..Regs::default() };
         if self.read8(at) != WITH_TASK || self.read8(RUNNING) < RUNNING_LIMIT {
             let (d0, _) = self.r_00168c(r.d0);
             self.r_001278();
-            (r.x, _) = self.r_0052f0(d0);
+            self.r_0052f0(d0);
             let kind = self.read8(at);
             self.write8(at, 0);
             let index = kind.wrapping_mul(4) as i8 as i16;
@@ -622,33 +605,33 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
     match entry {
         0x00644A => {
             (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.a0, regs.a1, regs.a2, regs.x,
+                regs.d0, regs.d1, regs.d2, regs.d3, regs.a0, regs.a1, regs.a2,
             ) = game.r_00644a(regs.d1, regs.d2, regs.d3)
         }
         0x006540 => regs.d0 = game.r_006540(regs.d0),
         0x0065B6 => {
             (
-                regs.d0, regs.d2, regs.d5, regs.d6, regs.a5, regs.a6, regs.x, regs.c,
+                regs.d0, regs.d2, regs.d5, regs.d6, regs.a5, regs.a6, regs.c,
             ) = game.r_0065b6(
                 regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1,
                 regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
             )
         }
         0x006652 => game.r_006652(regs),
-        0x00667E => (regs.d0, regs.d1, regs.a0, regs.x) = game.r_00667e(regs.d0, regs.d1, regs.a0),
-        0x0066BE => (regs.d1, regs.x, regs.c) = game.r_0066be(regs.d1, regs.d2),
+        0x00667E => (regs.d0, regs.d1, regs.a0) = game.r_00667e(regs.d0, regs.d1, regs.a0),
+        0x0066BE => (regs.d1, regs.c) = game.r_0066be(regs.d1),
         0x0066FE => {
-            (regs.d2, regs.x) = game.r_0066fe(
+            regs.d2 = game.r_0066fe(
                 regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a5,
             )
         }
         0x006766 => {
-            (regs.d0, regs.d1, regs.d2, regs.a0, regs.x, regs.c) = game.r_006766(
+            (regs.d0, regs.d1, regs.d2, regs.a0) = game.r_006766(
                 regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a5,
             )
         }
         0x0067B4 => game.r_0067b4(regs),
-        0x0067C8 => (regs.d0, regs.x, regs.c) = game.r_0067c8(regs.d0, regs.d1, regs.d2),
+        0x0067C8 => (regs.d0, regs.c) = game.r_0067c8(regs.d0, regs.d1),
         0x006802 => game.r_006802(
             regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2,
             regs.a3, regs.a4, regs.a5,

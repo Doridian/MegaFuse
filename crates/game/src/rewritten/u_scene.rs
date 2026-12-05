@@ -157,7 +157,7 @@ impl Game {
             self.write16(SPEED_A, 0);
         }
         let angle = self.read8(ANGLE_B);
-        (r.d0, r.d1, r.d2, r.x) = self.r_00410c(low_byte(r.d0, angle), r.d1, r.d2, r.x);
+        (r.d0, r.d1, r.d2) = self.r_00410c(low_byte(r.d0, angle), r.d1, r.d2);
         let vx = self.read16(VELOCITY_X);
         self.write16(VELOCITY_X_KEPT, vx);
         r.d0 = low_word(r.d0, vx.wrapping_neg());

@@ -405,7 +405,7 @@ impl Game {
         self.r_00053e(r.d6, ROUTINE_C568);
         let flags = self.read8(FLAGS);
         self.write8(FLAGS, flags | 0x08);
-        (r.d0, r.a1, r.x, r.c) = self.r_00a51a(4, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.a1) = self.r_00a51a(4, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
     }
 
     /// `func_00C568`, a task's routine: unless the objects are stopped
@@ -435,7 +435,7 @@ impl Game {
             r.d0 = low_byte(r.d0, bits);
             self.write8(BITS, bits);
         }
-        (r.x, r.c) = self.r_0099a2(r.d4);
+        self.r_0099a2(r.d4);
         (r.d0, r.d1, r.d6, r.a0, r.a6, r.x, r.c) = self.r_01884a(r.d2, r.d3, r.d4, r.d5, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
     }
 }

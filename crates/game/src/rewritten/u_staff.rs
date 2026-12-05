@@ -147,10 +147,11 @@ impl Game {
                     d2 = low_byte(d2, d0 as u8);
                     (d0, _, _) = self.r_00be40(d0);
                     d1 = low_byte(d1, d0 as u8);
-                    (d1, d2, x) = self.r_00be5a(d1, d2);
+                    (d1, d2) = self.r_00be5a(d1, d2);
                 }
                 b'#' => {
-                    x = self.r_00be74(d0);
+                    self.r_00be74(d0);
+                    x = false;
                 }
                 letter => {
                     if letter == b' ' || self.read8(BLANK) != 0 {

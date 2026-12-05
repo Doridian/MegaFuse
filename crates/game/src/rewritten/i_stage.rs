@@ -133,15 +133,14 @@ impl Game {
     }
 
     /// `func_009874`: the stage's sprite sets: 1 by kind
-    /// (`SETS_BY_KIND`), 3, then `func_00989A`'s.  Gives back d0, a0,
-    /// a1 and X (clear).
-    pub fn r_009874(&mut self, a1: u32) -> (u32, u32, u32, bool) {
+    /// (`SETS_BY_KIND`), 3, then `func_00989A`'s.  Gives back d0, a0
+    /// and a1.
+    pub fn r_009874(&mut self, a1: u32) -> (u32, u32, u32) {
         let kind = u32::from(self.read8(KIND));
         let frames = self.read32(SETS_BY_KIND + 4 * kind);
         self.r_000776(1, frames, a1);
         self.r_000776(3, FRAMES_DA5EA, a1);
-        let (d0, a0, a1) = self.r_00989a();
-        (d0, a0, a1, false)
+        self.r_00989a()
     }
 
     /// `func_00989A`: sprite sets 0, 2 and 4.  Gives back d0, a0 and a1.
@@ -154,7 +153,7 @@ impl Game {
 
     /// `loc_0098F8`: the stage set up from `STEP` 0 (`loc_0098FC`).
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_0098f8(&mut self, d2: u32, d3: u32, d4: u32, d5: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
+    pub fn r_0098f8(&mut self, d2: u32, d3: u32, d4: u32, d5: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
         self.write8(STEP, 0);
         self.r_0098fc(d2, d3, d4, d5, d7, a1, a2, a3, a4, a5)
     }
@@ -163,34 +162,32 @@ impl Game {
     /// and objects (`func_001C56`) anew, `MODE` 0, the number worked out
     /// (`func_009966`), then `func_0099E6`.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_0098fc(&mut self, d2: u32, d3: u32, d4: u32, d5: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
+    pub fn r_0098fc(&mut self, d2: u32, d3: u32, d4: u32, d5: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
         let (d0, _, d6, _, _) = self.r_0003da(d2, d3, d4, d5, d7, a1, a2, a3, a4, a5);
         let (d0, d1, a0) = self.r_000704(d0);
         let (d6, a6) = self.r_001c56(d4, d5, d6);
         self.write8(MODE, 0);
-        let (d0, d1, x) = self.r_009966(d0, d1);
-        self.r_0099e6(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x)
+        let (d0, d1) = self.r_009966(d0, d1);
+        self.r_0099e6(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6)
     }
 
     /// `func_009966`: `NUMBER` = `NUMBERS`[`STARTS`[kind] + `KIND_2`] +
-    /// `STEP`.  Gives back d0 (the number), d1 and X.
-    pub fn r_009966(&mut self, d0: u32, d1: u32) -> (u32, u32, bool) {
+    /// `STEP`.  Gives back d0 (the number) and d1.
+    pub fn r_009966(&mut self, d0: u32, d1: u32) -> (u32, u32) {
         let kind = self.read8(KIND);
         let start = self.read8(STARTS + u32::from(kind));
         let at = self.read8(KIND_2).wrapping_add(start);
         let d1 = low_word(d1, u16::from(at));
-        let (number, x) = self.read8(NUMBERS + u32::from(at)).overflowing_add(self.read8(STEP));
+        let number = self.read8(NUMBERS + u32::from(at)).wrapping_add(self.read8(STEP));
         self.write8(NUMBER, number);
-        (low_word(d0, u16::from(number)), d1, x)
+        (low_word(d0, u16::from(number)), d1)
     }
 
     /// `func_0099A2`: object 0's bytes copied (`OBJ_COPIED`, bit 7 of
     /// the flags cleared), and `PICKED` its byte 0x32 or, when that
     /// isn't negative, `PICKS`[it].  d0, d4, a0 and a4 are kept.
-    /// Gives back X and C (clear).
-    pub fn r_0099a2(&mut self, d4: u32) -> (bool, bool) {
+    pub fn r_0099a2(&mut self, d4: u32) {
         let (_, object) = self.r_001cfa(d4 & 0xFFFF_0000);
-        let x = false;
         for (field, to) in OBJ_COPIED {
             let b = self.read8(object + field);
             self.write8(to, b);
@@ -202,7 +199,6 @@ impl Game {
             picked = self.read8(PICKS + u32::from(picked));
         }
         self.write8(PICKED, picked);
-        (x, false)
     }
 
     /// `func_0099E6`: the screen off and cleared (`func_0002E0`,
@@ -213,15 +209,15 @@ impl Game {
     /// `func_00ABE0`, `func_00ABA6`, `RUNNING`, the objects placed
     /// (`func_009B0A`), `func_00AF26`; then in the mode `func_00A506`,
     /// else the opening (`func_009C7A`) with the objects `STOPPED`.
-    /// Gives back every register, X and C.
+    /// Gives back every register.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_0099e6(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32, x: bool) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, ..Regs::default() };
+    pub fn r_0099e6(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
+        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
         self.r_0002e0();
         self.r_00033a();
         self.r_0002e6();
         self.r_00b49a(&mut r);
-        r.x = self.r_0103d4();
+        self.r_0103d4();
         (r.d0, r.d1, r.d6, r.a6) = self.r_000e3e(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
         (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
             self.r_001030(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
@@ -235,7 +231,7 @@ impl Game {
                 return i_all(&r);
             }
         } else {
-            (r.d0, r.a0, r.a1, r.x) = self.r_009874(r.a1);
+            (r.d0, r.a0, r.a1) = self.r_009874(r.a1);
             self.write32(LIST, LIST_STAGE);
             if self.i_load(&mut r) {
                 return i_all(&r);
@@ -250,10 +246,8 @@ impl Game {
             self.write8(MADE_FIRST, r.d0 as u8);
             let second = kind.wrapping_add(kind).wrapping_add(0xB0);
             self.write8(MADE_SECOND, second);
-            let (third, carry) = second.overflowing_add(1);
+            let third = second.wrapping_add(1);
             r.d1 = low_byte(r.d1, third);
-            r.x = carry;
-            r.c = carry;
             self.write8(MADE_THIRD, third);
             self.write32(LIST, MADE_LIST);
             r.a0 = PATCH + PATCH_LEN;
@@ -267,10 +261,10 @@ impl Game {
         if self.restarted.is_some() {
             return i_all(&r);
         }
-        (r.d0, r.d1, r.d2, r.d3, r.a0, r.a1, r.a2, r.x) = self.r_00644a(r.d1, r.d2, r.d3);
-        (r.d0, r.d1, r.x) = self.r_00abe0(r.d0, r.d1, r.x);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x) =
-            self.r_00aba6(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x);
+        (r.d0, r.d1, r.d2, r.d3, r.a0, r.a1, r.a2) = self.r_00644a(r.d1, r.d2, r.d3);
+        (r.d0, r.d1) = self.r_00abe0(r.d0, r.d1);
+        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
+            self.r_00aba6(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
         if self.restarted.is_some() {
             return i_all(&r);
         }
@@ -280,28 +274,27 @@ impl Game {
         if self.restarted.is_some() {
             return i_all(&r);
         }
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6, r.x) =
+        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6) =
             self.r_00af26(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6);
         self.write8(CLEARED_1, 0);
         self.write8(CLEARED_2, 0);
         if self.read8(MODE) & MODE_OTHER == 0 {
-            (r.d0, r.d5, r.d6, r.a5, r.a6, r.x) =
+            (r.d0, r.d5, r.d6, r.a5, r.a6) =
                 self.r_009c7a(r.d4, r.d5, r.d6, r.a5);
             self.write8(STOPPED, 1);
             self.write8(CLEARED_3, 0);
         } else {
-            (r.d0, r.a1, r.x, r.c) =
+            (r.d0, r.a1) =
                 self.r_00a506(IN_MODE, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
             return i_all(&r);
         }
-        r.c = false;
         i_all(&r)
     }
 
     /// `func_0094D8` on `r`; true when the game restarted meanwhile.
     fn i_load(&mut self, r: &mut Regs) -> bool {
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x, r.c) =
-            self.r_0094d8(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x);
+        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
+            self.r_0094d8(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
         self.restarted.is_some()
     }
 
@@ -346,10 +339,10 @@ impl Game {
             r.d1 = low_byte(r.d1, 2);
             r.d2 = low_byte(r.d2, 0);
             r.d0 = low_byte(r.d0, picked);
-            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.a0, r.a3, r.a4, r.a5, r.x, r.c) =
+            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.a0, r.a3, r.a4, r.a5) =
                 self.r_004480(r.d0, r.d1, r.d2, r.d3, r.d5);
         }
-        (r.d0, r.x, r.c) = self.r_002cc0(r.d0, r.x, r.c);
+        r.d0 = self.r_002cc0(r.d0);
         r.unwound = false;
         self.r_000e6c(&mut r);
         r.a0 = CLEARED_AREA;
@@ -400,10 +393,10 @@ impl Game {
     }
 }
 
-/// Every register of `r`, X and C, as the routines give them back.
+/// Every register of `r`, as the routines give them back.
 #[allow(clippy::type_complexity)]
-fn i_all(r: &Regs) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
-    (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x, r.c)
+fn i_all(r: &Regs) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
+    (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6)
 }
 
 /// The adapters of this module's routines (docs/PORT.md, "Rewriting"):
@@ -414,12 +407,12 @@ fn i_all(r: &Regs) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u3
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
         0x009840 => (regs.d0, regs.a0, regs.a1) = game.r_009840(),
-        0x009874 => (regs.d0, regs.a0, regs.a1, regs.x) = game.r_009874(regs.a1),
+        0x009874 => (regs.d0, regs.a0, regs.a1) = game.r_009874(regs.a1),
         0x00989A => (regs.d0, regs.a0, regs.a1) = game.r_00989a(),
         0x0098F8 => {
             (
                 regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x, regs.c,
+                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
             ) = game.r_0098f8(
                 regs.d2, regs.d3, regs.d4, regs.d5, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4,
                 regs.a5,
@@ -428,21 +421,21 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x0098FC => {
             (
                 regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x, regs.c,
+                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
             ) = game.r_0098fc(
                 regs.d2, regs.d3, regs.d4, regs.d5, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4,
                 regs.a5,
             )
         }
-        0x009966 => (regs.d0, regs.d1, regs.x) = game.r_009966(regs.d0, regs.d1),
-        0x0099A2 => (regs.x, regs.c) = game.r_0099a2(regs.d4),
+        0x009966 => (regs.d0, regs.d1) = game.r_009966(regs.d0, regs.d1),
+        0x0099A2 => game.r_0099a2(regs.d4),
         0x0099E6 => {
             (
                 regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x, regs.c,
+                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
             ) = game.r_0099e6(
                 regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x,
+                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
             )
         }
         0x009B0A => {

@@ -158,21 +158,21 @@ impl Game {
     /// `func_0094D8` with the registers; true when the game restarted.
     pub(crate) fn y_load(&mut self, r: &mut Regs, list: u32) -> bool {
         self.write32(LOAD_LIST, list);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x, r.c) =
-            self.r_0094d8(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x);
+        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
+            self.r_0094d8(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
         self.restarted.is_some()
     }
 
     /// `func_00A51A` (a fade, `j_colours.rs`) with `d0` (all of it).
     pub(crate) fn y_fade(&mut self, r: &mut Regs, d0: u32) {
         r.d0 = d0;
-        (r.d0, r.a1, r.x, r.c) = self.r_00a51a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.a1) = self.r_00a51a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
     }
 
     /// `func_00A506` with `d0` (all of it).
     pub(crate) fn y_fade_in(&mut self, r: &mut Regs, d0: u32) {
         r.d0 = d0;
-        (r.d0, r.a1, r.x, r.c) = self.r_00a506(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.a1) = self.r_00a506(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
     }
 
     /// The Z80's command `command` (`func_0034B6`, d0's low byte).
@@ -236,7 +236,7 @@ impl Game {
         self.write8(BYTE_A3FB, 0);
         self.write8(OBJECTS_STOPPED, 0);
         r.d0 = 5;
-        (r.d0, r.a1, r.x, r.c) = self.r_00a63a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.a1) = self.r_00a63a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
         self.y_sound(r, 0);
     }
 

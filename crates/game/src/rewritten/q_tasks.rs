@@ -142,7 +142,7 @@ impl Game {
             }
             if self.read8(r.a6 + TASK_TIMER) == 0 {
                 r.d0 = 0x20;
-                (r.d0, r.x) = self.r_0043a8(r.d0, r.d4, r.d5, r.d6);
+                r.d0 = self.r_0043a8(r.d0, r.d4, r.d5, r.d6);
                 if self.read8(r.a6 + TASK_STEP) == 6 {
                     r.d0 = low_byte(r.d0, 0x5F);
                     self.r_0034b6(r.d0);
@@ -187,7 +187,7 @@ impl Game {
         let r = regs;
         self.write16(SPEED, 0x200);
         r.d0 = low_byte(r.d0, self.read8(r.a6 + TASK_ANGLE));
-        (r.d0, r.d1, r.d2, r.x) = self.r_00410c(r.d0, r.d1, r.d2, r.x);
+        (r.d0, r.d1, r.d2) = self.r_00410c(r.d0, r.d1, r.d2);
         (r.d0, r.d1) = self.r_001a88(r.d0, r.d1, r.a6);
         (r.d0, r.d1) = self.r_001aa2(r.d0, r.d1, r.a6);
         r.d0 = 0x40;

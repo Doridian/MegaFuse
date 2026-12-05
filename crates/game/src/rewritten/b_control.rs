@@ -97,21 +97,20 @@ impl Game {
     /// its `EFFECT`'s routine; an effect with counts left, or kept
     /// (`EFFECT_LEFT`), goes to the object `func_00190A` finds (C set)
     /// if that has none (sound 0x2B).  `FAST` makes them 0x600.  d4 and
-    /// a4 are `CURRENT`'s after.  Gives back d0, d1, d4, d5, d7, a0, a4,
-    /// a5 and X.
+    /// a4 are `CURRENT`'s after.  Gives back d0, d1, d4, d5, d7, a0, a4
+    /// and a5.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_00211c(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, d7: u32, a0: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, bool) {
+    pub fn r_00211c(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, d7: u32, a0: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32) {
         let (mut d0, mut d1, mut d5, mut d7, mut a0, mut a5) = (d0, d1, d5, d7, a0, a5);
         let index = self.read8(WALKER);
         let (mut d4, a4) = self.r_001cfa(low_byte(d4, index));
-        let mut x = false;
         let arg = self.read8(a4 + OBJ_2E);
         self.write8(ARG_A934, arg);
         self.write8(ARG_A935, 0x98);
         if self.read8(a4 + OBJ_FLAGS) & (1 << 4) != 0 {
             let n = self.read8(DRIVEN);
             self.write8(DRIVEN, n.wrapping_add(1));
-            (d4, d7, x) = self.r_0087f6(d0, d1, d2, d4, d7);
+            (d4, d7) = self.r_0087f6(d0, d1, d2, d4, d7);
         } else if self.read8(MODE) & (1 << 6) != 0 {
             let request = self.read8(ALL_REQUEST);
             d0 = low_byte(d0, request);
@@ -120,7 +119,6 @@ impl Game {
         } else {
             d4 = ext(d4);
             let by8 = (d4 as u16) << 3;
-            x = (d4 as u16) & 0x2000 != 0;
             d0 = low_word(d0, by8);
             a0 = PADS;
             let request = self.read8(at(PADS + 2, d0));
@@ -131,7 +129,6 @@ impl Game {
         if self.read8(MODE) & 1 == 0 {
             let speeds = self.read8(a4 + OBJ_SPEED) & 3;
             d0 = low_word(d0, u16::from(speeds) * 2);
-            x = false;
             let pos = self.read16(at(SPEEDS_POS, d0));
             self.write16(SPEED_POS, pos);
             let neg = self.read16(at(SPEEDS_NEG, d0));
@@ -147,7 +144,7 @@ impl Game {
             let effect = self.read8(at(EFFECT, d4));
             d0 = low_byte(d0, effect);
             if effect != 0 {
-                (d0, d1, d4, a0, x) = self.effect(d0, d1, d4, a4, x);
+                (d0, d1, d4, a0) = self.effect(d0, d1, d4, a4);
             }
         }
         if self.read8(FAST) != 0 {
@@ -156,29 +153,28 @@ impl Game {
         }
         let d4 = low_byte(d4, self.read8(CURRENT));
         let a4 = self.read32(CURRENT_ADDR);
-        (d0, d1, d4, d5, d7, a0, a4, a5, x)
+        (d0, d1, d4, d5, d7, a0, a4, a5)
     }
 
     /// `func_00211C`'s effect `d0` (its low byte, 1 on) run (a routine
     /// of `EFFECTS`); then, with counts left, handed on.  Gives back
-    /// d0, d1, d4, a0, X.
-    fn effect(&mut self, d0: u32, d1: u32, d4: u32, a4: u32, x: bool) -> (u32, u32, u32, u32, bool) {
+    /// d0, d1, d4 and a0.
+    fn effect(&mut self, d0: u32, d1: u32, d4: u32, a4: u32) -> (u32, u32, u32, u32) {
         let d0 = ext(d0);
         let d0 = low_word(d0, (d0 as u16).wrapping_mul(4));
         let routine = self.read32(at(EFFECTS - 4, d0));
-        let mut regs = Regs { d0, d1, d4, a0: routine, a4, x, ..Regs::default() };
+        let mut regs = Regs { d0, d1, d4, a0: routine, a4, ..Regs::default() };
         self.call_family_25(routine, &mut regs);
         let (mut d0, d1) = (regs.d0, regs.d1);
         let index = self.read8(WALKER);
         let (d4, _) = self.r_001cfa(low_byte(regs.d4, index));
-        let x = false;
         let mut d4 = ext(d4);
         let mut a0 = if self.read8(at(EFFECT_LEFT, d4)) != 0 {
             EFFECT_LEFT
         } else if self.read8(at(EFFECT_COUNT, d4)) >= 2 {
             EFFECT_COUNT
         } else {
-            return (d0, d1, d4, EFFECT_COUNT, x);
+            return (d0, d1, d4, EFFECT_COUNT);
         };
         d4 = low_byte(d4, self.read8(CURRENT));
         let current = self.read32(CURRENT_ADDR);
@@ -188,7 +184,7 @@ impl Game {
         let n = self.read8(current + OBJ_00);
         self.write8(current + OBJ_00, n.wrapping_add(1));
         if object.is_err() {
-            return (d0, d1, d4, a0, x);
+            return (d0, d1, d4, a0);
         }
         if (d0 as u8) >= 5 {
             d0 = ext(d0);
@@ -206,7 +202,7 @@ impl Game {
                 a0 = table;
             }
         }
-        (d0, d1, d4, a0, x)
+        (d0, d1, d4, a0)
     }
 
     /// `func_0022DC`: speeds 0x80.
@@ -309,7 +305,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
     match entry {
         0x00211C => {
             (
-                regs.d0, regs.d1, regs.d4, regs.d5, regs.d7, regs.a0, regs.a4, regs.a5, regs.x,
+                regs.d0, regs.d1, regs.d4, regs.d5, regs.d7, regs.a0, regs.a4, regs.a5,
             ) = game.r_00211c(
                 regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d7, regs.a0, regs.a5,
             )

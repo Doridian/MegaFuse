@@ -81,9 +81,8 @@ impl Game {
     /// task's flags set while the sprite's frame isn't 0; moved (`func_001B7E`),
     /// its frame the next of `FRAMES` (`func_006074`), and placed at
     /// depth 0xF8, or by its y when `BY_Y` says so (`func_0007D2`).
-    /// Gives back d0, d5, a0, a5, X and C.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_00601e(&mut self, d5: u32, a6: u32) -> (u32, u32, u32, u32, bool, bool) {
+    /// Gives back d0, d5, a0 and a5.
+    pub fn r_00601e(&mut self, d5: u32, a6: u32) -> (u32, u32, u32, u32) {
         let d5 = low_byte(d5, self.read8(SLOT_INDEX));
         let a5 = self.read32(SLOT_ADDR);
         if self.read8(a5 + SPRITE_FRAME) != 0 {
@@ -91,21 +90,19 @@ impl Game {
             self.write8(a6 + TASK_FLAGS, value);
         }
         let d0 = self.r_001b7e(a5, a6);
-        let (d0, mut x) = self.r_006074(d0, a6);
+        let d0 = self.r_006074(d0, a6);
         let frame = d0 as u8 as i8 as i16;
         let d0 = low_word(d0, frame as u16);
         let value = self.read8(FRAMES.wrapping_add(i32::from(frame) as u32));
         self.write8(a5 + SPRITE_FRAME, value);
         let mut depth = 0xF8;
         if self.read8(BY_Y) & 1 != 0 {
-            let (less, borrow) = self.read8(a5 + SPRITE_Y_LOW).overflowing_sub(0x0E);
+            let less = self.read8(a5 + SPRITE_Y_LOW).wrapping_sub(0x0E);
             depth = (!less & 0xFE) | 2;
-            x = borrow;
         }
         let d0 = low_byte(d0, depth);
         self.r_0007d2(d0);
-        let c = false;
-        (d0, d5, FRAMES, a5, x, c)
+        (d0, d5, FRAMES, a5)
     }
 
     /// `func_006072`: nothing.
@@ -113,12 +110,12 @@ impl Game {
 
     /// `func_006074`: the task's frame number (0-3, d0): the next once
     /// its timer is out (the timer then `SLOW`, `FAST` or `DEFAULT` by
-    /// its flags).  Gives back d0 and X.
-    pub fn r_006074(&mut self, d0: u32, a6: u32) -> (u32, bool) {
+    /// its flags).  Gives back d0.
+    pub fn r_006074(&mut self, d0: u32, a6: u32) -> u32 {
         let timer = self.read8(a6 + TASK_TIMER);
         if timer != 0 {
             self.write8(a6 + TASK_TIMER, timer - 1);
-            return (low_byte(d0, self.read8(a6 + TASK_FRAME)), false);
+            return low_byte(d0, self.read8(a6 + TASK_FRAME));
         }
         let flags = self.read8(a6 + TASK_FLAGS);
         let timer = if flags & (1 << 3) != 0 {
@@ -129,10 +126,9 @@ impl Game {
             DEFAULT
         };
         self.write8(a6 + TASK_TIMER, timer);
-        let (next, x) = self.read8(a6 + TASK_FRAME).overflowing_add(1);
-        let frame = next & 3;
+        let frame = self.read8(a6 + TASK_FRAME).wrapping_add(1) & 3;
         self.write8(a6 + TASK_FRAME, frame);
-        (low_byte(d0, frame), x)
+        low_byte(d0, frame)
     }
 
     /// `func_006E10`: `func_006E82`.
@@ -143,17 +139,17 @@ impl Game {
     /// `func_006E28`: unless the object has hits left after this one
     /// (`func_006E7C`), it is set up to fall (`FALLING_ROUTINE`, its
     /// routine kept; `FALLING` one more) and C is set.  Gives back d0,
-    /// d1, d2, a0, X and C.
-    pub fn r_006e28(&mut self, d0: u32, d1: u32, d2: u32, a0: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, bool, bool) {
+    /// d1, d2, a0 and C.
+    pub fn r_006e28(&mut self, d0: u32, d1: u32, d2: u32, a0: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, bool) {
         let (mut d0, mut d1, mut d2) = (low_byte(d0, self.read8(a4 + OBJ_HITS)), d1, d2);
         if d0 as u8 != 0 {
-            let (e0, e1, e2, e3, x, last) = self.r_006e7c(d1, d2, a0, a4, a5);
+            let (e0, e1, e2, e3, last) = self.r_006e7c(d1, d2, a0, a4, a5);
             (d0, d1, d2) = (e0, e1, e2);
             if !last {
                 let hits = self.read8(a4 + OBJ_HITS);
                 d0 = low_byte(d0, hits);
                 if hits != 0 {
-                    return (d0, d1, d2, e3, x, false);
+                    return (d0, d1, d2, e3, false);
                 }
             }
         }
@@ -166,25 +162,25 @@ impl Game {
         let value = self.read32(a4 + OBJ_ROUTINE);
         self.write32(a4 + OBJ_KEPT, value);
         self.write32(a4 + OBJ_ROUTINE, FALLING_ROUTINE);
-        let (falling, x) = self.read8(FALLING).overflowing_add(1);
+        let falling = self.read8(FALLING).wrapping_add(1);
         self.write8(FALLING, falling);
-        (d0, d1, d2, a0, x, true)
+        (d0, d1, d2, a0, true)
     }
 
     /// `func_006E7C`: the Z80 told 7 for the object (`func_0034DE`),
-    /// then `func_006E82`.  Gives back d0, d1, d2, a0, X and C.
-    pub fn r_006e7c(&mut self, d1: u32, d2: u32, a0: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, bool, bool) {
-        let (d1, d2, _) = self.r_0034de(7, d1, d2, a4);
-        let (d0, a0, x, c) = self.r_006e82(7, a0, a4, a5);
-        (d0, d1, d2, a0, x, c)
+    /// then `func_006E82`.  Gives back d0, d1, d2, a0 and C.
+    pub fn r_006e7c(&mut self, d1: u32, d2: u32, a0: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, bool) {
+        let (d1, d2) = self.r_0034de(7, d1, d2, a4);
+        let (d0, a0, c) = self.r_006e82(7, a0, a4, a5);
+        (d0, d1, d2, a0, c)
     }
 
     /// `func_006E82`: the object's sprite shown, or hidden every other
     /// two frames while its timer runs; with the timer out, a cell
     /// holding 3 or 7 or more (`func_00167A`) is a hit: the timer
     /// `HIT_FRAMES` again, a hit less, C set at the last.  Gives back
-    /// d0, a0, X and C.
-    pub fn r_006e82(&mut self, d0: u32, a0: u32, a4: u32, a5: u32) -> (u32, u32, bool, bool) {
+    /// d0, a0 and C.
+    pub fn r_006e82(&mut self, d0: u32, a0: u32, a4: u32, a5: u32) -> (u32, u32, bool) {
         let flags = self.read8(a5 + SPRITE_FLAGS);
         self.write8(a5 + SPRITE_FLAGS, flags & !SPRITE_HIDDEN);
         let timer = self.read8(a4 + OBJ_TIMER);
@@ -195,19 +191,18 @@ impl Game {
                 let value = self.read8(a5 + SPRITE_FLAGS) | SPRITE_HIDDEN;
                 self.write8(a5 + SPRITE_FLAGS, value);
             }
-            return (d0, a0, false, false);
+            return (d0, a0, false);
         }
         let a0 = self.r_00167a();
-        let x = false;
         let held = self.read8(a0);
         let d0 = low_byte(d0, held);
         if held != 3 && held < 7 {
-            return (d0, a0, x, false);
+            return (d0, a0, false);
         }
         self.write8(a4 + OBJ_TIMER, HIT_FRAMES);
         let hits = self.read8(a4 + OBJ_HITS);
         self.write8(a4 + OBJ_HITS, hits.wrapping_sub(1));
-        (d0, a0, hits == 0, hits == 1)
+        (d0, a0, hits == 1)
     }
 
     /// `func_006EE0`, an object's routine: its sprite shown and moved
@@ -235,27 +230,27 @@ impl Game {
         r.unwound = false;
         if over {
             self.write8(LANDED, 0x10);
-            (r.d0, r.d1, r.x, r.c) = self.r_006f1a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+            (r.d0, r.d1) = self.r_006f1a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
         }
     }
 
     /// `func_006F1A`: the object (flags bit 7) given the sprite frame of
     /// `func_00389E`, sprite flags 3, a count of 0x20, y 16 less, and
-    /// `RISING_ROUTINE`, run at once.  Gives back d0, d1, X and C.
+    /// `RISING_ROUTINE`, run at once.  Gives back d0 and d1.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_006f1a(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, bool, bool) {
+    pub fn r_006f1a(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32) {
         let value = self.read8(a4 + OBJ_FLAGS) | 0x80;
         self.write8(a4 + OBJ_FLAGS, value);
         let d0 = self.r_00389e(d0, a4);
         self.write8(a5 + SPRITE_FRAME, d0 as u8);
         self.write8(a5 + SPRITE_FLAGS, 3);
         self.write8(a4 + OBJ_COUNT, 0x20);
-        let (y, x) = self.read16(a4 + OBJ_Y).overflowing_add(0xFFF0);
+        let y = self.read16(a4 + OBJ_Y).wrapping_add(0xFFF0);
         self.write16(a4 + OBJ_Y, y);
         self.write32(a4 + OBJ_ROUTINE, RISING_ROUTINE);
-        let mut regs = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c: false, ..Regs::default() };
+        let mut regs = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
         self.r_006f42(&mut regs);
-        (regs.d0, regs.d1, regs.x, regs.c)
+        (regs.d0, regs.d1)
     }
 
     /// One of the object's count's frames (`OBJ_COUNT` one less): X
@@ -377,25 +372,25 @@ impl Game {
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
         0x00601E => {
-            (regs.d0, regs.d5, regs.a0, regs.a5, regs.x, regs.c) = game.r_00601e(regs.d5, regs.a6)
+            (regs.d0, regs.d5, regs.a0, regs.a5) = game.r_00601e(regs.d5, regs.a6)
         }
         0x006072 => game.r_006072(),
-        0x006074 => (regs.d0, regs.x) = game.r_006074(regs.d0, regs.a6),
+        0x006074 => regs.d0 = game.r_006074(regs.d0, regs.a6),
         0x006E10 => game.r_006e10(regs.d0, regs.a0, regs.a4, regs.a5),
         0x006E28 => {
-            (regs.d0, regs.d1, regs.d2, regs.a0, regs.x, regs.c) =
+            (regs.d0, regs.d1, regs.d2, regs.a0, regs.c) =
                 game.r_006e28(regs.d0, regs.d1, regs.d2, regs.a0, regs.a4, regs.a5)
         }
         0x006E7C => {
-            (regs.d0, regs.d1, regs.d2, regs.a0, regs.x, regs.c) =
+            (regs.d0, regs.d1, regs.d2, regs.a0, regs.c) =
                 game.r_006e7c(regs.d1, regs.d2, regs.a0, regs.a4, regs.a5)
         }
         0x006E82 => {
-            (regs.d0, regs.a0, regs.x, regs.c) = game.r_006e82(regs.d0, regs.a0, regs.a4, regs.a5)
+            (regs.d0, regs.a0, regs.c) = game.r_006e82(regs.d0, regs.a0, regs.a4, regs.a5)
         }
         0x006EE0 => game.r_006ee0(regs),
         0x006F1A => {
-            (regs.d0, regs.d1, regs.x, regs.c) = game.r_006f1a(
+            (regs.d0, regs.d1) = game.r_006f1a(
                 regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
                 regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
             )

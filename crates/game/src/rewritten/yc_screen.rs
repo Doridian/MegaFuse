@@ -550,7 +550,7 @@ impl Game {
         if self.restarted.is_some() {
             return;
         }
-        r.c = self.r_0094b2();
+        self.r_0094b2();
         self.write8(BYTE_ADD7, 0);
         let made = self.r_0003e8(r.d4, r.d5, r.d6, EXIT_PRIORITY, EXIT_TASK);
         r.c = made.is_err();
@@ -569,7 +569,7 @@ impl Game {
             return;
         }
         self.r_00053e(r.d6, SCREEN_AGAIN);
-        (r.x, r.c) = self.r_0099a2(r.d4);
+        self.r_0099a2(r.d4);
     }
 
     /// `func_01966A` (a task's routine): `BYTE_A93C` set, and `SIDE` by

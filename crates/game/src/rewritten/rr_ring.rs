@@ -159,7 +159,7 @@ impl Game {
             self.r_0034b6(r.d0);
         }
         r.d0 = self.r_0015e6(r.a4);
-        (r.d0, r.d1, r.d2, r.a0, r.x, r.c) = self.r_006e28(r.d0, r.d1, r.d2, r.a0, r.a4, r.a5);
+        (r.d0, r.d1, r.d2, r.a0, r.c) = self.r_006e28(r.d0, r.d1, r.d2, r.a0, r.a4, r.a5);
         if r.c {
             let (pieces, borrow) = self.read8(PIECES).overflowing_sub(1);
             self.write8(PIECES, pieces);
@@ -240,7 +240,6 @@ impl Game {
                 d0 = low_word(d0, u16::from(quarter));
                 a0 = BURST_FRAMES;
                 let other = self.read8(SLOT_8A59);
-                let x = false;
                 (d5, a5) = self.r_000b5a(low_byte(d5, other));
                 let frame = self.read8(BURST_FRAMES + u32::from(quarter));
                 self.write8(a5 + SPRITE_FRAME, frame);
@@ -248,7 +247,7 @@ impl Game {
                 self.write8(a5 + SPRITE_FLAGS, 0x81);
                 self.write16(SPEED, 0x300);
                 let angle = self.read8(BURST_ANGLE);
-                (d0, d1, d2, _) = self.r_00410c(low_byte(d0, angle), d1, d2, x);
+                (d0, d1, d2) = self.r_00410c(low_byte(d0, angle), d1, d2);
                 (d0, d1) = self.r_001a88(d0, d1, a6);
                 (_, d1) = self.r_001aa2(d0, d1, a6);
                 let v = self.read8(VELOCITY_X_FRACTION);
@@ -309,14 +308,14 @@ impl Game {
         r.d0 = self.r_001b7e(r.a5, r.a6);
         r.d0 = self.r_001b5c(r.d0, r.a5);
         r.d0 = 8;
-        (r.d1, r.d2, r.x, r.c) = self.r_003554(r.d0, r.d1, r.d2, r.a6);
+        (r.d1, r.d2, r.c) = self.r_003554(r.d0, r.d1, r.d2, r.a6);
         r.d0 = self.r_0015f8(r.a6);
         r.a0 = self.r_00167a();
         let cell = self.read8(r.a0);
         r.d0 = low_byte(r.d0, cell);
         r.c = cell < 1;
         if cell == 1 {
-            (r.x, _, r.c) = self.r_005e0e(r.d2, r.d6, r.a6);
+            self.r_005e0e(r.d6, r.a6);
         }
     }
 }

@@ -235,7 +235,7 @@ impl Game {
             self.write16(POSITION_Y, r.d0 as u16);
             self.r_001300(r.a4);
             r.d0 = SWING_HIT;
-            (r.d1, r.d2, r.x) = self.r_0034de(r.d0, r.d1, r.d2, r.a4);
+            (r.d1, r.d2) = self.r_0034de(r.d0, r.d1, r.d2, r.a4);
             (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, _, r.c) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4);
             (r.d0, r.d1) = self.r_001b32(r.d1, r.a4, r.a5);
             return;
@@ -424,7 +424,7 @@ impl Game {
         (r.d0, r.d1, r.d2, r.x) = self.r_01e032(r.d0, r.d1, r.d2, r.a4);
         self.write16(SPEED, THROWN_SPEED);
         r.d0 = low_byte(r.d0, self.read8(r.a4 + OBJ_ANGLE));
-        (r.d0, r.d1, r.d2, r.x) = self.r_00410c(r.d0, r.d1, r.d2, r.x);
+        (r.d0, r.d1, r.d2) = self.r_00410c(r.d0, r.d1, r.d2);
         let mut out;
         (r.d0, out) = self.r_01e078(r.d0);
         if !out {
@@ -508,7 +508,8 @@ impl Game {
         }
         let d1 = low_byte(d1, self.read8(a4 + OBJ_ANGLE));
         let d2 = low_byte(d2, self.read8(a4 + OBJ_RADIUS));
-        let (d0, x) = self.r_0042fe(TURN_STEP, d1, d2);
+        let d0 = self.r_0042fe(TURN_STEP, d1, d2);
+        let x = false;
         self.write8(a4 + OBJ_ANGLE, d0 as u8);
         (d0, d1, d2, x)
     }
@@ -552,7 +553,8 @@ impl Game {
         if dy as u8 >= NEAR as u8 {
             return x;
         }
-        let x = self.r_0033c0();
+        self.r_0033c0();
+        let x = false;
         self.write32(a4 + OBJ_ROUTINE, ROUTINE_01E0FC);
         self.write8(MET, 1);
         x

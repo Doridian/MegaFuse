@@ -126,15 +126,12 @@ impl Game {
     }
 
     /// The VRAM write command of the cell at `COLUMN`, `ROW` on the
-    /// plane (`func_000282`).  Gives back X (of the last add) and C.
-    fn e_cell_command(&mut self) -> (u32, bool, bool) {
+    /// plane (`func_000282`).
+    fn e_cell_command(&mut self) -> u32 {
         let column = u16::from(self.read8(COLUMN));
         let offset = column.wrapping_add(self.read16(ROW)).wrapping_mul(2);
-        let base = self.read16(PLANE);
-        let (address, x) = offset.overflowing_add(base);
-        let command = self.r_000282(u32::from(address));
-        let c = false;
-        (command, x, c)
+        let address = offset.wrapping_add(self.read16(PLANE));
+        self.r_000282(u32::from(address))
     }
 
     /// The cell's two lines of two tiles: `top` (two words) at
@@ -151,22 +148,19 @@ impl Game {
 
     /// `func_005294`: the cell at `COLUMN`, `ROW` drawn with the tiles
     /// from `d0` (its low word): that one and the next on the top line,
-    /// the two after on the bottom one.  d0 and d1 are kept.  Gives back
-    /// X and C.
-    pub fn r_005294(&mut self, d0: u32, _d1: u32) -> (bool, bool) {
+    /// the two after on the bottom one.  d0 and d1 are kept.
+    pub fn r_005294(&mut self, d0: u32, _d1: u32) {
         let tile = d0 as u16;
         let top = u32::from(tile) << 16 | u32::from(tile & 0xFF00 | u16::from((tile as u8).wrapping_add(1)));
-        let (command, x, c) = self.e_cell_command();
+        let command = self.e_cell_command();
         self.e_cell_tiles(command, top, top.wrapping_add(0x0002_0002));
-        (x, c)
     }
 
     /// `func_0052F0`: the cell at `COLUMN`, `ROW` cleared (tile 0 in
-    /// all four).  d0 is kept.  Gives back X and C.
-    pub fn r_0052f0(&mut self, _d0: u32) -> (bool, bool) {
-        let (command, x, c) = self.e_cell_command();
+    /// all four).  d0 is kept.
+    pub fn r_0052f0(&mut self, _d0: u32) {
+        let command = self.e_cell_command();
         self.e_cell_tiles(command, 0, 0);
-        (x, c)
     }
 
     /// `func_0052E6` (one of the routines by kind): d0's low byte 6, C
@@ -226,12 +220,12 @@ impl Game {
 
     /// `func_005378`: the routine for a task of the kind of the cell at
     /// `CELL_AT` run (`FOR_TASK`), then a6 the running task's record
-    /// again.  Gives back d1, d6, a6 and X.
-    pub fn r_005378(&mut self, d0: u32, d1: u32, d6: u32, a6: u32, x: bool) -> (u32, u32, u32, bool) {
+    /// again.  Gives back d1, d6 and a6.
+    pub fn r_005378(&mut self, d0: u32, d1: u32, d6: u32, a6: u32) -> (u32, u32, u32) {
         let cell = self.read32(CELL_AT);
         let (kind, offset) = self.e_kind(cell);
         if kind == 0 {
-            return (d1, d6, a6, x);
+            return (d1, d6, a6);
         }
         let routine = self.read32(FOR_TASK - 4 + u32::from(offset));
         let mut r = Regs {
@@ -240,19 +234,15 @@ impl Game {
             d6,
             a0: routine,
             a6,
-            // the bit lsr #2 shifted out last
-            // the bit the second lsr #2 shifts out: bit 3, outside the kind
-            x: false,
             ..Regs::default()
         };
         self.call_family_3(routine, &mut r);
         if r.unwound {
-            return (r.d1, r.d6, r.a6, r.x);
+            return (r.d1, r.d6, r.a6);
         }
         let byte = self.read8(CURRENT_TASK);
         let (d6, a6) = self.r_0005f8(low_byte(r.d6, byte));
-        let x = false;
-        (r.d1, d6, a6, x)
+        (r.d1, d6, a6)
     }
 
     /// `func_0053A6`: the routine for an object of the kind of the cell
@@ -350,24 +340,22 @@ impl Game {
     /// `func_005516`: whether a task of priority `CELL_TASK_PRIORITY` is
     /// at the cell `CELL_X`, `CELL_Y` (`TASK_CELL`).  The list is in
     /// order of priority, so the search stops past it.  Registers are
-    /// kept.  Gives back X (bit 8 of d0, shifted out making the word to
-    /// compare) and C (set when there is one).
+    /// kept.  Gives back C (set when there is one).
     /// No script calls it: reviewed by reading.
-    pub fn r_005516(&mut self, d0: u32) -> (bool, bool) {
-        let x = d0 & 0x100 != 0;
+    pub fn r_005516(&mut self) -> bool {
         let cell = self.read16(CELL_X);
         let mut task = HEAD;
         loop {
             if self.read8(task + TASK_NEXT) == 0xFF {
-                return (x, false);
+                return false;
             }
             task = self.read32(task + TASK_NEXT_ADDR);
             let priority = self.read8(task + TASK_PRIORITY);
             if priority > CELL_TASK_PRIORITY {
-                return (x, false);
+                return false;
             }
             if priority == CELL_TASK_PRIORITY && self.read16(task + TASK_CELL) == cell {
-                return (x, true);
+                return true;
             }
         }
     }
@@ -381,10 +369,10 @@ impl Game {
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
         0x005252 => (regs.d0, regs.d4, regs.a4, regs.c) = game.r_005252(regs.d0),
-        0x005294 => (regs.x, regs.c) = game.r_005294(regs.d0, regs.d1),
+        0x005294 => game.r_005294(regs.d0, regs.d1),
         0x0052E6 => game.r_0052e6(regs),
         0x0052EA => game.r_0052ea(regs),
-        0x0052F0 => (regs.x, regs.c) = game.r_0052f0(regs.d0),
+        0x0052F0 => game.r_0052f0(regs.d0),
         0x005336 => {
             (
                 regs.d0, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2,
@@ -396,8 +384,8 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         }
         0x005356 => game.r_005356(regs),
         0x005378 => {
-            (regs.d1, regs.d6, regs.a6, regs.x) =
-                game.r_005378(regs.d0, regs.d1, regs.d6, regs.a6, regs.x)
+            (regs.d1, regs.d6, regs.a6) =
+                game.r_005378(regs.d0, regs.d1, regs.d6, regs.a6)
         }
         0x0053A6 => {
             (
@@ -409,7 +397,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
             )
         }
         0x0053EC => regs.a6 = game.r_0053ec(regs.d0, regs.d4, regs.a4, regs.a6),
-        0x005516 => (regs.x, regs.c) = game.r_005516(regs.d0),
+        0x005516 => regs.c = game.r_005516(),
         _ => return false,
     }
     true

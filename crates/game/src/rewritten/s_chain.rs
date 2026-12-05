@@ -599,7 +599,7 @@ impl Game {
         let reach = self.read16(REACH);
         self.write16(SPEED, reach);
         let angle = d0 as u8;
-        let (_, d1, d2, _) = self.r_00410c(low_byte(d0, angle.wrapping_neg()), d1, d2, angle != 0);
+        let (_, d1, d2) = self.r_00410c(low_byte(d0, angle.wrapping_neg()), d1, d2);
         let x = (self.read8(VELOCITY_X) as i8 as u16).wrapping_add(self.read16(POSITION_X));
         self.write16(a4 + OBJ_X, x);
         let y = (self.read8(VELOCITY_Y) as i8 as u16).wrapping_add(self.read16(POSITION_Y));
@@ -780,9 +780,8 @@ impl Game {
         let made = self.r_001222(d4, d5, d6, a5, PIECE_DEPTH, PIECE_PRIORITY, ROUTINE_14D88);
         let c = made.is_err();
         let (d5, d6, a5, a6) = made.unwrap_or_else(|left| left);
-        let x = false;
         if !c {
-            (d0, _, d2, _) = self.r_00410c(d0, d1, d2, x);
+            (d0, _, d2) = self.r_00410c(d0, d1, d2);
             self.r_00152a(a6);
             self.s_keep_velocity(a6);
             self.write8(a5 + SPRITE_FLAGS, PIECE_FLAGS);
@@ -831,13 +830,13 @@ impl Game {
         (r.d0, r.d1) = self.r_001a88(r.d0, r.d1, r.a6);
         (r.d0, r.d1) = self.r_001aa2(r.d0, r.d1, r.a6);
         r.d0 = CELL_HIT;
-        (r.d1, r.d2, r.x, r.c) = self.r_003554(r.d0, r.d1, r.d2, r.a6);
+        (r.d1, r.d2, r.c) = self.r_003554(r.d0, r.d1, r.d2, r.a6);
         r.d0 = self.r_0015f8(r.a6);
         r.a0 = self.r_00167a();
         let cell = self.read8(r.a0);
         r.d0 = low_byte(r.d0, cell);
         if cell == CELL_PUT {
-            let _ = self.r_005e0e(r.d2, r.d6, r.a6);
+            self.r_005e0e(r.d6, r.a6);
         }
         r.d0 = self.r_001b7e(r.a5, r.a6);
     }
@@ -942,8 +941,8 @@ impl Game {
     /// `func_014ED2`, and a task with its index (`func_004FD0`).  Gives
     /// back d0, d1 and d2.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_014ea4(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32, x: bool) -> (u32, u32, u32) {
-        let (d0, d1, d2, _) = self.r_00410c(d0, d1, d2, x);
+    pub fn r_014ea4(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32, _x: bool) -> (u32, u32, u32) {
+        let (d0, d1, d2) = self.r_00410c(d0, d1, d2);
         let v = self.read8(VELOCITY_X_FRACTION);
         self.write8(a4 + OBJ_VELOCITY_X_FRACTION, v);
         let v = self.read8(VELOCITY_X);
@@ -954,7 +953,7 @@ impl Game {
         self.write8(a4 + OBJ_VELOCITY_Y, v);
         self.write8(a4 + OBJ_OFFSET, 0);
         self.write32(a4 + OBJ_ROUTINE, ROUTINE_14ED2);
-        let (d0, _, _) = self.r_004fd0(d0, d4, d5, d6, a5);
+        let d0 = self.r_004fd0(d0, d4, d5, d6, a5);
         (d0, d1, d2)
     }
 
@@ -980,7 +979,7 @@ impl Game {
         (r.d0, r.d1) = self.r_0019da(r.d0, r.d1, r.a4);
         r.d0 = FALL_RATE_STEP;
         r.c = false;
-        (r.d0, r.x, _) = self.r_004424(r.d0, r.a4);
+        (r.d0, _) = self.r_004424(r.d0, r.a4);
         r.d0 = self.r_001abc(r.d0, r.a4);
         let n = (r.d0 as u8 as i8) < 0;
         if n {
@@ -1045,10 +1044,11 @@ impl Game {
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn r_014f46(&mut self, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a0: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
         let (mut d6, mut a6) = (d6, a6);
-        let (d1, d2, _) = self.r_0034de(HIT_CELL, d1, d2, a4);
+        let (d1, d2) = self.r_0034de(HIT_CELL, d1, d2, a4);
         let _ = self.r_0015e6(a4);
         let (mut d4, mut a4) = self.r_001cfa(low_byte(d4, OBJECT_7));
-        let (mut d0, d1, d2, a0, mut x, c) = self.r_006e7c(d1, d2, a0, a4, a5);
+        let (mut d0, d1, d2, a0, c) = self.r_006e7c(d1, d2, a0, a4, a5);
+        let mut x = false;
         if c {
             self.write8(a4 + OBJ_HITS, 1);
             self.write8(SHRINK, HIT_SHRINK);

@@ -85,10 +85,9 @@ impl Game {
     /// the opening's two tasks (`func_001222`): the first (`FIRST`) at
     /// (0xFF80, 0x60) with two more sprite records (`func_000796`, no
     /// frame), the second (`SECOND`) at (0x180, 0x80), frame 0x16; both
-    /// with 0x40 frames to count.  Gives back d0, d5, d6, a5, a6 (the
-    /// second task's) and X.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_009c7a(&mut self, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, bool) {
+    /// with 0x40 frames to count.  Gives back d0, d5, d6, a5 and a6 (the
+    /// second task's).
+    pub fn r_009c7a(&mut self, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
         let kind = self.read8(KIND);
         let sound = self.read8(SOUNDS + u32::from(kind));
         let d0 = u32::from(sound);
@@ -104,13 +103,12 @@ impl Game {
         self.write8(a6 + TASK_SPRITE_3, d5 as u8);
         self.write8(a5 + SPRITE_FRAME, 0);
         let (d5, d6, a5, a6) = self.r_001222(d4, d5, d6, a5, OPENING_DEPTH, OPENING_PRIORITY, SECOND).unwrap_or_else(|left| left);
-        let x = false;
         self.write8(a5 + SPRITE_FRAME, 0x16);
         self.write8(a5 + SPRITE_FLAGS, FLAGS_SHOWN);
         self.write16(a6 + TASK_X, 0x180);
         self.write16(a6 + TASK_Y, 0x80);
         self.write8(a6 + TASK_COUNT, 0x40);
-        (1, d5, d6, a5, a6, x)
+        (1, d5, d6, a5, a6)
     }
 
     /// The task's `TASK_COUNT` down by 1, X and C its borrow; true when
@@ -141,11 +139,11 @@ impl Game {
         let r = &mut *regs;
         self.write16(VELOCITY_X, 0x400);
         (r.d0, r.d1) = self.r_001a88(r.d0, r.d1, r.a6);
-        (r.d0, r.d5, r.a5, r.x, r.c) = self.r_009fc6(r.d5, r.a5, r.a6);
+        (r.d0, r.d5, r.a5) = self.r_009fc6(r.d5, r.a5, r.a6);
         if self.i_count_down(r) {
             self.write8(r.a6 + TASK_COUNT, 0x3C);
             self.r_00053e(r.d6, FIRST_TURN);
-            (r.d6, r.a6, r.x, r.c) = self.r_009aca(r.d4, r.d5, r.d6);
+            (r.d6, r.a6) = self.r_009aca(r.d4, r.d5, r.d6);
         }
         r.unwound = false;
     }
@@ -174,7 +172,7 @@ impl Game {
         }
         self.r_00053e(r.d6, FIRST_WAIT);
         self.write8(r.a6 + TASK_COUNT, 0x80);
-        (r.d0, r.d1, r.d5, r.d6, r.a0, r.a5, r.a6, r.x, r.c) = self.r_009dd8(r.d0, r.d1, r.d5, r.d6, r.a5);
+        (r.d0, r.d1, r.d5, r.d6, r.a0, r.a5, r.a6) = self.r_009dd8(r.d0, r.d1, r.d5, r.d6, r.a5);
     }
 
     /// The running task's record again (`func_0005F8` with `CURRENT`)
@@ -230,16 +228,15 @@ impl Game {
         if self.i_count_down(r) {
             r.d6 = self.r_00121a(r.d5, r.d6);
         } else {
-            (r.d0, r.d1, r.d5, r.d6, r.a0, r.a5, r.a6, r.x, r.c) = self.r_009dd8(r.d0, r.d1, r.d5, r.d6, r.a5);
+            (r.d0, r.d1, r.d5, r.d6, r.a0, r.a5, r.a6) = self.r_009dd8(r.d0, r.d1, r.d5, r.d6, r.a5);
         }
         r.unwound = false;
     }
 
     /// `func_009DD8`: the first task's step by kind (`FIRST_STEPS`),
     /// then its sprites placed (`func_009FC6`).  Gives back d0, d1, d5,
-    /// d6, a0, a5, a6, X and C.
-    #[allow(clippy::type_complexity)]
-    pub fn r_009dd8(&mut self, d0: u32, d1: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, bool, bool) {
+    /// d6, a0, a5 and a6.
+    pub fn r_009dd8(&mut self, d0: u32, d1: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32) {
         let mut r = Regs { d0, d1, d5, d6, a5, ..Regs::default() };
         let offset = self.i_by_kind(&mut r);
         r.a0 = self.read32(FIRST_STEPS + offset);
@@ -248,10 +245,10 @@ impl Game {
         self.call_family_17(routine, &mut called);
         let (d1, d6, a6) = (called.d1, called.d6, called.a6);
         if called.unwound {
-            return (r.d0, d1, d5, d6, r.a0, a5, a6, r.x, r.c);
+            return (r.d0, d1, d5, d6, r.a0, a5, a6);
         }
-        let (d0, d5, a5, x, c) = self.r_009fc6(d5, a5, a6);
-        (d0, d1, d5, d6, r.a0, a5, a6, x, c)
+        let (d0, d5, a5) = self.r_009fc6(d5, a5, a6);
+        (d0, d1, d5, d6, r.a0, a5, a6)
     }
 
     /// `func_009E0A`, a step: right 2 pixels a frame, and down by the
@@ -363,7 +360,7 @@ impl Game {
     pub fn r_009ec0(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         self.i_move_x(r, 0xFC00);
-        (r.d0, r.x, r.c) = self.r_00a030(0, r.a5, r.a6);
+        r.d0 = self.r_00a030(0, r.a5, r.a6);
         if self.i_count_down(r) {
             self.r_00053e(r.d6, SECOND_TURN);
             self.write8(r.a6 + TASK_COUNT, 0x3C);
@@ -414,7 +411,7 @@ impl Game {
         if r.unwound {
             return;
         }
-        (r.d0, r.x, r.c) = self.r_00a030(0, r.a5, r.a6);
+        r.d0 = self.r_00a030(0, r.a5, r.a6);
     }
 
     /// `func_009F70`, a step: left 2 pixels a frame, and down by the
@@ -453,14 +450,14 @@ impl Game {
     /// its own, frame 0x15; but for the `BARE` kind it is frame 0xF,
     /// and the two more (`TASK_SPRITE_2`, `TASK_SPRITE_3`, 0x10 and 0x30
     /// to the right) frames 0x10 + `KIND` and 0x10 + `KIND_2`.  Gives
-    /// back d0, d5, a5 (the last record's), X and C.
-    pub fn r_009fc6(&mut self, d5: u32, a5: u32, a6: u32) -> (u32, u32, u32, bool, bool) {
-        let (d0, x, _) = self.r_00a030(0, a5, a6);
+    /// back d0, d5 and a5 (the last record's).
+    pub fn r_009fc6(&mut self, d5: u32, a5: u32, a6: u32) -> (u32, u32, u32) {
+        let d0 = self.r_00a030(0, a5, a6);
         self.write8(a5 + SPRITE_FLAGS, FLAGS_SHOWN);
         self.write8(a5 + SPRITE_FRAME, 0x15);
         let kind = self.read8(KIND);
         if kind == BARE {
-            return (d0, d5, a5, x, false);
+            return (d0, d5, a5);
         }
         self.write8(a5 + SPRITE_FRAME, 0x0F);
         let sprite = self.read8(a6 + TASK_SPRITE_2);
@@ -474,20 +471,19 @@ impl Game {
         self.write8(a5 + SPRITE_FLAGS, FLAGS_SHOWN);
         let frame = 0x10u8.wrapping_add(self.read8(KIND_2));
         self.write8(a5 + SPRITE_FRAME, frame);
-        let (d0, x, c) = self.r_00a030(0x30, a5, a6);
-        (d0, d5, a5, x, c)
+        let d0 = self.r_00a030(0x30, a5, a6);
+        (d0, d5, a5)
     }
 
     /// `func_009ACA`: the countdown's task made (`func_0003E8`), 1
     /// frame to count; `STOPPED` set, `CLEARED_ON_COUNTDOWN` cleared.
-    /// Gives back d6, a6 (the task's), X and C (clear).
-    pub fn r_009aca(&mut self, d4: u32, d5: u32, d6: u32) -> (u32, u32, bool, bool) {
+    /// Gives back d6 and a6 (the task's).
+    pub fn r_009aca(&mut self, d4: u32, d5: u32, d6: u32) -> (u32, u32) {
         self.write8(CLEARED_ON_COUNTDOWN, 0);
         let (d6, a6) = self.r_0003e8(d4, d5, d6, COUNTDOWN_PRIORITY, COUNTDOWN).unwrap_or_else(|left| left);
-        let x = false;
         self.write8(a6 + TASK_COUNT, 1);
         self.write8(STOPPED, 1);
-        (d6, a6, x, false)
+        (d6, a6)
     }
 
     /// `func_009AEC`, the countdown: when its count runs out it ends
@@ -498,7 +494,7 @@ impl Game {
             r.d6 = self.r_000560(r.d5, r.d6);
             self.write16(ENDED, 0xFFFF);
             r.d0 = ON_END;
-            (r.d0, r.a1, r.x, r.c) = self.r_00a63a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
+            (r.d0, r.a1) = self.r_00a63a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
         }
         r.unwound = false;
     }
@@ -511,10 +507,10 @@ impl Game {
 /// (`Game::call_by_address`).  False when no routine here is at `entry`.
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
-        0x009ACA => (regs.d6, regs.a6, regs.x, regs.c) = game.r_009aca(regs.d4, regs.d5, regs.d6),
+        0x009ACA => (regs.d6, regs.a6) = game.r_009aca(regs.d4, regs.d5, regs.d6),
         0x009AEC => game.r_009aec(regs),
         0x009C7A => {
-            (regs.d0, regs.d5, regs.d6, regs.a5, regs.a6, regs.x) =
+            (regs.d0, regs.d5, regs.d6, regs.a5, regs.a6) =
                 game.r_009c7a(regs.d4, regs.d5, regs.d6, regs.a5)
         }
         0x009D02 => game.r_009d02(regs),
@@ -529,7 +525,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x009DCC => game.r_009dcc(regs),
         0x009DD8 => {
             (
-                regs.d0, regs.d1, regs.d5, regs.d6, regs.a0, regs.a5, regs.a6, regs.x, regs.c,
+                regs.d0, regs.d1, regs.d5, regs.d6, regs.a0, regs.a5, regs.a6,
             ) = game.r_009dd8(regs.d0, regs.d1, regs.d5, regs.d6, regs.a5)
         }
         0x009E0A => game.r_009e0a(regs),
@@ -551,7 +547,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x009F9C => game.r_009f9c(regs),
         0x009FAA => game.r_009faa(regs),
         0x009FC6 => {
-            (regs.d0, regs.d5, regs.a5, regs.x, regs.c) = game.r_009fc6(regs.d5, regs.a5, regs.a6)
+            (regs.d0, regs.d5, regs.a5) = game.r_009fc6(regs.d5, regs.a5, regs.a6)
         }
         _ => return false,
     }

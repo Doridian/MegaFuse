@@ -396,7 +396,7 @@ impl Game {
         self.write32(obj + OBJ_ANIM, ANIM_EF8D6);
         self.write8(obj + OBJ_TIMER, 0);
         self.write8(obj + OBJ_STEP, 0);
-        (r.d0, r.x, r.c) = self.r_004fd0(r.d0, r.d4, r.d5, r.d6, r.a5);
+        r.d0 = self.r_004fd0(r.d0, r.d4, r.d5, r.d6, r.a5);
         r.unwound = false;
     }
 

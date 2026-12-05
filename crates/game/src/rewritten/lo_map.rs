@@ -207,7 +207,7 @@ impl Game {
         regs.x = carry;
         regs.c = carry;
         self.r_008664(regs);
-        (regs.d0, regs.x, regs.c) = self.r_002cc0(regs.d0, regs.x, regs.c);
+        regs.d0 = self.r_002cc0(regs.d0);
     }
 
     /// `func_000E98`: the routine in `ENTRY_ROUTINE` run, a0 its
@@ -329,7 +329,7 @@ impl Game {
         let index = u16::from(self.read8(INDEX));
         let saved = low_word(d0, index);
         let by_two = index.wrapping_add(index);
-        let (by_long, carry) = by_two.overflowing_add(by_two);
+        let by_long = by_two.wrapping_add(by_two);
         let mut at = self.read32(ENTRIES.wrapping_add(by_long as i16 as u32));
         for to in ENTRY_LONGS {
             let long = self.read32(at);
@@ -338,8 +338,8 @@ impl Game {
         }
         self.write32(LOAD_LIST, at);
         // (X: the carry of the index x 4, a word)
-        let (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, _, _) =
-            self.r_0094d8(low_word(d0, by_long), d1, d2, d3, d4, d5, d6, d7, at, a1, a2, a3, a4, a5, a6, carry);
+        let (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6) =
+            self.r_0094d8(low_word(d0, by_long), d1, d2, d3, d4, d5, d6, d7, at, a1, a2, a3, a4, a5, a6);
         if self.restarted.is_some() {
             return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
         }
@@ -473,7 +473,7 @@ impl Game {
                         (r.d0, r.d4, r.a4, c) = self.r_005252(r.d0);
                         if !c {
                             r.d0 = low_word(r.d0, MARK_TILES);
-                            (r.x, _) = self.r_005294(r.d0, r.d1);
+                            self.r_005294(r.d0, r.d1);
                             r.a0 = self.read32(CELL_AT);
                             self.write8(r.a0, MARK);
                             let marked = self.read8(MARKED);

@@ -125,8 +125,8 @@ impl Game {
         (r.d0, r.d1, r.d6, r.a0, r.a6) = self.r_0003da(d2, d3, d4, d5, d7, a1, a2, a3, a4, a5);
         (r.d0, r.d1, r.a0) = self.r_000704(r.d0);
         self.write32(LOAD_LIST, SCENE_LIST);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x, r.c) =
-            self.r_0094d8(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x);
+        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
+            self.r_0094d8(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
         if self.restarted.is_some() {
             return (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x, r.c);
         }
@@ -167,7 +167,7 @@ impl Game {
         self.t_sound(&mut r, 0x1D);
         self.write16(WORD_80C8, 0x10);
         self.write16(WORD_80CC, 0x150);
-        r.c = self.r_0094b2();
+        self.r_0094b2();
         (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x, r.c)
     }
 
@@ -214,7 +214,7 @@ impl Game {
         self.write8(STOPPED, 1);
         self.write8(FADE_LINES, 0xFF);
         r.d0 = FADE_KIND;
-        (r.d0, r.a1, r.x, r.c) = self.r_00a63a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.a1) = self.r_00a63a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
     }
 
     /// `func_015E8E`, `FADED`: nothing while the objects are stopped
@@ -277,10 +277,10 @@ impl Game {
         self.write8(CURVE_PHASE_RATE, rate);
         let phase = rate.wrapping_add(self.read8(CURVE_PHASE));
         self.write8(CURVE_PHASE, phase);
-        let (frame, x) = (phase >> 4).overflowing_add(FIRST_FRAME);
+        let frame = (phase >> 4).wrapping_add(FIRST_FRAME);
         self.write8(a5 + SPRITE_FRAME, frame);
         let d0 = low_byte(d0, self.read8(CURVE_ANGLE));
-        let (d0, d1, d2, _) = self.r_00410c(d0, d1, d2, x);
+        let (d0, d1, d2) = self.r_00410c(d0, d1, d2);
         let (d0, d1) = self.r_001a88(d0, d1, a6);
         let (d0, d1) = self.r_001aa2(d0, d1, a6);
         self.write8(a5 + SPRITE_FLAGS, 0);

@@ -159,8 +159,8 @@ impl Game {
     /// when the game restarted meanwhile.
     fn z_load(&mut self, r: &mut Regs, list: u32) -> bool {
         self.write32(LOAD_LIST, list);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x, r.c) =
-            self.r_0094d8(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x);
+        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
+            self.r_0094d8(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
         self.restarted.is_some()
     }
 
@@ -362,7 +362,7 @@ impl Game {
         }
         self.write8(STOPPED, 0);
         r.d0 = 6;
-        (r.d0, r.d6, r.a0, r.a1, r.a6, r.x, r.c) =
+        (r.d0, r.d6, r.a0, r.a1, r.a6) =
             self.r_00a52e(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a2, r.a3, r.a4, r.a5, r.a6);
         self.z_next(r, R_01B1F2);
     }
@@ -390,7 +390,7 @@ impl Game {
             return;
         }
         r.d0 = 4;
-        (r.d0, r.d6, r.a0, r.a1, r.a6, r.x) =
+        (r.d0, r.d6, r.a0, r.a1, r.a6) =
             self.r_00a542(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a2, r.a3, r.a4, r.a5, r.a6);
         self.write8(r.a6 + TASK_COUNT, r.d0 as u8);
         self.write8(BYTE_AEC9, 0x30);
@@ -728,7 +728,7 @@ impl Game {
         self.r_00867e();
         self.z_task(r, 0x32, R_01B664);
         r.d0 = 1;
-        (r.d0, r.a1, r.x, r.c) = self.r_00a506(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.a1) = self.r_00a506(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
         r.d0 = low_byte(r.d0, SOUND_01);
         r.c = false;
         self.r_0034b6(r.d0);

@@ -170,10 +170,9 @@ impl Game {
     /// parity, the first of them (`SEARCHED`), a search from its cell
     /// (`func_00890C`) with `LIMIT` and `LIMIT_2` by its byte 0x2C, the
     /// request kept in `OBJ_KEPT`; else `OBJ_KEPT`.  `CELL_X`, `CELL_Y`
-    /// are kept.  Gives back d4 (`WALKER` in its low byte), d7 (as the
-    /// search leaves it) and X (the carry of x + y, if that was added
-    /// and nothing searched; else clear).
-    pub fn r_0087f6(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d7: u32) -> (u32, u32, bool) {
+    /// are kept.  Gives back d4 (`WALKER` in its low byte) and d7 (as
+    /// the search leaves it).
+    pub fn r_0087f6(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d7: u32) -> (u32, u32) {
         let cell = self.read16(CELL_X);
         self.write8(REQUEST, 0);
         self.write8(REQUEST_2, 0);
@@ -182,7 +181,6 @@ impl Game {
         self.write8(OLD_FACING, facing);
         let walker = self.read8(WALKER);
         let (mut d4, obj) = self.r_001cfa(low_byte(d4, walker));
-        let mut x = false;
         let (mut d0, mut d1, mut d7) = (d0, d1, d7);
         let keep = self.read8(obj + OBJ_KEEP);
         let mut kept = false;
@@ -190,13 +188,10 @@ impl Game {
             let dx = self.read8(obj + OBJ_SEARCH_X).abs_diff(self.read8(obj + OBJ_X));
             let dy = self.read8(obj + OBJ_SEARCH_Y).abs_diff(self.read8(obj + OBJ_Y));
             d1 = low_byte(d1, dy);
-            let (sum, carry) = dx.overflowing_add(dy);
+            let sum = dx.wrapping_add(dy);
             d0 = low_byte(d0, sum);
-            x = carry;
             if sum < 8 {
-                // (`keep` isn't 0: no borrow)
                 self.write8(obj + OBJ_KEEP, keep - 1);
-                x = false;
                 kept = true;
             }
         }
@@ -210,14 +205,14 @@ impl Game {
                 if searched & 1 == 0 {
                     (d4, d7) = self.search(d0, d1, d2, d4, d7, obj);
                     self.write16(CELL_X, cell);
-                    return (d4, d7, false);
+                    return (d4, d7);
                 }
             }
         }
         let request = self.read8(obj + OBJ_KEPT);
         self.write8(REQUEST, request);
         self.write16(CELL_X, cell);
-        (d4, d7, x)
+        (d4, d7)
     }
 
     /// `func_0087F6`'s search, for the object at `obj`.
@@ -552,7 +547,7 @@ impl Game {
                     if self.read8(HERE_LEVEL) >= 0x18 {
                         self.write8(CELL_X, next as u8 & 0xF);
                         self.write8(CELL_Y, next as u8 >> 4);
-                        let (index, _, _) = self.r_0066be(next, u32::from(way));
+                        let (index, _) = self.r_0066be(next);
                         let b = self.read8(at(GRID_AC00, index));
                         as_2 = b == 0x88 || (self.read8(CURRENT) >= 5 && b == 0x8E);
                     }
@@ -692,9 +687,9 @@ impl Game {
     /// each list a pass takes up where it stopped (`PLACES`), at an
     /// object of a higher level.  Gives back d0 (the object count in
     /// its low word), d1, d2, d3 (the last level), d4, d6, d7 (the
-    /// lists not done in the last pass), a0, a1 (`PLACES`), a6 (the last
-    /// object) and X (set if it went past level 0xF0).
-    pub fn r_008eee(&mut self, d1: u32, d3: u32, d4: u32, d6: u32, d7: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool) {
+    /// lists not done in the last pass), a0, a1 (`PLACES`) and a6 (the
+    /// last object).
+    pub fn r_008eee(&mut self, d1: u32, d3: u32, d4: u32, d6: u32, d7: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
         let (mut d0, mut d2, mut a0) = self.r_009056();
         self.write32(PLACES, 0);
         let mut d1 = low_word(d1, 0);
@@ -745,11 +740,11 @@ impl Game {
                 }
             }
             if d7 as u16 == 0 {
-                return (d0, d1, d2, d3, d4, d6, d7, a0, PLACES, a6, false);
+                return (d0, d1, d2, d3, d4, d6, d7, a0, PLACES, a6);
             }
             d3 = low_byte(d3, level.wrapping_add(0x10));
             if d3 as u8 == 0 {
-                return (d0, d1, d2, d3, d4, d6, d7, a0, PLACES, a6, true);
+                return (d0, d1, d2, d3, d4, d6, d7, a0, PLACES, a6);
             }
         }
     }
@@ -833,7 +828,7 @@ impl Game {
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
         0x0087F6 => {
-            (regs.d4, regs.d7, regs.x) = game.r_0087f6(regs.d0, regs.d1, regs.d2, regs.d4, regs.d7)
+            (regs.d4, regs.d7) = game.r_0087f6(regs.d0, regs.d1, regs.d2, regs.d4, regs.d7)
         }
         0x00890C => (regs.d4, regs.d7) = game.r_00890c(regs.d0, regs.d1, regs.d2, regs.d4, regs.d7),
         0x00895E => game.r_00895e(regs.d2),
@@ -851,7 +846,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x008EEE => {
             (
                 regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d6, regs.d7, regs.a0, regs.a1,
-                regs.a6, regs.x,
+                regs.a6,
             ) = game.r_008eee(regs.d1, regs.d3, regs.d4, regs.d6, regs.d7, regs.a6)
         }
         0x008F72 => (regs.d4, regs.d6) = game.r_008f72(regs.d4, regs.d6, regs.a6),

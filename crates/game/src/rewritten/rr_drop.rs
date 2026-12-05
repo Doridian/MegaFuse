@@ -97,7 +97,7 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         let negative;
-        (r.d0, r.x, negative) = self.r_004424(low_byte(r.d0, SLOWING as u8), r.a4);
+        (r.d0, negative) = self.r_004424(low_byte(r.d0, SLOWING as u8), r.a4);
         if negative {
             self.write8(r.a4 + OBJ_RATE, 0);
             self.write8(r.a4 + OBJ_RATE_FRACTION, 0);

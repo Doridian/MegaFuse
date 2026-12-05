@@ -91,7 +91,7 @@ impl Game {
         let mut a0: u32;
         let (mut a1, mut a2, mut a3, mut a4, mut a5) = (a1, a2, a3, a4, a5);
         loop {
-            (d0, d1, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x) = self.r_00956c(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, a6, x, false);
+            (d0, d1, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6) = self.r_00956c(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, a6);
             if self.restarted.is_some() {
                 return (d0, d1, d3, d4, d5, d6, d7, a1, a2, a3, a5, a6, x);
             }

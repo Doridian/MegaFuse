@@ -152,8 +152,8 @@ impl Game {
     /// when the game restarted meanwhile.
     fn p_load(&mut self, r: &mut Regs, list: u32) -> bool {
         self.write32(LOAD_LIST, list);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x, r.c) =
-            self.r_0094d8(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x);
+        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
+            self.r_0094d8(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
         self.restarted.is_some()
     }
 
@@ -174,7 +174,7 @@ impl Game {
     /// `func_00A506` (d0 4).
     fn p_show(&mut self, r: &mut Regs) {
         r.d0 = 4;
-        (r.d0, r.a1, r.x, r.c) = self.r_00a506(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.a1) = self.r_00a506(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
     }
 
     /// The way out of a screen: `next` kept in the task (a6), the
@@ -187,7 +187,7 @@ impl Game {
         r.d0 = low_byte(r.d0, SOUND_STOP);
         self.r_00349e(r.d0);
         r.d0 = 2;
-        (r.d0, r.a1, r.x, r.c) = self.r_00a51a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.a1) = self.r_00a51a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
     }
 
     /// Whether a button of `mask` is down (`read` is `func_0102B6` or
@@ -417,8 +417,8 @@ impl Game {
         (r.d0, r.d1, r.d6, r.a0, r.a6) = self.r_0003da(r.d2, r.d3, r.d4, r.d5, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
         (r.d0, r.d1, r.a0) = self.r_000704(r.d0);
         (r.d6, r.a6) = self.r_001c56(r.d4, r.d5, r.d6);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x, r.c) =
-            self.r_0099e6(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x);
+        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
+            self.r_0099e6(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
     }
 
     /// `loc_01151A`, a task's routine: screen 7: cleared, its list
@@ -602,7 +602,7 @@ impl Game {
         for (text, at) in TEXTS {
             self.write32(TEXT, text);
             self.write16(AT, at);
-            (r.d0, r.a0, r.x, r.c) = self.r_00aa00(r.d4, r.d5, r.d6, r.a0);
+            (r.d0, r.a0) = self.r_00aa00(r.d4, r.d5, r.d6, r.a0);
         }
     }
 
@@ -623,7 +623,7 @@ impl Game {
         self.write32(r.a6 + TASK_KEPT, SCREEN_8_DONE);
         self.r_00053e(r.d6, WAIT);
         r.d0 = 4;
-        (r.d0, r.a1, r.x, r.c) = self.r_00a51a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.a1) = self.r_00a51a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
         r.d1 = STOP_ARG;
         r.d0 = low_byte(r.d0, SOUND_STOP);
         r.c = false;

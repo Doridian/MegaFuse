@@ -270,21 +270,21 @@ impl Game {
         }
         self.write32(task + KEPT, kept);
         let r = &mut *regs;
-        (r.d0, r.d1, r.a1, r.x, r.c) = self.r_00b312(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.d1, r.a1) = self.r_00b312(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
     }
 
     /// `loc_00B312`: the task runs `LAST` from now on, `MODE_ENDED` is
     /// set, `func_00A51A` with 4, and 0xFE to the Z80 (d1 0x10).
-    /// Gives back d0, d1, a1, X and C (clear).
+    /// Gives back d0, d1 and a1.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_00b312(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, bool, bool) {
+    pub fn r_00b312(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32) {
         self.r_00053e(d6, LAST);
         let mode = self.read8(MODE);
         self.write8(MODE, mode | MODE_ENDED);
-        let (d0, a1, x, _) = self.r_00a51a(4, d1, d2, d3, d4, d5, d6, d7, a2, a3, a4, a5);
+        let (d0, a1) = self.r_00a51a(4, d1, d2, d3, d4, d5, d6, d7, a2, a3, a4, a5);
         let d0 = low_byte(d0, 0xFE);
         self.r_00349e(d0);
-        (d0, 0x10, a1, x, false)
+        (d0, 0x10, a1)
     }
 
     /// `func_00B346`: a task running `DROP` (priority 0x30, sprite
@@ -347,7 +347,6 @@ impl Game {
     /// caller's task (a6) has 1 frame left.  Gives back d0, d5, d6,
     /// a0 (the cell's address), a5, a6.
     /// No script runs it (checked by reading).
-    #[allow(clippy::too_many_arguments)]
     pub fn r_00b3bc(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32) {
         let cell_at = self.r_00167a();
         let cell = self.read8(cell_at);
@@ -397,7 +396,7 @@ impl Game {
         regs.d6 = self.r_00121a(regs.d5, regs.d6);
         self.r_00167a();
         let r = &mut *regs;
-        (r.d2, _) = self.r_0066fe(r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a5);
+        r.d2 = self.r_0066fe(r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a5);
         let cell_at = self.read32(CELL_AT);
         self.write8(cell_at, 0);
         let other = self.r_0016b0();
@@ -415,7 +414,7 @@ impl Game {
         (r.d0, r.d1, r.a0, r.a6, _) = self.r_0101c0(low_word(r.d0, at), r.d1, other, task);
         self.write16(ROW, row);
         self.write8(COLUMN, column);
-        (regs.x, regs.c) = self.r_0052f0(regs.d0);
+        self.r_0052f0(regs.d0);
     }
 }
 
@@ -447,7 +446,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x00B2DE => game.r_00b2de(regs),
         0x00B300 => game.r_00b300(regs),
         0x00B312 => {
-            (regs.d0, regs.d1, regs.a1, regs.x, regs.c) = game.r_00b312(
+            (regs.d0, regs.d1, regs.a1) = game.r_00b312(
                 regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a2, regs.a3,
                 regs.a4, regs.a5,
             )

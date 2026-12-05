@@ -76,14 +76,11 @@ impl Game {
         r.d1 = low_byte(r.d1, self.read8(object + OBJ_RATE));
         r.d2 = low_byte(r.d2, self.read8(object + OBJ_OFFSET));
         r.d3 = low_byte(r.d3, self.read8(object + OBJ_SPRITE));
-        let d0 = self.r_0015e6(object);
-        let x = false;
-        r.d0 = d0;
-        r.x = x;
+        r.d0 = self.r_0015e6(object);
         if self.read8(object + OBJ_USED) == 0 {
-            (r.d6, r.x, r.c) = self.r_00509e(r.d5, r.d6, r.x);
+            r.d6 = self.r_00509e(r.d5, r.d6);
         } else {
-            (r.d0, r.d1, r.d6, r.a0, r.a6, r.x, r.c) = self.r_005082(r.d0, r.d1, r.d2, r.d3, r.d6, r.a5);
+            (r.d0, r.d1, r.d6, r.a0, r.a6) = self.r_005082(r.d0, r.d1, r.d2, r.d3, r.d6, r.a5);
         }
         r.unwound = false;
     }
@@ -95,18 +92,16 @@ impl Game {
         let r = &mut *regs;
         let byte = self.read8(r.a6 + FOLLOWED);
         let (d6, task) = self.r_0005f8(low_byte(r.d6, byte));
-        let x = false;
         r.d6 = d6;
         r.a6 = task;
-        r.x = x;
         if self.read8(task + TASK_FLAGS) & TASK_FOLLOWED == 0 {
-            (r.d6, r.x, r.c) = self.r_00509e(r.d5, r.d6, r.x);
+            r.d6 = self.r_00509e(r.d5, r.d6);
         } else {
             r.d1 = low_byte(r.d1, self.read8(task + TASK_RATE));
             r.d2 = low_byte(r.d2, self.read8(task + TASK_OFFSET));
             r.d3 = low_byte(r.d3, self.read8(task + TASK_SPRITE));
             r.d0 = self.r_0015f8(task);
-            (r.d0, r.d1, r.d6, r.a0, r.a6, r.x, r.c) = self.r_005082(r.d0, r.d1, r.d2, r.d3, r.d6, r.a5);
+            (r.d0, r.d1, r.d6, r.a0, r.a6) = self.r_005082(r.d0, r.d1, r.d2, r.d3, r.d6, r.a5);
         }
         r.unwound = false;
     }
@@ -118,9 +113,8 @@ impl Game {
     /// is down (`d2` 0, `d1` not negative) the running task counts down
     /// `COUNT` instead, and at 0 ends (`func_00509E`).  Gives back d0,
     /// d1, d6, a0 (the cell's address; 0 when the task ends), a6 (the
-    /// sprite record followed), X and C.
-    #[allow(clippy::type_complexity)]
-    pub fn r_005082(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, bool, bool) {
+    /// sprite record followed).
+    pub fn r_005082(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
         let height = d2 as u8;
         let mut d6 = d6;
         if (d1 as u8 as i8) >= 0 && height == 0 {
@@ -129,9 +123,8 @@ impl Game {
             let left = self.read8(task + COUNT).wrapping_sub(1);
             self.write8(task + COUNT, left);
             if left == 0 {
-                // subq's X: no borrow from 1
-                let (d6, x, c) = self.r_00509e(0, current, false);
-                return (d0, d1, d6, 0, task, x, c);
+                let d6 = self.r_00509e(0, current);
+                return (d0, d1, d6, 0, task);
             }
             d6 = current;
         }
@@ -145,7 +138,7 @@ impl Game {
         let lower_word = lower as i8 as i16 as u16;
         let d1 = low_word(d1, lower_word);
         let (d6, sprite) = self.r_000b48(low_byte(d6, d3 as u8));
-        let (y, mut x) = self.read16(sprite + SPRITE_Y).overflowing_add(lower_word);
+        let y = self.read16(sprite + SPRITE_Y).wrapping_add(lower_word);
         d0 = low_word(d0, y);
         self.write16(a5 + SPRITE_Y, y);
         let sprite_x = self.read16(sprite + SPRITE_X);
@@ -153,20 +146,17 @@ impl Game {
         self.write8(a5 + SPRITE_FRAME, FRAME_HIGH);
         if lower < 0x30 {
             let step = lower >> 4;
-            // the bit lsr #4 shifted out last
-            x = lower & 0x08 != 0;
             d0 = low_word(d0, u16::from(step));
             let frame = self.read8(FRAMES + u32::from(step));
             self.write8(a5 + SPRITE_FRAME, frame);
         }
-        (d0, d1, d6, cell, sprite, x, false)
+        (d0, d1, d6, cell, sprite)
     }
 
     /// `func_00509E` (`.L00509E`): the running task ends
-    /// (`func_00121A`).  Gives back d6, X and C.
-    pub fn r_00509e(&mut self, d5: u32, d6: u32, _x: bool) -> (u32, bool, bool) {
-        let d6 = self.r_00121a(d5, d6);
-        (d6, false, false)
+    /// (`func_00121A`).  Gives back d6.
+    pub fn r_00509e(&mut self, d5: u32, d6: u32) -> u32 {
+        self.r_00121a(d5, d6)
     }
 
     /// `func_0054AE` (a routine of the cell kinds, for an object): unless
@@ -197,7 +187,7 @@ impl Game {
         self.r_001550(d0, task);
         self.write32(task + TASK_20, CELL_TASK_20);
         self.write8(sprite + SPRITE_FLAGS, CELL_TASK_SPRITE_FLAGS);
-        let (d0, x) = self.r_00ac64(CELL_TASK_AC64);
+        let d0 = self.r_00ac64(CELL_TASK_AC64);
         self.r_0034b6(low_byte(d0, CELL_TASK_SOUND));
         (r.x, r.c) = (x, false);
     }
@@ -229,10 +219,10 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x005038 => game.r_005038(regs),
         0x00505C => game.r_00505c(regs),
         0x005082 => {
-            (regs.d0, regs.d1, regs.d6, regs.a0, regs.a6, regs.x, regs.c) =
+            (regs.d0, regs.d1, regs.d6, regs.a0, regs.a6) =
                 game.r_005082(regs.d0, regs.d1, regs.d2, regs.d3, regs.d6, regs.a5)
         }
-        0x00509E => (regs.d6, regs.x, regs.c) = game.r_00509e(regs.d5, regs.d6, regs.x),
+        0x00509E => regs.d6 = game.r_00509e(regs.d5, regs.d6),
         0x0054AE => game.r_0054ae(regs),
         0x005506 => game.r_005506(regs),
         _ => return false,

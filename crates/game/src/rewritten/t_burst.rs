@@ -245,7 +245,7 @@ impl Game {
             self.write8(r.a5 + SPRITE_FLAGS, 0x81);
             self.write8(r.a5 + SPRITE_FRAME, d3 as u8);
             self.t_random(&mut r);
-            (r.d0, r.d1, r.d2, r.x) = self.r_00410c(r.d0, r.d1, r.d2, r.x);
+            (r.d0, r.d1, r.d2) = self.r_00410c(r.d0, r.d1, r.d2);
             let vx = self.read16(VELOCITY_X);
             self.write16(r.a6 + TASK_VELOCITY_X, vx);
             let vy = self.read16(VELOCITY_Y);

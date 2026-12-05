@@ -510,7 +510,7 @@ impl Game {
         let byte = self.read8(a0);
         let mut d0 = low_byte(d0, byte);
         if byte == 1 {
-            self.r_005e0e(d2, d6, a6);
+            self.r_005e0e(d6, a6);
             return (d0, d2, a0);
         }
         if byte == 2 {
@@ -518,7 +518,7 @@ impl Game {
             self.r_001278();
             self.r_0052f0(d0);
         }
-        let (d2, _) = self.r_0066fe(d0, d1, d2, d4, d5, d6, a5);
+        let d2 = self.r_0066fe(d0, d1, d2, d4, d5, d6, a5);
         let object = self.r_00191c(a6);
         d0 = object.unwrap_or_else(|left| left);
         if object.is_ok() {

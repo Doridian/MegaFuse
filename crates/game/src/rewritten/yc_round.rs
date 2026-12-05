@@ -187,7 +187,7 @@ impl Game {
             self.r_0007d2(r.d0);
             r.d0 = self.r_001550(r.d0, r.a6);
             r.d0 = self.r_001b7e(r.a5, r.a6);
-            (r.d6, r.a6, r.x, _, r.c) = self.r_005a76(r.d2, r.d6, r.a6);
+            (r.d6, r.a6, r.c) = self.r_005a76(r.d6, r.a6);
             if r.c {
                 self.write8(r.a6 + TASK_RADIUS, 1);
             }
@@ -202,7 +202,7 @@ impl Game {
             let y = self.read16(OBJECT_0_Y);
             self.write16(A_Y, y);
             r.d0 = NEAR;
-            (r.d0, r.x, r.c) = self.r_004348(r.d0);
+            (r.d0, r.c) = self.r_004348(r.d0);
             if !r.c {
                 return (r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6, r.x, r.c);
             }

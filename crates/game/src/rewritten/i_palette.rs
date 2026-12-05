@@ -52,8 +52,8 @@ impl Game {
     /// colour `FIRST_LOW` on.  The packed colours come in groups: a
     /// byte of eight top bits (from bit 7), then eight bytes, a colour
     /// each: with its top bit, 9 bits, blue in bits 8-6, green in 5-3,
-    /// red in 2-0.  Gives back X (clear).
-    pub fn r_0093fc(&mut self, d1: u32, _d2: u32) -> bool {
+    /// red in 2-0.
+    pub fn r_0093fc(&mut self, d1: u32) {
         let mut count = if d1 as u16 > MOST { MOST as u8 } else { d1 as u8 };
         if self.read16(FIRST) >= 0x40 {
             let first = self.read16(FIRST);
@@ -82,16 +82,15 @@ impl Game {
                 at += 2;
                 count = count.wrapping_sub(1);
                 if count == 0 {
-                    return false;
+                    return;
                 }
             }
         }
     }
 
     /// `func_00946E`: `d1` words (its low byte; 0 is 0x10000) from `a0`
-    /// to the colours, from colour `d0` / 2 (its bits 1-6).  Gives back
-    /// X: the count was 0.
-    pub fn r_00946e(&mut self, d0: u32, d1: u32, a0: u32) -> bool {
+    /// to the colours, from colour `d0` / 2 (its bits 1-6).
+    pub fn r_00946e(&mut self, d0: u32, d1: u32, a0: u32) {
         let to = COLOURS + (d0 & 0x7E);
         let count = d1 & 0xFF;
         let words = if count == 0 { 0x10000 } else { count };
@@ -99,7 +98,6 @@ impl Game {
             let w = self.read16(a0.wrapping_add(2 * i));
             self.write16(to + 2 * i, w);
         }
-        count == 0
     }
 
     /// `func_009490`: the colours cleared, and `CHANGING` and `FLAGS`.
@@ -115,14 +113,12 @@ impl Game {
     pub fn r_0094b0(&mut self) {}
 
     /// `func_0094B2`: `FLAGS` bit 0 set, with `CHANGING` set meanwhile.
-    /// Gives back C (clear).
-    pub fn r_0094b2(&mut self) -> bool {
+    pub fn r_0094b2(&mut self) {
         let changing = self.read8(CHANGING);
         self.write8(CHANGING, 1);
         let flags = self.read8(FLAGS);
         self.write8(FLAGS, flags | 1);
         self.write8(CHANGING, changing);
-        false
     }
 
     /// `func_0094C8`: `func_00858A` unless the colours are `CHANGING`.
@@ -141,11 +137,11 @@ impl Game {
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
         0x009056 => (regs.d0, regs.d2, regs.a0) = game.r_009056(),
-        0x0093FC => regs.x = game.r_0093fc(regs.d1, regs.d2),
-        0x00946E => regs.x = game.r_00946e(regs.d0, regs.d1, regs.a0),
+        0x0093FC => game.r_0093fc(regs.d1),
+        0x00946E => game.r_00946e(regs.d0, regs.d1, regs.a0),
         0x009490 => game.r_009490(),
         0x0094B0 => game.r_0094b0(),
-        0x0094B2 => regs.c = game.r_0094b2(),
+        0x0094B2 => game.r_0094b2(),
         0x0094C8 => game.r_0094c8(regs.d0),
         _ => return false,
     }

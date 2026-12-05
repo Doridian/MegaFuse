@@ -174,7 +174,7 @@ impl Game {
     fn p_set_up(&mut self, r: &mut Regs, routine: u32) {
         r.d1 = low_byte(r.d1, self.read8(r.a4 + OBJ_LOOK));
         self.write32(OBJ_INIT_ROUTINE, routine);
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x) =
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5) =
             self.r_001e30(r.d0, r.d1, r.d2, r.d4, r.d5, r.a4, r.a5);
     }
 

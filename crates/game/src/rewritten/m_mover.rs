@@ -250,7 +250,7 @@ impl Game {
         let cell = self.read8(regs.a0);
         regs.d0 = low_byte(regs.d0, cell);
         if cell == 1 {
-            self.r_005e0e(regs.d2, regs.d6, a6);
+            self.r_005e0e(regs.d6, a6);
             regs.d5 = low_byte(regs.d5, self.read8(SLOT_INDEX));
             regs.a5 = self.read32(SLOT_ADDR);
         } else {
@@ -264,7 +264,7 @@ impl Game {
                 (r.d0, r.a0, _, _) = self.r_00d5e0(r.d0, r.d4, r.d5, r.d6, CELL_2_ANIM, r.a5);
             }
             let r = &mut *regs;
-            (r.d2, _) = self.r_0066fe(r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a5);
+            r.d2 = self.r_0066fe(r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a5);
         }
         (regs.d1, regs.d5, regs.a5) = self.r_00d314(regs.d1, regs.d5, regs.a5, a6);
         regs.d0 = self.r_001b7e(regs.a5, a6);
@@ -531,7 +531,7 @@ impl Game {
             (d4, a4) = self.r_001cfa(low_byte(d4, 5));
             self.write8(RUNNING, d4 as u8);
             self.write32(RUNNING_ADDR, a4);
-            (d0, d1, a0, a1, _) = self.r_002f70(d0, d1, d4, a0, a1);
+            (d0, d1, a0, a1) = self.r_002f70(d0, d1, d4, a0, a1);
             let facing = self.read8(FACING).wrapping_add(1) & 7;
             d0 = low_byte(d0, facing);
             if facing >= 3 {
@@ -546,7 +546,7 @@ impl Game {
             self.write8(BASE, BASE_OTHER);
             (d0, d1, d5, _, _, _) = self.r_00d4da(d0, d1, d5, a4);
         }
-        (d0, d1, a0, a1, _) = self.r_002f70(d0, d1, d4, a0, a1);
+        (d0, d1, a0, a1) = self.r_002f70(d0, d1, d4, a0, a1);
         (d4, a4) = self.r_001cfa(low_byte(d4, 0));
         self.write8(BASE, BASE_0);
         let (d0, d1, d5, a5, x, c) = self.r_00d4da(d0, d1, d5, a4);

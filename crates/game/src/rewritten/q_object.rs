@@ -277,7 +277,8 @@ impl Game {
         let (d0, d1) = self.r_001b32(d1, a4, a5);
         self.r_001b50(d0, a4, a5);
         let d0 = self.r_0015e6(a4);
-        let (d0, d1, d2, a0, x, c) = self.r_006e28(d0, d1, d2, a0, a4, a5);
+        let (d0, d1, d2, a0, c) = self.r_006e28(d0, d1, d2, a0, a4, a5);
+        let x = false;
         if c {
             let (d0, d6, a0, a6, x, c) = self.r_012db6(d0, d4, d5, d6, a4);
             return (d0, d1, d2, d6, a0, a6, x, c);
@@ -334,7 +335,7 @@ impl Game {
             self.write8(r.a4 + OBJ_OFFSET, 0);
             self.write8(r.a4 + OBJ_PHASE, 0);
             self.write8(r.a4 + OBJ_12, 0);
-            (r.d0, r.x, r.c) = self.r_004fd0(r.d0, r.d4, r.d5, r.d6, r.a5);
+            r.d0 = self.r_004fd0(r.d0, r.d4, r.d5, r.d6, r.a5);
             self.write32(r.a4 + OBJ_ANIM, ANIM_E86D8);
             self.write32(r.a4 + OBJ_ROUTINE, RISING);
             let b = self.read8(BITS_A5C2);
@@ -360,7 +361,7 @@ impl Game {
         r.unwound = false;
         self.q_obj_animate(r);
         r.d0 = low_byte(r.d0, 0xF8);
-        (r.d0, r.x, r.n) = self.r_004424(r.d0, r.a4);
+        (r.d0, r.n) = self.r_004424(r.d0, r.a4);
         r.d0 = self.r_001abc(r.d0, r.a4);
         r.n = (r.d0 as u8 as i8) < 0;
         if (r.d0 as u8) < 0xF2 {
@@ -459,7 +460,7 @@ impl Game {
         r.unwound = false;
         r.d0 = 8;
         r.c = false;
-        (r.d0, r.x, r.n) = self.r_004424(r.d0, r.a4);
+        (r.d0, r.n) = self.r_004424(r.d0, r.a4);
         r.d0 = self.r_001abc(r.d0, r.a4);
         r.n = (r.d0 as u8 as i8) < 0;
         if !r.n {
@@ -516,7 +517,7 @@ impl Game {
                 self.write8(a6 + TASK_ANGLE, angle);
                 d0 = low_byte(d0, angle.wrapping_add(0x40));
                 self.write8(NEXT_ANGLE, d0 as u8);
-                (d0, _, _) = self.r_004ff4(d0, d4, d5, d6, a5);
+                d0 = self.r_004ff4(d0, d4, d5, d6, a5);
                 let n = self.read8(TO_MAKE).wrapping_sub(1);
                 self.write8(TO_MAKE, n);
                 if n == 0 {

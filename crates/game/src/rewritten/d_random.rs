@@ -70,19 +70,15 @@ impl Game {
 
     /// `func_0043A8`: the task `TASK_ROUTINE` (`func_0003E8`) to run
     /// `d0` frames (its low byte), and the sound `SOUND`, unless no task
-    /// could be had.  Gives back d0 (its low byte `SOUND` then) and X.
-    pub fn r_0043a8(&mut self, d0: u32, d4: u32, d5: u32, d6: u32) -> (u32, bool) {
-        let made = self.r_0003e8(d4, d5, d6, TASK_PRIORITY, TASK_ROUTINE);
-        let failed = made.is_err();
-        let (_, task) = made.unwrap_or_else(|left| left);
-        let x = false;
-        if failed {
-            return (d0, x);
-        }
+    /// could be had.  Gives back d0 (its low byte `SOUND` then).
+    pub fn r_0043a8(&mut self, d0: u32, d4: u32, d5: u32, d6: u32) -> u32 {
+        let Ok((_, task)) = self.r_0003e8(d4, d5, d6, TASK_PRIORITY, TASK_ROUTINE) else {
+            return d0;
+        };
         self.write8(task + TASK_FRAMES, d0 as u8);
         let d0 = (d0 & 0xFFFF_FF00) | SOUND;
         self.r_0034b6(d0);
-        (d0, x)
+        d0
     }
 
     /// `func_0043DA`, `func_0043A8`'s task (one of a family): each frame
@@ -134,7 +130,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x004050 => game.r_004050(regs),
         0x004070 => game.r_004070(regs),
         0x004088 => game.r_004088(regs),
-        0x0043A8 => (regs.d0, regs.x) = game.r_0043a8(regs.d0, regs.d4, regs.d5, regs.d6),
+        0x0043A8 => regs.d0 = game.r_0043a8(regs.d0, regs.d4, regs.d5, regs.d6),
         0x0043DA => game.r_0043da(regs),
         _ => return false,
     }

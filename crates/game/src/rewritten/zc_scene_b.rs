@@ -196,8 +196,9 @@ impl Game {
         let d0 = self.r_000776(6, FRAMES_6, a1);
         let kept = self.read32(KEPT_5810);
         self.write32(LOAD_LIST, LIST);
-        let (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) =
-            self.r_0094d8(d0, d1, d2, d3, d4, d5, d6, d7, FRAMES_6, a1, a2, a3, a4, a5, a6, x);
+        let (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6) =
+            self.r_0094d8(d0, d1, d2, d3, d4, d5, d6, d7, FRAMES_6, a1, a2, a3, a4, a5, a6);
+        let c = false;
         if self.restarted.is_some() {
             return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c);
         }
@@ -573,7 +574,7 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         r.d0 = self.r_0015e6(r.a4);
-        (r.d0, r.d1, r.d2, r.a0, r.x, r.c) = self.r_006e7c(r.d1, r.d2, r.a0, r.a4, r.a5);
+        (r.d0, r.d1, r.d2, r.a0, r.c) = self.r_006e7c(r.d1, r.d2, r.a0, r.a4, r.a5);
         if r.c {
             (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, r.c) = self.r_01d632(r.d0, r.d1, r.d2, r.d5, r.a4, r.x);
             return;

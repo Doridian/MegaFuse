@@ -135,7 +135,7 @@ impl Game {
     /// `func_00A51A` with d0 `d0` (a fade).
     pub(super) fn ya_fade(&mut self, r: &mut Regs, d0: u32) {
         r.d0 = d0;
-        (r.d0, r.a1, r.x, r.c) = self.r_00a51a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.a1) = self.r_00a51a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
     }
 
     /// `func_018772` on the registers; true if the game restarted in it.
@@ -149,8 +149,8 @@ impl Game {
     /// restarted in it.
     fn ya_load(&mut self, r: &mut Regs, list: u32) -> bool {
         self.write32(LIST, list);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x, r.c) =
-            self.r_0094d8(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x);
+        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
+            self.r_0094d8(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
         self.restarted.is_some()
     }
 
@@ -277,7 +277,7 @@ impl Game {
         self.write16(WORD_D402, 0x80);
         self.ya_call(r, Game::r_008664);
         r.d0 = 4;
-        (r.d0, r.a1, r.x, r.c) = self.r_00a506(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.a1) = self.r_00a506(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
         self.r_0185cc();
         self.ya_01865e(r);
         self.write8(r.a6 + TASK_0D, 0xAA);
@@ -338,7 +338,7 @@ impl Game {
         if d0 as u8 >= self.read8(LAST) && self.r_017952(d0).1 {
             resume = AFTER_LAST;
         }
-        let (d0, a1, _, _) = self.r_00a51a(4, d1, d2, d3, d4, d5, d6, d7, a2, a3, a4, a5);
+        let (d0, a1) = self.r_00a51a(4, d1, d2, d3, d4, d5, d6, d7, a2, a3, a4, a5);
         self.r_000522(d6, resume);
         let x = false;
         let c = false;
@@ -487,7 +487,7 @@ impl Game {
         }
         self.ya_sound(r, 0x77);
         r.d0 = 3;
-        (r.d0, r.d6, r.a0, r.a1, r.a6, r.x, r.c) =
+        (r.d0, r.d6, r.a0, r.a1, r.a6) =
             self.r_00a52e(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a2, r.a3, r.a4, r.a5, r.a6);
         self.ya_yield(r, AFTER_017F3A);
     }
@@ -527,7 +527,7 @@ impl Game {
         }
         self.ya_01865e(r);
         r.d0 = 3;
-        (r.d0, r.d6, r.a0, r.a1, r.a6, r.x) =
+        (r.d0, r.d6, r.a0, r.a1, r.a6) =
             self.r_00a542(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a2, r.a3, r.a4, r.a5, r.a6);
         self.r_0185cc();
         r.d6 = low_byte(r.d6, self.read8(CURRENT_TASK));

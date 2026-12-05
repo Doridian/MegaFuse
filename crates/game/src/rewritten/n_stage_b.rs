@@ -369,7 +369,7 @@ impl Game {
         self.r_0010d6(r.d0);
         self.r_000564(r.d5, r.d6);
         self.write8(TIMER_OUT, 5);
-        (r.d0, r.d1, r.d2, r.d5, r.d6, r.a0, r.a5, r.a6, r.x, r.c) = self.r_0060cc(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x, false);
+        (r.d0, r.d1, r.d2, r.d5, r.d6, r.a0, r.a5, r.a6) = self.r_0060cc(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
     }
 
     /// `func_00E958`: a task `WAITER` whose `TASK_18` is (d0 less 2)

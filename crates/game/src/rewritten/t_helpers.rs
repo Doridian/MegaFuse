@@ -60,7 +60,7 @@ impl Game {
         self.write8(r.a6 + TASK_OFFSET, 0xEB);
         self.write16(r.a6 + TASK_RATE, 0xFF00);
         self.write8(r.a6 + TASK_18, 0xFF);
-        (r.d0, r.x, r.c) = self.r_004ff4(r.d0, r.d4, r.d5, r.d6, r.a5);
+        r.d0 = self.r_004ff4(r.d0, r.d4, r.d5, r.d6, r.a5);
         self.t_next_task(r, BOUNCED);
         self.r_015216(r);
     }
@@ -351,13 +351,13 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         r.d0 = 8;
-        (r.d1, r.d2, r.x, r.c) = self.r_003554(r.d0, r.d1, r.d2, r.a6);
+        (r.d1, r.d2, r.c) = self.r_003554(r.d0, r.d1, r.d2, r.a6);
         r.d0 = self.r_0015f8(r.a6);
         r.a0 = self.r_00167a();
         let cell = self.read8(r.a0);
         r.d0 = low_byte(r.d0, cell);
         if cell == CELL_PUT {
-            (r.x, _, r.c) = self.r_005e0e(r.d2, r.d6, r.a6);
+            self.r_005e0e(r.d6, r.a6);
         }
         self.t_task_animate(r);
         if r.c {

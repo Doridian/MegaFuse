@@ -244,7 +244,7 @@ impl Game {
         self.write8(FLAGS, flags | 8);
         r.d0 = 8;
         r.c = false;
-        (r.d0, r.d6, r.a0, r.a1, r.a6, r.x, r.c) = self.r_00a52e(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a2, r.a3, r.a4, r.a5, r.a6);
+        (r.d0, r.d6, r.a0, r.a1, r.a6) = self.r_00a52e(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a2, r.a3, r.a4, r.a5, r.a6);
     }
 
     /// `func_013E1C`, a task's routine (unless the objects are stopped,

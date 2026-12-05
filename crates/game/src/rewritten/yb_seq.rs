@@ -131,7 +131,7 @@ impl Game {
         self.write16(WORD_AEC8, 0);
         self.write16(SCROLL_D402, 0);
         self.r_008664(r);
-        r.c = self.r_0094b2();
+        self.r_0094b2();
         self.yb_yield(r, LAST_FRAME);
     }
 

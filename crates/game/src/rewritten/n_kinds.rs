@@ -189,7 +189,7 @@ impl Game {
         self.write8(r.a4 + OBJ_STEP, 0);
         let flags = self.read8(r.a4 + OBJ_FLAGS);
         self.write8(r.a4 + OBJ_FLAGS, flags | 0x80);
-        (r.d0, r.x, r.c) = self.r_004fd0(r.d0, r.d4, r.d5, r.d6, r.a5);
+        r.d0 = self.r_004fd0(r.d0, r.d4, r.d5, r.d6, r.a5);
         self.r_00ebb6(r);
     }
 
@@ -305,7 +305,8 @@ impl Game {
         let (d0, d1) = self.r_001b32(d1, a4, a5);
         self.r_001b5c(d0, a5);
         let d0 = self.r_0015e6(a4);
-        self.r_006e28(d0, d1, d2, a0, a4, a5)
+        let (d0, d1, d2, a0, c) = self.r_006e28(d0, d1, d2, a0, a4, a5);
+        (d0, d1, d2, a0, false, c)
     }
 
     /// `loc_00EC7E`: the default walk (`func_007174`).  Gives back every
@@ -468,7 +469,8 @@ impl Game {
     pub fn r_00ed7a(&mut self, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a0: u32, a4: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
         let d5 = low_byte(d5, self.read8(SLOT_INDEX));
         let a5 = self.read32(SLOT_ADDR);
-        let (d0, d1, d2, a0, x, c) = self.r_0071a0(d1, d2, a0, a4, a5);
+        let (d0, d1, d2, a0, c) = self.r_0071a0(d1, d2, a0, a4, a5);
+        let x = false;
         let (d5, d6, a5, a6, x, c) = self.r_00ed86(d4, d5, d6, a4, a5, a6, x, c);
         (d0, d1, d2, d5, d6, a0, a5, a6, x, c)
     }
@@ -514,7 +516,7 @@ impl Game {
             r.z = kind == KIND_1C;
             r.c = kind < KIND_1C;
             if kind == KIND_1C {
-                (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x, r.c) = self.r_00722e(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+                (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.c) = self.r_00722e(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
             } else {
                 self.r_007174(r);
                 r.unwound = false;
@@ -529,9 +531,9 @@ impl Game {
             if self.read8(r.a4 + OBJ_KIND) == KIND_1C {
                 r.a0 = self.r_00130e(r.d0, r.a4);
                 self.n_animate(r);
-                (r.d0, r.d1, r.d2, r.d4, r.d5, r.a0, r.a4, r.a5, r.x, r.c) = self.r_00725a(r.d1, r.d2, r.d4, r.d5, r.a0, r.a4, r.a5);
+                (r.d0, r.d1, r.d2, r.d4, r.d5, r.a0, r.a4, r.a5, r.c) = self.r_00725a(r.d1, r.d2, r.d4, r.d5, r.a0, r.a4, r.a5);
             } else {
-                (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x, r.c) = self.r_00718e(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a6);
+                (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.c) = self.r_00718e(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a6);
                 if self.restarted.is_some() {
                     return;
                 }
@@ -712,7 +714,7 @@ impl Game {
             return;
         }
         r.d0 = self.r_0015e6(r.a4);
-        (r.d0, r.d1, r.d2, r.a0, r.x, r.c) = self.r_006e28(r.d0, r.d1, r.d2, r.a0, r.a4, r.a5);
+        (r.d0, r.d1, r.d2, r.a0, r.c) = self.r_006e28(r.d0, r.d1, r.d2, r.a0, r.a4, r.a5);
     }
 
     /// `func_00EF42`: it returns.
@@ -748,7 +750,7 @@ impl Game {
             r.c = false;
         }
         r.d0 = self.r_0015e6(r.a4);
-        (r.d0, r.d1, r.d2, r.a0, r.x, r.c) = self.r_0071a0(r.d1, r.d2, r.a0, r.a4, r.a5);
+        (r.d0, r.d1, r.d2, r.a0, r.c) = self.r_0071a0(r.d1, r.d2, r.a0, r.a4, r.a5);
     }
 
     /// `func_00EF80`: its speed (`OBJ_OFFSET_LOW`, 0 when its animation
@@ -769,7 +771,7 @@ impl Game {
         self.write8(SPEED, 0);
         r.c = false;
         (r.d0, r.d1, r.d4, r.a4) = self.r_00398c(r.d0, r.d1, r.d4, r.a4, r.a5);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x, r.c) = self.r_007178(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a6);
+        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) = self.r_007178(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a6);
         r.unwound = false;
     }
 

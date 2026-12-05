@@ -96,15 +96,15 @@ impl Game {
     /// taken out (`func_0063D2`); one whose step has frames to go has
     /// one fewer; the others go to their next step (`func_0062C4`).
     /// Gives back d0 (0), d1, d2, d3, d4, d5, a0, a1, a2 (the end of
-    /// the list), a3 (`MARKS`), X and C (clear).
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_0062c0(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, a0: u32, a1: u32, x: bool) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
-        let (mut d1, mut d2, mut d3, mut d4, mut d5, mut a0, mut a1, mut x) = (d1, d2, d3, d4, d5, a0, a1, x);
+    /// the list) and a3 (`MARKS`).
+    #[allow(clippy::too_many_arguments)]
+    pub fn r_0062c0(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, a0: u32, a1: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
+        let (mut d1, mut d2, mut d3, mut d4, mut d5, mut a0, mut a1) = (d1, d2, d3, d4, d5, a0, a1);
         let mut entry = LIST;
         loop {
             let index = self.read32(entry);
             if index == 0 {
-                return (0, d1, d2, d3, d4, d5, a0, a1, entry, MARKS, x, false);
+                return (0, d1, d2, d3, d4, d5, a0, a1, entry, MARKS);
             }
             if self.read8(MARKS.wrapping_add(word_index(index as u16))) == 0 {
                 self.r_0063d2(entry);
@@ -123,10 +123,9 @@ impl Game {
             let frames = steps & FRAMES_MASK;
             if frames != 0 {
                 self.write8(steps_at, steps - 1);
-                x = false;
             } else {
                 let d0 = low_byte(low_word(index, row_start as u16), frames);
-                (d3, d4, d5, a0, x) = self.r_0062c4(d0, d1, d2, d3, d4, d5, a0, a1);
+                (d3, d4, d5, a0) = self.r_0062c4(d0, d1, d2, d3, d4, d5, a0, a1);
             }
             entry += ENTRY_SIZE;
         }
@@ -136,10 +135,10 @@ impl Game {
     /// row's first cell in `MARKS` and `STEPS`) drawn at its step
     /// (`func_005294`) and put at the next, with its frames; past its
     /// last the mark is cleared (`func_0052F0`).  Gives back d3 (the
-    /// word drawn), d4 (the new byte in `STEPS`), d5 (the step), a0
-    /// and X.
+    /// word drawn), d4 (the new byte in `STEPS`), d5 (the step) and
+    /// a0.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_0062c4(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, a0: u32, a1: u32) -> (u32, u32, u32, u32, bool) {
+    pub fn r_0062c4(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, a0: u32, a1: u32) -> (u32, u32, u32, u32) {
         let column = word_index(d2 as u16);
         self.write8(CELL_X, d2 as u8);
         self.write8(CELL_Y, d1 as u8);
@@ -156,9 +155,9 @@ impl Game {
         if adds & 0x80 != 0 {
             if adds == STEP_END {
                 self.write8(a0.wrapping_add(column), 0);
-                let (x, _) = self.r_0052f0(d0);
+                self.r_0052f0(d0);
                 let d4 = low_byte(d4, steps);
-                return (low_word(d3, drawn), d4, d5, a0, x);
+                return (low_word(d3, drawn), d4, d5, a0);
             }
             adds &= STEP_ADDS_MASK;
             self.r_00167a();
@@ -169,8 +168,8 @@ impl Game {
         let d4 = low_byte(d4, next);
         self.write8(a1.wrapping_add(column), next);
         let d0 = low_word(d0, d3 as u16);
-        let (x, _) = self.r_005294(d0, d1);
-        (d3, d4, d5, a0, x)
+        self.r_005294(d0, d1);
+        (d3, d4, d5, a0)
     }
 
     /// `func_006386`: the cell at `MAP_AT` put in `LIST` (its column
@@ -226,13 +225,13 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x0062C0 => {
             (
                 regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.a0, regs.a1, regs.a2,
-                regs.a3, regs.x, regs.c,
+                regs.a3,
             ) = game.r_0062c0(
-                regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.a0, regs.a1, regs.x,
+                regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.a0, regs.a1,
             )
         }
         0x0062C4 => {
-            (regs.d3, regs.d4, regs.d5, regs.a0, regs.x) = game.r_0062c4(
+            (regs.d3, regs.d4, regs.d5, regs.a0) = game.r_0062c4(
                 regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.a0, regs.a1,
             )
         }

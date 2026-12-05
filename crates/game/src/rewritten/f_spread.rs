@@ -47,12 +47,11 @@ impl Game {
     /// `func_0060CC`: unless `FLAGS` says not to, the cell at `CELL_AT`
     /// marked with 6 (8 put in it first, if it wasn't empty), the Z80
     /// sent `WALK_COMMAND`, and the walk made in each direction
-    /// (`func_006112`).  Gives back the registers the walks leave, X
-    /// and C.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_0060cc(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32, x: bool, c: bool) -> (u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
+    /// (`func_006112`).  Gives back the registers the walks leave.
+    #[allow(clippy::too_many_arguments)]
+    pub fn r_0060cc(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32) {
         if self.read8(FLAGS) & FLAGS_NO_WALK != 0 {
-            return (d0, d1, d2, d5, d6, a0, a5, a6, x, c);
+            return (d0, d1, d2, d5, d6, a0, a5, a6);
         }
         let mut d0 = d0;
         let cell = self.read32(CELL_AT);
@@ -71,7 +70,7 @@ impl Game {
             (d0, d1, d2, d5, d6, a0, a5, a6) = self.r_006112(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, a6);
             self.write8(DIRECTION, direction);
         }
-        (d0, d1, d2, d5, d6, a0, a5, a6, false, false)
+        (d0, d1, d2, d5, d6, a0, a5, a6)
     }
 
     /// `func_006112`: the walk in direction `DIRECTION` from `CELL_X`,
@@ -82,7 +81,7 @@ impl Game {
     /// to `func_005E0E`, 2 to `func_0065B6` (and is marked with 3 in
     /// it, unless that says not to), 5 to `func_0066FE`.  A last cell
     /// holding 7 has the next one looked at too.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
+    #[allow(clippy::too_many_arguments)]
     pub fn r_006112(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32) {
         let (mut d0, mut d1, mut d2, mut d5, mut d6, mut a5, mut a6) = (d0, d1, d2, d5, d6, a5, a6);
         let mut a0;
@@ -98,12 +97,12 @@ impl Game {
             match held {
                 0 | 4 | 8 => break,
                 1 => {
-                    self.r_005e0e(d2, d6, a6);
+                    self.r_005e0e(d6, a6);
                     break;
                 }
                 2 => {
                     let stop;
-                    (d0, d2, d5, d6, a5, a6, _, stop) = self.r_0065b6(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, a6);
+                    (d0, d2, d5, d6, a5, a6, stop) = self.r_0065b6(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, a6);
                     if !stop {
                         a0 = self.r_001998();
                         d0 = low_byte(d0, 7);
@@ -115,7 +114,7 @@ impl Game {
                     break;
                 }
                 5 => {
-                    (d2, _) = self.r_0066fe(d0, d1, d2, d4, d5, d6, a5);
+                    d2 = self.r_0066fe(d0, d1, d2, d4, d5, d6, a5);
                     break;
                 }
                 _ => {}
@@ -226,11 +225,10 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
     match entry {
         0x0060CC => {
             (
-                regs.d0, regs.d1, regs.d2, regs.d5, regs.d6, regs.a0, regs.a5, regs.a6, regs.x,
-                regs.c,
+                regs.d0, regs.d1, regs.d2, regs.d5, regs.d6, regs.a0, regs.a5, regs.a6,
             ) = game.r_0060cc(
                 regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x, regs.c,
+                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
             )
         }
         0x006112 => {

@@ -169,8 +169,8 @@ impl Game {
             r.d0 = low_word(r.d0, cell);
             if cell == self.read16(TARGET) {
                 self.write32(LIST, LIST_0139D4);
-                (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x, r.c) =
-                    self.r_0094d8(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x);
+                (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
+                    self.r_0094d8(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
                 if self.restarted.is_some() {
                     return;
                 }
@@ -252,7 +252,7 @@ impl Game {
         self.write8(r.a5 + SPRITE_FLAGS, 0x81);
         self.write8(r.a6 + TASK_OFFSET, 0xE0);
         r.c = false;
-        (r.d0, r.x, r.c) = self.r_004ff4(r.d0, r.d4, r.d5, r.d6, r.a5);
+        r.d0 = self.r_004ff4(r.d0, r.d4, r.d5, r.d6, r.a5);
     }
 
     /// `func_013B1C`: every 8th frame a spark (`func_013B56`) at the
@@ -403,9 +403,9 @@ impl Game {
     /// taken back).  Gives back d0, d1, d4, d5, d6, a4, a5, a6 and X.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn r_013c4e(&mut self, d0: u32, d1: u32, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32, a6: u32, x: bool) -> (u32, u32, u32, u32, u32, u32, u32, u32, bool) {
-        let (mut d0, mut x) = (low_byte(d0, self.read8(FRAME) & 0x3F), x);
+        let (mut d0, x) = (low_byte(d0, self.read8(FRAME) & 0x3F), x);
         if d0 as u8 == 0 {
-            (d0, x) = self.r_0043a8(0x30, d4, d5, d6);
+            d0 = self.r_0043a8(0x30, d4, d5, d6);
         }
         let turn = self.read8(FRAME) & 3;
         d0 = low_byte(d0, turn);

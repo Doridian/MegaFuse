@@ -535,7 +535,8 @@ impl Game {
             self.write8(HITS_BEFORE, hits);
         }
         self.r_0015e6(a4);
-        let (mut d0, d1, d2, _, mut x, c) = self.r_006e7c(d1, d2, a0, a4, a5);
+        let (mut d0, d1, d2, _, c) = self.r_006e7c(d1, d2, a0, a4, a5);
+        let mut x = false;
         if c {
             self.write8(STATE, BEATEN);
             d0 = low_byte(d0, BEATEN);

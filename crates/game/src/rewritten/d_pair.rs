@@ -253,7 +253,7 @@ impl Game {
     }
 
     fn d_2f70(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.a0, r.a1, r.x) = self.r_002f70(r.d0, r.d1, r.d4, r.a0, r.a1);
+        (r.d0, r.d1, r.a0, r.a1) = self.r_002f70(r.d0, r.d1, r.d4, r.a0, r.a1);
     }
 
     fn d_15e6(&mut self, r: &mut Regs) {
@@ -265,21 +265,21 @@ impl Game {
     }
 
     fn d_3032(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.d4, r.d5, r.a0, r.a4, r.a5, r.x, r.c) = self.r_003032(r.d0, r.d1, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.x);
+        (r.d0, r.d1, r.d4, r.d5, r.a0, r.a4, r.a5, r.c) = self.r_003032(r.d0, r.d1, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5);
     }
 
     fn d_follow(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.d4, r.d5, r.a0, r.a4, r.a5, r.x, r.c) = self.r_0047c6(r.d0, r.d1, r.d4, r.d5, r.a4);
+        (r.d0, r.d1, r.d4, r.d5, r.a0, r.a4, r.a5) = self.r_0047c6(r.d0, r.d1, r.d4, r.d5, r.a4);
     }
 
     fn d_depths(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.d4, r.d5, r.a4, r.a5, r.x, r.c) = self.r_004828(r.d0, r.d1, r.d4, r.d5);
+        (r.d0, r.d1, r.d4, r.d5, r.a4, r.a5) = self.r_004828(r.d0, r.d1, r.d4, r.d5);
     }
 
     /// `func_001FD4` (or `func_001FD6`, `at_d6`), all the registers.
     /// Gives back whether the game restarted in it.
     fn d_1fd4(&mut self, r: &mut Regs, at_d6: bool) -> bool {
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x, r.c) = if at_d6 {
+        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.c) = if at_d6 {
             self.r_001fd6(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6)
         } else {
             self.r_001fd4(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6)
@@ -300,8 +300,7 @@ impl Game {
     /// each other (`OTHERS`, `OBJ_MADE`), the sprite record's tiles by
     /// the index, its animation, `func_001B32`, the depths
     /// (`func_004828`).
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_004480(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
+    pub fn r_004480(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
         let mut d4 = 5;
         let obj = loop {
             let (index, obj) = self.r_001cfa(d4);
@@ -341,7 +340,7 @@ impl Game {
         self.d_set_anim(&mut r);
         self.d_1b32(&mut r);
         self.d_depths(&mut r);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.a0, r.a3, r.a4, r.a5, r.x, r.c)
+        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.a0, r.a3, r.a4, r.a5)
     }
 
     /// `func_004526`: kind `d0`'s two colours (`KIND_COLOURS`) by
@@ -363,7 +362,6 @@ impl Game {
     /// is 0x37), standing (`STANDING`) but moving on its own first
     /// (`FALLING`, `OBJ_RISE` 0xFC00), with a sprite task
     /// (`func_004FD0`) and the sound `SOUND_MADE`.
-    #[allow(clippy::too_many_arguments)]
     pub fn r_004568(&mut self, d1: u32, d2: u32, d3: u32, d5: u32, d6: u32, a4: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32) {
         let d1 = low_byte(d1, self.read8(a4 + OBJ_DIRECTION) | 0x80);
         let d2 = low_byte(d2, 8);
@@ -377,13 +375,13 @@ impl Game {
         if self.read8(BYTE_953F) == 0x37 && d0 as u8 == 3 {
             d0 = low_byte(d0, 4);
         }
-        let (d0, d1, d2, d3, d4, d5, _, a3, obj, a5, _, _) = self.r_004480(d0, d1, d2, d3, d5);
+        let (d0, d1, d2, d3, d4, d5, _, a3, obj, a5) = self.r_004480(d0, d1, d2, d3, d5);
         let flags = self.read8(obj + OBJ_FLAGS);
         self.write8(obj + OBJ_FLAGS, flags | OBJ_FLAG_MOVING);
         self.write8(obj + OBJ_KIND, 0);
         self.write32(obj + OBJ_ROUTINE, FALLING);
         self.write16(obj + OBJ_RISE, 0xFC00);
-        let (d0, _, _) = self.r_004fd0(d0, d4, d5, d6, a5);
+        let d0 = self.r_004fd0(d0, d4, d5, d6, a5);
         let d0 = low_byte(d0, SOUND_MADE as u8);
         self.r_0034b6(d0);
         (d0, d1, d2, d3, d4, d5, a3, obj)
@@ -529,7 +527,7 @@ impl Game {
     /// at its animation's odd pairs), its direction (if that changed,
     /// `OBJ_NEXT_DIRECTION` too and `func_0020E2`); then with a4 the
     /// other and a5 its sprite record, `func_001B32`.
-    pub fn r_0047c6(&mut self, d0: u32, d1: u32, d4: u32, d5: u32, a4: u32) -> (u32, u32, u32, u32, u32, u32, u32, bool, bool) {
+    pub fn r_0047c6(&mut self, d0: u32, d1: u32, d4: u32, d5: u32, a4: u32) -> (u32, u32, u32, u32, u32, u32, u32) {
         let mut r = Regs { d0, d1, d4, d5, a4, ..Regs::default() };
         let other_index = self.d_note_other(&mut r);
         let (d5, other) = self.r_001d0c(low_byte(r.d5, other_index));
@@ -548,12 +546,12 @@ impl Game {
         if direction != self.read8(other + OBJ_DIRECTION) {
             self.write8(other + OBJ_DIRECTION, direction);
             self.write8(other + OBJ_NEXT_DIRECTION, direction);
-            (r.d0, r.d5, r.a0, r.a5, r.x, r.c) = self.r_0020e2(r.d0, r.d4, r.d5);
+            (r.d0, r.d5, r.a0, r.a5) = self.r_0020e2(r.d0, r.d4, r.d5);
         }
         self.d_other(&mut r);
         self.d_obj_sprite(&mut r);
         self.d_1b32(&mut r);
-        (r.d0, r.d1, r.d4, r.d5, r.a0, r.a4, r.a5, r.x, r.c)
+        (r.d0, r.d1, r.d4, r.d5, r.a0, r.a4, r.a5)
     }
 
     /// `func_004828`: the two sprite records' depth (`func_0007D2`):
@@ -561,16 +559,14 @@ impl Game {
     /// even, | 2), the made one's put first when it faces 2, else the
     /// other's.  d5 and a5 are kept (`SPRITE`'s at the start); d4 and
     /// a4 the made one.  Gives back d0 and d1 (the depth in the low
-    /// bytes), X and C.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_004828(&mut self, d0: u32, d1: u32, d4: u32, d5: u32) -> (u32, u32, u32, u32, u32, u32, bool, bool) {
+    /// bytes), d4, d5, a4 and a5.
+    pub fn r_004828(&mut self, d0: u32, d1: u32, d4: u32, d5: u32) -> (u32, u32, u32, u32, u32, u32) {
         let mut r = Regs { d0, d1, d4, d5, ..Regs::default() };
         self.d_task_sprite(&mut r);
         self.d_made(&mut r);
         let (kept5, kept_a5) = (r.d5, r.a5);
         let above = self.read8(r.a5 + SPRITE_Y_LOW).wrapping_sub(self.read8(r.a4 + OBJ_HEIGHT));
-        let (above, borrow) = above.overflowing_sub(0x10);
-        r.x = borrow;
+        let above = above.wrapping_sub(0x10);
         let depth = (!above & 0xFE) | 2;
         r.d1 = low_byte(r.d1, depth);
         let made_first = self.read8(r.a4 + OBJ_DIRECTION) & DIRECTION_BITS == 2;
@@ -598,7 +594,7 @@ impl Game {
             self.write32(SPRITE_ADDR, r.a5);
             depth_of(self, &mut r);
         }
-        (r.d0, r.d1, r.d4, kept5, r.a4, kept_a5, r.x, r.c)
+        (r.d0, r.d1, r.d4, kept5, r.a4, kept_a5)
     }
 
     /// Whether the made one's move starts (`BITS_A933`'s bit 4), d4 and
@@ -630,7 +626,7 @@ impl Game {
             return;
         }
         self.d_timed_move(r);
-        (r.d0, r.d6, r.a0, r.a6, r.x) = self.r_005b8c(r.d0, r.d2, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6);
+        (r.d0, r.d6, r.a0, r.a6) = self.r_005b8c(r.d0, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6);
         self.write32(r.a4 + OBJ_ROUTINE, TIMED);
         r.c = false;
     }
@@ -674,7 +670,7 @@ impl Game {
             return;
         }
         self.d_timed_move(r);
-        r.x = self.r_00555e(r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a4, r.a5);
+        self.r_00555e(r.d0, r.d1, r.d4, r.d5, r.d6, r.a4, r.a5);
         self.write32(r.a4 + OBJ_ROUTINE, TIMED);
         r.c = false;
     }
@@ -712,7 +708,7 @@ impl Game {
             (r.d0, r.d4, r.a4) = (sub.d0, sub.d4, sub.a4);
         }
         self.write32(r.a4 + OBJ_ROUTINE, FALLING);
-        (r.d0, r.x, r.c) = self.r_004fd0(r.d0, r.d4, r.d5, r.d6, r.a5);
+        r.d0 = self.r_004fd0(r.d0, r.d4, r.d5, r.d6, r.a5);
         r.c = false;
         self.d_sound(r, SOUND_JUMP);
     }
@@ -1133,7 +1129,7 @@ impl Game {
         self.d_made(r);
         let speed = self.read16(SPEED_NEG);
         self.write16(MOVE_Y, speed);
-        (r.d0, r.d1, r.d4, r.d6, r.a0, r.a4, r.a6, r.x, r.c) = self.r_002846(r.d0, r.d1, r.d2, r.d4, r.d6, r.a0, r.a4, r.a6, r.x);
+        (r.d0, r.d1, r.d4, r.d6, r.a0, r.a4, r.a6, r.c) = self.r_002846(r.d0, r.d1, r.d4, r.d6, r.a0, r.a4, r.a6);
         self.d_made(r);
         if self.read8(r.a4 + OBJ_Y) == 0 {
             let low = self.read8(r.a4 + OBJ_Y_LOW);
@@ -1153,7 +1149,7 @@ impl Game {
         self.d_made(r);
         let speed = self.read16(SPEED_POS);
         self.write16(MOVE_X, speed);
-        (r.d0, r.d1, r.d4, r.d6, r.a0, r.a4, r.a6, r.x, r.c) = self.r_002596(r.d0, r.d1, r.d2, r.d4, r.d6, r.a0, r.a4, r.a6, r.x);
+        (r.d0, r.d1, r.d4, r.d6, r.a0, r.a4, r.a6, r.c) = self.r_002596(r.d0, r.d1, r.d4, r.d6, r.a0, r.a4, r.a6);
     }
 
     /// `func_004F48` (direction 2's move): `MOVE_Y` the speed,
@@ -1163,7 +1159,7 @@ impl Game {
         self.d_made(r);
         let speed = self.read16(SPEED_POS);
         self.write16(MOVE_Y, speed);
-        (r.d0, r.d1, r.d4, r.d6, r.a0, r.a4, r.a6, r.x, r.c) = self.r_00299e(r.d0, r.d1, r.d2, r.d4, r.d6, r.a0, r.a4, r.a6, r.x);
+        (r.d0, r.d1, r.d4, r.d6, r.a0, r.a4, r.a6, r.c) = self.r_00299e(r.d0, r.d1, r.d4, r.d6, r.a0, r.a4, r.a6);
     }
 
     /// `func_004F5A` (direction 3's move): `MOVE_X` the speed negated,
@@ -1173,7 +1169,7 @@ impl Game {
         self.d_made(r);
         let speed = self.read16(SPEED_NEG);
         self.write16(MOVE_X, speed);
-        (r.d0, r.d1, r.d4, r.d6, r.a0, r.a4, r.a6, r.x, r.c) = self.r_0026ee(r.d0, r.d1, r.d2, r.d4, r.d6, r.a0, r.a4, r.a6, r.x);
+        (r.d0, r.d1, r.d4, r.d6, r.a0, r.a4, r.a6, r.c) = self.r_0026ee(r.d0, r.d1, r.d4, r.d6, r.a0, r.a4, r.a6);
     }
 
     /// `func_004F6C` (`LANDED`): `func_0053A6`, `func_00211C`; while
@@ -1191,7 +1187,7 @@ impl Game {
         if self.restarted.is_some() {
             return;
         }
-        (r.d0, r.d1, r.d4, r.d5, r.d7, r.a0, r.a4, r.a5, r.x) = self.r_00211c(r.d0, r.d1, r.d2, r.d4, r.d5, r.d7, r.a0, r.a5);
+        (r.d0, r.d1, r.d4, r.d5, r.d7, r.a0, r.a4, r.a5) = self.r_00211c(r.d0, r.d1, r.d2, r.d4, r.d5, r.d7, r.a0, r.a5);
         if self.read8(BITS_A932) == 0 {
             self.d_anim(r);
             if !r.c {
@@ -1216,34 +1212,27 @@ impl Game {
 
     /// A task (`func_001222`, depth 0xFC, priority 0xC3) running
     /// `routine` with a sprite record (flags 4), 3 frames, its byte
-    /// 0x13 `value`'s low byte.  Gives back d0 (`value` if made), X and
-    /// C (set if it couldn't be).
+    /// 0x13 `value`'s low byte.  Gives back d0 (`value` if made).
     #[allow(clippy::too_many_arguments)]
-    fn d_sprite_task(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32, routine: u32, value: u32) -> (u32, bool, bool) {
-        let made = self.r_001222(d4, d5, d6, a5, 0xFC, 0xC3, routine);
-        let failed = made.is_err();
-        let (_, _, sprite, task) = made.unwrap_or_else(|left| left);
-        let x = false;
-        if failed {
-            return (d0, x, true);
-        }
+    fn d_sprite_task(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32, routine: u32, value: u32) -> u32 {
+        let Ok((_, _, sprite, task)) = self.r_001222(d4, d5, d6, a5, 0xFC, 0xC3, routine) else {
+            return d0;
+        };
         self.write8(sprite + SPRITE_FLAGS, 4);
         self.write8(task + TASK_FRAMES, 3);
         self.write8(task + TASK_13, value as u8);
-        (value, x, false)
+        value
     }
 
     /// `func_004FD0`: the task `SPRITE_TASK_A` (`d_sprite_task`) with
-    /// d4's low byte.  Gives back d0, X and C.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_004fd0(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, bool, bool) {
+    /// d4's low byte.  Gives back d0.
+    pub fn r_004fd0(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> u32 {
         self.d_sprite_task(d0, d4, d5, d6, a5, SPRITE_TASK_A, d4)
     }
 
     /// `func_004FF4`: the task `SPRITE_TASK_B` (`d_sprite_task`) with
-    /// d6's low byte.  Gives back d0, X and C.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_004ff4(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, bool, bool) {
+    /// d6's low byte.  Gives back d0.
+    pub fn r_004ff4(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> u32 {
         self.d_sprite_task(d0, d4, d5, d6, a5, SPRITE_TASK_B, d6)
     }
 }
@@ -1258,7 +1247,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x004480 => {
             (
                 regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.a0, regs.a3, regs.a4,
-                regs.a5, regs.x, regs.c,
+                regs.a5,
             ) = game.r_004480(regs.d0, regs.d1, regs.d2, regs.d3, regs.d5)
         }
         0x004526 => game.r_004526(regs.d0, regs.d4),
@@ -1272,12 +1261,12 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x00477A => game.r_00477a(regs),
         0x0047C6 => {
             (
-                regs.d0, regs.d1, regs.d4, regs.d5, regs.a0, regs.a4, regs.a5, regs.x, regs.c,
+                regs.d0, regs.d1, regs.d4, regs.d5, regs.a0, regs.a4, regs.a5,
             ) = game.r_0047c6(regs.d0, regs.d1, regs.d4, regs.d5, regs.a4)
         }
         0x004828 => {
             (
-                regs.d0, regs.d1, regs.d4, regs.d5, regs.a4, regs.a5, regs.x, regs.c,
+                regs.d0, regs.d1, regs.d4, regs.d5, regs.a4, regs.a5,
             ) = game.r_004828(regs.d0, regs.d1, regs.d4, regs.d5)
         }
         0x00490C => game.r_00490c(regs),
@@ -1329,10 +1318,10 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x004F5A => game.r_004f5a(regs),
         0x004F6C => game.r_004f6c(regs),
         0x004FD0 => {
-            (regs.d0, regs.x, regs.c) = game.r_004fd0(regs.d0, regs.d4, regs.d5, regs.d6, regs.a5)
+            regs.d0 = game.r_004fd0(regs.d0, regs.d4, regs.d5, regs.d6, regs.a5)
         }
         0x004FF4 => {
-            (regs.d0, regs.x, regs.c) = game.r_004ff4(regs.d0, regs.d4, regs.d5, regs.d6, regs.a5)
+            regs.d0 = game.r_004ff4(regs.d0, regs.d4, regs.d5, regs.d6, regs.a5)
         }
         _ => return false,
     }

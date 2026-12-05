@@ -81,7 +81,7 @@ impl Game {
             return;
         }
         r.d0 = 0x10;
-        (r.d0, r.x, _) = self.r_004424(r.d0, r.a4);
+        (r.d0, _) = self.r_004424(r.d0, r.a4);
         self.t_fly(r);
     }
 
@@ -104,11 +104,11 @@ impl Game {
         self.write8(SPEED, rate);
         let angle = self.read8(a4 + OBJ_NEXT_DIRECTION);
         r.d0 = low_byte(r.d0, angle);
-        (r.d0, r.d1, r.d2, r.x) = self.r_00410c(r.d0, r.d1, r.d2, r.x);
+        (r.d0, r.d1, r.d2) = self.r_00410c(r.d0, r.d1, r.d2);
         (r.d0, r.d1) = self.r_0019c0(r.d0, r.d1, a4);
         (r.d0, r.d1) = self.r_0019da(r.d0, r.d1, a4);
         r.d0 = 8;
-        (r.d1, r.d2, r.x) = self.r_0034de(r.d0, r.d1, r.d2, a4);
+        (r.d1, r.d2) = self.r_0034de(r.d0, r.d1, r.d2, a4);
         let kind = self.read8(a4 + OBJ_NEXT_DIRECTION) >> 5;
         r.d0 = low_byte(r.d0, kind);
         self.write8(a4 + OBJ_KIND, kind);
@@ -150,7 +150,7 @@ impl Game {
         r.d2 = low_byte(r.d2, r.d0 as u8);
         r.d1 = low_byte(r.d1, self.read8(r.a4 + OBJ_NEXT_DIRECTION));
         r.d0 = 0x10;
-        (r.d0, r.x) = self.r_0042fe(r.d0, r.d1, r.d2);
+        r.d0 = self.r_0042fe(r.d0, r.d1, r.d2);
         self.write8(r.a4 + OBJ_NEXT_DIRECTION, r.d0 as u8);
         r.c = false;
         self.t_fly(r);

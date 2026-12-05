@@ -116,7 +116,7 @@ impl Game {
     /// record (d5, a5), `func_0102E8` and the step's routine
     /// (`func_0093F0`), whose d0 is kept in `STEP_RESULT`.  Gives back
     /// the registers the routine leaves.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
+    #[allow(clippy::too_many_arguments)]
     pub fn r_0093ba(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
         if self.read8(STOPPED) != 0 || self.read8(RUNNING) == 0 {
             return (d0, d1, d2, d3, d4, d6, d7, a1, a2, a3, a4, a6);
@@ -135,7 +135,7 @@ impl Game {
 
     /// `func_0093F0`: the routine at `STEP_ROUTINE`.  Gives back the
     /// registers it leaves.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
+    #[allow(clippy::too_many_arguments)]
     pub fn r_0093f0(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
         let routine = self.read32(STEP_ROUTINE);
         let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0: routine, a1, a2, a3, a4, a5, a6, ..Regs::default() };
@@ -166,7 +166,7 @@ impl Game {
         (r.d0, r.d1, r.d6, r.a0, r.a6) = self.r_0003da(r.d2, r.d3, r.d4, r.d5, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
         self.write32(LONG_8A5E, 0xFE00);
         (r.d0, r.d1, r.a0) = self.r_000704(r.d0);
-        r.c = self.r_009822();
+        self.r_009822();
         self.r_0002e6();
         self.r_008624();
         self.write16(CLEARED_D002, 0);
@@ -177,8 +177,8 @@ impl Game {
         self.write32(VIEW, 0);
         self.write16(VIEW_Y_MORE, 0);
         self.write32(LIST, FIRST_LIST);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x, r.c) =
-            self.r_0094d8(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x);
+        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
+            self.r_0094d8(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
         r.unwound = false;
         if self.restarted.is_some() {
             return;
@@ -187,7 +187,7 @@ impl Game {
         self.write8(CLEARED_FA, 0);
         self.write8(CLEARED_FB, 0);
         self.write8(STOPPED, 0);
-        (r.d0, r.a1, r.x, r.c) = self.r_00a63a(ON_START, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.a1) = self.r_00a63a(ON_START, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
         self.write16(WAITED, 0);
         self.i_yield(r, AFTER_SET_UP, Game::r_0092be);
     }
@@ -219,7 +219,7 @@ impl Game {
             }
         }
         self.write16(WAITED, 0);
-        (r.d0, r.a1, r.x, r.c) = self.r_00a51a(ON_END, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.a1) = self.r_00a51a(ON_END, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
         self.i_yield(r, AFTER_WAIT, Game::r_0092e8);
     }
 
@@ -244,7 +244,7 @@ impl Game {
         let r = &mut *regs;
         self.r_00053e(r.d6, COUNTING);
         self.r_0002e0();
-        r.c = self.r_009822();
+        self.r_009822();
         r.unwound = false;
         self.r_01a598(r);
         if self.restarted.is_some() {
@@ -265,9 +265,8 @@ impl Game {
     }
 
     /// `func_009822`: the planes 64 by 64 cells (register 16) and the
-    /// screen 32 cells wide (register 12), to the VDP.  Gives back C
-    /// (clear).
-    pub fn r_009822(&mut self) -> bool {
+    /// screen 32 cells wide (register 12), to the VDP.
+    pub fn r_009822(&mut self) {
         self.write8(REG16_LOW, PLANES_64);
         let reg16 = self.read16(REG16);
         self.write16(CONTROL, reg16);
@@ -275,7 +274,6 @@ impl Game {
         self.write8(REG12_LOW, mode & NARROW);
         let reg12 = self.read16(REG12);
         self.write16(CONTROL, reg12);
-        false
     }
 }
 
@@ -316,7 +314,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x0093FA => game.r_0093fa(),
         0x009800 => game.r_009800(regs),
         0x00981C => game.r_00981c(regs),
-        0x009822 => regs.c = game.r_009822(),
+        0x009822 => game.r_009822(),
         _ => return false,
     }
     true

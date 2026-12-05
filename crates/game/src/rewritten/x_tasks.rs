@@ -188,7 +188,7 @@ impl Game {
                     let high = self.read8(CYCLE_WORD);
                     self.write8(CYCLE_WORD, high.wrapping_add(1));
                 }
-                (d0, a0, _, _) = self.r_00aa00(d4, d5, d6, a0);
+                (d0, a0) = self.r_00aa00(d4, d5, d6, a0);
             }
         }
         (d0, a0)

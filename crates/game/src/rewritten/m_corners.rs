@@ -249,7 +249,7 @@ impl Game {
         let d0 = low_byte(d0, 0x37);
         self.r_0034b6(d0);
         let r = &mut *regs;
-        (r.d0, r.x, r.c) = self.r_004ff4(d0, r.d4, r.d5, r.d6, r.a5);
+        r.d0 = self.r_004ff4(d0, r.d4, r.d5, r.d6, r.a5);
     }
 
     /// `func_00DBBA`, in `LIST_A996` (d0 the place plus 1): unless the
@@ -383,7 +383,7 @@ impl Game {
             self.write8(a5 + OBJ_X_HIGH, x);
             let y = self.read8(a4 + OBJ_Y_HIGH);
             self.write8(a5 + OBJ_Y_HIGH, y);
-            let (_, _, _, a5, _, _) = self.r_0020e2(r.d0, r.d4, d5);
+            let (_, _, _, a5) = self.r_0020e2(r.d0, r.d4, d5);
             let object = self.read8(OBJECT);
             (r.d4, r.a4) = self.r_001cfa(low_byte(r.d4, object));
             let (d0, _) = self.r_001b32(r.d1, r.a4, a5);

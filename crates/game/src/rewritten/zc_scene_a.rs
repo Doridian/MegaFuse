@@ -256,8 +256,9 @@ impl Game {
         let d0 = self.r_000776(FRAMES_SET, FRAMES, a1);
         let kept = self.read32(KEPT_5810);
         self.write32(LOAD_LIST, LIST);
-        let (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c) =
-            self.r_0094d8(d0, d1, d2, d3, d4, d5, d6, d7, FRAMES, a1, a2, a3, a4, a5, a6, x);
+        let (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6) =
+            self.r_0094d8(d0, d1, d2, d3, d4, d5, d6, d7, FRAMES, a1, a2, a3, a4, a5, a6);
+        let c = false;
         if self.restarted.is_some() {
             return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c);
         }
@@ -517,7 +518,7 @@ impl Game {
         self.zc_object(r, OBJ7);
         if self.read8(r.a4 + OBJ_11) != 0 {
             self.zc_object(r, OBJ6);
-            (r.d0, r.d1, r.d2, r.a0, r.x, r.c) = self.r_006e7c(r.d1, r.d2, r.a0, r.a4, r.a5);
+            (r.d0, r.d1, r.d2, r.a0, r.c) = self.r_006e7c(r.d1, r.d2, r.a0, r.a4, r.a5);
             if !r.c {
                 return;
             }
@@ -600,7 +601,7 @@ impl Game {
             self.write8(r.a4 + OBJ_FACING, 0);
         }
         (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, _) = self.r_01c558(r.d0, r.d1, r.d2, r.d5, r.a4);
-        (r.d0, r.d1, r.d2, r.a0, r.x, r.c) = self.r_006e7c(r.d1, r.d2, r.a0, r.a4, r.a5);
+        (r.d0, r.d1, r.d2, r.a0, r.c) = self.r_006e7c(r.d1, r.d2, r.a0, r.a4, r.a5);
         if r.c {
             (r.d4, r.a0, r.a4, r.x, r.c) = self.r_01c716(r.d0);
         }
@@ -618,7 +619,7 @@ impl Game {
         (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_01c558(r.d0, r.d1, r.d2, r.d5, r.a4);
         if self.read8(r.a4 + OBJ_27) == 0 {
             r.d0 = self.r_0015e6(r.a4);
-            (r.d0, r.d1, r.d2, r.a0, r.x, r.c) = self.r_006e7c(r.d1, r.d2, r.a0, r.a4, r.a5);
+            (r.d0, r.d1, r.d2, r.a0, r.c) = self.r_006e7c(r.d1, r.d2, r.a0, r.a4, r.a5);
             if r.c {
                 self.write8(r.a4 + OBJ_27, 1);
             }
@@ -761,7 +762,7 @@ impl Game {
     fn zc_jump(&mut self, r: &mut Regs, next: u32, rate: u16, count: u16) {
         self.write32(r.a4 + OBJ_SAVED, next);
         self.write32(r.a4 + OBJ_ROUTINE, JUMP);
-        (r.d0, r.x, _) = self.r_004fd0(r.d0, r.d4, r.d5, r.d6, r.a5);
+        r.d0 = self.r_004fd0(r.d0, r.d4, r.d5, r.d6, r.a5);
         self.write16(r.a4 + OBJ_RATE, rate);
         self.write16(r.a4 + OBJ_26, count);
         self.write8(r.a4 + OBJ_FACING, 1);
