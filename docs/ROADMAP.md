@@ -102,7 +102,7 @@ source with `.if`s, using us's names (docs/LAYOUT.md, "US and EU").
 - No asm in the port: the 68000 code is all translated, and so is the
   Z80 sound driver (done: tools/zrecomp.py).
 
-### Next: interfaces (under way: steps 1 and 2 done)
+### Next: interfaces (under way: steps 1 to 3 done)
 
 The rewrite is done (docs/PORT.md, "Rewriting"): every routine is
 readable Rust and nothing stays translated.  But each still has the
@@ -202,6 +202,21 @@ merging):
    direction), registers it only passes through dropped, its callers
    changed with it.  Done when no `too_many_arguments` or
    `type_complexity` allow is left.
+   (Done, in three batches by address: below 0x7000, to 0xFFFF, the
+   rest, and a last pass over what waited on another batch's
+   signatures.)  No such allow is left.  A routine takes what it
+   reads and gives back what its callers read (routine_outputs): up
+   to three values as they are, more as a named struct (`Slot`, an
+   index and its record's address, for an object, a sprite record or
+   a task; `Made`, what `func_001222` leaves; `Shown`, `Started`,
+   `Counted`, `Walked` and the like), with a `put` where a caller on
+   `Regs` takes them back into its registers.  Arguments no callee
+   reads went, round by round up to the roots.  Routines on `Regs`
+   went from 1011 to 1076: each new one hands the whole register
+   file to a routine that dispatches through a table (`func_0094D8`'s
+   COMMANDS, `func_010578`, the decoder's NEXT_BYTE, the families'
+   calls through `func_0053A6`, `func_001C96`, `func_0005C0`, ...),
+   or only on to one that does; they go with the families (step 4).
 4. The families: each family's routines (an object's, a task's, a
    scene's) take a context of what that family uses (the object and
    its task, say) in place of `Regs`.  The pointers stay in RAM as the
