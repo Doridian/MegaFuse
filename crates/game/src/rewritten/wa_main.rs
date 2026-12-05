@@ -56,6 +56,28 @@ const WORK_LONGS: u32 = 0x1800;
 /// Set while `func_009086` looks for the adaptor.
 const PROBE: u32 = 0xFFFF_80C3;
 
+/// The original's time in the reset's long loops, 68000 cycles as the
+/// translation counts them, spent only with `Game::original_time`
+/// ([`Game::spend`]; at power on the interrupts are masked, at a soft
+/// reset the vertical blank's handler comes in them): a long of RAM
+/// cleared (`move.l` 12, `dbra` 10: 0x7B0A, 0x7C22), a word of the
+/// checksum (`add.w` 8, `dbra` 10: 0x7BE2), 4 more when its count runs
+/// out and the outer `dbra`'s 10 (0x7BE8).  The checksum is some 75
+/// frames of the original's (the ROM's 523,520 words), the clearing 4.
+const CLEAR_LONG: u32 = 22;
+const SUM_WORD: u32 = 18;
+const SUM_OUTER: u32 = 14;
+/// At power on, the same for the part before the VDP's registers
+/// (0x7AAE-0x7AE4, 192), a register (`move.b` 8, `move.w` 8, `add.w`
+/// 4, `dbra` 10), a byte of the Z80's program (`move.b` 12, the Z80's
+/// bus 1, `dbra` 10) and a long of CRAM or VSRAM (`move.l` 12, `dbra`
+/// 10), so the VDP is set where in the first frame the original sets
+/// it (the first frame's picture).
+const POWER_ON_START: u32 = 192;
+const VDP_REGISTER: u32 = 30;
+const Z80_BYTE: u32 = 23;
+const COLOUR_LONG: u32 = 22;
+
 /// Cleared by each pass of the main loop.
 const CLEARED_6A: u32 = 0xFFFF_806A;
 /// Set to 1 before the step; the vertical interrupt clears it.
@@ -117,6 +139,7 @@ impl Game {
             self.r_003486(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5, r.a6);
         for k in 0..WORK_LONGS {
             self.write32(WORK + 4 * k, 0);
+            self.spend(CLEAR_LONG);
         }
         r.d0 = low_word(r.d0, 0xFFFF);
         r.d1 = 0;
@@ -150,7 +173,9 @@ impl Game {
             self.write32(busreq + TO_TMSS, SEGA);
         }
         let _ = self.read16(control);
+        self.spend(POWER_ON_START);
         for _ in 0..VDP_REGISTERS {
+            self.spend(VDP_REGISTER);
             word = low_byte(word, self.read8(at));
             at += 1;
             self.write16(control, word as u16);
@@ -169,6 +194,7 @@ impl Game {
             let b = self.read8(at);
             at += 1;
             self.write8(z80_ram + k, b);
+            self.spend(Z80_BYTE);
         }
         self.write16(z80_reset, 0);
         self.write16(busreq, 0);
@@ -178,6 +204,7 @@ impl Game {
         for _ in 0..=u32::from(ram_longs) {
             sp = sp.wrapping_sub(4);
             self.write32(sp, 0);
+            self.spend(CLEAR_LONG);
         }
         // two register words (the address step among them), then
         // CRAM's write command and its longs cleared
@@ -188,6 +215,7 @@ impl Game {
         }
         for _ in 0..CRAM_LONGS {
             self.write32(data, 0);
+            self.spend(COLOUR_LONG);
         }
         // VSRAM's write command and its longs cleared
         let command = self.read32(at);
@@ -195,6 +223,7 @@ impl Game {
         self.write32(control, command);
         for _ in 0..VSRAM_LONGS {
             self.write32(data, 0);
+            self.spend(COLOUR_LONG);
         }
         for _ in 0..PSG_BYTES {
             let b = self.read8(at);
@@ -228,10 +257,12 @@ impl Game {
             sum = s;
             r.x = carry;
             r.c = carry;
+            self.spend(SUM_WORD);
             inner = inner.wrapping_sub(1);
             if inner != 0xFFFF {
                 continue;
             }
+            self.spend(SUM_OUTER);
             outer = outer.wrapping_sub(1);
             if outer == 0xFFFF {
                 break;

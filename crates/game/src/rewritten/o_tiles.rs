@@ -54,6 +54,15 @@ const KEPT_BITS: u16 = 0x87FF;
 const DATA: u32 = 0xC00000;
 const CONTROL: u32 = 0xC00004;
 
+/// The original's time for each of `func_0100AE`'s words but the
+/// decoder's (`decode.rs`'s `LZ_BITS`): `move.w` 8, `bsr.w` 18,
+/// `func_010102` within a run 64, `bcc.s` 10; the `or.w` 12; and at a
+/// run's end, but the last, `func_010102`'s 306 more (to its DMA,
+/// `func_00B9D0`, and the next run's start, `func_010156`).
+const MAP_WORD: u32 = 100;
+const MAP_OR: u32 = 12;
+const MAP_RUN: u32 = 306;
+
 fn low_byte(reg: u32, b: u8) -> u32 {
     (reg & 0xFFFF_FF00) | u32::from(b)
 }
@@ -87,12 +96,18 @@ impl Game {
                 return (d0, d1, d3, d4, d5, d6, d7, a1, a2, a3, a5, a6, x);
             }
             if or_word {
+                self.spend(MAP_OR);
                 d0 = low_word(d0, d0 as u16 | self.read16(OR_WORD));
             }
+            self.spend(MAP_WORD);
             self.write16(a6, d0 as u16);
             a6 = a6.wrapping_add(2);
             let done;
+            let left = self.read8(RUN_LEFT);
             (d0, _, a6, x, done) = self.r_010102(d0, a0, a6);
+            if left == 1 && !done {
+                self.spend(MAP_RUN);
+            }
             if done {
                 return (d0, kept_d1, d3, d4, d5, d6, d7, a1, a2, a3, a5, kept_a6, x);
             }

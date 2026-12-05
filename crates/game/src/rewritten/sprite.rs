@@ -26,6 +26,10 @@ const SET_TABLE: u32 = 0x000C9A;
 const HEAD: u32 = 0xFFFF8AB4;
 const TAIL: u32 = 0xFFFF8AD4;
 const AREA_LONGS: u32 = 0x210;
+/// The original's time for a long of the area cleared (`move.l` 12,
+/// `dbra` 10: 0x71A; some 11,600 cycles at each scene's start), spent
+/// only with `Game::original_time` ([`Game::spend`]).
+const CLEAR_LONG: u32 = 22;
 /// The sets: two longs each, the frames' table and a table of each
 /// frame's cost (`func_000776`).
 const SETS: u32 = 0xFF8A74;
@@ -138,6 +142,7 @@ impl Game {
         self.write8(LIMIT, 2);
         for k in 0..AREA_LONGS {
             self.write32(HEAD + 4 * k, 0);
+            self.spend(CLEAR_LONG);
         }
         self.write8(HEAD + DEPTH_FIELD, 0);
         self.write8(HEAD + NEXT, 1);

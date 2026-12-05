@@ -15,6 +15,12 @@ const FIRST_LOW: u32 = 0xFFFF_80D1;
 const PACKED: u32 = 0xFFFF_930A;
 /// At most this many colours from `func_0093FC`.
 const MOST: u16 = 0x40;
+/// The original's time in `func_0093FC`, spent only with
+/// `Game::original_time` ([`Game::spend`]): its start and end (270),
+/// each eight colours' byte of top bits (26) and each colour (124).
+const UNPACK: u32 = 270;
+const UNPACK_EIGHT: u32 = 26;
+const UNPACK_COLOUR: u32 = 124;
 /// Set while the colours are being changed (`func_0094B2`); while it
 /// is, `func_0094C8` doesn't call `func_00858A`.
 const CHANGING: u32 = 0xFFFF_92F8;
@@ -55,10 +61,13 @@ impl Game {
         }
         let mut at = COLOURS + 2 * u32::from(self.read8(FIRST_LOW));
         let mut from = self.read32(PACKED);
+        self.spend(UNPACK);
         loop {
             let mut high = self.read8(from);
             from += 1;
+            self.spend(UNPACK_EIGHT);
             for _ in 0..8 {
+                self.spend(UNPACK_COLOUR);
                 let packed = self.read8(from);
                 from += 1;
                 let top = u16::from(high & 0x80) << 1;

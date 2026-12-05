@@ -113,7 +113,9 @@ def check(script, n, tmp, a):
     port = os.path.join(tmp, name + '-port.wav')
     orig = os.path.join(tmp, name + '-orig.wav')
     cmd = [PORT, 'baserom.us.bin',
-           '--frames', str(n), '--every', '0', '--wav', port]
+           '--frames', str(n), '--every', '0', '--wav', port,
+           # the port's time as the original's (docs/PORT.md, "Time")
+           '--original-time']
     mt = ['nice', os.path.join(TOP, 'tools/mdtrace'), '--frames',
           str(n + a.window), '--wav', orig, 'baserom.us.bin']
     if script:

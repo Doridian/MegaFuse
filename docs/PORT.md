@@ -78,8 +78,8 @@ Two builds, then:
 - the port (`cargo build --release -p megafuse`): the rewrites. It no
   longer keeps the console's time where they run, so it parts from the
   original's frame-for-frame run once timing matters (the random numbers
-  take in the frame count): two look-ups rewritten, stage-1-1 is the same
-  to frame 464.
+  take in the frame count; with `--original-time` it spends the
+  original's time where its work takes frames: "Time", below).
 - the exact build (`make exact`: `--features exact`, in
   `target/exact/`): the translation everywhere, the console's time to the
   cycle. tools/port_check.py, tools/timeline_check.py and
@@ -384,6 +384,38 @@ and clock, frame by frame) and shows the first instruction where they
 part. Every pad script's frames should hash the same; where they don't,
 it is a time the port has wrong or a translation that does something
 else (both turn up the same way: the first instruction that differs).
+
+The port (the rewrites) keeps none of that: in play it spends none of
+the original's time, only the waits (the frame's, the Z80's, a DMA's),
+so where the original works for longer than a frame it is ahead: the
+reset's checksum (some 75 frames), the LZ decoding of a screen's
+graphics (the title's some 130 frames, each intro scene's 50 to 110),
+some 210 frames by the title.  The pad scripts, timed for the
+original, would land on other screens.  For the checks and scripted
+runs only, `megafuse --original-time` (`Game::original_time`; never
+in the window, netplay or the browser) makes the rewrites spend the
+original's time there: `self.spend(cycles)` (`crates/game/src/lib.rs`),
+nothing without the switch, else the cycles pass with the bus
+refresh's 2 in every 128 and the frame's events in them.  The counts
+are named constants where they are spent, each the translation's
+cycles for the instructions it stands for (`insn`'s base times, as
+`--timeline-at` shows them): the reset's checksum, its clearing of RAM
+and its setting of the VDP and the Z80 (`wa_main.rs`), the copy of the
+Z80's program (`k_z80.rs`), the two decoders a bit, a byte or a block
+at a time (`decode.rs`), the loader's words and patterns (`i_load.rs`),
+a map's words (`o_tiles.rs`), colours (`i_palette.rs`), a DMA's setting
+up (`k_vdp.rs`), the task and sprite lists cleared at a scene's start
+(`task.rs`, `sprite.rs`) and the vertical interrupt's handler
+(`wa_vint.rs`, but for its DMAs, whose time the port keeps).  Each
+load then takes the original's time to some tenths of a frame.  It
+isn't to the cycle: the rest of the game's code still spends nothing,
+so a frame that ends while a loader runs has more or less of it done
+(its RAM differs), and a pass of the main loop that in the original
+just misses the vertical blank after a load (the intro's second scene,
+frame 1804, by 0.07 frames) catches it in the port: one pass more, and
+from there the frame count, so the random numbers, differ.
+tools/port_check.py and tools/sound_check.py pass the switch (the
+exact build ignores it).
 
 ## Sound
 

@@ -14,6 +14,10 @@ const Z80: u32 = 0xA00000;
 /// little-endian word at 6 in it.
 const PROGRAM: u32 = 0x0F8000;
 const PROGRAM_LENGTH: u32 = PROGRAM + 6;
+/// The original's time for a byte of the copy, spent only with
+/// `Game::original_time` ([`Game::spend`]): `move.b` 12 and the
+/// Z80's bus 1, `dbra` 10 (0xB820; some 6,500 bytes, a frame).
+const COPY_BYTE: u32 = 23;
 
 impl Game {
     /// `func_00B7F4`: the Z80's program (`PROGRAM`) copied into its
@@ -32,6 +36,7 @@ impl Game {
         for k in 0..count {
             let byte = self.read8(PROGRAM + k);
             self.write8(Z80 + k, byte);
+            self.spend(COPY_BYTE);
         }
         self.r_00b832();
         self.write16(BUSREQ, 0);

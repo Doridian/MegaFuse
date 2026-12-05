@@ -402,6 +402,7 @@ fn run_routine(rom: &[u8], entry: u32, inp: &str, out_path: &str) -> Result<Stri
 const USAGE: &str = "usage: megafuse [ROM] [--no-sprite-limit] [--host ROOM | --join ROOM] [--players N] [--delay N] [--signal URL]
                 [--stun URL]... [--turn URL]... [--turn-user NAME] [--turn-password PASSWORD]
        megafuse ROM --frames N [--input FILE] [--every N] [--ram PREFIX] [--shot PREFIX] [--wav FILE] [--no-sprite-limit]
+                [--original-time]
        megafuse ROM --loopback N --input FILE --frames N [--latency MS] [--late MS] [--speed X]
 Without a ROM, a file dialog asks for Mega Bomberman's (the US version).";
 
@@ -429,6 +430,7 @@ fn main() {
     let mut ztimeline = None;
     let mut headless = false;
     let mut restore_check = false;
+    let mut original_time = false;
     let mut join: Option<netplay::Join> = None;
     let mut players = 2;
     let mut delay = netplay::DELAY;
@@ -477,6 +479,7 @@ fn main() {
             "--ztimeline" => ztimeline = Some(next(&mut i)),
             "--vram" => h.vram_prefix = Some(next(&mut i)),
             "--restore-check" => restore_check = true,
+            "--original-time" => original_time = true,
             "--no-sprite-limit" => h.unlimited = true,
             "--host" | "--join" => {
                 let host = a == "--host";
@@ -600,6 +603,8 @@ fn main() {
     }
     let h_frames = frames_wanted;
     let mut game = game::Game::new(rom, Box::new(md));
+    // the checks' runs only (docs/PORT.md, "Time"), never play's
+    game.original_time = original_time;
     if let Some(p) = timeline {
         let f = std::fs::File::create(&p).unwrap_or_else(|e| {
             eprintln!("{p}: {e}");

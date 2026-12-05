@@ -135,15 +135,23 @@ translation), the scheduler check doesn't reach the interrupt, the
 reset or the main loop's pass, and rewrite_check leaves out what can't
 run on its own (`NOT_ALONE`, 23 routines).  Those run only in the
 port's own run, which parts from the original's once timing matters.
-A switch that makes the port spend the original's time (below) would
-let port_check run the port too.
+The switch that makes the port spend the original's time (below) lets
+port_check run the port too, to where its time parts.
 
-**The port's time** (decided): in play the port spends none of the
-original's waiting (the reset's checksum, some 80 frames; the LZ
+**The port's time** (decided, done): in play the port spends none of
+the original's waiting (the reset's checksum, some 80 frames; the LZ
 decoding of the title's graphics, some 125; it is some 210 frames
 ahead by the title), so the pad scripts, timed for the original, land
-on other screens in it.  A switch for the checks and scripted runs
-only, never in play, makes it spend that time.
+on other screens in it.  `megafuse --original-time`, for the checks
+and scripted runs only, never in play, makes it spend that time
+(docs/PORT.md, "Time"): every script now has the original's RAM to
+frame 462 and from 870 to 1749 (between, the loads' frames differ),
+and the same screens to 1747 (before: the RAM from frame 0, the
+screens some 75 frames in).  At frame 1804 the intro's second scene's
+pass catches a vertical blank the original misses by 0.07 frames, and
+the frame count differs from there.  Past that would take the time of
+the game's other code (the main loop's pass before and after a load,
+the sprites), routine by routine.
 
 **The steps,** each a commit that keeps every check passing (as in the
 rewrite: an area at a time, up to three agents, the main thread

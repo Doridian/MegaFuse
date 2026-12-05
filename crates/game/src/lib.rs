@@ -111,6 +111,12 @@ pub struct Game {
     /// Tests: the clock past which a routine run on its own is taken to
     /// wait for ever (a wait whose end the snapshot can't bring).
     pub deadline: Option<u64>,
+    /// The original's time (docs/PORT.md, "Time"): for the checks and
+    /// scripted runs only (`megafuse --original-time`), never in play,
+    /// the rewrites spend the time the original takes where it works
+    /// for longer than a frame ([`Game::spend`]), so the pad scripts,
+    /// timed for the original, land on the same screens.
+    pub original_time: bool,
 }
 
 /// What the 68000's side keeps: work RAM, the time, the interrupt mask,
@@ -249,6 +255,7 @@ impl Game {
             timeline: None,
             restarted: None,
             deadline: None,
+            original_time: false,
         }
     }
 
@@ -468,6 +475,28 @@ impl Game {
         self.pending = 0;
         while self.clock >= self.seg_end && self.boundary() {}
         self.check_deadline();
+    }
+
+    /// Work the port does at once and the original takes `cycles` of
+    /// the 68000 over (a decoder's byte, the reset's checksum; a few
+    /// instructions at a time): with [`Game::original_time`] they pass
+    /// as the original's would, with the frame's events in them and
+    /// the bus refresh's 2 cycles in every 128 (one due while the
+    /// 68000 waited taken at once); in play nothing.
+    #[inline]
+    pub fn spend(&mut self, cycles: u32) {
+        if self.original_time {
+            self.clock += self.pending;
+            self.pending = 0;
+            self.refresh_due = self.refresh_due.max(self.clock);
+            self.clock += u64::from(cycles) * 7;
+            while self.clock >= self.refresh_due {
+                self.clock += REFRESH_TAKES;
+                self.refresh_due += REFRESH_EVERY + REFRESH_TAKES;
+            }
+            while self.clock >= self.seg_end && self.boundary() {}
+            self.check_deadline();
+        }
     }
 
     fn check_deadline(&self) {

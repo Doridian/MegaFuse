@@ -31,6 +31,10 @@ const MADE: u32 = 0xFFA3FE;
 /// The task area cleared at the start: from `COUNT`, 0x259 longs.
 const AREA: u32 = 0xFF80F0;
 const AREA_LONGS: u32 = 0x259;
+/// The original's time for a long of the area cleared (`move.l` 12,
+/// `dbra` 10: 0x37E; some 13,000 cycles at each scene's start), spent
+/// only with `Game::original_time` ([`Game::spend`]).
+const CLEAR_LONG: u32 = 22;
 
 /// The slot (`func_000B5A`'s records) the task running has: its index
 /// and its address.
@@ -75,6 +79,7 @@ impl Game {
         const NOTHING: u32 = 0x3D8;
         for k in 0..AREA_LONGS {
             self.write32(AREA + 4 * k, 0);
+            self.spend(CLEAR_LONG);
         }
         // the head: index 0, its next the tail
         self.write8(HEAD + PRIORITY, 1);

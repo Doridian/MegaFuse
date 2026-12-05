@@ -66,6 +66,13 @@ const KEPT_2: u32 = 0xFFFF_9E70;
 const BACKDROP_BUSY: u16 = 0x000E;
 const BACKDROP_DEFAULT: u16 = 0xFFFF;
 
+/// The original's time around the decoder (`decode.rs`'s `LZ_BITS`):
+/// `func_00956C`'s word, but for the decoder's two bytes (its caller's
+/// `jsr` 20, 150), and `func_0095D0`'s loop for each (`move.w` 8,
+/// `dbra` 10).
+const LOAD_WORD: u32 = 170;
+const PATTERN_WORD: u32 = 18;
+
 fn low_byte(reg: u32, b: u8) -> u32 {
     (reg & 0xFFFF_FF00) | u32::from(b)
 }
@@ -142,6 +149,7 @@ impl Game {
 
     /// `func_00956C` on `r` (d2 changed: the caller keeps it).
     fn i_load_word(&mut self, r: &mut Regs) {
+        self.spend(LOAD_WORD);
         r.a0 = self.read32(NEXT_BYTE);
         let routine = r.a0;
         r.unwound = false;
@@ -221,6 +229,7 @@ impl Game {
                 break;
             }
             self.write16(r.a6, r.d0 as u16);
+            self.spend(PATTERN_WORD);
             r.a6 += 2;
             r.c = false;
             let left = (r.d4 as u16).wrapping_sub(1);

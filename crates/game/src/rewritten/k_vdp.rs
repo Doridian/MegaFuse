@@ -22,6 +22,14 @@ const REG15: u32 = 0xFFFF_F022;
 const REG17: u32 = 0xFFFF_F026;
 const REG18: u32 = 0xFFFF_F028;
 const DMA_ON: u16 = 1 << 4;
+/// The original's time in `func_00B9D0` (before its call of
+/// `func_00B9F6`, after it) and `func_00B9F6` (to the DMA, after it),
+/// spent only with `Game::original_time` ([`Game::spend`]): the
+/// loaders (`i_load.rs`) make a DMA every few hundred words.
+const DMA_CALL: u32 = 142;
+const DMA_CALLED: u32 = 76;
+const DMA_SET: u32 = 408;
+const DMA_DONE: u32 = 162;
 
 /// The Z80's bus request (bit 8 written: the 68000 wants the bus; bit
 /// 0 read: set until the Z80 has let it go).
@@ -217,7 +225,9 @@ impl Game {
         let length = self.read16(DMA_LENGTH);
         let to = self.read16(DMA_TO);
         let from = self.read32(DMA_FROM);
+        self.spend(DMA_CALL);
         let a0 = self.r_00b9f6(from, to, (length >> 8) as u8, length as u8);
+        self.spend(DMA_CALLED);
         self.set_ipl(ipl);
         a0
     }
@@ -228,6 +238,7 @@ impl Game {
     /// bus taken meanwhile (and left as it was); its first word written
     /// again by hand after it.  Gives back a0 (`from`).
     pub fn r_00b9f6(&mut self, from: u32, to: u16, length_high: u8, length_low: u8) -> u32 {
+        self.spend(DMA_SET);
         let reg1 = self.read16(REG1);
         self.write16(CONTROL, reg1 | DMA_ON);
         let bus = self.read16(BUSREQ) ^ 0x100;
@@ -254,6 +265,7 @@ impl Game {
         let word = self.read16(from);
         self.write16(DATA, word);
         self.write16(BUSREQ, bus);
+        self.spend(DMA_DONE);
         from
     }
 }

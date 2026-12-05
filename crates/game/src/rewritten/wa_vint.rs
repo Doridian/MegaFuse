@@ -35,6 +35,13 @@ const COUNT_1: u32 = 0xFFFF_80D4;
 const COUNT_2: u32 = 0xFFFF_A400;
 /// Set to 1 by the main loop before its step; cleared here.
 const STEPPING: u32 = 0xFFFF_9432;
+/// The original's time in the handler, spent only with
+/// `Game::original_time` ([`Game::spend`]), but for its DMAs' (which
+/// the port's take too): when a frame is `READY` (some 6,400 cycles in
+/// all, the step starts that much into the frame) and when none is (a
+/// loader runs for frames: the step isn't done).
+const READY_TIME: u32 = 4762;
+const NOT_READY: u32 = 658;
 
 /// The DMAs of a frame: work RAM to VRAM 0xFE00 (0x100 words: the
 /// sprite table where `func_00841E` puts it, register 5), to VRAM
@@ -91,7 +98,10 @@ impl Game {
         let busy = self.read8(BUSY);
         self.write8(BUSY, busy.wrapping_add(1));
         let mut d0 = 0;
-        if self.read8(READY) != 0 {
+        if self.read8(READY) == 0 {
+            self.spend(NOT_READY);
+        } else {
+            self.spend(READY_TIME);
             for dma in [SPRITES, SCROLL, VSCROLL] {
                 let _ = self.wa_dma(&dma);
             }

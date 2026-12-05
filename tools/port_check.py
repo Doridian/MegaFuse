@@ -3,15 +3,22 @@
 
     tools/port_check.py [SCRIPT...] [--frames N]
 
-Runs the port (target/release/megafuse, `cargo build --release`) and the
-original in Genesis Plus GX (tools/mdtrace) on each pad script
-(tools/inputs/, all by default; `none` for no input) with --hashes: each
-frame's CRC-32 of work RAM (to the stack, 0xFE00: the port's stack is
-its locals) and of the picture.  The port keeps the console's time
-(docs/PORT.md, "Time"), so every frame should be the same.  The first
-that isn't is run again on both and dumped: the RAM bytes that differ,
-the pixels (and lines) that do.  tools/timeline_check.py finds the
-instruction where a run parts.
+Runs the exact build (target/exact/release/megafuse, `make exact`;
+MEGAFUSE= another) and the original in Genesis Plus GX (tools/mdtrace)
+on each pad script (tools/inputs/, all by default; `none` for no input)
+with --hashes: each frame's CRC-32 of work RAM (to the stack, 0xFE00:
+the port's stack is its locals) and of the picture.  The exact build
+keeps the console's time (docs/PORT.md, "Time"), so every frame should
+be the same.  The first that isn't is run again on both and dumped: the
+RAM bytes that differ, the pixels (and lines) that do.
+tools/timeline_check.py finds the instruction where a run parts.
+
+The port (MEGAFUSE=target/release/megafuse) runs with --original-time
+(the exact build ignores it): it spends the original's time where its
+work takes frames (docs/PORT.md, "Time"), so the scripts land on the
+same screens, but not to the cycle: while a loader runs, a frame ends
+with more or less of it done, and its RAM differs.  So the report also
+says how many frames have the same RAM and the last that has.
 """
 import argparse
 import os
@@ -71,8 +78,8 @@ def ram_diff(a, b):
 
 
 def run(script, frames, out, extra_port, extra_orig):
-    port = [PORT, 'baserom.us.bin',
-            '--frames', str(frames), '--every', '0'] + extra_port
+    port = [PORT, 'baserom.us.bin', '--frames', str(frames), '--every', '0',
+            '--original-time'] + extra_port
     orig = ['nice', os.path.join(TOP, 'tools/mdtrace'), '--frames',
             str(frames)] + extra_orig + ['baserom.us.bin']
     if script:
@@ -97,7 +104,8 @@ def hashes(path):
 
 
 def check(script, frames, tmp):
-    """(name, frames the same, why the next isn't)."""
+    """(name, frames the same, why the next isn't, how many have the same
+    RAM and the last that has)."""
     name = os.path.basename(script)[:-4] if script else 'none'
     base = os.path.join(tmp, name)
     ok = run(script, frames, base, ['--hashes', base + '-p.txt'],
@@ -105,10 +113,12 @@ def check(script, frames, tmp):
     p, o = hashes(base + '-p.txt'), hashes(base + '-o.txt')
     bad = next((f for f in range(frames) if p.get(f) != o.get(f)), None)
     if bad is None:
-        return name, frames, None
+        return name, frames, None, None
+    ram = [f for f in range(frames) if f in p and p[f][0] == o.get(f, ('',))[0]]
+    same = (len(ram), ram[-1] if ram else -1)
     if bad not in p:
         return name, bad, 'the port stopped: %s' % (
-            ' '.join(ok) if ok is not True else 'no frame')
+            ' '.join(ok) if ok is not True else 'no frame'), same
     # that frame (frame `bad` is the one run as the bad+1st), dumped
     n = bad + 1
     run(script, n, base, ['--every', str(n), '--ram', base + '-pr',
@@ -126,7 +136,7 @@ def check(script, frames, tmp):
     pix = screens(base + '-o', base + '-p', n, 0)
     if pix:
         why.append(pix)
-    return name, bad, '; '.join(why) or 'hashes differ'
+    return name, bad, '; '.join(why) or 'hashes differ', same
 
 
 def screens(orig, port, f, s):
@@ -158,10 +168,11 @@ def main():
     tmp = tempfile.mkdtemp(prefix='port-', dir=os.path.join(TOP, 'build'))
     bad = 0
     for sc in scripts:
-        name, last, why = check(sc, a.frames, tmp)
+        name, last, why, same = check(sc, a.frames, tmp)
         if why:
             bad += 1
-            print('%-16s same to frame %d, then %s' % (name, last, why))
+            print('%-16s same to frame %d, then %s; RAM the same in %d '
+                  'frames, the last %d' % ((name, last, why) + same))
         else:
             print('%-16s ok to frame %d' % (name, last))
     print('kept in %s' % tmp)
