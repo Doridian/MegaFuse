@@ -666,7 +666,9 @@ impl Game {
     /// drawn), to the line's end, or the vertical blank's (line 261),
     /// then on from each line's start.
     pub(crate) fn dma(&mut self) {
+        let mut ran = false;
         while let Some((source, words, vram)) = self.hw.take_dma() {
+            ran = true;
             // the 68000 is held meanwhile: its memory can be read now
             let data = (0..words)
                 .map(|k| self.read16((source & 0xFF_0000) | (source.wrapping_add(2 * k) & 0xFFFF)))
@@ -680,6 +682,20 @@ impl Game {
                 self.pending = 0;
             }
         }
+        // The lines the DMA ran over start before the 68000 goes on:
+        // their windows (`dma_progress`) are written to VRAM at the
+        // address the DMA set, before the next access can move it.  The
+        // translation's next instruction does it (`insn`); a rewrite
+        // spends no time, so its next write (the DMA's end, a new
+        // address) would come first and the rest of the DMA land there
+        // (`func_0082FA`'s patterns, 0x620 bytes with the picture off,
+        // in the plane's map at 0xE61C: the SEGA logo scattered).
+        #[cfg(not(feature = "exact"))]
+        if ran {
+            self.pass(0);
+        }
+        #[cfg(feature = "exact")]
+        let _ = ran;
     }
 
 }
