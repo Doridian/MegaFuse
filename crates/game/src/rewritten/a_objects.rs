@@ -61,69 +61,63 @@ const BACKDROP_DEFAULT: u16 = 0xFFFF;
 impl Game {
     /// `func_0018C4`: the object at the cell next to the task at a6 in
     /// direction `d0` (`MOVE_X`, `MOVE_Y`), `func_00192A`.  d1 and a0 are
-    /// kept.  Gives back d0, d1, a0, X and C (set when one is there).
-    pub fn r_0018c4(&mut self, d0: u32, d1: u32, a0: u32, a6: u32) -> (u32, u32, u32, bool, bool) {
+    /// kept.  Gives back d0, d1, a0 and C (set when one is there).
+    pub fn r_0018c4(&mut self, d0: u32, d1: u32, a0: u32, a6: u32) -> (u32, u32, u32, bool) {
         let direction = d0 as u8 as i8 as i32 as u32;
         let position = self.read32(a6 + TASK_POSITION);
         let step_x = self.read8(MOVE_X.wrapping_add(direction)) as i8 as i16 as u16;
         let x = ((position >> 16) as u16).wrapping_add(step_x) & 0xFFF0;
         let step_y = self.read8(MOVE_Y.wrapping_add(direction)) as i8 as i16 as u16;
-        let (y, carry) = (position as u16).overflowing_add(step_y);
+        let y = (position as u16).wrapping_add(step_y);
         self.write32(LOOKED_FOR, u32::from(x) << 16 | u32::from(y & 0xFFF0));
-        let (d0, x, c) = self.r_00192a(d0, carry);
-        (d0, d1, a0, x, c)
+        let (d0, c) = self.r_00192a(d0);
+        (d0, d1, a0, c)
     }
 
     /// `func_0018F8`: the object at the cell of `POSITION`
     /// (`func_00192A`).  Gives back d0 and C.
-    pub fn r_0018f8(&mut self, x: bool) -> (u32, bool) {
+    pub fn r_0018f8(&mut self) -> (u32, bool) {
         let cell = self.read32(POSITION) & CELL_MASK;
-        let (d0, _, c) = self.look_for(cell, x);
-        (d0, c)
+        self.look_for(cell)
     }
 
     /// `func_00190A`: the object at the cell of the object at a4.  Gives
-    /// back d0, X and C.
-    pub fn r_00190a(&mut self, a4: u32, x: bool) -> (u32, bool, bool) {
+    /// back d0 and C.
+    pub fn r_00190a(&mut self, a4: u32) -> (u32, bool) {
         let cell = self.read32(a4 + OBJ_POSITION) & CELL_MASK;
-        self.look_for(cell, x)
+        self.look_for(cell)
     }
 
     /// `func_00191C`: the object at the cell of the task at a6.  Gives
     /// back d0 and C.
-    pub fn r_00191c(&mut self, a6: u32, x: bool) -> (u32, bool) {
+    pub fn r_00191c(&mut self, a6: u32) -> (u32, bool) {
         let cell = self.read32(a6 + TASK_POSITION) & CELL_MASK;
-        let (d0, _, c) = self.look_for(cell, x);
-        (d0, c)
+        self.look_for(cell)
     }
 
     /// `LOOKED_FOR` = `cell`, then `func_00192A`.
-    fn look_for(&mut self, cell: u32, x: bool) -> (u32, bool, bool) {
+    fn look_for(&mut self, cell: u32) -> (u32, bool) {
         self.write32(LOOKED_FOR, cell);
-        self.r_00192a(cell, x)
+        self.r_00192a(cell)
     }
 
     /// `func_00192A`: the first object in use (and its `OBJ_FLAGS` not
     /// negative) whose position is in the cell `LOOKED_FOR`.  Gives back
     /// d0 (its index; when there is none, the last position compared, or
-    /// `d0` if none was), X (clear once past the first object) and C
-    /// (set when one is found).
-    pub fn r_00192a(&mut self, d0: u32, x: bool) -> (u32, bool, bool) {
+    /// `d0` if none was) and C (set when one is found).
+    pub fn r_00192a(&mut self, d0: u32) -> (u32, bool) {
         let cell = self.read32(LOOKED_FOR);
         let mut d0 = d0;
-        let mut x = x;
         for index in 0..COUNT {
             let object = OBJECTS + OBJECT_SIZE * u32::from(index);
             if self.read8(object + OBJ_USED) != 0 && self.read8(object + OBJ_FLAGS) & 0x80 == 0 {
                 d0 = self.read32(object + OBJ_POSITION) & CELL_MASK;
                 if d0 == cell {
-                    return (u32::from(index), x, true);
+                    return (u32::from(index), true);
                 }
             }
-            // addq.b #1 on the index, which never carries
-            x = false;
         }
-        (d0, x, false)
+        (d0, false)
     }
 
     /// `func_001BB4`: whether the objects are stopped (`STOPPED`); when
@@ -135,8 +129,8 @@ impl Game {
 
     /// `func_001C56`: the objects cleared (their first `CLEARED` bytes),
     /// none running, and the task that runs them (`func_001C96`) made.
-    /// Gives back d6, a6 (the task's index and record) and X.
-    pub fn r_001c56(&mut self, d4: u32, d5: u32, d6: u32) -> (u32, u32, bool) {
+    /// Gives back d6 and a6 (the task's index and record).
+    pub fn r_001c56(&mut self, d4: u32, d5: u32, d6: u32) -> (u32, u32) {
         self.write16(RUNNING, 0);
         for index in 0..u32::from(COUNT) {
             let object = OBJECTS + OBJECT_SIZE * index;
@@ -144,8 +138,8 @@ impl Game {
                 self.write8(object + offset, 0);
             }
         }
-        let (d6, a6, x, _) = self.r_0003e8(d4, d5, d6, OBJECT_TASK_PRIORITY, OBJECT_TASK);
-        (d6, a6, x)
+        let (d6, a6, _) = self.r_0003e8(d4, d5, d6, OBJECT_TASK_PRIORITY, OBJECT_TASK);
+        (d6, a6)
     }
 
     /// `func_001C96`, a task: the objects run (`func_001CA0`) unless
@@ -153,7 +147,7 @@ impl Game {
     pub fn r_001c96(&mut self, regs: &mut Regs) {
         if self.read8(STOPPED) == 0 {
             let r = &mut *regs;
-            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x, r.c) =
+            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
                 self.r_001ca0(r.d0, r.d1, r.d2, r.d3, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a5, r.a6);
         } else {
             regs.c = false;
@@ -166,17 +160,16 @@ impl Game {
     /// and address (kept in `SLOT_INDEX`, `SLOT_ADDR`; the object's in
     /// `RUNNING`, `RUNNING_ADDR`); the other registers go from one to
     /// the next.  The backdrop is `BACKDROP_BUSY` meanwhile.  Gives back
-    /// every register, X and C.
+    /// every register.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_001ca0(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
+    pub fn r_001ca0(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
         let mut r = Regs { d0, d1, d2, d3, d5, d6, d7, a0, a1, a2, a3, a5, a6, ..Regs::default() };
         self.r_000296(BACKDROP_BUSY);
         self.write8(CLEARED_EACH_FRAME, 0);
         let mut d4 = 0u32;
         loop {
-            let (_, object, x) = self.r_001cfa(d4);
+            let (_, object) = self.r_001cfa(d4);
             r.a4 = object;
-            r.x = x;
             if self.read8(object + OBJ_USED) != 0 {
                 let sprite = self.read8(object + OBJ_SPRITE);
                 r.d5 = (r.d5 & 0xFFFF_FF00) | u32::from(sprite);
@@ -193,18 +186,16 @@ impl Game {
                 let routine = r.a0;
                 self.call_family_4(routine, &mut r);
                 if r.unwound || self.restarted.is_some() {
-                    return (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x, r.c);
+                    return (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
                 }
             }
-            // addq.b #1 on the index, which never carries
             d4 += 1;
-            r.x = false;
             if d4 == u32::from(COUNT) {
                 break;
             }
         }
-        let c = self.r_000296(BACKDROP_DEFAULT);
-        (r.d0, r.d1, r.d2, r.d3, d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x, c)
+        self.r_000296(BACKDROP_DEFAULT);
+        (r.d0, r.d1, r.d2, r.d3, d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6)
     }
 }
 
@@ -216,21 +207,18 @@ impl Game {
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
         0x0018C4 => {
-            (regs.d0, regs.d1, regs.a0, regs.x, regs.c) =
+            (regs.d0, regs.d1, regs.a0, regs.c) =
                 game.r_0018c4(regs.d0, regs.d1, regs.a0, regs.a6)
         }
-        0x0018F8 => (regs.d0, regs.c) = game.r_0018f8(regs.x),
-        0x00190A => (regs.d0, regs.x, regs.c) = game.r_00190a(regs.a4, regs.x),
-        0x00191C => (regs.d0, regs.c) = game.r_00191c(regs.a6, regs.x),
-        0x00192A => (regs.d0, regs.x, regs.c) = game.r_00192a(regs.d0, regs.x),
+        0x0018F8 => (regs.d0, regs.c) = game.r_0018f8(),
+        0x00190A => (regs.d0, regs.c) = game.r_00190a(regs.a4),
+        0x00191C => (regs.d0, regs.c) = game.r_00191c(regs.a6),
+        0x00192A => (regs.d0, regs.c) = game.r_00192a(regs.d0),
         0x001BB4 => (regs.c, regs.unwound) = game.r_001bb4(),
-        0x001C56 => (regs.d6, regs.a6, regs.x) = game.r_001c56(regs.d4, regs.d5, regs.d6),
+        0x001C56 => (regs.d6, regs.a6) = game.r_001c56(regs.d4, regs.d5, regs.d6),
         0x001C96 => game.r_001c96(regs),
         0x001CA0 => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x, regs.c,
-            ) = game.r_001ca0(
+            (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6) = game.r_001ca0(
                 regs.d0, regs.d1, regs.d2, regs.d3, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1,
                 regs.a2, regs.a3, regs.a5, regs.a6,
             )

@@ -233,7 +233,9 @@ impl Game {
         if page == own {
             return (d0, d6, x, false, false);
         }
-        let (d6, x, c) = self.r_00121a(d5, d6, x);
+        let d6 = self.r_00121a(d5, d6);
+        let x = false;
+        let c = false;
         (ret, d6, x, c, true)
     }
 
@@ -299,7 +301,7 @@ impl Game {
         let anim = self.read8(ARROW_ANIMS + u32::from(index));
         self.write8(r.a6 + TASK_ANIM_1, anim);
         self.o_menu_slot(r);
-        (r.d0, r.x, r.c) = self.r_001ba4(r.a5, r.a6);
+        r.d0 = self.r_001ba4(r.a5, r.a6);
     }
 
     /// An arrow animated while a page changes (`ON_SOUND` at its step
@@ -309,7 +311,7 @@ impl Game {
         let changing = self.read8(CHANGING);
         r.d0 = low_byte(r.d0, changing);
         if changing != 0 {
-            (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
+            (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
             if self.read8(r.a6 + TASK_TIMER) == 0 && self.read8(r.a6 + TASK_STEP) == 8 {
                 self.o_sound(r, ON_SOUND);
             }
@@ -319,7 +321,7 @@ impl Game {
         let y = self.read8(table.wrapping_add(index as i16 as u32));
         self.write8(r.a6 + TASK_Y_LOW, y);
         self.o_menu_slot(r);
-        (r.d0, r.x, r.c) = self.r_001b7e(r.a5, r.a6);
+        r.d0 = self.r_001b7e(r.a5, r.a6);
     }
 
     /// `func_010ADE`, the right arrow on page 0: y by `COUNT`.
@@ -348,7 +350,7 @@ impl Game {
                 return;
             }
         }
-        r.c = self.r_000558(r.a6);
+        self.r_000558(r.a6);
     }
 
     /// `func_010BCE`, page 1's task: `COUNT_2` and `DIRECTION` stepped
@@ -404,7 +406,7 @@ impl Game {
     /// The object of the line `LINE` (`func_001CFA`; its flags are the
     /// object before's, `BEFORE_FLAGS`).
     fn o_line_object(&mut self, r: &mut Regs, index: u8) {
-        (r.d4, r.a4, r.x) = self.r_001cfa(low_byte(r.d4, index));
+        (r.d4, r.a4) = self.r_001cfa(low_byte(r.d4, index));
     }
 
     /// `func_010CC6`, page 2's task: `LINE` (0-`COUNT`) and the
@@ -446,7 +448,7 @@ impl Game {
             self.o_sound(r, sound);
         }
         let current = self.read8(CURRENT_TASK);
-        (r.d6, r.a6, r.x) = self.r_0005f8(low_byte(r.d6, current));
+        (r.d6, r.a6) = self.r_0005f8(low_byte(r.d6, current));
         let input = self.read8(INPUT);
         r.d0 = low_byte(r.d0, input);
         if input & BACK != 0 {
@@ -492,9 +494,9 @@ impl Game {
         self.o_line_object(r, line);
         let cell = self.read8(r.a4.wrapping_add(BEFORE_CELL));
         self.write8(CELL, cell);
-        (r.x, r.c) = self.r_00053e(r.d6, CHOOSER);
+        self.r_00053e(r.d6, CHOOSER);
         self.o_sound(r, ON_SOUND);
-        (r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_001222(r.d4, r.d5, r.d6, r.a5, CELL_MARK_DEPTH, CELL_MARK_PRIORITY, CELL_MARK);
+        (r.d5, r.d6, r.a5, r.a6, r.c) = self.r_001222(r.d4, r.d5, r.d6, r.a5, CELL_MARK_DEPTH, CELL_MARK_PRIORITY, CELL_MARK);
         self.write8(r.a5 + SPRITE_FRAME, CELL_MARK_FRAME);
         self.write8(r.a5 + SPRITE_FLAGS, SHOWN);
         r.c = false;
@@ -522,7 +524,7 @@ impl Game {
         self.write8(r.a5 + SPRITE_FRAME, 0x11);
         self.o_line_object(r, line);
         let sprite = self.read8(r.a4.wrapping_add(BEFORE_SPRITE));
-        (r.d6, r.a6, r.x) = self.r_000b48(low_byte(r.d6, sprite));
+        (r.d6, r.a6) = self.r_000b48(low_byte(r.d6, sprite));
         let x = self.read8(r.a6 + SPRITE_X_LOW);
         self.write8(r.a5 + SPRITE_X_LOW, x);
     }
@@ -600,7 +602,7 @@ impl Game {
             let changing = self.read8(CHANGING).wrapping_add(1);
             self.write8(CHANGING, changing);
             self.o_sound(r, BACK_SOUND);
-            (r.x, r.c) = self.r_00053e(r.d6, PAGE_2);
+            self.r_00053e(r.d6, PAGE_2);
             return;
         }
         self.r_00053e(r.d6, PAGE_2);
@@ -617,11 +619,11 @@ impl Game {
         self.write32(r.a4 + OBJ_ANIMS, anims);
         r.d5 = low_byte(r.d5, self.read8(r.a4 + OBJ_SPRITE));
         r.a5 = self.read32(r.a4 + OBJ_SPRITE_ADDR);
-        (r.a0, _, _) = self.r_00130e(r.d0, r.a4);
-        let x = self.r_001e86(r.a4, r.a5);
+        r.a0 = self.r_00130e(r.d0, r.a4);
+        self.r_001e86(r.a4, r.a5);
         let flags = self.read8(r.a5 + SPRITE_FLAGS) | 0x10;
         self.write8(r.a5 + SPRITE_FLAGS, flags);
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, _, _) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4, x);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, _, _) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4);
         r.c = self.r_0094b2();
     }
 
@@ -632,7 +634,7 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         if self.read8(CHANGING) != 0 {
-            (r.d6, r.x, r.c) = self.r_00121a(r.d5, r.d6, r.x);
+            r.d6 = self.r_00121a(r.d5, r.d6);
             return;
         }
         self.write8(r.a5 + SPRITE_Y_HIGH, 0);
@@ -675,7 +677,7 @@ impl Game {
             self.o_sound(r, STEP_SOUND);
         }
         let current = self.read8(CURRENT_TASK);
-        (r.d6, r.a6, r.x) = self.r_0005f8(low_byte(r.d6, current));
+        (r.d6, r.a6) = self.r_0005f8(low_byte(r.d6, current));
         let input = self.read8(INPUT);
         r.d0 = low_byte(r.d0, input);
         if input & BACK != 0 {

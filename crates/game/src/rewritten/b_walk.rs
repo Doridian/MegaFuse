@@ -104,8 +104,8 @@ type ObjFn = fn(&mut Game, u32);
 type CenterFn = fn(&mut Game, u32, u32) -> u32;
 /// `func_00182E`, `func_001840`: (d0, a4) -> (d0, Z, C).
 type TestFn = fn(&mut Game, u32, u32) -> (u32, bool, bool);
-/// `func_0019C0`, `func_0019DA`: (d0, d1, a4) -> (d0, d1, X).
-type MoveFn = fn(&mut Game, u32, u32, u32) -> (u32, u32, bool);
+/// `func_0019C0`, `func_0019DA`: (d0, d1, a4) -> (d0, d1).
+type MoveFn = fn(&mut Game, u32, u32, u32) -> (u32, u32);
 /// The ways' tries and `func_002B84`'s kind: the registers they pass on.
 type TryFn = fn(&mut Game, u32, u32, u32, u32, u32, u32, u32, u32, bool) -> (u32, u32, u32, u32, u32, u32, u32, bool, bool);
 type AlignFn = fn(&mut Game, u32, u32, u32, u32, u32, u32, u32, u32) -> (u32, u32, u32, u32, u32, u32, u32);
@@ -287,7 +287,7 @@ impl Game {
         self.write16(SPEED_X, sx.wrapping_add(push_x));
         let push_y = self.read16(PUSH_Y);
         let sy = self.read16(SPEED_Y);
-        let (sy, mut x) = sy.overflowing_add(push_y);
+        let (sy, x) = sy.overflowing_add(push_y);
         self.write16(SPEED_Y, sy);
         let facing = self.read8(obj + OBJ_FACING);
         self.write8(OLD_FACING, facing & 3);
@@ -302,8 +302,8 @@ impl Game {
                 self.write8(obj + OBJ_FACING, facing | 0x80);
                 self.write8(obj + OBJ_TIMER, 0);
                 self.write8(obj + OBJ_STEP, 0);
-                (_, x, _) = self.r_00130e(d0, obj);
-                (d0, d1, d2, _, a0, _, x, _, _) = self.r_001336(d0, d1, d2, d5, obj, x);
+                self.r_00130e(d0, obj);
+                (d0, d1, d2, _, a0, _, _, _) = self.r_001336(d0, d1, d2, d5, obj);
             }
         } else {
             d0 = low_byte(d0, request & 0xF);
@@ -354,7 +354,7 @@ impl Game {
             return (d0, d1, d4, d6, a4, a6);
         }
         let d4 = low_byte(d4, self.read8(WALKER));
-        let (d4, walker, _) = self.r_001cfa(d4);
+        let (d4, walker) = self.r_001cfa(d4);
         let left = self.read8(walker + OBJ_31).wrapping_sub(self.read8(SPEED_POS));
         let left = if left & 0x80 != 0 { 0 } else { left };
         self.write8(walker + OBJ_31, left);
@@ -608,7 +608,7 @@ impl Game {
         // blocked one
         let speed = self.read16(if first { SPEED_POS } else { SPEED_NEG });
         self.write16(s.side_velocity, speed);
-        let (d0, d1, _) = (s.side_move)(self, d0, d1, a4);
+        let (d0, d1) = (s.side_move)(self, d0, d1, a4);
         let passed = self.read8(PASSED);
         self.write8(PASSED, passed.wrapping_add(1));
         let x = passed == 0xFF;
@@ -633,13 +633,14 @@ impl Game {
         let dx = self.read8(PROBE_X.wrapping_add(index as u32));
         let d0 = low_byte(d0, dx);
         let (d4, _) = self.current(d4);
-        let (mut d0, mut x, c) = self.r_0017b8(d0, d1);
+        let (mut d0, c) = self.r_0017b8(d0, d1);
+        let x = false;
         let mut blocked = c;
         let mut d4 = d4;
         if !c {
             let walker;
             let index = self.read8(WALKER);
-            (d4, walker, x) = self.r_001cfa(low_byte(d4, index));
+            (d4, walker) = self.r_001cfa(low_byte(d4, index));
             let kind = d0 as u8;
             if kind < 4 {
                 let pass = self.read8(walker + OBJ_PASS);
@@ -717,7 +718,7 @@ impl Game {
                 self.r_0034b6(d0);
             }
         }
-        let (d0, _) = self.r_0015e6(a4);
+        let d0 = self.r_0015e6(a4);
         (d0, d1, d4, d6, a0, a4, a6)
     }
 

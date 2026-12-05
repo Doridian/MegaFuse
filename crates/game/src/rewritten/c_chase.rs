@@ -145,7 +145,7 @@ impl Game {
         if self.read8(STOPPED) != 0 {
             return (d0, d1, d4, obj);
         }
-        let (d0, _) = self.r_0015e6(obj);
+        let d0 = self.r_0015e6(obj);
         let (d0, z, _) = self.r_00182e(d0, obj);
         let (mut d0, mut on_middle) = (d0, z || d0 as u8 == 9);
         if on_middle {
@@ -178,7 +178,7 @@ impl Game {
         }
         if pick {
             self.r_003e44();
-            let (d0, _) = self.r_0015e6(obj);
+            let d0 = self.r_0015e6(obj);
             let picked;
             (picked, d1, d4, obj) = self.r_003b94(d0, d1, d4, obj);
             if picked as u8 != self.read8(LAST_DIRECTION) {
@@ -193,7 +193,7 @@ impl Game {
         if !none {
             self.r_006fa0(obj);
         }
-        let (d0, _) = self.r_0015e6(obj);
+        let d0 = self.r_0015e6(obj);
         let (d0, d1) = self.r_0039c0(d0, d1, obj);
         (d0, d1, d4, obj)
     }
@@ -243,7 +243,8 @@ impl Game {
             let value = self.read16(SPEED);
             self.write16(VELOCITY_Y, value);
             self.r_001858(obj);
-            self.r_0019da(d0, d1, obj)
+            let (d0, d1) = self.r_0019da(d0, d1, obj);
+            (d0, d1, false)
         } else {
             if backward {
                 self.negate_speed();
@@ -251,7 +252,8 @@ impl Game {
             self.r_00186a(obj);
             let value = self.read16(SPEED);
             self.write16(VELOCITY_X, value);
-            self.r_0019c0(d0, d1, obj)
+            let (d0, d1) = self.r_0019c0(d0, d1, obj);
+            (d0, d1, false)
         }
     }
 
@@ -277,7 +279,7 @@ impl Game {
     pub fn r_003aea(&mut self, obj: u32) {
         for direction in (0..4u32).rev() {
             self.write8(OPEN + direction, 0);
-            let (d0, _) = self.r_0015e6(obj);
+            let d0 = self.r_0015e6(obj);
             let (d0, ..) = self.r_0016f6(low_byte(d0, direction as u8), direction);
             if self.r_003ac4(d0, obj) {
                 self.write8(OPEN + direction, 1);
@@ -649,7 +651,7 @@ impl Game {
             self.write8(CELL_X, value);
             let value = self.read8(CELL_Y).wrapping_add(step_y);
             self.write8(CELL_Y, value);
-            let (at, _) = self.r_00167a();
+            let at = self.r_00167a();
             if self.read8(at) == 1 {
                 break;
             }
@@ -712,7 +714,7 @@ impl Game {
         if cell != self.read16(obj + OBJ_HOME) {
             return (self.r_003fc0(low_word(d0, cell), obj), d1);
         }
-        let (random, d1, _) = self.r_001be2(d1);
+        let (random, d1) = self.r_001be2(d1);
         (low_byte(random, random as u8 & 3), d1)
     }
 

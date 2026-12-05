@@ -118,7 +118,7 @@ impl Game {
     /// The `CHOSEN` object (`func_001CFA`).  Gives back d4 and a4.
     fn e_chosen(&mut self, d4: u32) -> (u32, u32) {
         let index = self.read8(CHOSEN);
-        let (d4, object, _) = self.r_001cfa(low_byte(d4, index));
+        let (d4, object) = self.r_001cfa(low_byte(d4, index));
         (d4, object)
     }
 
@@ -132,7 +132,7 @@ impl Game {
             self.write16(to, middle);
         }
         let d0 = self.r_0015d4();
-        let (cell, _) = self.r_00167a();
+        let cell = self.r_00167a();
         let byte = self.read8(cell);
         (low_byte(d0, byte), cell)
     }
@@ -202,10 +202,9 @@ impl Game {
         let (mut d4, mut d5, mut d6, mut a4, mut a5, mut a6) = (d4, d5, d6, a4, a5, a6);
         let (mut d0, mut a0);
         loop {
-            let x;
-            (d4, a0, a4, x) = self.r_005892(d4, a4);
+            (d4, a0, a4, _) = self.r_005892(d4, a4);
             let taken;
-            (d0, taken) = self.r_0018f8(x);
+            (d0, taken) = self.r_0018f8();
             if taken {
                 break;
             }
@@ -286,7 +285,7 @@ impl Game {
     /// (set when none was put).
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn r_0058f0(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, bool) {
-        let (cell, _) = self.r_00167a();
+        let cell = self.r_00167a();
         let byte = self.read8(cell);
         let mut d0 = low_byte(d0, byte);
         let mut d4 = d4;
@@ -297,7 +296,7 @@ impl Game {
             d0 = low_byte(d0, put);
             if put < self.read8(object + OBJ_MAY_PUT) {
                 self.write8(object + OBJ_PUT, put.wrapping_add(1));
-                let (d5, d6, sprite, task, _, failed) = self.r_001222(d4, d5, d6, a5, PUT_TASK_DEPTH, PUT_TASK_PRIORITY, PUT_TASK);
+                let (d5, d6, sprite, task, failed) = self.r_001222(d4, d5, d6, a5, PUT_TASK_DEPTH, PUT_TASK_PRIORITY, PUT_TASK);
                 if failed {
                     let (d4, object) = self.e_chosen(d4);
                     let put = self.read8(object + OBJ_PUT);
@@ -401,13 +400,15 @@ impl Game {
     pub fn r_005a4e(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a6: u32) -> (u32, u32, u32, u32, u32, bool, bool) {
         let owner = self.read8(a6 + TASK_OWNER);
         let d4 = low_byte(d4, owner);
-        let (d4, object, _) = self.r_001cfa(d4);
+        let (d4, object) = self.r_001cfa(d4);
         let put = self.read8(object + OBJ_PUT);
         self.write8(object + OBJ_PUT, put.wrapping_sub(1));
         let (offset, table, _) = self.r_0059f6(low_word(d0, d4 as u16), d6);
         self.write8(table.wrapping_add(offset as u16 as i16 as u32), 0);
-        let x = self.r_005a0c(d4);
-        let (d6, x, c) = self.r_00121a(d5, d6, x);
+        self.r_005a0c(d4);
+        let d6 = self.r_00121a(d5, d6);
+        let x = false;
+        let c = false;
         (d4, d4, d6, table, object, x, c)
     }
 
@@ -571,7 +572,8 @@ impl Game {
         self.write8(a6 + TASK_FLAGS, 0);
         let current = self.read8(CURRENT_TASK);
         self.write8(CURRENT_TASK, d6 as u8);
-        let (x, _) = self.r_00053e(d6, STOPPED);
+        self.r_00053e(d6, STOPPED);
+        let x = false;
         self.write8(CURRENT_TASK, current);
         (x, current == 0, false)
     }

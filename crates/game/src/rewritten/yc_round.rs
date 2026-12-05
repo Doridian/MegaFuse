@@ -144,7 +144,7 @@ impl Game {
     pub fn r_019b0c(&mut self, regs: &mut Regs) {
         let r = regs;
         r.unwound = false;
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
         let dropped;
         (r.d0, r.d1, r.d5, r.d6, r.a5, r.x, r.c, dropped) = self.r_019b4e(r.d0, r.d1, r.d3, r.d5, r.d6, r.a5, r.a6, FROM_ROUND);
         if dropped {
@@ -154,7 +154,7 @@ impl Game {
             self.yc_cell_checks(r);
             return;
         }
-        (r.d0, r.d1, r.x) = self.r_001be2(r.d1);
+        (r.d0, r.d1) = self.r_001be2(r.d1);
         let turn = (r.d0 as u8 & TURN_MASK).wrapping_sub(TURN_LESS);
         r.d0 = low_byte(r.d0, turn);
         let (angle, carry) = self.read8(r.a6 + TASK_ANGLE).overflowing_add(turn);
@@ -176,7 +176,7 @@ impl Game {
     pub fn r_019bb4(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
         let mut r = Regs { d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, a6, ..Regs::default() };
         r.d0 = self.r_0015f8(a6);
-        (r.a0, r.x) = self.r_00167a();
+        r.a0 = self.r_00167a();
         let cell = self.read8(r.a0);
         r.d0 = low_byte(r.d0, cell);
         if cell == CELL_1 {
@@ -184,9 +184,9 @@ impl Game {
             self.write8(r.a6 + TASK_ANIM_13, 0);
             self.write32(r.a6 + TASK_ANIM, ANIM_CELL_1);
             r.d0 = low_byte(r.d0, ON_CELL_1);
-            r.c = self.r_0007d2(r.d0);
-            (r.d0, r.x) = self.r_001550(r.d0, r.a6);
-            (r.d0, r.x, r.c) = self.r_001b7e(r.a5, r.a6);
+            self.r_0007d2(r.d0);
+            r.d0 = self.r_001550(r.d0, r.a6);
+            r.d0 = self.r_001b7e(r.a5, r.a6);
             (r.d6, r.a6, r.x, _, r.c) = self.r_005a76(r.d2, r.d6, r.a6);
             if r.c {
                 self.write8(r.a6 + TASK_RADIUS, 1);
@@ -207,7 +207,7 @@ impl Game {
                 return (r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6, r.x, r.c);
             }
             r.d4 = if (self.read8(OBJECT_0_32) as i8) < 0 { low_word(r.d4, 0) } else { 5 };
-            (r.d4, r.a4, r.x) = self.r_001cfa(r.d4);
+            (r.d4, r.a4) = self.r_001cfa(r.d4);
             if (self.read8(r.a4 + OBJ_10) as i8) < 0 {
                 r.c = false;
                 return (r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6, r.x, r.c);
@@ -215,7 +215,7 @@ impl Game {
             r.d0 = low_byte(r.d0, r.d4 as u8);
             (r.d0, r.a0) = self.r_002d3e(r.d0, r.d4, r.d5, r.a0);
             r.d6 = low_byte(r.d6, self.read8(CURRENT_TASK));
-            (r.d6, r.a6, r.x) = self.r_0005f8(r.d6);
+            (r.d6, r.a6) = self.r_0005f8(r.d6);
         }
         self.write32(r.a6 + TASK_ANIM, ANIM_END);
         let t = self.r_019c8a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
@@ -231,13 +231,13 @@ impl Game {
         let r = regs;
         r.unwound = false;
         r.d0 = self.r_0015f8(r.a6);
-        (r.a0, r.x) = self.r_00167a();
+        r.a0 = self.r_00167a();
         let cell = self.read8(r.a0);
         r.d0 = low_byte(r.d0, cell);
         if cell == CELL_1 && self.read8(OBJECT_6_STATE) != 0 {
             r.d5 = low_byte(r.d5, self.read8(SLOT_INDEX));
             r.a5 = self.read32(SLOT_ADDR);
-            (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
+            (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
             return;
         }
         self.write32(r.a6 + TASK_ANIM, ANIM_AFTER);
@@ -255,7 +255,9 @@ impl Game {
         self.write8(a6 + TASK_ANIM_13, 0);
         let d0 = low_byte(d0, END_SOUND);
         self.r_0034b6(d0);
-        let (x, c, _) = self.r_000522(d6, ENDING);
+        self.r_000522(d6, ENDING);
+        let x = false;
+        let c = false;
         (d0, d1, d2, d5, d6, a0, a5, x, c)
     }
 
@@ -264,9 +266,9 @@ impl Game {
     pub fn r_019c9e(&mut self, regs: &mut Regs) {
         let r = regs;
         r.unwound = false;
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
         if r.c {
-            (r.d6, r.x, r.c) = self.r_00121a(r.d5, r.d6, r.x);
+            r.d6 = self.r_00121a(r.d5, r.d6);
         }
     }
 

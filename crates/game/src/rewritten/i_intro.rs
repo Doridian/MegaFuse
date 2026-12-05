@@ -93,17 +93,18 @@ impl Game {
         let sound = self.read8(SOUNDS + u32::from(kind));
         let d0 = u32::from(sound);
         self.r_0034b6(d0);
-        let (d5, d6, a5, a6, x, _) = self.r_001222(d4, d5, d6, a5, OPENING_DEPTH, OPENING_PRIORITY, FIRST);
+        let (d5, d6, a5, a6, _) = self.r_001222(d4, d5, d6, a5, OPENING_DEPTH, OPENING_PRIORITY, FIRST);
         self.write16(a6 + TASK_X, 0xFF80);
         self.write16(a6 + TASK_Y, 0x60);
         self.write8(a6 + TASK_COUNT, 0x40);
-        let (d5, a5, x, _) = self.r_000796(1, d5, a5, x);
+        let (d5, a5, _) = self.r_000796(1, d5, a5);
         self.write8(a6 + TASK_SPRITE_2, d5 as u8);
         self.write8(a5 + SPRITE_FRAME, 0);
-        let (d5, a5, ..) = self.r_000796(1, d5, a5, x);
+        let (d5, a5, ..) = self.r_000796(1, d5, a5);
         self.write8(a6 + TASK_SPRITE_3, d5 as u8);
         self.write8(a5 + SPRITE_FRAME, 0);
-        let (d5, d6, a5, a6, x, _) = self.r_001222(d4, d5, d6, a5, OPENING_DEPTH, OPENING_PRIORITY, SECOND);
+        let (d5, d6, a5, a6, _) = self.r_001222(d4, d5, d6, a5, OPENING_DEPTH, OPENING_PRIORITY, SECOND);
+        let x = false;
         self.write8(a5 + SPRITE_FRAME, 0x16);
         self.write8(a5 + SPRITE_FLAGS, FLAGS_SHOWN);
         self.write16(a6 + TASK_X, 0x180);
@@ -139,11 +140,11 @@ impl Game {
     pub fn r_009d02(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         self.write16(VELOCITY_X, 0x400);
-        (r.d0, r.d1, r.x, _, r.c) = self.r_001a88(r.d0, r.d1, r.a6);
+        (r.d0, r.d1, _) = self.r_001a88(r.d0, r.d1, r.a6);
         (r.d0, r.d5, r.a5, r.x, r.c) = self.r_009fc6(r.d5, r.a5, r.a6);
         if self.i_count_down(r) {
             self.write8(r.a6 + TASK_COUNT, 0x3C);
-            (r.x, r.c) = self.r_00053e(r.d6, FIRST_TURN);
+            self.r_00053e(r.d6, FIRST_TURN);
             (r.d6, r.a6, r.x, r.c) = self.r_009aca(r.d4, r.d5, r.d6);
         }
         r.unwound = false;
@@ -171,7 +172,7 @@ impl Game {
         if r.unwound {
             return;
         }
-        (r.x, r.c) = self.r_00053e(r.d6, FIRST_WAIT);
+        self.r_00053e(r.d6, FIRST_WAIT);
         self.write8(r.a6 + TASK_COUNT, 0x80);
         (r.d0, r.d1, r.d5, r.d6, r.a0, r.a5, r.a6, r.x, r.c) = self.r_009dd8(r.d0, r.d1, r.d5, r.d6, r.a5);
     }
@@ -180,7 +181,7 @@ impl Game {
     /// into d6, a6.
     fn i_running(&mut self, r: &mut Regs) {
         let index = low_byte(r.d6, self.read8(CURRENT));
-        (r.d6, r.a6, r.x) = self.r_0005f8(index);
+        (r.d6, r.a6) = self.r_0005f8(index);
     }
 
     /// `func_009D7C`, a move: the task's rate 0x200.
@@ -218,7 +219,7 @@ impl Game {
 
     /// `func_009DBE`, the first task: `FIRST_LEAVE` from the next frame.
     pub fn r_009dbe(&mut self, regs: &mut Regs) {
-        (regs.x, regs.c) = self.r_00053e(regs.d6, FIRST_LEAVE);
+        self.r_00053e(regs.d6, FIRST_LEAVE);
         regs.unwound = false;
     }
 
@@ -227,7 +228,7 @@ impl Game {
     pub fn r_009dcc(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         if self.i_count_down(r) {
-            (r.d6, r.x, r.c) = self.r_00121a(r.d5, r.d6, r.x);
+            r.d6 = self.r_00121a(r.d5, r.d6);
         } else {
             (r.d0, r.d1, r.d5, r.d6, r.a0, r.a5, r.a6, r.x, r.c) = self.r_009dd8(r.d0, r.d1, r.d5, r.d6, r.a5);
         }
@@ -364,7 +365,7 @@ impl Game {
         self.i_move_x(r, 0xFC00);
         (r.d0, r.x, r.c) = self.r_00a030(0, r.a5, r.a6);
         if self.i_count_down(r) {
-            (r.x, r.c) = self.r_00053e(r.d6, SECOND_TURN);
+            self.r_00053e(r.d6, SECOND_TURN);
             self.write8(r.a6 + TASK_COUNT, 0x3C);
             r.c = false;
         }
@@ -383,7 +384,7 @@ impl Game {
             return;
         }
         self.write8(r.a6 + TASK_COUNT, 0x80);
-        (r.x, r.c) = self.r_00053e(r.d6, SECOND_LEAVE);
+        self.r_00053e(r.d6, SECOND_LEAVE);
         let offset = self.i_by_kind(r);
         let routine = self.read32(SECOND_MOVES + offset);
         r.a0 = routine;
@@ -399,7 +400,7 @@ impl Game {
     pub fn r_009f30(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         if self.i_count_down(r) {
-            (r.d6, r.x, r.c) = self.r_00121a(r.d5, r.d6, r.x);
+            r.d6 = self.r_00121a(r.d5, r.d6);
             r.unwound = false;
             return;
         }
@@ -463,13 +464,13 @@ impl Game {
         }
         self.write8(a5 + SPRITE_FRAME, 0x0F);
         let sprite = self.read8(a6 + TASK_SPRITE_2);
-        let (d5, a5, _) = self.r_000b5a(low_byte(d5, sprite));
+        let (d5, a5) = self.r_000b5a(low_byte(d5, sprite));
         self.write8(a5 + SPRITE_FLAGS, FLAGS_SHOWN);
         let frame = 0x10u8.wrapping_add(self.read8(KIND));
         self.write8(a5 + SPRITE_FRAME, frame);
         self.r_00a030(0x10, a5, a6);
         let sprite = self.read8(a6 + TASK_SPRITE_3);
-        let (d5, a5, _) = self.r_000b5a(low_byte(d5, sprite));
+        let (d5, a5) = self.r_000b5a(low_byte(d5, sprite));
         self.write8(a5 + SPRITE_FLAGS, FLAGS_SHOWN);
         let frame = 0x10u8.wrapping_add(self.read8(KIND_2));
         self.write8(a5 + SPRITE_FRAME, frame);
@@ -482,7 +483,8 @@ impl Game {
     /// Gives back d6, a6 (the task's), X and C (clear).
     pub fn r_009aca(&mut self, d4: u32, d5: u32, d6: u32) -> (u32, u32, bool, bool) {
         self.write8(CLEARED_ON_COUNTDOWN, 0);
-        let (d6, a6, x, _) = self.r_0003e8(d4, d5, d6, COUNTDOWN_PRIORITY, COUNTDOWN);
+        let (d6, a6, _) = self.r_0003e8(d4, d5, d6, COUNTDOWN_PRIORITY, COUNTDOWN);
+        let x = false;
         self.write8(a6 + TASK_COUNT, 1);
         self.write8(STOPPED, 1);
         (d6, a6, x, false)
@@ -493,7 +495,7 @@ impl Game {
     pub fn r_009aec(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         if self.i_count_down(r) {
-            (r.d6, r.x, r.c) = self.r_000560(r.d5, r.d6, r.x);
+            r.d6 = self.r_000560(r.d5, r.d6);
             self.write16(ENDED, 0xFFFF);
             r.d0 = ON_END;
             (r.d0, r.a1, r.x, r.c) = self.r_00a63a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);

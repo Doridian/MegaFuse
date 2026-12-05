@@ -75,7 +75,8 @@ impl Game {
         let last = self.read8(RECORDS).wrapping_sub(1);
         let mut d4 = low_word(d4, 0);
         loop {
-            let (_, a4, x) = self.r_001cfa(d4);
+            let (_, a4) = self.r_001cfa(d4);
+            let x = false;
             if self.read8(a4 + REC_FLAGS) & SIDE != self.read8(a4 + NEXT_REC_FLAGS) & SIDE {
                 return (x, false);
             }
@@ -158,7 +159,7 @@ impl Game {
         let mut count = 0u8;
         let mut index = 0u8;
         loop {
-            let (_, a4, _) = self.r_001cfa(u32::from(index));
+            let (_, a4) = self.r_001cfa(u32::from(index));
             if (self.read8(a4 + REC_FLAGS) ^ side) & SIDE == 0 {
                 if index == self.read8(RECORD_INDEX) {
                     place = count;
@@ -193,7 +194,7 @@ impl Game {
             self.write8(COUNT, 0);
             self.write8(PLACE, 0);
             loop {
-                (_, a4, _) = self.r_001cfa(d4);
+                (_, a4) = self.r_001cfa(d4);
                 let flags = self.read8(a4 + REC_FLAGS);
                 d0 = low_byte(d0, flags);
                 if flags & OUT == 0 {
@@ -223,7 +224,7 @@ impl Game {
         } else {
             d0 = low_word(d0, 0);
             loop {
-                (_, a4, _) = self.r_001cfa(d4);
+                (_, a4) = self.r_001cfa(d4);
                 if self.read8(a4 + REC_FLAGS) & OUT == 0 {
                     d0 = low_byte(d0, (d0 as u8).wrapping_add(1));
                     self.write8(LAST_IN, d4 as u8);
@@ -248,7 +249,8 @@ impl Game {
         d0 = low_byte(d0, START_SOUND);
         self.r_0034b6(d0);
         self.write8(CLEARED_80DF, 0);
-        let (d6, a6, x, _) = self.r_0003e8(d4, d5, d6, START_PRIORITY, START_ROUTINE);
+        let (d6, a6, _) = self.r_0003e8(d4, d5, d6, START_PRIORITY, START_ROUTINE);
+        let x = false;
         self.write8(a6 + TASK_COUNT, 0x80);
         self.write32(a6 + TASK_KEPT, START_NEXT);
         (d0, d4, d6, a4, a6, x, false)

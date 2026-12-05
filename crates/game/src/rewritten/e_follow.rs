@@ -70,13 +70,14 @@ impl Game {
     pub fn r_005038(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         let byte = self.read8(r.a6 + FOLLOWED);
-        let (d4, object, _) = self.r_001cfa(low_byte(r.d4, byte));
+        let (d4, object) = self.r_001cfa(low_byte(r.d4, byte));
         r.d4 = d4;
         r.a4 = object;
         r.d1 = low_byte(r.d1, self.read8(object + OBJ_RATE));
         r.d2 = low_byte(r.d2, self.read8(object + OBJ_OFFSET));
         r.d3 = low_byte(r.d3, self.read8(object + OBJ_SPRITE));
-        let (d0, x) = self.r_0015e6(object);
+        let d0 = self.r_0015e6(object);
+        let x = false;
         r.d0 = d0;
         r.x = x;
         if self.read8(object + OBJ_USED) == 0 {
@@ -93,7 +94,8 @@ impl Game {
     pub fn r_00505c(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         let byte = self.read8(r.a6 + FOLLOWED);
-        let (d6, task, x) = self.r_0005f8(low_byte(r.d6, byte));
+        let (d6, task) = self.r_0005f8(low_byte(r.d6, byte));
+        let x = false;
         r.d6 = d6;
         r.a6 = task;
         r.x = x;
@@ -123,7 +125,7 @@ impl Game {
         let mut d6 = d6;
         if (d1 as u8 as i8) >= 0 && height == 0 {
             let byte = self.read8(CURRENT_TASK);
-            let (current, task, _) = self.r_0005f8(low_byte(d6, byte));
+            let (current, task) = self.r_0005f8(low_byte(d6, byte));
             let left = self.read8(task + COUNT).wrapping_sub(1);
             self.write8(task + COUNT, left);
             if left == 0 {
@@ -134,7 +136,7 @@ impl Game {
             d6 = current;
         }
         let mut lower = height.wrapping_neg();
-        let (cell, _) = self.r_00167a();
+        let cell = self.r_00167a();
         let byte = self.read8(cell);
         let mut d0 = low_byte(d0, byte);
         if byte < LOW_CELL {
@@ -142,7 +144,7 @@ impl Game {
         }
         let lower_word = lower as i8 as i16 as u16;
         let d1 = low_word(d1, lower_word);
-        let (d6, sprite, _) = self.r_000b48(low_byte(d6, d3 as u8));
+        let (d6, sprite) = self.r_000b48(low_byte(d6, d3 as u8));
         let (y, mut x) = self.read16(sprite + SPRITE_Y).overflowing_add(lower_word);
         d0 = low_word(d0, y);
         self.write16(a5 + SPRITE_Y, y);
@@ -162,8 +164,9 @@ impl Game {
 
     /// `func_00509E` (`.L00509E`): the running task ends
     /// (`func_00121A`).  Gives back d6, X and C.
-    pub fn r_00509e(&mut self, d5: u32, d6: u32, x: bool) -> (u32, bool, bool) {
-        self.r_00121a(d5, d6, x)
+    pub fn r_00509e(&mut self, d5: u32, d6: u32, _x: bool) -> (u32, bool, bool) {
+        let d6 = self.r_00121a(d5, d6);
+        (d6, false, false)
     }
 
     /// `func_0054AE` (a routine of the cell kinds, for an object): unless
@@ -183,7 +186,8 @@ impl Game {
         r.a0 = cell;
         self.r_001278();
         self.r_0052f0(d0);
-        let (_, _, sprite, task, x, failed) = self.r_001222(r.d4, r.d5, r.d6, r.a5, CELL_TASK_DEPTH, CELL_TASK_PRIORITY, CELL_TASK);
+        let (_, _, sprite, task, failed) = self.r_001222(r.d4, r.d5, r.d6, r.a5, CELL_TASK_DEPTH, CELL_TASK_PRIORITY, CELL_TASK);
+        let x = false;
         if failed {
             (r.x, r.c) = (x, true);
             return;
@@ -203,11 +207,11 @@ impl Game {
     pub fn r_005506(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         let done;
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, done) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, done) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
         if done {
-            (r.d6, r.x, r.c) = self.r_00121a(r.d5, r.d6, r.x);
+            r.d6 = self.r_00121a(r.d5, r.d6);
         } else {
-            (r.d0, r.x, r.c) = self.r_001b7e(r.a5, r.a6);
+            r.d0 = self.r_001b7e(r.a5, r.a6);
         }
         r.unwound = false;
     }

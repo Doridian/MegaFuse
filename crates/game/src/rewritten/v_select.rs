@@ -152,7 +152,8 @@ impl Game {
     /// d6, a6, X, C and that.
     pub fn r_01793a(&mut self, d6: u32) -> (u32, u32, bool, bool, bool) {
         let d6 = low_byte(d6, self.read8(CURRENT_TASK));
-        let (d6, a6, x) = self.r_0005f8(d6);
+        let (d6, a6) = self.r_0005f8(d6);
+        let x = false;
         let wait = self.read16(a6 + WAIT);
         if wait == 0 {
             return (d6, a6, x, false, false);
@@ -185,7 +186,8 @@ impl Game {
         self.write8(RUNNING, 0);
         let (d0, d1, d6, a0, _) = self.r_0003da(d2, d3, d4, d5, d7, a1, a2, a3, a4, a5);
         let routine = if self.read8(LAST) == LAST_5 { ROUTINE_017C2A } else { ROUTINE_0179EA };
-        let (d6, a6, x, c) = self.r_0003e8(d4, d5, d6, SCREEN_PRIORITY, routine);
+        let (d6, a6, c) = self.r_0003e8(d4, d5, d6, SCREEN_PRIORITY, routine);
+        let x = false;
         (d0, d1, d6, a0, a6, x, c)
     }
 
@@ -200,7 +202,8 @@ impl Game {
         let d0 = low_word(d0, offset as i8 as i16 as u16);
         let a0 = self.read32(BY_LAST.wrapping_add(offset as i8 as u32));
         let d0 = low_byte(d0, BY_LAST_PRIORITY);
-        let (d6, a6, x, c) = self.r_000404(d0, d4, d5, d6, a0);
+        let (d6, a6, c) = self.r_000404(d0, d4, d5, d6, a0);
+        let x = false;
         (d0, d1, d6, a0, a6, x, c)
     }
 
@@ -270,7 +273,7 @@ impl Game {
         }
         r.d0 = low_byte(r.d0, TAKEN_OTHER);
         self.r_0034b6(r.d0);
-        (r.x, r.c) = self.r_00053e(r.d6, ROUTINE_017B92);
+        self.r_00053e(r.d6, ROUTINE_017B92);
         self.write8(BYTE_954E, 0xFF);
         self.write8(r.a6 + TASK_0D, 0x80);
         let way = self.v_way(r);
@@ -342,7 +345,7 @@ impl Game {
         }
         r.c = turn < target;
         self.r_018564(r);
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
     }
 
     /// `loc_017D16`, a task's continuation: unless the objects are
@@ -378,7 +381,7 @@ impl Game {
             return;
         }
         (r.d0, r.d1, r.d6, r.a0, r.a6) = self.r_0003da(r.d2, r.d3, r.d4, r.d5, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
-        (r.d6, r.a6, r.x, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, PRIORITY_32, ROUTINE_018876);
+        (r.d6, r.a6, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, PRIORITY_32, ROUTINE_018876);
     }
 
     /// `loc_017DBE`, a task's continuation: the task `func_0184A8`
@@ -396,12 +399,12 @@ impl Game {
         r.d1 = low_byte(r.d1, self.read8(r.a6 + TASK_0D));
         (r.d0, r.x) = self.r_017770(r.d0, r.d1, r.d3);
         r.d5 = low_byte(r.d5, self.read8(r.a6 + TASK_SPRITE));
-        (r.d5, r.a5, r.x) = self.r_000b5a(r.d5);
+        (r.d5, r.a5) = self.r_000b5a(r.d5);
         let x = self.read8(r.a5 + SPRITE_X_LOW);
         if r.d0 as u8 == x {
             self.write8(r.a5 + SPRITE_FRAME, 0x0D);
             r.c = false;
-            (r.d6, r.x, r.c) = self.r_000560(r.d5, r.d6, r.x);
+            r.d6 = self.r_000560(r.d5, r.d6);
             return;
         }
         self.write8(r.a5 + SPRITE_X_LOW, x.wrapping_sub(1));
@@ -409,8 +412,8 @@ impl Game {
         r.d0 = low_byte(r.d0, 0);
         (r.d0, r.d6, r.a6) = self.r_0184a8(r.d0, r.d6);
         r.d5 = low_byte(r.d5, self.read8(r.a6 + TASK_SPRITE));
-        (r.d5, r.a5, r.x) = self.r_000b5a(r.d5);
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
+        (r.d5, r.a5) = self.r_000b5a(r.d5);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
     }
 
     /// `func_017E12`: `CHOICE` is `LAST` less 1; `func_018772`, the list
@@ -436,7 +439,7 @@ impl Game {
         let choice = self.read8(CHOICE);
         self.write8(ARGUMENT, choice);
         let (d2, d5, d6, a1, a5) = self.r_0185ec(d1, d2, d3, d4, d5, d6, d7, a2, a3, a4, a5);
-        let (d6, task, _, _) = self.r_0003e8(d4, d5, d6, PRIORITY_32, ROUTINE_0175A4);
+        let (d6, task, _) = self.r_0003e8(d4, d5, d6, PRIORITY_32, ROUTINE_0175A4);
         self.write8(task + TURN, 0x10);
         let (d0, d5, d6, a0, a5, _) = self.r_0186b2(d5, d6, a5);
         (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5)

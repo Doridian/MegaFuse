@@ -309,7 +309,7 @@ impl Game {
     pub fn r_00a6c0(&mut self, d0: u32, _d1: u32, _d2: u32, _d3: u32, d4: u32, d5: u32, d6: u32, _d7: u32, routine: u32, _a2: u32, _a3: u32, _a4: u32, _a5: u32) -> (u32, u32, u32, u32, bool) {
         self.write8(LINES_LEFT, d0 as u8);
         let d0 = u32::from(FADE_PRIORITY);
-        let (d6, task, _, _) = self.r_000404(d0, d4, d5, d6, routine);
+        let (d6, task, _) = self.r_000404(d0, d4, d5, d6, routine);
         let x = self.r_00aae2(COLOURS, SAVED);
         let speed = self.read8(LINES_LEFT);
         self.write8(task + FADE_SPEED, speed);
@@ -352,7 +352,9 @@ impl Game {
     /// Gives back d6, a0, a1, X and C.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn r_00a738(&mut self, _d0: u32, _d1: u32, _d2: u32, _d3: u32, _d4: u32, _d5: u32, d6: u32, _d7: u32, a0: u32, a1: u32, _a2: u32, _a3: u32, _a4: u32, _a5: u32, _a6: u32) -> (u32, u32, u32, bool, bool) {
-        let (x, c, _) = self.r_000522(d6, FADE_END_1);
+        self.r_000522(d6, FADE_END_1);
+        let x = false;
+        let c = false;
         (d6, a0, a1, x, c)
     }
 
@@ -361,7 +363,9 @@ impl Game {
     /// in `func_00A744`.  Gives back X and C.
     pub fn r_00a73c(&mut self, regs: &mut Regs) {
         self.write8(regs.a6 + TASK_FLAG, 0);
-        let (x, c, _) = self.r_000522(regs.d6, FADE_END_2);
+        self.r_000522(regs.d6, FADE_END_2);
+        let x = false;
+        let c = false;
         regs.x = x;
         regs.c = c;
     }
@@ -373,9 +377,9 @@ impl Game {
     pub fn r_00a744(&mut self, regs: &mut Regs) {
         regs.a0 = SAVED;
         regs.a1 = COLOURS;
-        let x = self.r_00aae2(SAVED, COLOURS);
+        self.r_00aae2(SAVED, COLOURS);
         self.write8(OBJECTS_STOPPED, 0);
-        (regs.d6, regs.x, regs.c) = self.r_000560(regs.d5, regs.d6, x);
+        regs.d6 = self.r_000560(regs.d5, regs.d6);
     }
 
     /// `func_00A75C`: `func_00A784` on the lines of fade task `task`.
@@ -483,7 +487,9 @@ impl Game {
                 return;
             }
         }
-        let (x, c, _) = self.r_000522(regs.d6, STEP_END);
+        self.r_000522(regs.d6, STEP_END);
+        let x = false;
+        let c = false;
         regs.x = x;
         regs.c = c;
     }
@@ -552,7 +558,7 @@ impl Game {
         let colour = self.read8(CYCLE_COLOUR);
         self.write8(CYCLE_INDEX_LOW, colour);
         self.write8(CYCLE_INDEX, 0);
-        let (index, task, _, _) = self.r_0003e8(d4, d5, d6, FADE_PRIORITY, CYCLE_TASK);
+        let (index, task, _) = self.r_0003e8(d4, d5, d6, FADE_PRIORITY, CYCLE_TASK);
         let list = self.read32(CYCLE_LIST);
         self.write32(task + CYCLE_TASK_LIST, list);
         self.write8(task + CYCLE_TASK_AT, 0);
@@ -613,7 +619,9 @@ impl Game {
             }
         }
         self.write8(task + TASK_FLAG, 0);
-        let (x, c, _) = self.r_000522(regs.d6, CYCLE_END_TASK);
+        self.r_000522(regs.d6, CYCLE_END_TASK);
+        let x = false;
+        let c = false;
         regs.x = x;
         regs.c = c;
     }
@@ -621,7 +629,7 @@ impl Game {
     /// `func_00AAC0` (a task's routine): the task ends (`func_000560`).
     /// Gives back d6, X and C.
     pub fn r_00aac0(&mut self, regs: &mut Regs) {
-        (regs.d6, regs.x, regs.c) = self.r_000560(regs.d5, regs.d6, regs.x);
+        regs.d6 = self.r_000560(regs.d5, regs.d6);
     }
 
     /// `func_00AAC4`: fade task a6's lines are `LINES_DEFAULT`.  Gives

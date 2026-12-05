@@ -66,12 +66,12 @@ fn low_byte(reg: u32, b: u8) -> u32 {
 impl Game {
     /// `func_001B7E`: the sprite placed for the task.
     fn q_task_place(&mut self, r: &mut Regs) {
-        (r.d0, r.x, r.c) = self.r_001b7e(r.a5, r.a6);
+        r.d0 = self.r_001b7e(r.a5, r.a6);
     }
 
     /// `func_001222` with the registers.
     fn q_make_task(&mut self, r: &mut Regs, depth: u8, priority: u8, routine: u32) {
-        (r.d5, r.d6, r.a5, r.a6, r.x, r.c) =
+        (r.d5, r.d6, r.a5, r.a6, r.c) =
             self.r_001222(r.d4, r.d5, r.d6, r.a5, depth, priority, routine);
     }
 
@@ -108,9 +108,9 @@ impl Game {
         r.unwound = false;
         r.c = false;
         if self.read8(START_9663) != 0 {
-            (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
+            (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
             if r.c {
-                (r.d6, r.x, r.c) = self.r_00121a(r.d5, r.d6, r.x);
+                r.d6 = self.r_00121a(r.d5, r.d6);
                 self.write8(FRAME_AC90, 0x2D);
                 self.write16(POSITION_X, 0x88);
                 self.write16(POSITION_Y, 0x28);
@@ -170,7 +170,7 @@ impl Game {
         self.write8(a6 + TASK_ANGLE, angle);
         self.write8(a6 + TASK_OFFSET_X, 0);
         let d5 = low_byte(d5, self.read8(SPRITE_8A59));
-        let (d5, a5, _) = self.r_000b5a(d5);
+        let (d5, a5) = self.r_000b5a(d5);
         self.r_001b94(a5, a6);
         (d5, a5)
     }
@@ -187,12 +187,12 @@ impl Game {
         self.write16(SPEED, 0x200);
         r.d0 = low_byte(r.d0, self.read8(r.a6 + TASK_ANGLE));
         (r.d0, r.d1, r.d2, r.x) = self.r_00410c(r.d0, r.d1, r.d2, r.x);
-        (r.d0, r.d1, r.x, _, r.c) = self.r_001a88(r.d0, r.d1, r.a6);
-        (r.d0, r.d1, r.x, _, r.c) = self.r_001aa2(r.d0, r.d1, r.a6);
+        (r.d0, r.d1, _) = self.r_001a88(r.d0, r.d1, r.a6);
+        (r.d0, r.d1, _) = self.r_001aa2(r.d0, r.d1, r.a6);
         r.d0 = 0x40;
         self.r_00c742(r.d0, r.a6);
         let negative;
-        (r.d0, r.x, negative) = self.r_001aca(r.d0, r.a6);
+        (r.d0, negative) = self.r_001aca(r.d0, r.a6);
         if !negative {
             self.write8(r.a6 + TASK_OFFSET, 0);
             let count = self.read8(r.a6 + TASK_COUNT);
@@ -203,7 +203,7 @@ impl Game {
             } else {
                 self.write8(r.a6 + TASK_COUNT, 0x40);
                 self.write8(r.a5 + SPRITE_FLAGS, 0x41);
-                (r.x, r.c) = self.r_00053e(r.d6, LEADER_END);
+                self.r_00053e(r.d6, LEADER_END);
             }
         }
         (r.d0, r.x, r.c) = self.r_012776(r.a5, r.a6);
@@ -215,8 +215,9 @@ impl Game {
     /// d0, X and C.
     #[allow(clippy::too_many_arguments)]
     pub fn r_012776(&mut self, a5: u32, a6: u32) -> (u32, bool, bool) {
-        let (d0, _, _) = self.r_001b94(a5, a6);
-        self.r_001b74(d0, a5, a6)
+        let d0 = self.r_001b94(a5, a6);
+        let d0 = self.r_001b74(d0, a5, a6);
+        (d0, false, false)
     }
 
     /// `func_01277E` (a leader, landed): the count down, placed
@@ -233,7 +234,7 @@ impl Game {
             let n = self.read8(ENDED_AD57);
             self.write8(ENDED_AD57, n.wrapping_add(1));
             r.x = n == 0xFF;
-            (r.d6, r.x, r.c) = self.r_00121a(r.d5, r.d6, r.x);
+            r.d6 = self.r_00121a(r.d5, r.d6);
         }
         r.unwound = false;
     }
@@ -249,7 +250,7 @@ impl Game {
         let r = regs;
         r.unwound = false;
         r.d6 = low_byte(r.d6, self.read8(r.a6 + TASK_COUNT));
-        (r.d6, r.a6, r.x) = self.r_0005f8(r.d6);
+        (r.d6, r.a6) = self.r_0005f8(r.d6);
         self.r_00153a(r.a6);
         let rate = self.read8(r.a6 + TASK_RATE);
         self.write8(RATE_AC8B, rate);
@@ -258,12 +259,12 @@ impl Game {
         if offset == 0 {
             r.d0 = low_byte(r.d0, rate);
             if rate & 0x80 == 0 {
-                (r.d6, r.x, r.c) = self.r_00121a(r.d5, r.d6, r.x);
+                r.d6 = self.r_00121a(r.d5, r.d6);
                 return;
             }
         }
         r.d6 = low_byte(r.d6, self.read8(TASK_80EE));
-        (r.d6, r.a6, r.x) = self.r_0005f8(r.d6);
+        (r.d6, r.a6) = self.r_0005f8(r.d6);
         self.r_00152a(r.a6);
         self.q_task_place(r);
     }

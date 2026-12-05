@@ -222,7 +222,7 @@ impl Game {
         self.write8(SLIDES, 0);
         self.write8(BYTE_AD40, 1);
         self.write8(FAST_ALWAYS, 1);
-        (r.x, r.c) = self.r_00053e(r.d6, CHOICES_WAIT);
+        self.r_00053e(r.d6, CHOICES_WAIT);
         self.r_011150(regs);
     }
 
@@ -300,8 +300,7 @@ impl Game {
             return;
         }
         let resume = if down { RESUME_DOWN } else { RESUME_UP };
-        let unwound;
-        (r.x, r.c, unwound) = self.r_000522(r.d6, resume);
+        let unwound = self.r_000522(r.d6, resume);
         if unwound {
             return;
         }

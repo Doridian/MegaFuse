@@ -402,12 +402,12 @@ impl Game {
         self.write16(r.a6 + TASK_RATE, rate);
         self.write16(VELOCITY_Y, rate);
         self.write8(BYTE_9EC8, 0);
-        (r.d0, r.d1, r.x, _, r.c) = self.r_001aa2(r.d0, r.d1, r.a6);
+        (r.d0, r.d1, _) = self.r_001aa2(r.d0, r.d1, r.a6);
         r.c = false;
         if self.read8(r.a6 + TASK_Y) != 0 {
-            (r.d6, r.x, r.c) = self.r_00121a(r.d5, r.d6, r.x);
+            r.d6 = self.r_00121a(r.d5, r.d6);
         } else {
-            (r.d0, r.x, r.c) = self.r_001b7e(r.a5, r.a6);
+            r.d0 = self.r_001b7e(r.a5, r.a6);
         }
     }
 

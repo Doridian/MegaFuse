@@ -106,7 +106,7 @@ impl Game {
         let mut d0 = d0;
         let mut index = 0u32;
         loop {
-            let (d4, object, _) = self.r_001cfa(index);
+            let (d4, object) = self.r_001cfa(index);
             if self.read8(object + OBJ_USED) != 0 {
                 let x = self.read16(object + OBJ_X) & 0xFFF0;
                 d0 = low_word(d0, x);
@@ -132,7 +132,8 @@ impl Game {
         let offset = column.wrapping_add(self.read16(ROW)).wrapping_mul(2);
         let base = self.read16(PLANE);
         let (address, x) = offset.overflowing_add(base);
-        let (command, c) = self.r_000282(u32::from(address));
+        let command = self.r_000282(u32::from(address));
+        let c = false;
         (command, x, c)
     }
 
@@ -249,7 +250,8 @@ impl Game {
             return (r.d1, r.d6, r.a6, r.x);
         }
         let byte = self.read8(CURRENT_TASK);
-        let (d6, a6, x) = self.r_0005f8(low_byte(r.d6, byte));
+        let (d6, a6) = self.r_0005f8(low_byte(r.d6, byte));
+        let x = false;
         (r.d1, d6, a6, x)
     }
 
@@ -259,14 +261,14 @@ impl Game {
     /// again.  Gives back every register.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn r_0053a6(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
-        let (d0, _) = self.r_0015e6(a4);
-        let (cell, _) = self.r_00167a();
+        let d0 = self.r_0015e6(a4);
+        let cell = self.r_00167a();
         let (kind, offset) = self.e_kind(cell);
         let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0: cell, a1, a2, a3, a4, a5, a6, ..Regs::default() };
         if kind == 0 {
             r.d0 = low_byte(d0, 0);
             let byte = self.read8(CHOSEN);
-            let (_, chosen, _) = self.r_001cfa(low_byte(d4, byte));
+            let (_, chosen) = self.r_001cfa(low_byte(d4, byte));
             self.write8(chosen + OBJ_3A, 0);
         } else {
             let routine = self.read32(FOR_OBJECT + u32::from(offset));
@@ -293,9 +295,9 @@ impl Game {
     pub fn r_0053ec(&mut self, d0: u32, d4: u32, _a4: u32, a6: u32) -> u32 {
         let reach_reg = d0;
         let reach = d0 as u8;
-        let (_, first, _) = self.r_001cfa(d4 & 0xFFFF_0000);
+        let (_, first) = self.r_001cfa(d4 & 0xFFFF_0000);
         // d0's high word goes on to `func_0101C0` from here
-        let (mut d0, _) = self.r_0015e6(first);
+        let mut d0 = self.r_0015e6(first);
         // the corner, kept from going negative (as a signed byte)
         let from = |v: u8| {
             let v = v.wrapping_sub(reach);
@@ -316,7 +318,7 @@ impl Game {
             self.write8(CELL_X, byte);
             let mut columns = u16::from(self.read8(SQUARE_SIDE)).wrapping_sub(1);
             loop {
-                let (cell, _) = self.r_00167a();
+                let cell = self.r_00167a();
                 if self.read8(cell) == 2 {
                     self.write8(cell, 6);
                     self.write8(cell + SECOND, 0x60);

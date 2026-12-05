@@ -71,8 +71,8 @@ impl Game {
         self.write16(A_Y, to_y);
         self.write16(SPEED, SPEED_1);
         self.r_00112c();
-        (r.d0, r.d1, r.x, _, r.c) = self.r_001a88(r.d0, r.d1, r.a6);
-        (r.d0, r.d1, r.x, _, r.c) = self.r_001aa2(r.d0, r.d1, r.a6);
+        (r.d0, r.d1, _) = self.r_001a88(r.d0, r.d1, r.a6);
+        (r.d0, r.d1, _) = self.r_001aa2(r.d0, r.d1, r.a6);
         (r.d0, r.x) = self.r_019fb6(r.d0, r.d5, r.a6);
         if self.read8(OBJECT_6_STATE) == GONE {
             self.yc_end(r);
@@ -80,7 +80,7 @@ impl Game {
         }
         r.d5 = low_byte(r.d5, self.read8(SLOT_INDEX));
         r.a5 = self.read32(SLOT_ADDR);
-        (r.d0, r.x, r.c) = self.r_001b7e(r.a5, r.a6);
+        r.d0 = self.r_001b7e(r.a5, r.a6);
     }
 
     /// The end (0x19F90) for the registers in `r`.
@@ -124,7 +124,7 @@ impl Game {
         let current = self.read8(CURRENT_TASK);
         self.write8(KEPT_TASK, current);
         r.d0 = self.r_0015f8(r.a6);
-        (r.a0, r.x) = self.r_00167a();
+        r.a0 = self.r_00167a();
         let cell = self.read8(r.a0);
         r.d0 = low_byte(r.d0, cell);
         if cell != CELL_1 {
@@ -139,7 +139,7 @@ impl Game {
         }
         let (d5, a5) = (r.d5, r.a5);
         let index = low_byte(r.d5, self.read8(r.a6 + TASK_SPRITE));
-        let (index, sprite, _) = self.r_000b5a(index);
+        let (index, sprite) = self.r_000b5a(index);
         self.write8(SLOT_INDEX, index as u8);
         self.write32(SLOT_ADDR, sprite);
         (r.d5, r.a5) = (d5, a5);
@@ -167,7 +167,7 @@ impl Game {
             return;
         }
         r.d5 = low_byte(r.d5, self.read8(SLOT_INDEX));
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
         if r.c {
             self.yc_to_target(r);
         }
@@ -177,7 +177,9 @@ impl Game {
     /// (`func_019F2E`).  Gives back d0, d1, d5, d6, a5, X and C.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn r_019f2a(&mut self, d0: u32, d1: u32, _d2: u32, _d3: u32, _d4: u32, d5: u32, d6: u32, _d7: u32, _a0: u32, _a1: u32, _a2: u32, _a3: u32, _a4: u32, a5: u32, _a6: u32) -> (u32, u32, u32, u32, u32, bool, bool) {
-        let (x, c, _) = self.r_000522(d6, TO_TARGET);
+        self.r_000522(d6, TO_TARGET);
+        let x = false;
+        let c = false;
         (d0, d1, d5, d6, a5, x, c)
     }
 
@@ -208,7 +210,9 @@ impl Game {
     #[allow(clippy::too_many_arguments)]
     pub fn r_019f90(&mut self, d0: u32, _d1: u32, _d2: u32, _d3: u32, _d4: u32, _d5: u32, d6: u32, _d7: u32, _a0: u32, _a1: u32, _a2: u32, _a3: u32, _a4: u32, _a5: u32, _a6: u32) -> (u32, u32, bool, bool) {
         self.write8(OBJECT_6_STATE, GONE);
-        let (x, c, _) = self.r_000522(d6, ENDING);
+        self.r_000522(d6, ENDING);
+        let x = false;
+        let c = false;
         (d0, d6, x, c)
     }
 
@@ -221,10 +225,10 @@ impl Game {
         let index = self.read8(SLOT_INDEX);
         let addr = self.read32(SLOT_ADDR);
         r.d0 = low_byte(r.d0, self.read8(r.a6 + TASK_SPRITE_2));
-        r.x = self.r_000870(r.d0, r.d5);
+        self.r_000870(r.d0, r.d5);
         self.write32(SLOT_ADDR, addr);
         self.write8(SLOT_INDEX, index);
-        (r.d6, r.x, r.c) = self.r_00121a(r.d5, r.d6, r.x);
+        r.d6 = self.r_00121a(r.d5, r.d6);
     }
 }
 

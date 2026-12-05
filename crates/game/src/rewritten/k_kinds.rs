@@ -104,7 +104,7 @@ impl Game {
         let kind = (regs.d0 as u8).wrapping_sub(1);
         regs.d0 = low_byte(regs.d0, kind);
         let d6 = low_byte(regs.d6, self.read8(CURRENT));
-        (regs.d6, regs.a6, regs.x) = self.r_0005f8(d6);
+        (regs.d6, regs.a6) = self.r_0005f8(d6);
         let state = self.read8(regs.a6 + TASK_STATE) & STATE_BITS;
         regs.d1 = low_byte(regs.d1, state);
         regs.n = false;
@@ -150,7 +150,7 @@ impl Game {
         let d0 = low_byte(regs.d0, kind);
         regs.d1 = low_byte(regs.d1, kind);
         let d6 = low_byte(regs.d6, self.read8(CURRENT));
-        let (d6, task, _) = self.r_0005f8(d6);
+        let (d6, task) = self.r_0005f8(d6);
         regs.d6 = d6;
         let (d0, z) = self.r_001896(d0, task);
         if z {
@@ -171,7 +171,7 @@ impl Game {
     /// No script runs it (checked by reading).
     pub fn r_00bc72(&mut self, regs: &mut Regs) {
         let frame: u8 = if regs.d0 as u8 == 0 { 0xD6 } else { 0xD7 };
-        let (d5, sprite, _, _) = self.r_000796(5, regs.d5, regs.a5, regs.x);
+        let (d5, sprite, _) = self.r_000796(5, regs.d5, regs.a5);
         regs.d5 = d5;
         regs.a5 = sprite;
         let x = self.read8(NEAR_X_LOW).wrapping_sub(8);
@@ -209,7 +209,7 @@ impl Game {
     /// No script runs it (checked by reading).
     pub fn r_00bd6c(&mut self, regs: &mut Regs) {
         let d6 = low_byte(regs.d6, self.read8(CURRENT));
-        let (d6, task, _) = self.r_0005f8(d6);
+        let (d6, task) = self.r_0005f8(d6);
         regs.d6 = d6;
         let state = self.read8(task + TASK_STATE) & STATE_BITS;
         if state == 0 {

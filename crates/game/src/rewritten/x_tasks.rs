@@ -116,11 +116,12 @@ impl Game {
             return (d5, d6, a5, a6, x);
         }
         self.write8(CALLS, 0);
-        let (d5, d6, sprite, task, _, _) = self.r_001222(d4, d5, d6, a5, MADE_DEPTH, MADE_PRIORITY, MADE_ROUTINE);
+        let (d5, d6, sprite, task, _) = self.r_001222(d4, d5, d6, a5, MADE_DEPTH, MADE_PRIORITY, MADE_ROUTINE);
         self.write32(task + TASK_ANIM, MADE_ANIM);
         self.write8(sprite + SPRITE_FLAGS, MADE_FLAGS);
         let d6 = low_byte(d6, self.read8(CURRENT_TASK));
-        let (d6, current, x) = self.r_0005f8(d6);
+        let (d6, current) = self.r_0005f8(d6);
+        let x = false;
         let x_byte = self.read8(current + TASK_X_BYTE);
         self.write8(sprite + SPRITE_X_LOW, x_byte);
         let y_byte = self.read8(current + TASK_Y_BYTE);
@@ -135,9 +136,9 @@ impl Game {
     /// (`func_00121A`).
     pub fn r_019060(&mut self, regs: &mut Regs) {
         let r = regs;
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
         if r.c {
-            (r.d6, r.x, r.c) = self.r_00121a(r.d5, r.d6, r.x);
+            r.d6 = self.r_00121a(r.d5, r.d6);
         }
         r.unwound = false;
     }
@@ -149,7 +150,7 @@ impl Game {
         r.d0 = self.read32(LONG_ADC6) | self.read32(LONG_ADCA);
         r.c = false;
         if r.d0 == 0 {
-            (r.d6, r.x, r.c) = self.r_00121a(r.d5, r.d6, r.x);
+            r.d6 = self.r_00121a(r.d5, r.d6);
         }
         r.unwound = false;
     }
@@ -162,7 +163,7 @@ impl Game {
         r.d0 = low_byte(r.d0, count);
         r.c = false;
         if count == 0 {
-            (r.d6, r.x, r.c) = self.r_00121a(r.d5, r.d6, r.x);
+            r.d6 = self.r_00121a(r.d5, r.d6);
         }
         r.unwound = false;
     }
@@ -198,7 +199,7 @@ impl Game {
     /// cell map (`func_00167A`, `func_0019B6`).  Gives back d0 and a0.
     pub fn r_0195fc(&mut self) -> (u32, u32) {
         self.r_001278();
-        let (d0, _, _) = self.r_000fbe(CELL_DRAWN);
+        let d0 = self.r_000fbe(CELL_DRAWN);
         self.r_00167a();
         let a0 = self.r_0019b6();
         (d0, a0)
@@ -220,7 +221,8 @@ impl Game {
         self.write8(sprite + SPRITE_Y_LOW, y);
         self.write8(sprite + SPRITE_Y, if borrow { 0xFF } else { 0 });
         let d5 = low_byte(d5, self.read8(a6 + TASK_SPRITE));
-        let (d5, a5, x) = self.r_000b5a(d5);
+        let (d5, a5) = self.r_000b5a(d5);
+        let x = false;
         let drop = self.read8(DROP);
         let frame = if drop < DROP_LOW {
             FRAME_LOW

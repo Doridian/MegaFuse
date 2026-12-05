@@ -144,19 +144,19 @@ impl Game {
     /// `func_001222`: a task running `routine` with a sprite record
     /// (d5, d6, a5, a6 then the sprite's and the task's; C: none).
     pub(super) fn t_make_task(&mut self, r: &mut Regs, depth: u8, priority: u8, routine: u32) {
-        (r.d5, r.d6, r.a5, r.a6, r.x, r.c) =
+        (r.d5, r.d6, r.a5, r.a6, r.c) =
             self.r_001222(r.d4, r.d5, r.d6, r.a5, depth, priority, routine);
     }
 
     /// `func_0003E8`: a task running `routine`, no sprite (d6, a6 then
     /// its; C: none).
     pub(super) fn t_make_bare_task(&mut self, r: &mut Regs, priority: u8, routine: u32) {
-        (r.d6, r.a6, r.x, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, priority, routine);
+        (r.d6, r.a6, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, priority, routine);
     }
 
     /// `func_00053E`: the running task's routine from now on.
     pub(super) fn t_next_task(&mut self, r: &mut Regs, routine: u32) {
-        (r.x, r.c) = self.r_00053e(r.d6, routine);
+        self.r_00053e(r.d6, routine);
     }
 
     /// d4, a4 back to the object running.
@@ -175,68 +175,68 @@ impl Game {
     /// sprite record.
     pub(super) fn t_reload_task(&mut self, r: &mut Regs) {
         r.d6 = low_byte(r.d6, self.read8(CURRENT_TASK));
-        (r.d6, r.a6, r.x) = self.r_0005f8(r.d6);
+        (r.d6, r.a6) = self.r_0005f8(r.d6);
         self.t_reload_sprite(r);
     }
 
     /// `func_001336`: the object's animation a frame on (C: it ended).
     pub(super) fn t_animate(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, _, r.c) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4, r.x);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, _, r.c) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4);
     }
 
     /// `func_0013D6`: the task's animation a frame on (C: it ended).
     pub(super) fn t_task_animate(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
     }
 
     /// `func_001B7E`: the sprite placed for the task.
     pub(super) fn t_task_place(&mut self, r: &mut Regs) {
-        (r.d0, r.x, r.c) = self.r_001b7e(r.a5, r.a6);
+        r.d0 = self.r_001b7e(r.a5, r.a6);
     }
 
     /// `func_001B94`: the sprite placed for the task, y plus its offset.
     pub(super) fn t_task_place_offset(&mut self, r: &mut Regs) {
-        (r.d0, r.x, r.c) = self.r_001b94(r.a5, r.a6);
+        r.d0 = self.r_001b94(r.a5, r.a6);
     }
 
     /// `func_00121A`: the task ends, its sprite record freed.
     pub(super) fn t_task_end(&mut self, r: &mut Regs) {
-        (r.d6, r.x, r.c) = self.r_00121a(r.d5, r.d6, r.x);
+        r.d6 = self.r_00121a(r.d5, r.d6);
     }
 
     /// `func_000560`: the task ends.
     pub(super) fn t_task_end_bare(&mut self, r: &mut Regs) {
-        (r.d6, r.x, r.c) = self.r_000560(r.d5, r.d6, r.x);
+        r.d6 = self.r_000560(r.d5, r.d6);
     }
 
     /// `func_001A88`: the task moved by the velocity's x.
     pub(super) fn t_move_x(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.x, _, r.c) = self.r_001a88(r.d0, r.d1, r.a6);
+        (r.d0, r.d1, _) = self.r_001a88(r.d0, r.d1, r.a6);
     }
 
     /// `func_001AA2`: the task moved by the velocity's y.
     pub(super) fn t_move_y(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.x, _, r.c) = self.r_001aa2(r.d0, r.d1, r.a6);
+        (r.d0, r.d1, _) = self.r_001aa2(r.d0, r.d1, r.a6);
     }
 
     /// `func_001B32`: the sprite placed for the object.
     pub(super) fn t_place(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.x, r.c) = self.r_001b32(r.d1, r.a4, r.a5);
+        (r.d0, r.d1) = self.r_001b32(r.d1, r.a4, r.a5);
     }
 
     /// `func_001B50`: the sprite's depth, less the object's offset.
     pub(super) fn t_depth_offset(&mut self, r: &mut Regs) {
-        (r.d0, r.x, r.c) = self.r_001b50(r.d0, r.a4, r.a5);
+        r.d0 = self.r_001b50(r.d0, r.a4, r.a5);
     }
 
     /// `func_001B5C`: the sprite's depth.
     pub(super) fn t_depth(&mut self, r: &mut Regs) {
-        (r.d0, r.x, r.c) = self.r_001b5c(r.d0, r.a5);
+        r.d0 = self.r_001b5c(r.d0, r.a5);
     }
 
     /// `func_001BE2`: the next random number (d0's low byte).
     pub(super) fn t_random(&mut self, r: &mut Regs) -> u8 {
-        (r.d0, r.d1, r.x) = self.r_001be2(r.d1);
+        (r.d0, r.d1) = self.r_001be2(r.d1);
         r.d0 as u8
     }
 

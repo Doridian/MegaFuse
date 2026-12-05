@@ -122,9 +122,9 @@ impl Game {
             return (d0, d1, d2, d3, d4, d6, d7, a1, a2, a3, a4, a6);
         }
         let task = (d6 & 0xFFFF_FF00) | u32::from(self.read8(STEP_TASK));
-        let (d6, a6, _) = self.r_0005f8(task);
+        let (d6, a6) = self.r_0005f8(task);
         let sprite = (d5 & 0xFFFF_FF00) | u32::from(self.read8(a6 + TASK_SPRITE));
-        let (d5, a5, _) = self.r_000b5a(sprite);
+        let (d5, a5) = self.r_000b5a(sprite);
         let d0 = self.r_0102e8(d0);
         let out = self.r_0093f0(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, a6);
         if self.restarted.is_none() {
@@ -165,7 +165,7 @@ impl Game {
         self.write8(RUNNING, 0);
         (r.d0, r.d1, r.d6, r.a0, r.a6) = self.r_0003da(r.d2, r.d3, r.d4, r.d5, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
         self.write32(LONG_8A5E, 0xFE00);
-        (r.d0, r.d1, r.a0, r.x) = self.r_000704(r.d0);
+        (r.d0, r.d1, r.a0) = self.r_000704(r.d0);
         r.c = self.r_009822();
         self.r_0002e6();
         self.r_008624();
@@ -195,8 +195,7 @@ impl Game {
     /// The yield (`func_000522`) to `resume`; if it doesn't return
     /// from the routine (it always does), `then` runs.
     fn i_yield(&mut self, r: &mut Regs, resume: u32, then: fn(&mut Game, &mut Regs)) {
-        let unwound;
-        (r.x, r.c, unwound) = self.r_000522(r.d6, resume);
+        let unwound = self.r_000522(r.d6, resume);
         if !unwound {
             then(self, r);
         }
@@ -232,7 +231,7 @@ impl Game {
         (r.c, stopped) = self.r_001bb4();
         if !stopped {
             self.r_008624();
-            (r.x, r.c) = self.r_00053e(r.d6, LAST);
+            self.r_00053e(r.d6, LAST);
         }
         r.unwound = false;
     }
@@ -243,7 +242,7 @@ impl Game {
     /// (`func_00981C`).
     pub fn r_009800(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
-        (r.x, r.c) = self.r_00053e(r.d6, COUNTING);
+        self.r_00053e(r.d6, COUNTING);
         self.r_0002e0();
         r.c = self.r_009822();
         r.unwound = false;

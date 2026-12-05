@@ -55,7 +55,7 @@ impl Game {
         r.d0 = 0x10;
         (r.d0, r.x, _) = self.r_004424(r.d0, r.a4);
         let falling;
-        (r.d0, r.x, falling) = self.r_001abc(r.d0, r.a4);
+        (r.d0, falling) = self.r_001abc(r.d0, r.a4);
         if !falling {
             self.write8(HEIGHT, 0);
             r.d0 = 0x20;
@@ -173,7 +173,7 @@ impl Game {
         r.d0 = low_byte(r.d0, mark | 0x10);
         self.write8(r.a4 + OBJ_SAVED, mark | 0x10);
         r.d0 = self.r_003e44();
-        (r.d0, r.x) = self.r_0015e6(r.a4);
+        r.d0 = self.r_0015e6(r.a4);
         let row = self.read8(CELL_Y);
         r.d0 = low_byte(r.d0, row);
         if row == self.read8(KEPT_Y) {
@@ -197,7 +197,7 @@ impl Game {
                 return;
             }
         }
-        (r.d0, r.x) = self.r_0015e6(r.a4);
+        r.d0 = self.r_0015e6(r.a4);
         let column = self.read8(CELL_X);
         r.d0 = low_byte(r.d0, column);
         let kept_column = self.read8(KEPT_X);
@@ -238,7 +238,7 @@ impl Game {
         self.write8(r.a4 + OBJ_DIRECTION, way);
         self.write8(r.a4 + OBJ_NEXT_DIRECTION, way);
         self.write8(r.a4 + OBJ_KIND, 8);
-        (r.a0, r.x, r.c) = self.r_00130e(r.d0, r.a4);
+        r.a0 = self.r_00130e(r.d0, r.a4);
         self.write8(r.a4 + OBJ_TIMER, 0);
         self.write8(r.a4 + OBJ_STEP, 0);
         self.write32(r.a4 + OBJ_ROUTINE, JUMP);
@@ -278,7 +278,7 @@ impl Game {
         let mut r = Regs { d1, d2, a0, a4, a5, ..Regs::default() };
         self.t_place(&mut r);
         self.t_depth_offset(&mut r);
-        (r.d0, r.x) = self.r_0015e6(a4);
+        r.d0 = self.r_0015e6(a4);
         (r.d0, r.d1, r.d2, r.a0, r.x, r.c) = self.r_006e28(r.d0, r.d1, r.d2, r.a0, a4, a5);
         if r.c {
             r.c = self.r_015432(a4);

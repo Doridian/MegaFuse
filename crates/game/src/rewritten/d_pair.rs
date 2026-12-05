@@ -203,7 +203,7 @@ impl Game {
     /// d4 and a4 to the other object (`OTHER`, `func_001CFA`).
     fn d_other(&mut self, r: &mut Regs) {
         r.d4 = low_byte(r.d4, self.read8(OTHER));
-        (r.d4, r.a4, r.x) = self.r_001cfa(r.d4);
+        (r.d4, r.a4) = self.r_001cfa(r.d4);
         r.c = false;
     }
 
@@ -241,15 +241,15 @@ impl Game {
     }
 
     fn d_anim(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, r.z, r.c) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4, r.x);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.z, r.c) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4);
     }
 
     fn d_set_anim(&mut self, r: &mut Regs) {
-        (r.a0, r.x, r.c) = self.r_00130e(r.d0, r.a4);
+        r.a0 = self.r_00130e(r.d0, r.a4);
     }
 
     fn d_1b32(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.x, r.c) = self.r_001b32(r.d1, r.a4, r.a5);
+        (r.d0, r.d1) = self.r_001b32(r.d1, r.a4, r.a5);
     }
 
     fn d_2f70(&mut self, r: &mut Regs) {
@@ -257,11 +257,11 @@ impl Game {
     }
 
     fn d_15e6(&mut self, r: &mut Regs) {
-        (r.d0, r.x) = self.r_0015e6(r.a4);
+        r.d0 = self.r_0015e6(r.a4);
     }
 
     fn d_167a(&mut self, r: &mut Regs) {
-        (r.a0, r.x) = self.r_00167a();
+        r.a0 = self.r_00167a();
     }
 
     fn d_3032(&mut self, r: &mut Regs) {
@@ -304,7 +304,7 @@ impl Game {
     pub fn r_004480(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
         let mut d4 = 5;
         let obj = loop {
-            let (index, obj, _) = self.r_001cfa(d4);
+            let (index, obj) = self.r_001cfa(d4);
             if self.read8(obj) == 0 {
                 break obj;
             }
@@ -329,7 +329,7 @@ impl Game {
         self.write8(obj + OBJ_KIND, d2 as u8);
         // the other knows the made one; d3 ends with the other's index
         let other_index = self.read8(OTHER);
-        let (other_index, other, _) = self.r_001cfa(low_byte(d4, other_index));
+        let (other_index, other) = self.r_001cfa(low_byte(d4, other_index));
         self.write8(other + OBJ_MADE, d4 as u8);
         let d3 = low_word(d3, other_index as u16);
         self.write8(by_made(OTHERS, d4), d3 as u8);
@@ -576,7 +576,7 @@ impl Game {
         let made_first = self.read8(r.a4 + OBJ_DIRECTION) & DIRECTION_BITS == 2;
         let depth_of = |game: &mut Game, r: &mut Regs| {
             r.d0 = low_byte(r.d0, depth);
-            r.c = game.r_0007d2(r.d0);
+            game.r_0007d2(r.d0);
         };
         if made_first {
             depth_of(self, &mut r);
@@ -876,7 +876,7 @@ impl Game {
             self.d_15e6(r);
             let direction = self.read8(r.a4 + OBJ_DIRECTION) & DIRECTION_BITS;
             r.d0 = low_byte(r.d0, direction);
-            r.x = self.r_00173e(r.d0, r.a4);
+            self.r_00173e(r.d0, r.a4);
             r.a0 = self.read32(POINTER_9ED6);
             let b = self.read8(r.a0);
             r.d0 = low_byte(r.d0, b);
@@ -911,7 +911,8 @@ impl Game {
     /// back to the made one.  Gives back d4, d5, d6, a4, a6.
     #[allow(clippy::too_many_arguments)]
     pub fn r_004ca8(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
-        let (d5, d6, a5, task, x, failed) = self.r_001222(d4, d5, d6, a5, 0xF8, 0xC2, SHADOW);
+        let (d5, d6, a5, task, failed) = self.r_001222(d4, d5, d6, a5, 0xF8, 0xC2, SHADOW);
+        let x = false;
         let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6: task, x, ..Regs::default() };
         if !failed {
             self.write8(task + TASK_FRAMES, 0x0B);
@@ -929,7 +930,7 @@ impl Game {
             self.write8(a5 + SPRITE_FLAGS, flags);
             r.d0 = low_byte(r.d0, made_index);
             r.d6 = low_byte(r.d6, self.read8(NEW_TASK));
-            (r.d6, r.a6, r.x) = self.r_0005f8(r.d6);
+            (r.d6, r.a6) = self.r_0005f8(r.d6);
             self.write8(r.a6 + TASK_COPIED, made_index);
             let kept = (self.read8(SPRITE), self.read32(SPRITE_ADDR));
             self.write8(SPRITE, d5 as u8);
@@ -955,11 +956,12 @@ impl Game {
         r.x = borrow;
         r.c = borrow;
         if left == 0 {
-            (r.d6, r.x, r.c) = self.r_00121a(r.d5, r.d6, r.x);
+            r.d6 = self.r_00121a(r.d5, r.d6);
             return;
         }
         r.d5 = low_byte(r.d5, self.read8(task + TASK_COPIED));
-        let (d5, copied, x) = self.r_000b5a(r.d5);
+        let (d5, copied) = self.r_000b5a(r.d5);
+        let x = false;
         r.x = x;
         let own = self.read32(SPRITE_ADDR);
         self.write8(own + SPRITE_FRAME, 0);
@@ -969,8 +971,8 @@ impl Game {
         }
         r.d5 = d5;
         self.d_task_sprite(r);
-        (r.d0, r.x, r.c) = self.r_001b7e(r.a5, r.a6);
-        (r.d0, r.x, r.c) = self.r_001b5c(r.d0, r.a5);
+        r.d0 = self.r_001b7e(r.a5, r.a6);
+        r.d0 = self.r_001b5c(r.d0, r.a5);
     }
 
     /// `func_004D6C` (an object's routine): its animation a frame on,
@@ -997,7 +999,8 @@ impl Game {
                 (r.d1, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6) = self.r_004dfe(r.d1, r.d2, r.d4, r.d5, r.d6, r.a6);
             }
             r.d0 = self.r_001af6(r.a4);
-            let (d0, x, negative) = self.r_001abc(r.d0, r.a4);
+            let (d0, negative) = self.r_001abc(r.d0, r.a4);
+            let x = false;
             (r.d0, r.x) = (d0, x);
             if !negative && self.read8(r.a4 + OBJ_RISE) & 0x80 == 0 {
                 self.write8(r.a4 + OBJ_HEIGHT, 0);
@@ -1029,7 +1032,7 @@ impl Game {
         let obj = self.read32(MADE_ADDR);
         let mut d1 = d1;
         if self.read8(obj + OBJ_RISE) & 0x80 != 0 {
-            let (d0, _) = self.r_0015e6(obj);
+            let d0 = self.r_0015e6(obj);
             let direction = self.read8(obj + OBJ_DIRECTION) & DIRECTION_BITS;
             let (d0, d1b) = self.r_0016ce(low_byte(d0, direction), d1);
             d1 = d1b;
@@ -1041,7 +1044,7 @@ impl Game {
         let d5 = low_byte(d5, self.read8(SPRITE));
         let (d1, d4, d5, d6, _, _, a5, a6) = self.r_004ea6(d1, d2, d4, d5, d6, obj, a6);
         let other_index = self.read8(OTHER);
-        let (d4, other, _) = self.r_001cfa(low_byte(d4, other_index));
+        let (d4, other) = self.r_001cfa(low_byte(d4, other_index));
         self.write8(other + OBJ_FLAGS, flags);
         let d4 = low_byte(d4, self.read8(MADE));
         (d1, d4, d5, d6, self.read32(MADE_ADDR), a5, a6)
@@ -1060,7 +1063,8 @@ impl Game {
             (r.d1, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6) = self.r_004ea6(r.d1, r.d2, r.d4, r.d5, r.d6, r.a4, r.a6);
         }
         r.d0 = self.r_001af6(r.a4);
-        let (d0, x, negative) = self.r_001abc(r.d0, r.a4);
+        let (d0, negative) = self.r_001abc(r.d0, r.a4);
+        let x = false;
         (r.d0, r.x) = (d0, x);
         let obj = r.a4;
         if !negative {
@@ -1076,7 +1080,7 @@ impl Game {
             self.d_2f70(r);
         }
         self.d_1b32(r);
-        (r.d0, r.x, r.c) = self.r_001b50(r.d0, r.a4, r.a5);
+        r.d0 = self.r_001b50(r.d0, r.a4, r.a5);
     }
 
     /// `func_004EA6`: the object at a4 moves a step its way
@@ -1087,7 +1091,7 @@ impl Game {
     #[allow(clippy::too_many_arguments)]
     pub fn r_004ea6(&mut self, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a4: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32) {
         self.write8(BITS_A932, 0);
-        let (d0, _) = self.r_0015e6(a4);
+        let d0 = self.r_0015e6(a4);
         self.r_00157a();
         let x = self.read8(a4 + OBJ_X_LOW);
         self.write8(MOVE_X_LOW, x);
@@ -1212,7 +1216,8 @@ impl Game {
     /// C (set if it couldn't be).
     #[allow(clippy::too_many_arguments)]
     fn d_sprite_task(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32, routine: u32, value: u32) -> (u32, bool, bool) {
-        let (_, _, sprite, task, x, failed) = self.r_001222(d4, d5, d6, a5, 0xFC, 0xC3, routine);
+        let (_, _, sprite, task, failed) = self.r_001222(d4, d5, d6, a5, 0xFC, 0xC3, routine);
+        let x = false;
         if failed {
             return (d0, x, true);
         }

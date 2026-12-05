@@ -54,7 +54,7 @@ impl Game {
     fn m_make(&mut self, regs: &mut Regs, kind: u8, depth: u8, routine: u32) {
         self.write8(SPRITE_KIND, kind);
         let r = &mut *regs;
-        (r.d5, r.d6, r.a5, r.a6, r.x, _) =
+        (r.d5, r.d6, r.a5, r.a6, _) =
             self.r_001222(r.d4, r.d5, r.d6, r.a5, depth, PRIORITY, routine);
         (r.d0, r.c) = self.r_00ca06(r.d0, r.a5, r.a6);
         r.unwound = false;
@@ -94,12 +94,12 @@ impl Game {
     /// depth from the y of the object at a4 (`func_0007D2`).
     pub fn r_00d990(&mut self, regs: &mut Regs) {
         regs.unwound = false;
-        (regs.d0, _, _) = self.r_001b7e(regs.a5, regs.a6);
+        regs.d0 = self.r_001b7e(regs.a5, regs.a6);
         let (y, borrow) = self.read8(regs.a4 + OBJ_SPRITE_Y_LOW).overflowing_sub(8);
         regs.d0 = low_byte(regs.d0, (!y & 0xFE) | 2);
         regs.x = borrow;
         let r = &mut *regs;
-        r.c = self.r_0007d2(r.d0);
+        self.r_0007d2(r.d0);
     }
 
     /// `func_00D9AA`, `func_00D95E`'s task: placed until bit 5 of
@@ -110,7 +110,7 @@ impl Game {
             return;
         }
         regs.unwound = false;
-        (regs.x, _) = self.r_00053e(regs.d6, OPENING_ROUTINE);
+        self.r_00053e(regs.d6, OPENING_ROUTINE);
         regs.d0 = low_byte(regs.d0, 0x54);
         regs.c = false;
         self.r_0034b6(regs.d0);
@@ -122,12 +122,12 @@ impl Game {
     pub fn r_00d9ca(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         let ended;
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, ended) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, ended) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
         if ended {
             r.d0 = self.r_0015f8(r.a6);
             let row = self.read8(CELL_Y).wrapping_add(2);
             self.write8(CELL_Y, row);
-            (r.a0, _) = self.r_00167a();
+            r.a0 = self.r_00167a();
             self.write8(r.a0, 4);
             self.write8(r.a0 + PLANE_2, 0);
             self.r_00053e(r.d6, PLACED_ROUTINE);
@@ -137,7 +137,7 @@ impl Game {
 
     /// `loc_00D9F6`, a task's routine: placed (`func_001B7E`).
     pub fn r_00d9f6(&mut self, regs: &mut Regs) {
-        (regs.d0, regs.x, regs.c) = self.r_001b7e(regs.a5, regs.a6);
+        regs.d0 = self.r_001b7e(regs.a5, regs.a6);
         regs.unwound = false;
     }
 }

@@ -70,11 +70,10 @@ fn low_word(reg: u32, w: u16) -> u32 {
 /// (fraction, pixels) plus a velocity (`whole`, signed, and `fraction`),
 /// the fraction's carry going to the pixels.  Gives back the new
 /// fraction, pixels and the pixels' carry.
-fn add_velocity(fraction: u8, pixels: u16, whole: u8, by_fraction: u8) -> (u8, u16, bool) {
+fn add_velocity(fraction: u8, pixels: u16, whole: u8, by_fraction: u8) -> (u8, u16) {
     let (fraction, carry) = fraction.overflowing_add(by_fraction);
     let whole = whole as i8 as i16 as u16;
-    let sum = u32::from(pixels) + u32::from(whole) + u32::from(carry);
-    (fraction, sum as u16, sum > 0xFFFF)
+    (fraction, pixels.wrapping_add(whole).wrapping_add(u16::from(carry)))
 }
 
 impl Game {
@@ -175,41 +174,41 @@ impl Game {
     /// The position (fraction at `fraction`, pixels at `pixels`) moved by
     /// the velocity at `velocity`.  Gives back d0 (the new pixels in its
     /// low word, the fraction of the velocity in its low byte before),
-    /// d1 (the velocity's pixels, a word) and X.
-    fn move_by(&mut self, d0: u32, d1: u32, velocity: u32, fraction: u32, pixels: u32) -> (u32, u32, bool) {
+    /// and d1 (the velocity's pixels, a word).
+    fn move_by(&mut self, d0: u32, d1: u32, velocity: u32, fraction: u32, pixels: u32) -> (u32, u32) {
         let whole = self.read8(velocity);
         let d1 = low_word(d1, whole as i8 as i16 as u16);
         let by_fraction = self.read8(velocity + 1);
-        let (new_fraction, new_pixels, x) = add_velocity(self.read8(fraction), self.read16(pixels), whole, by_fraction);
+        let (new_fraction, new_pixels) = add_velocity(self.read8(fraction), self.read16(pixels), whole, by_fraction);
         self.write8(fraction, new_fraction);
         self.write16(pixels, new_pixels);
-        (low_word(d0, new_pixels), d1, x)
+        (low_word(d0, new_pixels), d1)
     }
 
     /// `func_0019C0`: the object moved by the velocity's x.  Gives back
-    /// d0, d1 and X.
-    pub fn r_0019c0(&mut self, d0: u32, d1: u32, a4: u32) -> (u32, u32, bool) {
+    /// d0 and d1.
+    pub fn r_0019c0(&mut self, d0: u32, d1: u32, a4: u32) -> (u32, u32) {
         self.move_by(d0, d1, VELOCITY_X, a4 + OBJ_X_FRACTION, a4 + OBJ_X)
     }
 
     /// `func_0019DA`: the object moved by the velocity's y.  Gives back
-    /// d0, d1 and X.
-    pub fn r_0019da(&mut self, d0: u32, d1: u32, a4: u32) -> (u32, u32, bool) {
+    /// d0 and d1.
+    pub fn r_0019da(&mut self, d0: u32, d1: u32, a4: u32) -> (u32, u32) {
         self.move_by(d0, d1, VELOCITY_Y, a4 + OBJ_Y_FRACTION, a4 + OBJ_Y)
     }
 
     /// `func_001A88`: the task moved by the velocity's x.  Gives back
-    /// d0, d1, X, N (of the new x) and C (clear).
-    pub fn r_001a88(&mut self, d0: u32, d1: u32, a6: u32) -> (u32, u32, bool, bool, bool) {
-        let (d0, d1, x) = self.move_by(d0, d1, VELOCITY_X, a6 + TASK_X_FRACTION, a6 + TASK_X);
-        (d0, d1, x, d0 & 0x8000 != 0, false)
+    /// d0 and d1, and N (of the new x).
+    pub fn r_001a88(&mut self, d0: u32, d1: u32, a6: u32) -> (u32, u32, bool) {
+        let (d0, d1) = self.move_by(d0, d1, VELOCITY_X, a6 + TASK_X_FRACTION, a6 + TASK_X);
+        (d0, d1, d0 & 0x8000 != 0)
     }
 
     /// `func_001AA2`: the task moved by the velocity's y, as
     /// `func_001A88`.
-    pub fn r_001aa2(&mut self, d0: u32, d1: u32, a6: u32) -> (u32, u32, bool, bool, bool) {
-        let (d0, d1, x) = self.move_by(d0, d1, VELOCITY_Y, a6 + TASK_Y_FRACTION, a6 + TASK_Y);
-        (d0, d1, x, d0 & 0x8000 != 0, false)
+    pub fn r_001aa2(&mut self, d0: u32, d1: u32, a6: u32) -> (u32, u32, bool) {
+        let (d0, d1) = self.move_by(d0, d1, VELOCITY_Y, a6 + TASK_Y_FRACTION, a6 + TASK_Y);
+        (d0, d1, d0 & 0x8000 != 0)
     }
 
     /// The position (fraction at `fraction`, pixels at `pixels`) moved by
@@ -219,7 +218,7 @@ impl Game {
         let whole = self.read8(velocity);
         let d1 = low_word(d1, whole as i8 as i16 as u16);
         let by_fraction = self.read8(velocity + 1);
-        let (new_fraction, new_pixels, _) = add_velocity(self.read8(fraction), self.read16(pixels), whole, by_fraction);
+        let (new_fraction, new_pixels) = add_velocity(self.read8(fraction), self.read16(pixels), whole, by_fraction);
         self.write8(to_fraction, new_fraction);
         self.write16(to_pixels, new_pixels);
         d1
@@ -293,24 +292,24 @@ impl Game {
 
     /// The word at `offset` plus the one at `rate`.  Gives back d0 (the
     /// rate in its low word, the offset's new high byte in its low
-    /// byte), X and N (of that byte).
-    fn add_rate(&mut self, d0: u32, rate: u32, offset: u32) -> (u32, bool, bool) {
+    /// byte) and N (of that byte).
+    fn add_rate(&mut self, d0: u32, rate: u32, offset: u32) -> (u32, bool) {
         let by = self.read16(rate);
-        let (sum, x) = self.read16(offset).overflowing_add(by);
+        let sum = self.read16(offset).wrapping_add(by);
         self.write16(offset, sum);
         let high = self.read8(offset);
-        (low_byte(low_word(d0, by), high), x, high & 0x80 != 0)
+        (low_byte(low_word(d0, by), high), high & 0x80 != 0)
     }
 
     /// `func_001ABC`: the object's `OBJ_OFFSET` plus its `OBJ_RATE`.
-    /// Gives back d0, X and N.
-    pub fn r_001abc(&mut self, d0: u32, a4: u32) -> (u32, bool, bool) {
+    /// Gives back d0 and N.
+    pub fn r_001abc(&mut self, d0: u32, a4: u32) -> (u32, bool) {
         self.add_rate(d0, a4 + OBJ_RATE, a4 + OBJ_OFFSET)
     }
 
     /// `func_001ACA`: the task's `TASK_OFFSET` plus its `TASK_RATE`.
-    /// Gives back d0, X and N.
-    pub fn r_001aca(&mut self, d0: u32, a6: u32) -> (u32, bool, bool) {
+    /// Gives back d0 and N.
+    pub fn r_001aca(&mut self, d0: u32, a6: u32) -> (u32, bool) {
         self.add_rate(d0, a6 + TASK_RATE, a6 + TASK_OFFSET)
     }
 
@@ -346,84 +345,75 @@ impl Game {
     /// The sprite's position (at a5) from `position` (x, y): less
     /// `VIEW`, y less `VIEW_Y_MORE` too and plus `y_by`, both plus
     /// `BORDER` (x through the carry-free long, y by the word).  Gives
-    /// back d0 (the sprite's position) and X (y's carry).
-    fn place(&mut self, position: u32, y_by: u16, a5: u32) -> (u32, bool) {
+    /// back d0 (the sprite's position).
+    fn place(&mut self, position: u32, y_by: u16, a5: u32) -> u32 {
         let d0 = position.wrapping_sub(self.read32(VIEW));
         let y = (d0 as u16).wrapping_sub(self.read16(VIEW_Y_MORE)).wrapping_add(y_by);
-        let (y, x) = y.overflowing_add(BORDER);
-        let d0 = low_word(d0, y);
+        let d0 = low_word(d0, y.wrapping_add(BORDER));
         self.write32(a5 + SPRITE_X, d0);
-        (d0, x)
+        d0
     }
 
     /// `func_001B32`: the sprite at a5 placed for the object at a4, y
     /// plus its offset (`OBJ_OFFSET`'s high byte, signed).  Gives back
-    /// d0, d1 (the offset, a word), X and C (clear).
-    pub fn r_001b32(&mut self, d1: u32, a4: u32, a5: u32) -> (u32, u32, bool, bool) {
+    /// d0 and d1 (the offset, a word).
+    pub fn r_001b32(&mut self, d1: u32, a4: u32, a5: u32) -> (u32, u32) {
         let position = self.read32(a4 + OBJ_X);
         let offset = self.read8(a4 + OBJ_OFFSET) as i8 as i16 as u16;
         let d1 = low_word(d1, offset);
-        let (d0, x) = self.place(position, offset, a5);
-        (d0, d1, x, false)
+        (self.place(position, offset, a5), d1)
     }
 
     /// `func_001B7E`: the sprite at a5 placed for the task at a6.  Gives
-    /// back d0, X and C (clear).
-    pub fn r_001b7e(&mut self, a5: u32, a6: u32) -> (u32, bool, bool) {
+    /// back d0.
+    pub fn r_001b7e(&mut self, a5: u32, a6: u32) -> u32 {
         let position = self.read32(a6 + TASK_X);
-        let (d0, x) = self.place(position, 0, a5);
-        (d0, x, false)
+        self.place(position, 0, a5)
     }
 
-    /// Adds `by` to the sprite's word at `at`.  Gives back its carry.
-    fn add_to_word(&mut self, at: u32, by: u16) -> bool {
-        let (sum, carry) = self.read16(at).overflowing_add(by);
+    /// Adds `by` to the sprite's word at `at`.
+    fn add_to_word(&mut self, at: u32, by: u16) {
+        let sum = self.read16(at).wrapping_add(by);
         self.write16(at, sum);
-        carry
     }
 
     /// `func_001B94`: `func_001B7E`, y plus the task's `TASK_OFFSET`
-    /// (its high byte, signed).  Gives back d0, X and C (the carry).
-    pub fn r_001b94(&mut self, a5: u32, a6: u32) -> (u32, bool, bool) {
-        let (d0, ..) = self.r_001b7e(a5, a6);
+    /// (its high byte, signed).  Gives back d0.
+    pub fn r_001b94(&mut self, a5: u32, a6: u32) -> u32 {
+        let d0 = self.r_001b7e(a5, a6);
         let offset = self.read8(a6 + TASK_OFFSET) as i8 as i16 as u16;
-        let d0 = low_word(d0, offset);
-        let carry = self.add_to_word(a5 + SPRITE_Y, offset);
-        (d0, carry, carry)
+        self.add_to_word(a5 + SPRITE_Y, offset);
+        low_word(d0, offset)
     }
 
     /// `func_001BA4` (`loc_001BA4`): `func_001B7E`, x plus the task's
-    /// `TASK_OFFSET_X` (unsigned).  Gives back d0, X and C (the carry).
-    pub fn r_001ba4(&mut self, a5: u32, a6: u32) -> (u32, bool, bool) {
-        let (d0, ..) = self.r_001b7e(a5, a6);
+    /// `TASK_OFFSET_X` (unsigned).  Gives back d0.
+    pub fn r_001ba4(&mut self, a5: u32, a6: u32) -> u32 {
+        let d0 = self.r_001b7e(a5, a6);
         let offset = u16::from(self.read8(a6 + TASK_OFFSET_X));
-        let d0 = low_word(d0, offset);
-        let carry = self.add_to_word(a5 + SPRITE_X, offset);
-        (d0, carry, carry)
+        self.add_to_word(a5 + SPRITE_X, offset);
+        low_word(d0, offset)
     }
 
     /// `func_001B50`: the sprite's depth from its y's low byte less the
     /// object's offset (`OBJ_OFFSET`'s high byte), `func_001B60`.
-    /// Gives back d0, X and C.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_001b50(&mut self, d0: u32, a4: u32, a5: u32) -> (u32, bool, bool) {
+    /// Gives back d0.
+    pub fn r_001b50(&mut self, d0: u32, a4: u32, a5: u32) -> u32 {
         let y = self.read8(a5 + SPRITE_Y_LOW).wrapping_sub(self.read8(a4 + OBJ_OFFSET));
         self.r_001b60(low_byte(d0, y))
     }
 
     /// `func_001B5C`: the sprite's depth from its y's low byte,
-    /// `func_001B60`.  Gives back d0, X and C.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_001b5c(&mut self, d0: u32, a5: u32) -> (u32, bool, bool) {
+    /// `func_001B60`.  Gives back d0.
+    pub fn r_001b5c(&mut self, d0: u32, a5: u32) -> u32 {
         let y = self.read8(a5 + SPRITE_Y_LOW);
         self.r_001b60(low_byte(d0, y))
     }
 
     /// `func_001B74`: the sprite's depth from its y's low byte less the
     /// task's offset (`TASK_OFFSET`'s high byte), `func_001B60`.  Gives
-    /// back d0, X and C.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_001b74(&mut self, d0: u32, a5: u32, a6: u32) -> (u32, bool, bool) {
+    /// back d0.
+    pub fn r_001b74(&mut self, d0: u32, a5: u32, a6: u32) -> u32 {
         let y = self.read8(a5 + SPRITE_Y_LOW).wrapping_sub(self.read8(a6 + TASK_OFFSET));
         self.r_001b60(low_byte(d0, y))
     }
@@ -431,13 +421,12 @@ impl Game {
     /// `func_001B60` (`.L001B60`): the running task's sprite moved to the
     /// depth made from `d0`'s low byte, a y: `!(y - 0x10)`, made even,
     /// bit 1 set (`func_0007D2`).  Gives back d0
-    /// (the depth), X (the borrow of y - 0x10) and C.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_001b60(&mut self, d0: u32) -> (u32, bool, bool) {
-        let (y, x) = (d0 as u8).overflowing_sub(BORDER as u8);
+    /// (the depth).
+    pub fn r_001b60(&mut self, d0: u32) -> u32 {
+        let y = (d0 as u8).wrapping_sub(BORDER as u8);
         let d0 = low_byte(d0, (!y & 0xFE) | 2);
-        let c = self.r_0007d2(d0);
-        (d0, x, c)
+        self.r_0007d2(d0);
+        d0
     }
 }
 
@@ -458,8 +447,8 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x001896 => (regs.d0, regs.z) = game.r_001896(regs.d0, regs.a6),
         0x0018A8 => (regs.d0, regs.z) = game.r_0018a8(regs.d0, regs.a6),
         0x0018B6 => (regs.d0, regs.z) = game.r_0018b6(regs.d0, regs.a6),
-        0x0019C0 => (regs.d0, regs.d1, regs.x) = game.r_0019c0(regs.d0, regs.d1, regs.a4),
-        0x0019DA => (regs.d0, regs.d1, regs.x) = game.r_0019da(regs.d0, regs.d1, regs.a4),
+        0x0019C0 => (regs.d0, regs.d1) = game.r_0019c0(regs.d0, regs.d1, regs.a4),
+        0x0019DA => (regs.d0, regs.d1) = game.r_0019da(regs.d0, regs.d1, regs.a4),
         0x0019F4 => game.r_0019f4(regs.a4),
         0x001A02 => game.r_001a02(regs.a4),
         0x001A10 => game.r_001a10(regs.a4),
@@ -471,24 +460,24 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x001A4C => regs.d1 = game.r_001a4c(regs.d1, regs.a4),
         0x001A6A => regs.d1 = game.r_001a6a(regs.d1, regs.a4),
         0x001A88 => {
-            (regs.d0, regs.d1, regs.x, regs.n, regs.c) = game.r_001a88(regs.d0, regs.d1, regs.a6)
+            (regs.d0, regs.d1, regs.n) = game.r_001a88(regs.d0, regs.d1, regs.a6)
         }
         0x001AA2 => {
-            (regs.d0, regs.d1, regs.x, regs.n, regs.c) = game.r_001aa2(regs.d0, regs.d1, regs.a6)
+            (regs.d0, regs.d1, regs.n) = game.r_001aa2(regs.d0, regs.d1, regs.a6)
         }
-        0x001ABC => (regs.d0, regs.x, regs.n) = game.r_001abc(regs.d0, regs.a4),
-        0x001ACA => (regs.d0, regs.x, regs.n) = game.r_001aca(regs.d0, regs.a6),
+        0x001ABC => (regs.d0, regs.n) = game.r_001abc(regs.d0, regs.a4),
+        0x001ACA => (regs.d0, regs.n) = game.r_001aca(regs.d0, regs.a6),
         0x001AD8 => game.r_001ad8(regs.a4),
         0x001AF6 => regs.d0 = game.r_001af6(regs.a4),
         0x001B14 => regs.d0 = game.r_001b14(regs.a6),
-        0x001B32 => (regs.d0, regs.d1, regs.x, regs.c) = game.r_001b32(regs.d1, regs.a4, regs.a5),
-        0x001B50 => (regs.d0, regs.x, regs.c) = game.r_001b50(regs.d0, regs.a4, regs.a5),
-        0x001B5C => (regs.d0, regs.x, regs.c) = game.r_001b5c(regs.d0, regs.a5),
-        0x001B60 => (regs.d0, regs.x, regs.c) = game.r_001b60(regs.d0),
-        0x001B74 => (regs.d0, regs.x, regs.c) = game.r_001b74(regs.d0, regs.a5, regs.a6),
-        0x001B7E => (regs.d0, regs.x, regs.c) = game.r_001b7e(regs.a5, regs.a6),
-        0x001B94 => (regs.d0, regs.x, regs.c) = game.r_001b94(regs.a5, regs.a6),
-        0x001BA4 => (regs.d0, regs.x, regs.c) = game.r_001ba4(regs.a5, regs.a6),
+        0x001B32 => (regs.d0, regs.d1) = game.r_001b32(regs.d1, regs.a4, regs.a5),
+        0x001B50 => regs.d0 = game.r_001b50(regs.d0, regs.a4, regs.a5),
+        0x001B5C => regs.d0 = game.r_001b5c(regs.d0, regs.a5),
+        0x001B60 => regs.d0 = game.r_001b60(regs.d0),
+        0x001B74 => regs.d0 = game.r_001b74(regs.d0, regs.a5, regs.a6),
+        0x001B7E => regs.d0 = game.r_001b7e(regs.a5, regs.a6),
+        0x001B94 => regs.d0 = game.r_001b94(regs.a5, regs.a6),
+        0x001BA4 => regs.d0 = game.r_001ba4(regs.a5, regs.a6),
         _ => return false,
     }
     true

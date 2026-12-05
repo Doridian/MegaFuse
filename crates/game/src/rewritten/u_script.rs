@@ -174,7 +174,7 @@ impl Game {
         r.unwound = false;
         (r.d0, r.a0, _, _) = self.r_015f54(r.d0);
         let current = self.read8(CURRENT_TASK);
-        (r.d6, r.a6, r.x) = self.r_0005f8(low_byte(r.d6, current));
+        (r.d6, r.a6) = self.r_0005f8(low_byte(r.d6, current));
         (r.d0, r.a0) = self.r_015f80(r.d0, r.d1);
         self.write32(r.a6 + TASK_ROUTINE, r.d0);
     }

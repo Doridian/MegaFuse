@@ -438,7 +438,7 @@ impl Game {
     pub fn r_00adca(&mut self, d0: u32, x: bool) -> bool {
         let tile = d0 as u16;
         let at = self.read16(DRAW_AT);
-        let (command, _) = self.r_000282(low_word(d0, at));
+        let command = self.r_000282(low_word(d0, at));
         let ipl = self.ipl();
         self.set_ipl(7);
         self.write32(CONTROL, command);
@@ -465,10 +465,10 @@ impl Game {
         }
         let made = self.read8(LARGE_CLOCK_MADE);
         self.write8(LARGE_CLOCK_MADE, made.wrapping_add(1));
-        let (mut d5, d6, mut a5, task, mut x, _) = self.r_001222(d4, d5, d6, a5, LARGE_CLOCK_DEPTH, LARGE_CLOCK_PRIORITY, LARGE_CLOCK);
+        let (mut d5, d6, mut a5, task, _) = self.r_001222(d4, d5, d6, a5, LARGE_CLOCK_DEPTH, LARGE_CLOCK_PRIORITY, LARGE_CLOCK);
         let depth = u32::from(LARGE_CLOCK_DEPTH);
         for field in [LARGE_ONES, LARGE_MARK, LARGE_TENTHS] {
-            (d5, a5, x, _) = self.r_000796(depth, d5, a5, x);
+            (d5, a5, _) = self.r_000796(depth, d5, a5);
             self.write8(task + field, d5 as u8);
             self.write8(a5 + SPRITE_FRAME, 0);
         }
@@ -501,14 +501,14 @@ impl Game {
         // each digit's x offset (d3's low byte)
         self.r_00aefa(seconds, 0, a5, task);
         let record = self.read8(task + LARGE_ONES);
-        (d5, a5, _) = self.r_000b5a(low_byte(d5, record));
+        (d5, a5) = self.r_000b5a(low_byte(d5, record));
         self.r_00aefa(seconds.rotate_left(16), 0xB, a5, task);
         let record = self.read8(task + LARGE_MARK);
-        (d5, a5, _) = self.r_000b5a(low_byte(d5, record));
+        (d5, a5) = self.r_000b5a(low_byte(d5, record));
         let mark = if self.read8(CLOCK_TENTHS) < HALF { MARK_SHOWN } else { MARK_HIDDEN };
         self.r_00aefa(mark, 0x18, a5, task);
         let record = self.read8(task + LARGE_TENTHS);
-        (d5, a5, _) = self.r_000b5a(low_byte(d5, record));
+        (d5, a5) = self.r_000b5a(low_byte(d5, record));
         let tenths = self.read8(CLOCK_TENTHS);
         let (d0, d3, x, c) = self.r_00aefa(low_byte(mark, tenths), 0x24, a5, task);
         (regs.d0, regs.d3, regs.d5, regs.a5, regs.x, regs.c) = (d0, d3, d5, a5, x, c);
@@ -611,7 +611,8 @@ impl Game {
             self.write8(MARKS_OTHER, 0xFF);
             x = true;
             if self.read8(MODE) & MODE_7 == 0 {
-                let (index, task, task_x, _) = self.r_0003e8(d4, d5, d6, AF26_TASK_PRIORITY, AF26_TASK);
+                let (index, task, _) = self.r_0003e8(d4, d5, d6, AF26_TASK_PRIORITY, AF26_TASK);
+                let task_x = false;
                 (d6, a6, x) = (index, task, task_x);
                 self.write8(a6 + AF26_TASK_FIELD, AF26_TASK_VALUE);
             }
@@ -643,7 +644,7 @@ impl Game {
             d0 = low_word(d0, k as i8 as u16);
             a0 = MARK_OBJECTS;
             let index = self.read8(MARK_OBJECTS + u32::from(k));
-            (d4, a4, _) = self.r_001cfa(low_byte(d4, index));
+            (d4, a4) = self.r_001cfa(low_byte(d4, index));
             let flags = self.read8(a4 + OBJ_FLAGS);
             d0 = low_byte(d0, flags);
             if flags & FLAG_MARKED != 0 {

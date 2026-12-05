@@ -81,10 +81,10 @@ impl Game {
 
     /// `func_000296`: the backdrop colour (CRAM 0), `colour` or, when
     /// it is negative, the word at 0xFF5800; only if the word at
-    /// `BACKDROP_SWITCH` isn't 0 (it is). Gives back C (clear).
-    pub fn r_000296(&mut self, colour: u16) -> bool {
+    /// `BACKDROP_SWITCH` isn't 0 (it is).
+    pub fn r_000296(&mut self, colour: u16) {
         if self.read16(BACKDROP_SWITCH) == 0 {
-            return false;
+            return;
         }
         let ipl = self.ipl();
         self.set_ipl(7);
@@ -92,7 +92,6 @@ impl Game {
         let colour = if colour & 0x8000 != 0 { self.read16(BACKDROP_DEFAULT) } else { colour };
         self.write16(DATA, colour);
         self.set_ipl(ipl);
-        false
     }
 }
 
@@ -119,23 +118,19 @@ impl Game {
     /// `func_000302`: plane A blanked: each of its `PLANE_LINES` lines
     /// (from `PLANE_A`, `LINE` bytes apart) a DMA (`func_00B9D0`) of
     /// 0x3F words of `BLANK_LINE`; then `func_000356`.  Gives back a0
-    /// (the last DMA's source) and X (the carry of the last line's
-    /// address step).
-    pub fn r_000302(&mut self) -> (u32, bool) {
+    /// (the last DMA's source).
+    pub fn r_000302(&mut self) -> u32 {
         self.write16(DMA_TO, PLANE_A);
         let mut a0 = 0;
-        let mut x = false;
         for _ in 0..PLANE_LINES {
             self.write32(DMA_FROM, BLANK_LINE);
             self.write16(DMA_LENGTH, 0x3F);
             a0 = self.r_00b9d0();
             let to = self.read16(DMA_TO);
-            let (next, carry) = to.overflowing_add(LINE);
-            self.write16(DMA_TO, next);
-            x = carry;
+            self.write16(DMA_TO, to.wrapping_add(LINE));
         }
         self.r_000356();
-        (a0, x)
+        a0
     }
 
     /// `func_00033A`: VRAM 0x0000 on filled with 0 (a length of 0x1F).
@@ -164,10 +159,10 @@ impl Game {
     }
 
     /// `func_000282`: the VRAM write command for address `d0` (its low
-    /// word).  Gives back C (clear).
-    pub fn r_000282(&mut self, d0: u32) -> (u32, bool) {
+    /// word).
+    pub fn r_000282(&mut self, d0: u32) -> u32 {
         let (low, high) = vram_split(d0 as u16);
-        (u32::from(low | 0x4000) << 16 | u32::from(high), false)
+        u32::from(low | 0x4000) << 16 | u32::from(high)
     }
 
     /// `func_00028E`: the VRAM read command for address `d0` (its low
@@ -186,12 +181,12 @@ impl Game {
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
         0x000268 => regs.d0 = game.r_000268(regs.d0),
-        0x000282 => (regs.d0, regs.c) = game.r_000282(regs.d0),
+        0x000282 => regs.d0 = game.r_000282(regs.d0),
         0x00028E => regs.d0 = game.r_00028e(regs.d0),
         0x0002DA => game.r_0002da(),
         0x0002E0 => game.r_0002e0(),
         0x0002E6 => game.r_0002e6(),
-        0x000302 => (regs.a0, regs.x) = game.r_000302(),
+        0x000302 => regs.a0 = game.r_000302(),
         0x00033A => game.r_00033a(),
         0x000356 => game.r_000356(),
         0x00855A => game.r_00855a(),

@@ -182,7 +182,7 @@ impl Game {
     /// The yield (`func_000522`): the task goes on at `resume` next
     /// time, and the routine returns at once.  X and C from it.
     pub(crate) fn yc_yield(&mut self, r: &mut Regs, resume: u32) {
-        (r.x, r.c, _) = self.r_000522(r.d6, resume);
+        self.r_000522(r.d6, resume);
         r.unwound = false;
     }
 
@@ -191,7 +191,7 @@ impl Game {
     /// yields to `resume`.
     pub(crate) fn yc_wait(&mut self, r: &mut Regs, frames: u16, resume: u32) {
         r.d6 = low_byte(r.d6, self.read8(CURRENT_TASK));
-        (r.d6, r.a6, r.x) = self.r_0005f8(r.d6);
+        (r.d6, r.a6) = self.r_0005f8(r.d6);
         self.write16(r.a6 + TASK_WAIT, frames);
         self.yc_yield(r, resume);
     }
@@ -244,8 +244,8 @@ impl Game {
         if self.yc_waiting(r) {
             return;
         }
-        (r.d6, r.a6, r.x, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, TASKS_PRIORITY, SOUNDS_TASK);
-        (r.d6, r.a6, r.x, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, TASKS_PRIORITY, SQUARES_TASK);
+        (r.d6, r.a6, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, TASKS_PRIORITY, SOUNDS_TASK);
+        (r.d6, r.a6, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, TASKS_PRIORITY, SQUARES_TASK);
         self.yc_wait(r, WAIT_30, AFTER_TASKS);
     }
 
@@ -389,7 +389,7 @@ impl Game {
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn r_019200(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
         let mut r = regs_of(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, 0);
-        (r.d6, r.a6, r.x, r.c) = self.r_0003e8(d4, d5, d6, EXIT_PRIORITY, EXIT_TASK);
+        (r.d6, r.a6, r.c) = self.r_0003e8(d4, d5, d6, EXIT_PRIORITY, EXIT_TASK);
         self.yc_yield(&mut r, AFTER_EXIT_TASK);
         all_of(&r)
     }
@@ -417,7 +417,7 @@ impl Game {
             return;
         }
         self.write8(BYTE_ADD7, 0);
-        (r.d6, r.x, r.c) = self.r_000560(r.d5, r.d6, r.x);
+        r.d6 = self.r_000560(r.d5, r.d6);
         let twice = self.read8(ROW).wrapping_add(self.read8(ROW));
         let (offset, carry) = twice.overflowing_add(twice);
         r.x = carry;
@@ -470,7 +470,7 @@ impl Game {
         loop {
             self.write8(CELL_X, GRID_FIRST_X);
             loop {
-                (r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_001222(r.d4, r.d5, r.d6, r.a5, GRID_DEPTH, GRID_PRIORITY, GRID_TASK);
+                (r.d5, r.d6, r.a5, r.a6, r.c) = self.r_001222(r.d4, r.d5, r.d6, r.a5, GRID_DEPTH, GRID_PRIORITY, GRID_TASK);
                 self.write8(r.a5 + SPRITE_FRAME, GRID_FRAME);
                 self.write8(r.a5 + SPRITE_FLAGS, GRID_FLAGS);
                 self.write8(r.a5 + SPRITE_X, 0);
@@ -507,10 +507,10 @@ impl Game {
         loop {
             self.write8(CELL_X, CELL_FIRST_X);
             loop {
-                (r.a0, r.x) = self.r_00167a();
+                r.a0 = self.r_00167a();
                 (r.d0, r.a0) = self.r_00168c(r.d0);
                 self.r_001278();
-                r.x = self.r_0010d6(r.d0);
+                self.r_0010d6(r.d0);
                 let column = self.read8(CELL_X).wrapping_add(2);
                 self.write8(CELL_X, column);
                 if column >= CELL_END_X {
@@ -544,7 +544,7 @@ impl Game {
         }
         r.c = self.r_0094b2();
         self.write8(BYTE_ADD7, 0);
-        (r.d6, r.a6, r.x, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, EXIT_PRIORITY, EXIT_TASK);
+        (r.d6, r.a6, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, EXIT_PRIORITY, EXIT_TASK);
         self.yc_yield(r, AFTER_SCREEN);
     }
 
@@ -558,7 +558,7 @@ impl Game {
             r.c = false;
             return;
         }
-        (r.x, r.c) = self.r_00053e(r.d6, SCREEN_AGAIN);
+        self.r_00053e(r.d6, SCREEN_AGAIN);
         (r.x, r.c) = self.r_0099a2(r.d4);
     }
 
@@ -600,7 +600,7 @@ impl Game {
         let r = regs;
         self.write8(SIDE, 0);
         self.write8(BYTE_A93C, 0);
-        (r.d6, r.x, r.c) = self.r_000560(r.d5, r.d6, r.x);
+        r.d6 = self.r_000560(r.d5, r.d6);
         r.unwound = false;
     }
 }

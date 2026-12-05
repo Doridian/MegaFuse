@@ -19,7 +19,7 @@ impl Game {
     /// may have changed a6).
     pub(crate) fn yb_own(&mut self, r: &mut Regs) {
         r.d6 = low_byte(r.d6, self.read8(CURRENT));
-        (r.d6, r.a6, r.x) = self.r_0005f8(r.d6);
+        (r.d6, r.a6) = self.r_0005f8(r.d6);
     }
 
     /// `func_01793A` with the registers: true while the running task's
@@ -34,7 +34,7 @@ impl Game {
     /// `func_000522` with the registers: the running task goes on at
     /// `resume` the next time it runs, and the routine returns.
     pub(crate) fn yb_yield(&mut self, r: &mut Regs, resume: u32) {
-        (r.x, r.c, _) = self.r_000522(r.d6, resume);
+        self.r_000522(r.d6, resume);
     }
 
     /// The running task's record looked up (`yb_own`), `frames` in its
@@ -58,6 +58,6 @@ impl Game {
     /// `d0` (its low byte; all of d0 is passed on).
     pub(crate) fn yb_new_sprite(&mut self, r: &mut Regs, d0: u32) {
         r.d0 = d0;
-        (r.d5, r.a5, r.x, r.c) = self.r_000796(r.d0, r.d5, r.a5, r.x);
+        (r.d5, r.a5, r.c) = self.r_000796(r.d0, r.d5, r.a5);
     }
 }

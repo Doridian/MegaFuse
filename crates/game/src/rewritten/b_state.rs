@@ -101,9 +101,9 @@ impl Game {
     pub fn r_002038(&mut self, regs: &mut Regs) {
         self.write8(WALKER, 0);
         let r = &mut *regs;
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, _, _) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4, r.x);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, _, _) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4);
         self.arrive(regs, |g, r| {
-            (r.d0, r.x, r.c) = g.r_001b50(r.d0, r.a4, r.a5);
+            r.d0 = g.r_001b50(r.d0, r.a4, r.a5);
             r.c = (r.d4 as u8) < 5;
             if r.d4 as u8 == 5 {
                 (r.d0, r.d1, r.d4, r.d5, r.a0, r.a4, r.a5, r.x, r.c) = g.r_0047c6(r.d0, r.d1, r.d4, r.d5, r.a4);
@@ -119,7 +119,7 @@ impl Game {
     fn arrive(&mut self, r: &mut Regs, then: fn(&mut Game, &mut Regs)) -> bool {
         (r.d0, r.x, r.c) = self.r_0020b0(r.d0, r.a4, r.x);
         let n;
-        (r.d0, r.x, n) = self.r_001abc(r.d0, r.a4);
+        (r.d0, n) = self.r_001abc(r.d0, r.a4);
         if !n {
             self.write32(r.a4 + OBJ_ROUTINE, STAY);
             r.c = false;
@@ -127,7 +127,7 @@ impl Game {
         }
         (r.d0, r.d1, r.a0, r.a1, r.x) = self.r_002f70(r.d0, r.d1, r.d4, r.a0, r.a1);
         self.r_001ad8(r.a4);
-        (r.d0, r.d1, r.x, r.c) = self.r_001b32(r.d1, r.a4, r.a5);
+        (r.d0, r.d1) = self.r_001b32(r.d1, r.a4, r.a5);
         then(self, r);
         false
     }
@@ -156,7 +156,7 @@ impl Game {
     /// record's index and address), a0, X and C.
     pub fn r_0020e2(&mut self, d0: u32, d4: u32, d5: u32) -> (u32, u32, u32, u32, bool, bool) {
         let index = self.read8(WALKER);
-        let (_, obj, _) = self.r_001cfa(low_byte(d4, index));
+        let (_, obj) = self.r_001cfa(low_byte(d4, index));
         let look = self.read8(obj + OBJ_LOOK);
         let (twice, x) = look.overflowing_add(look);
         let which = ext(low_byte(d0, twice | self.read8(obj + OBJ_FACING)));
@@ -219,7 +219,7 @@ impl Game {
     /// `func_0020E2`); then facing its way, animation 0x34, timer 0x80.
     /// Other objects are left.  Gives back d0 and a0.
     pub fn r_002d3e(&mut self, d0: u32, d4: u32, d5: u32, a0: u32) -> (u32, u32) {
-        let (d4, obj, _) = self.r_001cfa(low_byte(d4, d0 as u8));
+        let (d4, obj) = self.r_001cfa(low_byte(d4, d0 as u8));
         let index = d4 as u8;
         if index < 5 {
             self.write32(obj + OBJ_NEXT, NEXT_LOW);
@@ -230,7 +230,7 @@ impl Game {
             let owner = self.read8(at(OWNERS - 5, ext(d4)));
             self.write8(WALKER, owner);
             let d4 = low_byte(ext(d4), owner);
-            let (d4, other, _) = self.r_001cfa(d4);
+            let (d4, other) = self.r_001cfa(d4);
             let facing = self.read8(other + OBJ_FACING);
             self.write8(other + OBJ_FACING, 2);
             self.r_0020e2(low_byte(d0, facing), d4, d5);
@@ -254,7 +254,7 @@ impl Game {
     pub fn r_002de2(&mut self, regs: &mut Regs) {
         self.write8(WALKER, regs.d4 as u8);
         let r = &mut *regs;
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, _, r.c) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4, r.x);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, _, r.c) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4);
         self.timed(regs, 2, 8);
     }
 
@@ -279,8 +279,8 @@ impl Game {
         }
         (r.d0, r.d1, r.a0, r.a1, r.x) = self.r_002f70(r.d0, r.d1, r.d4, r.a0, r.a1);
         r.c = self.r_002e24(r.a4);
-        (r.d0, r.x) = self.r_0015e6(r.a4);
-        (r.a0, r.x) = self.r_00167a();
+        r.d0 = self.r_0015e6(r.a4);
+        r.a0 = self.r_00167a();
         (r.d0, r.d1, r.d4, r.d5, r.a0, r.a4, r.a5, r.x, r.c) = self.r_003032(r.d0, r.d1, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.x);
     }
 
@@ -307,7 +307,7 @@ impl Game {
     /// back d0 and a0.
     #[allow(clippy::too_many_arguments)]
     pub fn r_002e4e(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32) {
-        let (d4, obj, _) = self.r_001cfa(low_byte(d4, d0 as u8));
+        let (d4, obj) = self.r_001cfa(low_byte(d4, d0 as u8));
         let (next, routine) = if (d4 as u8) < 5 { (NEXT_LOW, THROWN_LOW) } else { (NEXT_HIGH, THROWN_HIGH) };
         self.write32(obj + OBJ_NEXT, next);
         self.write32(obj + OBJ_ROUTINE, routine);
@@ -327,7 +327,7 @@ impl Game {
     pub fn r_002eb0(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         let z;
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, z, r.c) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4, r.x);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, z, r.c) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4);
         let mut next = Regs { z, n: false, v: false, unwound: false, ..*r };
         self.r_004e5c(&mut next);
         (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.x, r.c) = (next.d0, next.d1, next.d2, next.d3, next.d4, next.d5, next.x, next.c);
@@ -339,7 +339,7 @@ impl Game {
     /// sprite frame 0x33 for it (object 0 in the second case).  No
     /// script calls it (checked by reading).
     pub fn r_002eb8(&mut self, d0: u32, d4: u32) {
-        let (d4, mut obj, _) = self.r_001cfa(low_byte(d4, d0 as u8));
+        let (d4, mut obj) = self.r_001cfa(low_byte(d4, d0 as u8));
         self.write8(obj + OBJ_TIMER_29, 0xF0);
         let facing = self.read8(obj + OBJ_FACING);
         self.write8(obj + OBJ_FACING, facing & 3);
@@ -347,7 +347,7 @@ impl Game {
             self.write32(obj + OBJ_NEXT, NEXT_HIGH);
             self.write32(obj + OBJ_ROUTINE, HELD_HIGH);
             self.show_frame(obj, 0x3B);
-            (_, obj, _) = self.r_001cfa(low_byte(d4, 0));
+            (_, obj) = self.r_001cfa(low_byte(d4, 0));
             self.write8(obj + OBJ_FACING, 0xFF);
         } else {
             self.write32(obj + OBJ_NEXT, NEXT_LOW);
@@ -375,7 +375,8 @@ impl Game {
     /// else `func_001EE0`.  Gives back d0, d1, a0, a1 and X.
     pub fn r_002f70(&mut self, d0: u32, d1: u32, d4: u32, a0: u32, a1: u32) -> (u32, u32, u32, u32, bool) {
         let index = self.read8(WALKER);
-        let (d4, obj, x) = self.r_001cfa(low_byte(d4, index));
+        let (d4, obj) = self.r_001cfa(low_byte(d4, index));
+        let x = false;
         let (mut d0, mut d1, mut a0, a1, mut x) = (d0, d1, a0, a1, x);
         if self.read8(MODE) & 1 == 0 {
             let count = self.read8(obj + OBJ_COUNT_12);

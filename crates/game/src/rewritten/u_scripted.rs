@@ -61,7 +61,7 @@ impl Game {
         self.write32(r.a6 + TASK_ANIM, ANIM_OPEN);
         self.write8(r.a6 + TASK_STEP, 0);
         self.write8(r.a6 + TASK_TIMER, 0);
-        (r.x, r.c) = self.r_00053e(r.d6, ROUTINE_16D00);
+        self.r_00053e(r.d6, ROUTINE_16D00);
         self.r_016d00(r);
     }
 
@@ -83,13 +83,13 @@ impl Game {
         let r = &mut *regs;
         self.r_015eb4(r);
         r.unwound = false;
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
         if !r.c {
             return;
         }
         self.write8(r.a5 + SPRITE_FRAME, 0x48);
         self.write8(r.a6 + TASK_COUNT, 0x30);
-        (r.x, r.c) = self.r_00053e(r.d6, ROUTINE_16D2A);
+        self.r_00053e(r.d6, ROUTINE_16D2A);
     }
 
     /// `func_016D2A`, a task's routine: `func_015EB4`, the sprite's
@@ -111,7 +111,7 @@ impl Game {
             return;
         }
         self.write32(r.a6 + TASK_ANIM, ANIM_CLOSE);
-        (r.x, r.c) = self.r_00053e(r.d6, ROUTINE_16D56);
+        self.r_00053e(r.d6, ROUTINE_16D56);
     }
 
     /// `func_016D56`, a task's routine: `func_015EB4` and its animation
@@ -121,12 +121,12 @@ impl Game {
         let r = &mut *regs;
         self.r_015eb4(r);
         r.unwound = false;
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
         if !r.c {
             return;
         }
         self.write8(FRAME_A, 0);
-        (r.x, r.c) = self.r_00053e(r.d6, ROUTINE_15EB4);
+        self.r_00053e(r.d6, ROUTINE_15EB4);
     }
 }
 

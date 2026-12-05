@@ -90,34 +90,34 @@ impl Game {
     /// `func_001222` on the family's registers: a task of `routine`
     /// with a sprite record.  Gives back its C (set: none made).
     fn u_make(&mut self, r: &mut Regs, depth: u8, priority: u8, routine: u32) -> bool {
-        (r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_001222(r.d4, r.d5, r.d6, r.a5, depth, priority, routine);
+        (r.d5, r.d6, r.a5, r.a6, r.c) = self.r_001222(r.d4, r.d5, r.d6, r.a5, depth, priority, routine);
         r.c
     }
 
     /// `func_0003E8` on the family's registers: a task of `routine`.
     fn u_task(&mut self, r: &mut Regs, priority: u8, routine: u32) {
-        (r.d6, r.a6, r.x, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, priority, routine);
+        (r.d6, r.a6, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, priority, routine);
     }
 
     /// The task `d6` (its index's low byte) into a6 (`func_0005F8`).
     fn u_task_at(&mut self, r: &mut Regs, index: u8) {
-        (r.d6, r.a6, r.x) = self.r_0005f8(low_byte(r.d6, index));
+        (r.d6, r.a6) = self.r_0005f8(low_byte(r.d6, index));
     }
 
     /// `func_000560`: the running task ends.
     fn u_end(&mut self, r: &mut Regs) {
-        (r.d6, r.x, r.c) = self.r_000560(r.d5, r.d6, r.x);
+        r.d6 = self.r_000560(r.d5, r.d6);
     }
 
     /// `func_00121A`: the running task ends with its sprite record.
     fn u_end_sprite(&mut self, r: &mut Regs) {
-        (r.d6, r.x, r.c) = self.r_00121a(r.d5, r.d6, r.x);
+        r.d6 = self.r_00121a(r.d5, r.d6);
     }
 
     /// `func_0013D6`: the task's animation a frame on; its C (set: the
     /// animation ended).
     fn u_animate(&mut self, r: &mut Regs) -> bool {
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
         r.c
     }
 
@@ -162,7 +162,7 @@ impl Game {
         }
         self.write16(POSITION_Y, 0x100);
         self.write8(POSITION_X, 0);
-        (r.d0, r.d1, r.x) = self.r_001be2(r.d1);
+        (r.d0, r.d1) = self.r_001be2(r.d1);
         self.write8(POSITION_X_LOW, r.d0 as u8);
         if self.u_make(r, 0x90, 0xC2, ROUTINE_162E0) {
             return;
@@ -176,10 +176,10 @@ impl Game {
         self.write8(POSITION_X_LOW, doubled_value);
         self.write8(r.a6 + TASK_17, 1);
         self.write8(r.a6 + TASK_1A, 0xF7);
-        (r.d0, r.d1, r.x) = self.r_001be2(r.d1);
+        (r.d0, r.d1) = self.r_001be2(r.d1);
         self.write8(r.a6 + TASK_1B, r.d0 as u8);
         self.write8(r.a5 + SPRITE_FLAGS, 0);
-        (r.d0, r.d1, r.x) = self.r_001be2(r.d1);
+        (r.d0, r.d1) = self.r_001be2(r.d1);
         r.d0 = low_byte(r.d0, (r.d0 as u8 & 1) + 0x1B);
         r.x = false;
         self.write8(r.a5 + SPRITE_FRAME, r.d0 as u8);
@@ -198,14 +198,14 @@ impl Game {
         self.write8(VELOCITY_X_LOW, 0);
         let vx = self.read8(r.a6 + TASK_17);
         self.write8(VELOCITY_X, vx);
-        (r.d0, r.d1, r.x, _, r.c) = self.r_001a88(r.d0, r.d1, r.a6);
+        (r.d0, r.d1, _) = self.r_001a88(r.d0, r.d1, r.a6);
         let negative;
         (r.d0, negative) = self.r_016312(r.a6);
         if !negative {
             r.d0 = 0x70;
-            r.c = self.r_0007d2(r.d0);
+            self.r_0007d2(r.d0);
         }
-        (r.d0, r.d1, r.x, _, r.c) = self.r_001aa2(r.d0, r.d1, r.a6);
+        (r.d0, r.d1, _) = self.r_001aa2(r.d0, r.d1, r.a6);
         if self.read8(r.a6 + TASK_Y) != 0 {
             self.u_end_sprite(r);
             return;
@@ -285,7 +285,7 @@ impl Game {
         let stop = self.read8(STOP);
         r.d0 = low_byte(r.d0, stop);
         if stop != 0 {
-            (r.x, r.c) = self.r_00053e(r.d6, ROUTINE_1643E);
+            self.r_00053e(r.d6, ROUTINE_1643E);
             self.r_01643e(r);
             return;
         }
@@ -304,9 +304,9 @@ impl Game {
             return;
         }
         self.write8(POSITION_X, 0);
-        (r.d0, r.d1, r.x) = self.r_001be2(r.d1);
+        (r.d0, r.d1) = self.r_001be2(r.d1);
         self.write8(POSITION_X_LOW, r.d0 as u8);
-        (r.d0, r.d1, r.x) = self.r_001be2(r.d1);
+        (r.d0, r.d1) = self.r_001be2(r.d1);
         let y = (r.d0 as u16 & 0xFF) + 0x50;
         r.d0 = low_word(r.d0, y);
         r.x = false;
@@ -355,7 +355,7 @@ impl Game {
         let count = self.read8(r.a6 + TASK_COUNT);
         r.d0 = low_byte(r.d0, count);
         if count == 0 {
-            (r.x, r.c) = self.r_00053e(r.d6, ROUTINE_164F0);
+            self.r_00053e(r.d6, ROUTINE_164F0);
             return;
         }
         self.write8(r.a6 + TASK_COUNT, count - 1);
@@ -368,12 +368,12 @@ impl Game {
         let scripted = self.read8(SCRIPTED);
         self.u_task_at(r, scripted);
         self.r_00153a(r.a6);
-        (r.d0, r.d1, r.x) = self.r_001be2(r.d1);
+        (r.d0, r.d1) = self.r_001be2(r.d1);
         r.d0 = low_byte(r.d0, r.d0 as u8 & 0x1F);
         let (x, carry) = self.read8(POSITION_X_LOW).overflowing_add(r.d0 as u8);
         self.write8(POSITION_X_LOW, x);
         r.x = carry;
-        (r.d0, r.d1, r.x) = self.r_001be2(r.d1);
+        (r.d0, r.d1) = self.r_001be2(r.d1);
         r.d0 = low_byte(r.d0, r.d0 as u8 & 0x1F);
         let (y, carry) = self.read8(POSITION_Y_LOW).overflowing_add(r.d0 as u8);
         self.write8(POSITION_Y_LOW, y);
@@ -385,7 +385,7 @@ impl Game {
         self.write8(r.a5 + SPRITE_FLAGS, 0x40);
         self.write32(r.a6 + TASK_ANIM, ANIM_D8F38);
         self.write16(SPEED, 0x80);
-        (r.d0, r.d1, r.x) = self.r_001be2(r.d1);
+        (r.d0, r.d1) = self.r_001be2(r.d1);
         r.d0 = low_byte(r.d0, (r.d0 as u8 & 0x7F) | 0x80);
         (r.d0, r.d1, r.d2, r.x) = self.r_00410c(r.d0, r.d1, r.d2, r.x);
         for i in 0..4 {
@@ -410,7 +410,7 @@ impl Game {
             return;
         }
         (r.d0, r.d1, r.d2, r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_01653c(r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a5, r.a6);
-        (r.x, r.c) = self.r_00053e(r.d6, ROUTINE_1651A);
+        self.r_00053e(r.d6, ROUTINE_1651A);
     }
 
     /// `func_01651A`, a task's routine: once the scripted task's y (its
@@ -489,8 +489,9 @@ impl Game {
 
     /// `.L0165BA`: the task ends with its sprite record
     /// (`func_00121A`).  Gives back d6, X and C.
-    pub fn r_0165ba(&mut self, d5: u32, d6: u32, x: bool) -> (u32, bool, bool) {
-        self.r_00121a(d5, d6, x)
+    pub fn r_0165ba(&mut self, d5: u32, d6: u32, _x: bool) -> (u32, bool, bool) {
+        let d6 = self.r_00121a(d5, d6);
+        (d6, false, false)
     }
 
     /// `func_0165BE`, a task's routine: its animation a frame on (at its
@@ -505,8 +506,8 @@ impl Game {
             return;
         }
         self.u_velocity_from_task(r.a6);
-        (r.d0, r.d1, r.x, _, r.c) = self.r_001a88(r.d0, r.d1, r.a6);
-        (r.d0, r.d1, r.x, _, r.c) = self.r_001aa2(r.d0, r.d1, r.a6);
+        (r.d0, r.d1, _) = self.r_001a88(r.d0, r.d1, r.a6);
+        (r.d0, r.d1, _) = self.r_001aa2(r.d0, r.d1, r.a6);
         r.c = self.r_015f46(r.a5, r.a6);
     }
 
@@ -532,8 +533,8 @@ impl Game {
         r.d0 = self.r_001b14(r.a6);
         let vy = self.read8(r.a6 + TASK_1A);
         self.write8(VELOCITY_Y, vy);
-        (r.d0, r.d1, r.x, _, r.c) = self.r_001a88(r.d0, r.d1, r.a6);
-        (r.d0, r.d1, r.x, _, r.c) = self.r_001aa2(r.d0, r.d1, r.a6);
+        (r.d0, r.d1, _) = self.r_001a88(r.d0, r.d1, r.a6);
+        (r.d0, r.d1, _) = self.r_001aa2(r.d0, r.d1, r.a6);
         r.c = self.r_015f46(r.a5, r.a6);
     }
 
@@ -595,8 +596,8 @@ impl Game {
         self.write16(SPEED, speed);
         let angle = self.read8(r.a6 + TASK_17);
         (r.d0, r.d1, r.d2, r.x) = self.r_00410c(low_byte(r.d0, angle), r.d1, r.d2, r.x);
-        (r.d0, r.d1, r.x, _, r.c) = self.r_001a88(r.d0, r.d1, r.a6);
-        (r.d0, r.d1, r.x, _, r.c) = self.r_001aa2(r.d0, r.d1, r.a6);
+        (r.d0, r.d1, _) = self.r_001a88(r.d0, r.d1, r.a6);
+        (r.d0, r.d1, _) = self.r_001aa2(r.d0, r.d1, r.a6);
         r.c = self.r_015f46(r.a5, r.a6);
     }
 
@@ -631,7 +632,7 @@ impl Game {
             return;
         }
         self.write16(VELOCITY_Y, 0x100);
-        (r.d0, r.d1, r.x, _, r.c) = self.r_001aa2(r.d0, r.d1, r.a6);
+        (r.d0, r.d1, _) = self.r_001aa2(r.d0, r.d1, r.a6);
         r.c = self.r_015f46(r.a5, r.a6);
     }
 

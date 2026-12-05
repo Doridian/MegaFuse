@@ -73,7 +73,7 @@ impl Game {
         r.unwound = false;
         let rate = self.read16(r.a6 + TASK_RATE).wrapping_sub(0x10);
         self.write16(r.a6 + TASK_RATE, rate);
-        (r.d0, r.x, _) = self.r_001aca(r.d0, r.a6);
+        (r.d0, _) = self.r_001aca(r.d0, r.a6);
         if r.d0 as u8 >= 0xD3 {
             self.t_task_place_offset(r);
             return;
@@ -225,7 +225,7 @@ impl Game {
             return;
         }
         (r.d0, r.d1, r.a0) = self.r_00ced8(r.d1);
-        (r.d0, r.x) = self.r_001550(r.d0, r.a6);
+        r.d0 = self.r_001550(r.d0, r.a6);
         self.r_00153a(r.a6);
         self.t_task_place(r);
         self.t_depth(r);
@@ -313,9 +313,9 @@ impl Game {
         self.write8(r.a6 + TASK_COUNT, 8);
         r.d0 = self.r_0015f8(r.a6);
         r.d0 = low_byte(r.d0, self.read8(r.a6 + TASK_15));
-        (r.d0, r.d1, r.a0, r.x) = self.r_0016f6(r.d0, r.d1);
+        (r.d0, r.d1, r.a0) = self.r_0016f6(r.d0, r.d1);
         if r.d0 as u8 != 0 {
-            (r.d0, r.x) = self.r_001550(r.d0, r.a6);
+            r.d0 = self.r_001550(r.d0, r.a6);
             (r.d0, r.d5, r.d6, r.a5, r.a6) = self.r_0156b6(r.d0, r.d4, r.d5, r.d6, r.a5);
             if !self.t_count_down(r, r.a6 + TASK_17) {
                 return;
@@ -334,7 +334,7 @@ impl Game {
         let mut r = Regs { d0, d4, d5, d6, a5, ..Regs::default() };
         self.t_make_task(&mut r, 0x80, 0x42, RUNNER_PIECE);
         if !r.c {
-            (r.d0, r.x) = self.r_001550(r.d0, r.a6);
+            r.d0 = self.r_001550(r.d0, r.a6);
             self.write8(r.a5 + SPRITE_FLAGS, 0x81);
             self.write32(r.a6 + TASK_ANIM, ANIM_PIECE);
             self.t_sound(&mut r, 0x5D);
@@ -353,7 +353,7 @@ impl Game {
         r.d0 = 8;
         (r.d1, r.d2, r.x, r.c) = self.r_003554(r.d0, r.d1, r.d2, r.a6);
         r.d0 = self.r_0015f8(r.a6);
-        (r.a0, r.x) = self.r_00167a();
+        r.a0 = self.r_00167a();
         let cell = self.read8(r.a0);
         r.d0 = low_byte(r.d0, cell);
         if cell == CELL_PUT {

@@ -118,13 +118,13 @@ pub(crate) fn low_word(reg: u32, w: u16) -> u32 {
 impl Game {
     /// `func_001222` with the registers: a task with a sprite record.
     pub(crate) fn y_make_task(&mut self, r: &mut Regs, depth: u8, priority: u8, routine: u32) {
-        (r.d5, r.d6, r.a5, r.a6, r.x, r.c) =
+        (r.d5, r.d6, r.a5, r.a6, r.c) =
             self.r_001222(r.d4, r.d5, r.d6, r.a5, depth, priority, routine);
     }
 
     /// `func_0003E8` with the registers: a task.
     pub(crate) fn y_start_task(&mut self, r: &mut Regs, priority: u8, routine: u32) {
-        (r.d6, r.a6, r.x, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, priority, routine);
+        (r.d6, r.a6, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, priority, routine);
     }
 
     /// `func_01B684` with `PLACE_*` set: the task placed.
@@ -138,18 +138,18 @@ impl Game {
 
     /// `func_000560` with the registers: the running task ends.
     pub(crate) fn y_end(&mut self, r: &mut Regs) {
-        (r.d6, r.x, r.c) = self.r_000560(r.d5, r.d6, r.x);
+        r.d6 = self.r_000560(r.d5, r.d6);
     }
 
     /// `func_00053E` with the registers.
     pub(crate) fn y_next(&mut self, r: &mut Regs, routine: u32) {
-        (r.x, r.c) = self.r_00053e(r.d6, routine);
+        self.r_00053e(r.d6, routine);
     }
 
     /// `func_0013D6` with the registers: the task's animation a frame
     /// on (C: it ended).
     pub(crate) fn y_animate(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
     }
 
     /// `func_0094D8` with the registers; true when the game restarted.
@@ -201,7 +201,7 @@ impl Game {
         r.d1 = low_word(r.d1, 0);
         r.d2 = low_byte(r.d2, 7);
         self.r_000752(r.d0, r.d1, r.d2);
-        (r.d0, r.d1, r.a0, r.x) = self.r_000704(r.d0);
+        (r.d0, r.d1, r.a0) = self.r_000704(r.d0);
         for i in 0..STATE_SIZE {
             self.write8(STATE + i, 0);
         }
@@ -321,7 +321,7 @@ impl Game {
     /// in (`func_00A506` with 4) and sound 0x15.
     fn y_bbe0(&mut self, r: &mut Regs) {
         (r.d0, r.d1, r.d6, r.a0, r.a6) = self.r_0003da(r.d2, r.d3, r.d4, r.d5, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
-        (r.d0, r.d1, r.a0, r.x) = self.r_000704(r.d0);
+        (r.d0, r.d1, r.a0) = self.r_000704(r.d0);
         (r.d0, r.d6, r.a0, r.a1, r.a6, r.x) =
             self.r_01c082(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x);
         self.r_00b4c6(r);
@@ -331,9 +331,9 @@ impl Game {
         }
         r.a0 = ROUTINE_1BD36;
         r.d0 = 0x1E;
-        (r.d6, r.a6, r.x, r.c) = self.r_000404(r.d0, r.d4, r.d5, r.d6, r.a0);
+        (r.d6, r.a6, r.c) = self.r_000404(r.d0, r.d4, r.d5, r.d6, r.a0);
         r.d0 = 0xA;
-        (r.d5, r.a5, r.x, r.c) = self.r_000796(r.d0, r.d5, r.a5, r.x);
+        (r.d5, r.a5, r.c) = self.r_000796(r.d0, r.d5, r.a5);
         self.write8(r.a6 + TASK_SPRITE, r.d5 as u8);
         self.write8(r.a5 + SPRITE_FRAME, 0x7E);
         self.write16(r.a5 + SPRITE_X, 0x44);
@@ -344,10 +344,10 @@ impl Game {
         for i in 0..4u8 {
             r.a0 = ROUTINE_1C06A;
             r.d0 = 0x28;
-            (r.d6, r.a6, r.x, r.c) = self.r_000404(r.d0, r.d4, r.d5, r.d6, r.a0);
+            (r.d6, r.a6, r.c) = self.r_000404(r.d0, r.d4, r.d5, r.d6, r.a0);
             self.write8(r.a6 + TASK_18, i);
             r.d0 = 0x14;
-            (r.d5, r.a5, r.x, r.c) = self.r_000796(r.d0, r.d5, r.a5, r.x);
+            (r.d5, r.a5, r.c) = self.r_000796(r.d0, r.d5, r.a5);
             self.write8(r.a6 + TASK_SPRITE, r.d5 as u8);
             self.write8(r.a5 + SPRITE_FRAME, 0x74);
             r.d1 = low_byte(r.d1, i << 3);

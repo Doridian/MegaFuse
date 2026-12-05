@@ -30,7 +30,8 @@ impl Game {
     /// A random number's low three bits through the table `picks`, to
     /// d0's low byte (d0's low word: the bits, sign-extended).
     fn d_pick(&mut self, regs: &mut Regs, picks: u32) {
-        let (d0, d1, x) = self.r_001be2(regs.d1);
+        let (d0, d1) = self.r_001be2(regs.d1);
+        let x = false;
         let bits = d0 & 7;
         let pick = self.read8(picks + bits);
         regs.d0 = (d0 & 0xFFFF_0000) | u32::from(pick);
@@ -57,7 +58,7 @@ impl Game {
     /// `loc_004088` (one of a family): a random number's low two bits to
     /// d0's low byte, and `RANDOM_STATE` 1 on.
     pub fn r_004088(&mut self, regs: &mut Regs) {
-        let (d0, d1, _) = self.r_001be2(regs.d1);
+        let (d0, d1) = self.r_001be2(regs.d1);
         let (state, x) = self.read8(RANDOM_STATE).overflowing_add(1);
         self.write8(RANDOM_STATE, state);
         let bits = d0 as u8 & 3;
@@ -71,7 +72,8 @@ impl Game {
     /// `d0` frames (its low byte), and the sound `SOUND`, unless no task
     /// could be had.  Gives back d0 (its low byte `SOUND` then) and X.
     pub fn r_0043a8(&mut self, d0: u32, d4: u32, d5: u32, d6: u32) -> (u32, bool) {
-        let (_, task, x, failed) = self.r_0003e8(d4, d5, d6, TASK_PRIORITY, TASK_ROUTINE);
+        let (_, task, failed) = self.r_0003e8(d4, d5, d6, TASK_PRIORITY, TASK_ROUTINE);
+        let x = false;
         if failed {
             return (d0, x);
         }
@@ -102,14 +104,15 @@ impl Game {
             if left == 0 {
                 self.write8(BYTE_9EBD, 8);
                 self.write8(BYTE_9EBF, 0);
-                (regs.d6, regs.x, regs.c) = self.r_000560(regs.d5, regs.d6, regs.x);
+                regs.d6 = self.r_000560(regs.d5, regs.d6);
                 return;
             }
         }
-        let (d0, d1, _) = self.r_001be2(regs.d1);
+        let (d0, d1) = self.r_001be2(regs.d1);
         let (b, _) = (d0 as u8 & 3).overflowing_add(6);
         self.write8(BYTE_9EBD, b);
-        let (d0, d1, x) = self.r_001be2(d1);
+        let (d0, d1) = self.r_001be2(d1);
+        let x = false;
         let b = d0 as u8 & 3;
         self.write8(BYTE_9EBF, b);
         regs.d0 = (d0 & 0xFFFF_FF00) | u32::from(b);

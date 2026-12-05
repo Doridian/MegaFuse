@@ -165,7 +165,8 @@ impl Game {
                 return (d0, d1, d4, d5, a0, obj, a5, x, false);
             }
             let other_index = self.read8(OTHER_INDEX);
-            let (_, other, x1) = self.r_001cfa(low_byte(d4, other_index));
+            let (_, other) = self.r_001cfa(low_byte(d4, other_index));
+            let x1 = false;
             x = x1;
             let wait = self.read8(other + OBJ_WAIT);
             d0 = low_byte(d0, wait);
@@ -203,7 +204,7 @@ impl Game {
         let index = (d4 as u8) as i8 as i16;
         a0 = OBJECT_BY_OBJECT;
         let new_index = self.read8(OBJECT_BY_OBJECT.wrapping_sub(5).wrapping_add(index as i32 as u32));
-        let (d4, new, _) = self.r_001cfa(low_byte(low_word(d4, index as u16), new_index));
+        let (d4, new) = self.r_001cfa(low_byte(low_word(d4, index as u16), new_index));
         self.write8(new + OBJ_3A, 0);
         self.write16(new + OBJ_28, 0xFD00);
         self.write8(new + OBJ_ANIM_STEP, 0);
@@ -233,7 +234,8 @@ impl Game {
         let obj = regs.a4;
         let byte = self.read8(obj + OBJ_0F);
         self.write8(regs.a5 + SPRITE_3, byte);
-        let (d0, d1, d2, d5, a0, a5, x, _, c) = self.r_001336(regs.d0, regs.d1, regs.d2, regs.d5, obj, regs.x);
+        let (d0, d1, d2, d5, a0, a5, _, c) = self.r_001336(regs.d0, regs.d1, regs.d2, regs.d5, obj);
+        let x = false;
         (regs.d0, regs.d1, regs.d2, regs.d5, regs.a0, regs.a5, regs.x, regs.c) = (d0, d1, d2, d5, a0, a5, x, c);
         if !c {
             return;
@@ -289,7 +291,8 @@ impl Game {
     /// `func_00320A`.
     pub fn r_0031f4(&mut self, regs: &mut Regs) {
         self.write8(OBJECT_0, 0);
-        let (d6, a6, x, c) = self.r_0003e8(regs.d4, regs.d5, regs.d6, PRIORITY, ROUTINE_320A);
+        let (d6, a6, c) = self.r_0003e8(regs.d4, regs.d5, regs.d6, PRIORITY, ROUTINE_320A);
+        let x = false;
         (regs.d6, regs.a6, regs.x, regs.c) = (d6, a6, x, c);
     }
 
@@ -306,11 +309,14 @@ impl Game {
         self.write8(BYTE_A93A, 1);
         let (d0, d1, d6, a0, a6) = self.r_0003da(regs.d2, regs.d3, regs.d4, regs.d5, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5);
         (regs.d0, regs.d1, regs.d6, regs.a0, regs.a6) = (d0, d1, d6, a0, a6);
-        let (d6, a6, x) = self.r_001c56(regs.d4, regs.d5, regs.d6);
+        let (d6, a6) = self.r_001c56(regs.d4, regs.d5, regs.d6);
+        let x = false;
         (regs.d6, regs.a6, regs.x) = (d6, a6, x);
-        let (d0, d1, a0, x) = self.r_000704(regs.d0);
+        let (d0, d1, a0) = self.r_000704(regs.d0);
+        let x = false;
         (regs.d0, regs.d1, regs.a0, regs.x) = (d0, d1, a0, x);
-        let (d6, a6, x, c) = self.r_0003e8(regs.d4, regs.d5, regs.d6, PRIORITY, ROUTINE_3242);
+        let (d6, a6, c) = self.r_0003e8(regs.d4, regs.d5, regs.d6, PRIORITY, ROUTINE_3242);
+        let x = false;
         (regs.d6, regs.a6, regs.x, regs.c) = (d6, a6, x, c);
     }
 
@@ -357,8 +363,9 @@ impl Game {
     /// `func_0045E2` (direction 2).
     pub fn r_0032e2(&mut self, regs: &mut Regs) {
         let obj = regs.a4;
-        let (d0, d1, x, _) = self.r_001b32(regs.d1, obj, regs.a5);
-        let (d0, d1, d2, d5, a0, a5, x, _, c) = self.r_001336(d0, d1, regs.d2, regs.d5, obj, x);
+        let (d0, d1) = self.r_001b32(regs.d1, obj, regs.a5);
+        let (d0, d1, d2, d5, a0, a5, _, c) = self.r_001336(d0, d1, regs.d2, regs.d5, obj);
+        let x = false;
         (regs.d0, regs.d1, regs.d2, regs.d5, regs.a0, regs.a5, regs.x, regs.c) = (d0, d1, d2, d5, a0, a5, x, c);
         if !c {
             return;
@@ -370,7 +377,8 @@ impl Game {
             return;
         }
         self.write32(obj + OBJ_ROUTINE, ROUTINE_20AE);
-        let (d4, object_5, x) = self.r_001cfa(5);
+        let (d4, object_5) = self.r_001cfa(5);
+        let x = false;
         (regs.d4, regs.a4, regs.x) = (d4, object_5, x);
         self.write32(object_5 + OBJ_ROUTINE, ROUTINE_45E2);
         self.write8(object_5 + OBJ_ANIM_DIRECTION, 2);
@@ -399,7 +407,7 @@ impl Game {
         self.write8(CURRENT_INDEX, index as u8);
         self.write32(CURRENT, obj);
         self.write8(BYTE_A932, 0);
-        let (d0, _) = self.r_0015e6(obj);
+        let d0 = self.r_0015e6(obj);
         self.r_00157a();
         let x_low = self.read8(obj + OBJ_X_LOW);
         self.write8(BYTE_9F02, x_low);
@@ -424,7 +432,8 @@ impl Game {
         self.write8(OBJECT_0 + OBJ_29, 0xFF);
         self.write8(OBJECT_5 + OBJ_29, 0xFF);
         let (index, _) = self.object_0_or_5();
-        let (_, obj, x) = self.r_001cfa(index);
+        let (_, obj) = self.r_001cfa(index);
+        let x = false;
         if self.read8(obj + OBJ_COUNT) == 0 {
             return x;
         }
@@ -465,8 +474,9 @@ impl Game {
             let (d0, d1, a0, x) = self.r_001ea2(regs.d0, 0);
             (regs.d0, regs.d1, regs.a0, regs.x) = (d0, d1, a0, x);
         }
-        let (d0, _) = self.r_0015e6(obj);
-        let (a0, x) = self.r_00167a();
+        let d0 = self.r_0015e6(obj);
+        let a0 = self.r_00167a();
+        let x = false;
         let r = *regs;
         let (d0, d1, d4, d5, a0, a4, a5, x, c) = self.r_003032(d0, r.d1, r.d4, r.d5, r.d6, a0, obj, r.a5, x);
         (regs.d0, regs.d1, regs.d4, regs.d5, regs.a0, regs.a4, regs.a5, regs.x, regs.c) = (d0, d1, d4, d5, a0, a4, a5, x, c);

@@ -177,34 +177,34 @@ impl Game {
     /// family's registers.
     fn zd_end_task(&mut self, r: &mut Regs) {
         self.r_000890();
-        (r.d6, r.x, r.c) = self.r_00121a(r.d5, r.d6, r.x);
+        r.d6 = self.r_00121a(r.d5, r.d6);
     }
 
     /// `func_001222` on the family's registers: a task of `routine`.
     fn zd_task(&mut self, r: &mut Regs, depth: u8, priority: u8, routine: u32) {
-        (r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_001222(r.d4, r.d5, r.d6, r.a5, depth, priority, routine);
+        (r.d5, r.d6, r.a5, r.a6, r.c) = self.r_001222(r.d4, r.d5, r.d6, r.a5, depth, priority, routine);
     }
 
     /// `func_0013D6` on the family's registers.
     fn zd_task_animate(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
     }
 
     /// `func_001B7E` on the family's registers.
     fn zd_show(&mut self, r: &mut Regs) {
-        (r.d0, r.x, r.c) = self.r_001b7e(r.a5, r.a6);
+        r.d0 = self.r_001b7e(r.a5, r.a6);
     }
 
     /// `func_001B94` on the family's registers.
     fn zd_show_offset(&mut self, r: &mut Regs) {
-        (r.d0, r.x, r.c) = self.r_001b94(r.a5, r.a6);
+        r.d0 = self.r_001b94(r.a5, r.a6);
     }
 
     /// The object of `BOSS_INDEX` to d4 and a4, its position to
     /// `POSITION` (`func_001542`).
     fn zd_boss_position(&mut self, r: &mut Regs) {
         let index = self.read8(BOSS_INDEX);
-        (r.d4, r.a4, r.x) = self.r_001cfa(low_byte(r.d4, index));
+        (r.d4, r.a4) = self.r_001cfa(low_byte(r.d4, index));
         self.r_001542(r.a4);
     }
 
@@ -230,7 +230,7 @@ impl Game {
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn r_01d80e(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
         let mut r = Regs { d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, a6, ..Regs::default() };
-        (r.d0, r.d1, r.a0, r.x) = self.r_0011d2(CLEARED, r.d1, STATE);
+        (r.d0, r.d1, r.a0) = self.r_0011d2(CLEARED, r.d1, STATE);
         r.a0 = SET_FRAMES;
         r.d0 = self.r_000776(low_byte(r.d0, SET), r.a0, r.a1);
         let kept = self.read32(KEPT_5810);
@@ -245,14 +245,14 @@ impl Game {
             self.write16(POSITION_Y, BOSS_Y);
             self.write32(OBJ_INIT_ANIMS, BOSS_ANIMS);
             self.write32(OBJ_INIT_ROUTINE, ROUTINE_01E12A);
-            (r.d4, r.a4, r.x) = self.r_001cfa(BOSS);
-            (r.d0, r.d5, r.a5, r.x) = self.r_0012a0(r.d0, r.d5, r.a4, r.a5, r.x);
+            (r.d4, r.a4) = self.r_001cfa(BOSS);
+            (r.d0, r.d5, r.a5, r.x) = self.r_0012a0(r.d0, r.d5, r.a4, r.a5);
             self.write8(r.a5 + SPRITE_FLAGS, FLAGS);
             self.write8(r.a4 + OBJ_0F, 0x21);
             self.write8(r.a4 + OBJ_DIRECTION, 0);
-            (r.a0, r.x, r.c) = self.r_00130e(r.d0, r.a4);
-            (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, _, r.c) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4, r.x);
-            (r.d0, r.d1, r.x, r.c) = self.r_001b32(r.d1, r.a4, r.a5);
+            r.a0 = self.r_00130e(r.d0, r.a4);
+            (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, _, r.c) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4);
+            (r.d0, r.d1) = self.r_001b32(r.d1, r.a4, r.a5);
             self.write8(r.a4 + OBJ_HITS, BOSS_HITS);
             self.write8(BOSS_INDEX, r.d4 as u8);
             self.zd_task(&mut r, WAITER_DEPTH, TASK_PRIORITY, ROUTINE_01DA30);
@@ -268,8 +268,8 @@ impl Game {
                 self.zd_task_animate(&mut r);
             }
             self.write32(OBJ_INIT_ROUTINE, ROUTINE_01DC7C);
-            (r.d4, r.a4, r.x) = self.r_001cfa(OBJECT_7);
-            (r.d0, r.d5, r.a5, r.x) = self.r_0012a0(r.d0, r.d5, r.a4, r.a5, r.x);
+            (r.d4, r.a4) = self.r_001cfa(OBJECT_7);
+            (r.d0, r.d5, r.a5, r.x) = self.r_0012a0(r.d0, r.d5, r.a4, r.a5);
             self.write8(r.a5 + SPRITE_FLAGS, FLAGS);
             self.write8(r.a4 + OBJ_0F, 0x21);
             self.write8(r.a5 + SPRITE_FRAME, OBJECT_7_FRAME);
@@ -294,10 +294,10 @@ impl Game {
         self.write8(LEFT, SPECKS);
         loop {
             self.zd_task(&mut r, SPECK_DEPTH, SPECK_PRIORITY, ROUTINE_01D9BE);
-            (r.d0, r.d1, r.x) = self.r_001be2(r.d1);
+            (r.d0, r.d1) = self.r_001be2(r.d1);
             self.write8(r.a6 + TASK_X_LOW, r.d0 as u8);
             self.write8(r.a6 + TASK_X_HIGH, 0);
-            (r.d0, r.d1, r.x) = self.r_001be2(r.d1);
+            (r.d0, r.d1) = self.r_001be2(r.d1);
             self.write8(r.a6 + TASK_Y_LOW, r.d0 as u8);
             self.write8(r.a6 + TASK_Y_HIGH, 1);
             self.write16(r.a6 + TASK_VELOCITY, 0);
@@ -347,10 +347,10 @@ impl Game {
                 self.zd_end_task(r);
                 return;
             }
-            (r.d0, r.d1, r.x) = self.r_001be2(r.d1);
+            (r.d0, r.d1) = self.r_001be2(r.d1);
             self.write8(r.a6 + TASK_X_LOW, r.d0 as u8);
             self.write8(r.a6 + TASK_X_HIGH, 0);
-            (r.d0, r.d1, r.x) = self.r_001be2(r.d1);
+            (r.d0, r.d1) = self.r_001be2(r.d1);
             self.write8(r.a6 + TASK_Y_LOW, r.d0 as u8);
             self.write16(r.a6 + TASK_VELOCITY, 0);
         }
@@ -364,7 +364,7 @@ impl Game {
         r.unwound = false;
         let count = self.read8(COUNT);
         if count == COMING_END {
-            (r.x, r.c) = self.r_00053e(r.d6, ROUTINE_01DA48);
+            self.r_00053e(r.d6, ROUTINE_01DA48);
         } else {
             r.c = count < COMING_END;
         }
@@ -383,7 +383,7 @@ impl Game {
         }
         self.zd_boss_position(r);
         let current = self.read8(CURRENT_TASK);
-        (r.d6, r.a6, r.x) = self.r_0005f8(low_byte(r.d6, current));
+        (r.d6, r.a6) = self.r_0005f8(low_byte(r.d6, current));
         self.r_00152a(r.a6);
         self.zd_show(r);
     }
@@ -417,11 +417,11 @@ impl Game {
     /// a5 and a6.
     pub fn r_01daae(&mut self, d4: u32, d5: u32, d6: u32) -> (u32, u32, u32, u32, u32, u32) {
         let index = self.read8(BOSS_INDEX);
-        let (d4, a4, _) = self.r_001cfa(low_byte(d4, index));
+        let (d4, a4) = self.r_001cfa(low_byte(d4, index));
         self.r_001542(a4);
         let step = self.read8(a4 + OBJ_STEP);
         let current = self.read8(CURRENT_TASK);
-        let (d6, a6, _) = self.r_0005f8(low_byte(d6, current));
+        let (d6, a6) = self.r_0005f8(low_byte(d6, current));
         let offset = self.read8(OFFSETS + u32::from(step >> 1));
         self.write8(a6 + TASK_OFFSET, offset);
         let d5 = low_byte(d5, self.read8(SLOT_INDEX));
@@ -435,7 +435,7 @@ impl Game {
     /// d5, a4 and a5.
     pub fn r_01dae0(&mut self, d4: u32, d5: u32) -> (u32, u32, u32, u32) {
         let index = self.read8(BOSS_INDEX);
-        let (d4, a4, _) = self.r_001cfa(low_byte(d4, index));
+        let (d4, a4) = self.r_001cfa(low_byte(d4, index));
         self.r_001542(a4);
         let step = self.read8(a4 + OBJ_STEP);
         let d4 = low_byte(d4, self.read8(RUNNING));
@@ -457,7 +457,7 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         r.d0 = low_byte(r.d0, SHOWN_DEPTH);
-        r.c = self.r_0007d2(r.d0);
+        self.r_0007d2(r.d0);
         if self.read8(HURT) != 0 {
             self.r_00153a(r.a6);
             self.write8(POSITION_Y_HIGH, HURT_Y_HIGH);
@@ -484,7 +484,7 @@ impl Game {
             self.write8(SHOWN, 0);
             r.c = false;
             if (self.read8(STATE) as i8) < 0 {
-                (r.x, r.c) = self.r_00053e(r.d6, ROUTINE_01DBB0);
+                self.r_00053e(r.d6, ROUTINE_01DBB0);
             }
         }
         (r.d4, r.d5, r.d6, r.a4, r.a5, r.a6) = self.r_01daae(r.d4, r.d5, r.d6);
@@ -514,7 +514,7 @@ impl Game {
     pub fn r_01dbb0(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        (r.x, r.c) = self.r_00053e(r.d6, ROUTINE_01DC46);
+        self.r_00053e(r.d6, ROUTINE_01DC46);
         self.write8(r.a6 + TASK_COUNT, 0);
         self.write8(LEFT, 0);
         loop {

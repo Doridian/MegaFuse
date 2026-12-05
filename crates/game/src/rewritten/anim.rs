@@ -81,10 +81,9 @@ impl Game {
     /// 0x80, `func_000796`; whether it got one isn't looked at), frame
     /// 0, and is set up (`func_0012B6`).  Gives back d0, d5 and a5 (the
     /// sprite record's index and address) and X.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_0012a0(&mut self, d0: u32, d5: u32, obj: u32, a5: u32, x: bool) -> (u32, u32, u32, bool) {
+    pub fn r_0012a0(&mut self, d0: u32, d5: u32, obj: u32, a5: u32) -> (u32, u32, u32, bool) {
         let d0 = low_byte(d0, 0x80);
-        let (d5, sprite, _, _) = self.r_000796(d0, d5, a5, x);
+        let (d5, sprite, _) = self.r_000796(d0, d5, a5);
         self.write8(obj + OBJ_SPRITE, d5 as u8);
         self.write32(obj + OBJ_SPRITE_ADDR, sprite);
         self.write8(sprite + SPRITE_FRAME, 0);
@@ -124,13 +123,11 @@ impl Game {
     }
 
     /// `func_00130E`: the object's animation by its direction and kind
-    /// (`func_00132A`).  Gives back a0 (its table of animations), X and
-    /// C (clear).
-    pub fn r_00130e(&mut self, _d0: u32, obj: u32) -> (u32, bool, bool) {
+    /// (`func_00132A`).  Gives back a0 (its table of animations).
+    pub fn r_00130e(&mut self, _d0: u32, obj: u32) -> u32 {
         let direction = self.read8(obj + OBJ_DIRECTION) & 3;
         let which = direction.wrapping_add(self.read8(obj + OBJ_KIND));
-        let a0 = self.r_00132a(u32::from(which) * 4, obj);
-        (a0, false, false)
+        self.r_00132a(u32::from(which) * 4, obj)
     }
 
     /// `func_00132A`: the object's animation, the long `d0` (its low
@@ -150,20 +147,20 @@ impl Game {
     /// pair's, its sprite record `BUDGETED`.  C set when the animation
     /// ended (its position back to the start).  Gives back d0, d1, d2,
     /// d5 (the sprite record's index), a0 (the animation), a5 (the
-    /// sprite record), X, Z and C as the original leaves them.
-    pub fn r_001336(&mut self, d0: u32, d1: u32, d2: u32, d5: u32, obj: u32, x: bool) -> (u32, u32, u32, u32, u32, u32, bool, bool, bool) {
+    /// sprite record), Z and C as the original leaves them.
+    pub fn r_001336(&mut self, d0: u32, d1: u32, d2: u32, d5: u32, obj: u32) -> (u32, u32, u32, u32, u32, u32, bool, bool) {
         let anim = self.read32(obj + OBJ_ANIM);
         let timer = self.read8(obj + OBJ_TIMER);
         if timer != 0 {
             self.write8(obj + OBJ_TIMER, timer - 1);
-            let (step, borrow) = self.read8(obj + OBJ_STEP).overflowing_sub(1);
+            let step = self.read8(obj + OBJ_STEP).wrapping_sub(1);
             let d0 = low_word(d0, u16::from(step));
             let frame = self.read8(anim.wrapping_add(u32::from(step)));
             let d1 = low_byte(d1, frame);
             let d5 = low_byte(d5, self.read8(obj + OBJ_SPRITE));
             let sprite = self.read32(obj + OBJ_SPRITE_ADDR);
             self.write8(sprite + SPRITE_FRAME, frame);
-            return (d0, d1, d2, d5, anim, sprite, borrow, frame == 0, false);
+            return (d0, d1, d2, d5, anim, sprite, frame == 0, false);
         }
         let mut d0 = low_word(d0, u16::from(self.read8(obj + OBJ_STEP)));
         let mut d1 = d1;
@@ -176,13 +173,13 @@ impl Game {
                     self.write8(obj + OBJ_TIMER, 0);
                     let index = self.read8(obj + OBJ_SPRITE);
                     let sprite = self.read32(obj + OBJ_SPRITE_ADDR);
-                    return (d0, d1, d2, low_byte(d5, index), anim, sprite, x, index == 0, true);
+                    return (d0, d1, d2, low_byte(d5, index), anim, sprite, index == 0, true);
                 }
                 0xFF => d0 = low_word(d0, 0),
                 _ => {
                     self.write8(obj + OBJ_TIMER, frames);
                     d0 = low_word(d0, (d0 as u16).wrapping_add(1));
-                    let (next, carry) = (d0 as u8).overflowing_add(1);
+                    let next = (d0 as u8).wrapping_add(1);
                     let d2 = low_byte(d0, next);
                     self.write8(obj + OBJ_STEP, next);
                     let frame = self.read8(anim.wrapping_add(d0 as u16 as i16 as u32));
@@ -192,7 +189,7 @@ impl Game {
                     self.write8(sprite + SPRITE_FRAME, frame);
                     let flags = self.read8(sprite + SPRITE_FLAGS);
                     self.write8(sprite + SPRITE_FLAGS, flags | BUDGETED);
-                    return (low_byte(d0, BUDGETED), d1, d2, d5, anim, sprite, carry, false, false);
+                    return (low_byte(d0, BUDGETED), d1, d2, d5, anim, sprite, false, false);
                 }
             }
         }
@@ -200,19 +197,17 @@ impl Game {
 
     /// `func_0013C0`: sound `d0` (`func_0034B6`) if the sprite record at
     /// `sprite` is on the screen (the high bytes of its x and y 0).
-    /// Gives back C (clear).
-    pub fn r_0013c0(&mut self, d0: u32, sprite: u32) -> bool {
+    pub fn r_0013c0(&mut self, d0: u32, sprite: u32) {
         if self.read8(sprite + SPRITE_Y_HIGH) == 0 && self.read8(sprite + SPRITE_X_HIGH) == 0 {
             self.r_0034b6(d0);
         }
-        false
     }
 
     /// `func_0013D6`: the task's animation a frame on, as `func_001336`
     /// (the sprite record not made `BUDGETED`).  Gives back d0, d1, d2,
     /// d5 (the sprite record's index), a0 (the animation), a5 (the
-    /// sprite record), X and C.
-    pub fn r_0013d6(&mut self, d0: u32, d1: u32, d2: u32, d5: u32, task: u32) -> (u32, u32, u32, u32, u32, u32, bool, bool) {
+    /// sprite record) and C.
+    pub fn r_0013d6(&mut self, d0: u32, d1: u32, d2: u32, d5: u32, task: u32) -> (u32, u32, u32, u32, u32, u32, bool) {
         let anim = self.read32(task + TASK_ANIM);
         let timer = self.read8(task + TASK_TIMER);
         if timer != 0 {
@@ -221,9 +216,9 @@ impl Game {
             let d0 = low_word(d0, u16::from(step));
             let frame = self.read8(anim.wrapping_add(u32::from(step)).wrapping_sub(1));
             let d1 = low_byte(d1, frame);
-            let (d5, sprite, x) = self.task_sprite(d5, task);
+            let (d5, sprite) = self.task_sprite(d5, task);
             self.write8(sprite + SPRITE_FRAME, frame);
-            return (d0, d1, d2, d5, anim, sprite, x, false);
+            return (d0, d1, d2, d5, anim, sprite, false);
         }
         let mut d0 = low_word(d0, u16::from(self.read8(task + TASK_STEP)));
         let mut d1 = d1;
@@ -234,8 +229,8 @@ impl Game {
                 0 => {
                     self.write8(task + TASK_STEP, 0);
                     self.write8(task + TASK_TIMER, 0);
-                    let (d5, sprite, x) = self.task_sprite(d5, task);
-                    return (d0, d1, d2, d5, anim, sprite, x, true);
+                    let (d5, sprite) = self.task_sprite(d5, task);
+                    return (d0, d1, d2, d5, anim, sprite, true);
                 }
                 0xFF => d0 = 0,
                 _ => {
@@ -245,71 +240,67 @@ impl Game {
                     self.write8(task + TASK_STEP, d2 as u8);
                     let frame = self.read8(anim.wrapping_add(d0 as u16 as i16 as u32));
                     let d1 = low_byte(d1, frame);
-                    let (d5, sprite, x) = self.task_sprite(d5, task);
+                    let (d5, sprite) = self.task_sprite(d5, task);
                     self.write8(sprite + SPRITE_FRAME, frame);
-                    return (d0, d1, d2, d5, anim, sprite, x, false);
+                    return (d0, d1, d2, d5, anim, sprite, false);
                 }
             }
         }
     }
 
-    /// The task's sprite record: d5 with its index, its address, X
-    /// (`func_000B5A`'s).
-    fn task_sprite(&mut self, d5: u32, task: u32) -> (u32, u32, bool) {
+    /// The task's sprite record: d5 with its index, its address
+    /// (`func_000B5A`).
+    fn task_sprite(&mut self, d5: u32, task: u32) -> (u32, u32) {
         let d5 = low_byte(d5, self.read8(task + TASK_SPRITE));
         self.r_000b5a(d5)
     }
 
     /// `func_001456`: the first free entry of `func_001CFA`'s table from
     /// 6 to 0x13 (its record's first byte 0), its index to d0; C set if
-    /// none is free.  Gives back d0, X and C.
-    pub fn r_001456(&mut self, d0: u32) -> (u32, bool, bool) {
+    /// none is free.  Gives back d0 and C.
+    pub fn r_001456(&mut self, d0: u32) -> (u32, bool) {
         for index in 6..0x14 {
-            let (_, record, _) = self.r_001cfa(index);
+            let (_, record) = self.r_001cfa(index);
             if self.read8(record) == 0 {
-                return (index, false, false);
+                return (index, false);
             }
         }
-        (d0, false, true)
+        (d0, true)
     }
 
     /// `func_001486`: C set if the map's cell above `CELL_X`, `CELL_Y`
     /// (`func_0016AC`) has a cell of kind 5 or 6 to its left or right
     /// or of kind 4 or 6 above or below it (bit 7 aside; the right one
     /// compared as a word, d1's bits 8-15 in it).  Nothing while
-    /// `STOPPED`.  Gives back X and C.
-    pub fn r_001486(&mut self, _d0: u32, d1: u32, _a0: u32, x: bool) -> (bool, bool) {
+    /// `STOPPED`.  Gives back C.
+    pub fn r_001486(&mut self, _d0: u32, d1: u32, _a0: u32) -> bool {
         if self.read8(STOPPED) != 0 {
-            return (x, false);
+            return false;
         }
         let y = self.read8(CELL_Y);
         self.write8(CELL_Y, y.wrapping_sub(1));
-        let (cell, _) = self.r_0016ac();
+        let cell = self.r_0016ac();
         let y = self.read8(CELL_Y);
         self.write8(CELL_Y, y.wrapping_add(1));
-        let x = y == 0xFF;
         let width = u32::from(self.read8(WIDTH));
         let kind = |b: u8| b & 0x7F;
         let left = self.read8(cell.wrapping_add(width).wrapping_sub(1));
         if left != 0 && matches!(kind(left), 5 | 6) {
-            return (x, true);
+            return true;
         }
         let right = self.read8(cell.wrapping_add(width).wrapping_add(1));
         if right != 0 {
             let word = (d1 as u16 & 0xFF00) | u16::from(kind(right));
             if matches!(word, 5 | 6) {
-                return (x, true);
+                return true;
             }
         }
         let up = self.read8(cell);
         if up != 0 && matches!(kind(up), 4 | 6) {
-            return (x, true);
+            return true;
         }
         let down = self.read8(cell.wrapping_add(2 * width));
-        if down != 0 && matches!(kind(down), 4 | 6) {
-            return (x, true);
-        }
-        (x, false)
+        down != 0 && matches!(kind(down), 4 | 6)
     }
 
     /// `func_00152A`: the task's position from `POSITION`, bytes 0xC
@@ -337,8 +328,8 @@ impl Game {
 
     /// `func_001550`: the task's position the centre of the map cell
     /// `CELL_X`, `CELL_Y` (16 pixels a cell), bytes 0xC and 0xD
-    /// cleared.  Gives back d0 (the y) and X (the row's sign).
-    pub fn r_001550(&mut self, d0: u32, task: u32) -> (u32, bool) {
+    /// cleared.  Gives back d0 (the y).
+    pub fn r_001550(&mut self, d0: u32, task: u32) -> u32 {
         self.write8(task + TASK_C, 0);
         self.write8(task + TASK_D, 0);
         let centre = |cell: u8| ((cell as i8 as u16) << 4) | 8;
@@ -347,7 +338,7 @@ impl Game {
         let row = self.read8(CELL_Y);
         let y = centre(row);
         self.write16(task + TASK_Y, y);
-        (low_word(d0, y), row & 0x80 != 0)
+        low_word(d0, y)
     }
 }
 
@@ -360,30 +351,26 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
     match entry {
         0x0012A0 => {
             (regs.d0, regs.d5, regs.a5, regs.x) =
-                game.r_0012a0(regs.d0, regs.d5, regs.a4, regs.a5, regs.x)
+                game.r_0012a0(regs.d0, regs.d5, regs.a4, regs.a5)
         }
         0x0012B6 => regs.x = game.r_0012b6(regs.a4),
         0x001300 => game.r_001300(regs.a4),
-        0x00130E => (regs.a0, regs.x, regs.c) = game.r_00130e(regs.d0, regs.a4),
+        0x00130E => regs.a0 = game.r_00130e(regs.d0, regs.a4),
         0x00132A => regs.a0 = game.r_00132a(regs.d0, regs.a4),
         0x001334 => game.r_001334(),
         0x001336 => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d5, regs.a0, regs.a5, regs.x, regs.z, regs.c,
-            ) = game.r_001336(regs.d0, regs.d1, regs.d2, regs.d5, regs.a4, regs.x)
+            (regs.d0, regs.d1, regs.d2, regs.d5, regs.a0, regs.a5, regs.z, regs.c) = game.r_001336(regs.d0, regs.d1, regs.d2, regs.d5, regs.a4)
         }
-        0x0013C0 => regs.c = game.r_0013c0(regs.d0, regs.a5),
+        0x0013C0 => game.r_0013c0(regs.d0, regs.a5),
         0x0013D6 => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d5, regs.a0, regs.a5, regs.x, regs.c,
-            ) = game.r_0013d6(regs.d0, regs.d1, regs.d2, regs.d5, regs.a6)
+            (regs.d0, regs.d1, regs.d2, regs.d5, regs.a0, regs.a5, regs.c) = game.r_0013d6(regs.d0, regs.d1, regs.d2, regs.d5, regs.a6)
         }
-        0x001456 => (regs.d0, regs.x, regs.c) = game.r_001456(regs.d0),
-        0x001486 => (regs.x, regs.c) = game.r_001486(regs.d0, regs.d1, regs.a0, regs.x),
+        0x001456 => (regs.d0, regs.c) = game.r_001456(regs.d0),
+        0x001486 => regs.c = game.r_001486(regs.d0, regs.d1, regs.a0),
         0x00152A => game.r_00152a(regs.a6),
         0x00153A => game.r_00153a(regs.a6),
         0x001542 => game.r_001542(regs.a4),
-        0x001550 => (regs.d0, regs.x) = game.r_001550(regs.d0, regs.a6),
+        0x001550 => regs.d0 = game.r_001550(regs.d0, regs.a6),
         _ => return false,
     }
     true

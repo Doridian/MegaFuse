@@ -93,7 +93,7 @@ impl Game {
             let (slides, carry) = self.read8(SLIDES).overflowing_add(1);
             self.write8(SLIDES, slides);
             regs.x = carry;
-            regs.c = self.r_000558(a6);
+            self.r_000558(a6);
             return;
         }
         self.write8(FAST, 0);

@@ -39,10 +39,11 @@ impl Game {
         self.r_001542(a4);
         let x = self.read16(POSITION_X).wrapping_sub(0x1C);
         self.write16(POSITION_X, x);
-        let (d4, a4, x) = self.r_001cfa(low_byte(d4, FIRST_INDEX));
+        let (d4, a4) = self.r_001cfa(low_byte(d4, FIRST_INDEX));
+        let x = false;
         self.write32(OBJ_INIT_ANIMS, FIRST_ANIMS);
         let (d5, a5) = self.r_0158ca(d0, d5, a4, a5, x);
-        let (d4, a4, _) = self.r_001cfa(low_byte(d4, SECOND_INDEX));
+        let (d4, a4) = self.r_001cfa(low_byte(d4, SECOND_INDEX));
         let (x, carry) = self.read16(POSITION_X).overflowing_add(0x38);
         self.write16(POSITION_X, x);
         self.write32(OBJ_INIT_ANIMS, SECOND_ANIMS);
@@ -56,9 +57,9 @@ impl Game {
     /// byte 0x21, angle 0x80, 0x20 frames.  Gives back d5 and a5 (its
     /// sprite record).
     #[allow(clippy::too_many_arguments)]
-    pub fn r_0158ca(&mut self, d0: u32, d5: u32, a4: u32, a5: u32, x: bool) -> (u32, u32) {
+    pub fn r_0158ca(&mut self, d0: u32, d5: u32, a4: u32, a5: u32, _x: bool) -> (u32, u32) {
         self.write32(OBJ_INIT_ROUTINE, FLY);
-        let (_, d5, a5, _) = self.r_0012a0(d0, d5, a4, a5, x);
+        let (_, d5, a5, _) = self.r_0012a0(d0, d5, a4, a5);
         self.write8(a4 + OBJ_10, 0xFF);
         self.write8(a5 + SPRITE_FLAGS, 0x81);
         self.write8(a4 + OBJ_0F, 0x21);
@@ -104,14 +105,14 @@ impl Game {
         let angle = self.read8(a4 + OBJ_NEXT_DIRECTION);
         r.d0 = low_byte(r.d0, angle);
         (r.d0, r.d1, r.d2, r.x) = self.r_00410c(r.d0, r.d1, r.d2, r.x);
-        (r.d0, r.d1, r.x) = self.r_0019c0(r.d0, r.d1, a4);
-        (r.d0, r.d1, r.x) = self.r_0019da(r.d0, r.d1, a4);
+        (r.d0, r.d1) = self.r_0019c0(r.d0, r.d1, a4);
+        (r.d0, r.d1) = self.r_0019da(r.d0, r.d1, a4);
         r.d0 = 8;
         (r.d1, r.d2, r.x) = self.r_0034de(r.d0, r.d1, r.d2, a4);
         let kind = self.read8(a4 + OBJ_NEXT_DIRECTION) >> 5;
         r.d0 = low_byte(r.d0, kind);
         self.write8(a4 + OBJ_KIND, kind);
-        (r.a0, r.x, r.c) = self.r_00130e(r.d0, a4);
+        r.a0 = self.r_00130e(r.d0, a4);
         self.t_animate(&mut r);
         self.t_place(&mut r);
         self.t_depth(&mut r);
@@ -174,7 +175,7 @@ impl Game {
             return;
         }
         self.write8(r.a4 + OBJ_ID, 0);
-        r.c = self.r_000890();
+        self.r_000890();
     }
 }
 

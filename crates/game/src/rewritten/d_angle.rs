@@ -83,7 +83,8 @@ impl Game {
             let sine = self.read8(SINE + u32::from(quarter));
             let d0 = low_word(d0, u16::from(sine));
             let speed = u32::from(self.read16(SPEED));
-            let (d1, x) = self.r_0011ca(d0, speed);
+            let d1 = self.r_0011ca(d0, speed);
+            let x = false;
             (d0, d1, x)
         };
         if self.read8(ANGLE) & 0x80 != 0 {

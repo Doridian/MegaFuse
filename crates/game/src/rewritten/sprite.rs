@@ -136,9 +136,9 @@ impl Game {
 
     /// `func_000704`: no records but the head and the tail (after
     /// `func_0103D4`), then `func_00977E`.  Gives back d0, d1 and a0 as
-    /// the clearing leaves them, and X.
-    pub fn r_000704(&mut self, d0: u32) -> (u32, u32, u32, bool) {
-        let x = self.r_0103d4();
+    /// the clearing leaves them.
+    pub fn r_000704(&mut self, d0: u32) -> (u32, u32, u32) {
+        self.r_0103d4();
         self.write8(LIMIT, 2);
         for k in 0..AREA_LONGS {
             self.write32(HEAD + 4 * k, 0);
@@ -152,7 +152,7 @@ impl Game {
         self.write8(TAIL + PREV, 0);
         self.write32(TAIL + PREV_ADDR, HEAD);
         self.r_00977e();
-        (low_word(d0, 0xFFFF), 0, HEAD + 4 * AREA_LONGS, x)
+        (low_word(d0, 0xFFFF), 0, HEAD + 4 * AREA_LONGS)
     }
 
     /// `func_000752`: `count` (d2's low byte) words of `TILE_ROWS` from
@@ -180,59 +180,52 @@ impl Game {
 
     /// `func_000796`: a new record at depth `depth` (d0's low byte), the
     /// first free one from 2; C set (and nothing done) when `LIMIT` is
-    /// 0x44.  Gives back d5 (its index), a5 (its address), X and C.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_000796(&mut self, depth: u32, d5: u32, a5: u32, x: bool) -> (u32, u32, bool, bool) {
+    /// 0x44.  Gives back d5 (its index), a5 (its address) and C.
+    pub fn r_000796(&mut self, depth: u32, d5: u32, a5: u32) -> (u32, u32, bool) {
         self.write8(DEPTH, depth as u8);
         if self.read8(LIMIT) == 0x44 {
-            return (d5, a5, x, true);
+            return (d5, a5, true);
         }
         let mut index = 2u32;
         let mut record = self.sprite(index);
-        let mut x = x;
         while self.read8(record + DEPTH_FIELD) != 0 {
             index += 1;
             record += 0x20;
-            x = false;
         }
         let index = self.link_sprite(index, record);
-        (index, record, x, false)
+        (index, record, false)
     }
 
     /// `func_0007D2`: the task's record at depth `depth` (d0's low
-    /// byte), moved in the list.  Gives back C (clear).
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_0007d2(&mut self, depth: u32) -> bool {
+    /// byte), moved in the list.
+    pub fn r_0007d2(&mut self, depth: u32) {
         let index = self.read8(CURRENT);
         let record = self.read32(CURRENT_ADDR);
         self.write8(DEPTH, depth as u8);
         self.r_00084e(record);
         self.link_sprite(u32::from(index), record);
-        false
     }
 
     /// `func_0007F4`: record `d5` (its low byte), at a5, linked in at
-    /// the depth in `DEPTH`.  Gives back d5 (the index) and C (clear).
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_0007f4(&mut self, d5: u32, a5: u32) -> (u32, bool) {
-        (self.link_sprite(d5, a5), false)
+    /// the depth in `DEPTH`.  Gives back d5 (the index).
+    pub fn r_0007f4(&mut self, d5: u32, a5: u32) -> u32 {
+        self.link_sprite(d5, a5)
     }
 
     /// `func_000800` (the loop in `func_0007F4`, an entry of its own
     /// because `func_000810` is): record `d5` (its low byte) at a5
     /// linked in at depth `d4` (its low byte), the search for the first
     /// record deeper starting at a6 (index `d6`).  Gives back d5 (the
-    /// index), N, Z (as the index's) and C (clear).
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_000800(&mut self, d4: u32, d5: u32, d6: u32, a5: u32, a6: u32) -> (u32, bool, bool, bool) {
+    /// index).
+    pub fn r_000800(&mut self, d4: u32, d5: u32, d6: u32, a5: u32, a6: u32) -> u32 {
         let mut r = Regs { d4, d5, d6, a5, a6, ..Regs::default() };
         self.lo_link_from(&mut r);
-        (r.d5, r.n, r.z, r.c)
+        r.d5
     }
 
     /// `func_000810` (the `bra` back to `func_000800`'s loop; an entry
     /// of the disassembly's, no call reaches it): `func_000800`.
-    pub fn r_000810(&mut self, d4: u32, d5: u32, d6: u32, a5: u32, a6: u32) -> (u32, bool, bool, bool) {
+    pub fn r_000810(&mut self, d4: u32, d5: u32, d6: u32, a5: u32, a6: u32) -> u32 {
         self.r_000800(d4, d5, d6, a5, a6)
     }
 
@@ -262,7 +255,6 @@ impl Game {
         self.write32(next_record + PREV_ADDR, record);
         self.write8(DEPTH, index);
         r.d5 = u32::from(index);
-        (r.n, r.z, r.c) = (false, index == 0, false);
     }
 
     /// Record `index` (its low byte), at `record`, linked in before the
@@ -305,26 +297,23 @@ impl Game {
     }
 
     /// `func_000870`: record `d0` (its low byte) freed: it becomes the
-    /// current one (`CURRENT`) and `func_000890` frees it.  Gives back X
-    /// (clear).
-    pub fn r_000870(&mut self, index: u32, _d5: u32) -> bool {
+    /// current one (`CURRENT`) and `func_000890` frees it.
+    pub fn r_000870(&mut self, index: u32, _d5: u32) {
         let record = self.sprite(index);
         self.write8(CURRENT, index as u8);
         self.write32(CURRENT_ADDR, record);
         self.r_000890();
-        false
     }
 
     /// `func_000890`: the current record freed: out of the list, its
-    /// palette and depth 0; its index to `DEPTH`.  Gives back C (clear).
-    pub fn r_000890(&mut self) -> bool {
+    /// palette and depth 0; its index to `DEPTH`.
+    pub fn r_000890(&mut self) {
         let index = self.read8(CURRENT);
         let record = self.read32(CURRENT_ADDR);
         self.write8(record + PALETTE, 0);
         self.r_00084e(record);
         self.write8(DEPTH, index);
         self.write8(record + DEPTH_FIELD, 0);
-        false
     }
 
     /// `func_0008B2`: the sprite table made from the list, from the
@@ -537,16 +526,15 @@ impl Game {
     }
 
     /// `func_000B48`, `func_000B5A`: a6 (a5) = record `d6` (`d5`); the
-    /// index is kept.  Gives back X (clear: the index x 4 doesn't carry
-    /// out of the word).
-    pub fn r_000b48(&mut self, d6: u32) -> (u32, u32, bool) {
+    /// index is kept.
+    pub fn r_000b48(&mut self, d6: u32) -> (u32, u32) {
         let a6 = self.sprite(d6);
-        (d6, a6, false)
+        (d6, a6)
     }
 
-    pub fn r_000b5a(&mut self, d5: u32) -> (u32, u32, bool) {
+    pub fn r_000b5a(&mut self, d5: u32) -> (u32, u32) {
         let a5 = self.sprite(d5);
-        (d5, a5, false)
+        (d5, a5)
     }
 
     /// `func_000B6C`: a4 = record `d4`, which no caller reads.
@@ -575,25 +563,25 @@ impl Game {
 /// (`Game::call_by_address`).  False when no routine here is at `entry`.
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
-        0x000704 => (regs.d0, regs.d1, regs.a0, regs.x) = game.r_000704(regs.d0),
+        0x000704 => (regs.d0, regs.d1, regs.a0) = game.r_000704(regs.d0),
         0x000752 => game.r_000752(regs.d0, regs.d1, regs.d2),
         0x000776 => regs.d0 = game.r_000776(regs.d0, regs.a0, regs.a1),
         0x000796 => {
-            (regs.d5, regs.a5, regs.x, regs.c) = game.r_000796(regs.d0, regs.d5, regs.a5, regs.x)
+            (regs.d5, regs.a5, regs.c) = game.r_000796(regs.d0, regs.d5, regs.a5)
         }
-        0x0007D2 => regs.c = game.r_0007d2(regs.d0),
-        0x0007F4 => (regs.d5, regs.c) = game.r_0007f4(regs.d5, regs.a5),
+        0x0007D2 => game.r_0007d2(regs.d0),
+        0x0007F4 => regs.d5 = game.r_0007f4(regs.d5, regs.a5),
         0x000800 => {
-            (regs.d5, regs.n, regs.z, regs.c) =
+            regs.d5 =
                 game.r_000800(regs.d4, regs.d5, regs.d6, regs.a5, regs.a6)
         }
         0x000810 => {
-            (regs.d5, regs.n, regs.z, regs.c) =
+            regs.d5 =
                 game.r_000810(regs.d4, regs.d5, regs.d6, regs.a5, regs.a6)
         }
         0x00084E => game.r_00084e(regs.a5),
-        0x000870 => regs.x = game.r_000870(regs.d0, regs.d5),
-        0x000890 => regs.c = game.r_000890(),
+        0x000870 => game.r_000870(regs.d0, regs.d5),
+        0x000890 => game.r_000890(),
         0x0008B2 => {
             (
                 regs.d0, regs.d1, regs.d3, regs.d6, regs.d7, regs.a3, regs.a4, regs.a6,
@@ -611,8 +599,8 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
                 regs.d0, regs.d3, regs.d6, regs.d7, regs.a2, regs.a3, regs.a4, regs.a6,
             ) = game.r_000a1e(regs.d0, regs.d3, regs.d6, regs.d7, regs.a2, regs.a5)
         }
-        0x000B48 => (regs.d6, regs.a6, regs.x) = game.r_000b48(regs.d6),
-        0x000B5A => (regs.d5, regs.a5, regs.x) = game.r_000b5a(regs.d5),
+        0x000B48 => (regs.d6, regs.a6) = game.r_000b48(regs.d6),
+        0x000B5A => (regs.d5, regs.a5) = game.r_000b5a(regs.d5),
         0x000B6C => game.r_000b6c(regs.d4),
         0x000C86 => regs.a0 = game.r_000c86(regs.d0),
         0x000C90 => (regs.d6, regs.a6) = game.r_000c90(regs.d6),

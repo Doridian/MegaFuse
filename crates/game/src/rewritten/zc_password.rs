@@ -160,7 +160,8 @@ impl Game {
         self.write32(LONG_80E6, 0);
         self.write16(WORD_80EA, 0);
         let (d0, a1, _, _) = self.r_00a506(4, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
-        let (d6, a6, x, _) = self.r_0003e8(r.d4, r.d5, r.d6, SCREEN_PRIORITY, SCREEN_TASK);
+        let (d6, a6, _) = self.r_0003e8(r.d4, r.d5, r.d6, SCREEN_PRIORITY, SCREEN_TASK);
+        let x = false;
         self.write8(a6 + TASK_C, 0xA);
         (d0, d6, r.a0, a1, a6, x)
     }
@@ -189,21 +190,21 @@ impl Game {
         if stopped {
             return;
         }
-        (r.d6, r.x, r.c) = self.r_000560(r.d5, r.d6, r.x);
+        r.d6 = self.r_000560(r.d5, r.d6);
         (r.d0, r.d1, r.d6, r.a0, r.a6, r.x, r.c) = self.r_01797a(r.d2, r.d3, r.d4, r.d5, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
     }
 
     /// The task's animation a frame on (`func_0013D6`); true (and C) at
     /// its end.
     fn zc_task_animate(&mut self, r: &mut Regs) -> bool {
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
         r.c
     }
 
     /// The task on as `routine` (`func_00053E`) with `anim` from its
     /// start.  Leaves C clear.
     fn zc_task_next(&mut self, r: &mut Regs, routine: u32, anim: u32) {
-        (r.x, _) = self.r_00053e(r.d6, routine);
+        self.r_00053e(r.d6, routine);
         self.write32(r.a6 + TASK_ANIM, anim);
         self.write8(r.a6 + TASK_TIMER, 0);
         self.write8(r.a6 + TASK_STEP, 0);
@@ -214,7 +215,7 @@ impl Game {
     /// on as `b` with `anim_b`; else `STATE_6C` set, on as `c` with
     /// `anim_c`.  Leaves C clear.
     fn zc_task_choose(&mut self, r: &mut Regs, b: (u32, u32), c: (u32, u32)) {
-        (r.d0, r.x, _) = self.r_001b7e(r.a5, r.a6);
+        r.d0 = self.r_001b7e(r.a5, r.a6);
         if self.read8(STATE_6D) != 0 {
             self.zc_task_next(r, b.0, b.1);
         } else if self.read8(STATE_6C) != 0 {
@@ -262,7 +263,7 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         if self.zc_task_animate(r) {
-            (r.x, _) = self.r_00053e(r.d6, SECOND_IDLE);
+            self.r_00053e(r.d6, SECOND_IDLE);
             self.write8(STATE_6B, 1);
             r.c = false;
         }
@@ -284,7 +285,7 @@ impl Game {
         r.unwound = false;
         if self.zc_task_animate(r) {
             self.write8(r.a5 + SPRITE_FRAME, DONE_FRAME);
-            (r.x, _) = self.r_00053e(r.d6, SECOND_IDLE);
+            self.r_00053e(r.d6, SECOND_IDLE);
             self.write8(STATE_6D, 0);
             self.write8(STATE_6C, 0);
             self.write8(STATE_6B, 1);
@@ -304,7 +305,7 @@ impl Game {
         if self.zc_task_animate(r) {
             self.write8(STATE_6C, 0);
             self.write8(STATE_6D, 0);
-            (r.x, r.c) = self.r_00053e(r.d6, SECOND_IDLE);
+            self.r_00053e(r.d6, SECOND_IDLE);
         }
     }
 

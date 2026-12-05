@@ -97,7 +97,8 @@ impl Game {
             r.a4 += 1;
             r.d0 = low_byte(r.d0, op);
             if op == END {
-                let c = self.r_000296(BACKDROP_DEFAULT);
+                self.r_000296(BACKDROP_DEFAULT);
+                let c = false;
                 return (d0, d1, d2, d3, d4, r.d5, r.d6, r.d7, a0, a1, a2, a3, a4, r.a5, r.a6, r.x, c);
             }
             if op == PICK_TABLE {

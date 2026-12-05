@@ -156,53 +156,53 @@ impl Game {
 
     /// `func_001B32`: the sprite placed for the object.
     fn g_place(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.x, r.c) = self.r_001b32(r.d1, r.a4, r.a5);
+        (r.d0, r.d1) = self.r_001b32(r.d1, r.a4, r.a5);
     }
 
     /// `func_001B5C`: the sprite's depth.
     fn g_depth(&mut self, r: &mut Regs) {
-        (r.d0, r.x, r.c) = self.r_001b5c(r.d0, r.a5);
+        r.d0 = self.r_001b5c(r.d0, r.a5);
     }
 
     /// `func_001B50`: the sprite's depth, less the object's offset.
     fn g_depth_offset(&mut self, r: &mut Regs) {
-        (r.d0, r.x, r.c) = self.r_001b50(r.d0, r.a4, r.a5);
+        r.d0 = self.r_001b50(r.d0, r.a4, r.a5);
     }
 
     /// `func_0015E6`: the object's cell.
     fn g_cell(&mut self, r: &mut Regs) {
-        (r.d0, r.x) = self.r_0015e6(r.a4);
+        r.d0 = self.r_0015e6(r.a4);
     }
 
     /// `func_00130E`: the object's animation by its direction and kind.
     fn g_set_anim(&mut self, r: &mut Regs) {
-        (r.a0, r.x, r.c) = self.r_00130e(r.d0, r.a4);
+        r.a0 = self.r_00130e(r.d0, r.a4);
     }
 
     /// `func_001336`: the object's animation a frame on (C: it ended).
     fn g_animate(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, _, r.c) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4, r.x);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, _, r.c) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4);
     }
 
     /// `func_0013D6`: the task's animation a frame on (C: it ended).
     fn g_task_animate(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
     }
 
     /// `func_001B7E`: the sprite placed for the task.
     fn g_task_place(&mut self, r: &mut Regs) {
-        (r.d0, r.x, r.c) = self.r_001b7e(r.a5, r.a6);
+        r.d0 = self.r_001b7e(r.a5, r.a6);
     }
 
     /// `func_00121A`: the task ends.
     fn g_task_end(&mut self, r: &mut Regs) {
-        (r.d6, r.x, r.c) = self.r_00121a(r.d5, r.d6, r.x);
+        r.d6 = self.r_00121a(r.d5, r.d6);
     }
 
     /// `func_001A88`, `func_001AA2`: the task moved by the velocity.
     fn g_task_move(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.x, _, r.c) = self.r_001a88(r.d0, r.d1, r.a6);
-        (r.d0, r.d1, r.x, _, r.c) = self.r_001aa2(r.d0, r.d1, r.a6);
+        (r.d0, r.d1, _) = self.r_001a88(r.d0, r.d1, r.a6);
+        (r.d0, r.d1, _) = self.r_001aa2(r.d0, r.d1, r.a6);
     }
 
     /// `func_003988`.
@@ -229,7 +229,7 @@ impl Game {
     /// `func_001222`: a task running `routine` with a sprite record
     /// (d5, d6, a5, a6 then the sprite's and the task's; C: none).
     fn g_make_task(&mut self, r: &mut Regs, depth: u8, priority: u8, routine: u32) {
-        (r.d5, r.d6, r.a5, r.a6, r.x, r.c) =
+        (r.d5, r.d6, r.a5, r.a6, r.c) =
             self.r_001222(r.d4, r.d5, r.d6, r.a5, depth, priority, routine);
     }
 
@@ -326,7 +326,7 @@ impl Game {
         self.write8(regs.a5 + SPRITE_FRAME, 0xF8);
         self.write8(regs.a5 + SPRITE_FLAGS, 4);
         self.g_cell(regs);
-        (regs.a0, regs.x) = self.r_00167a();
+        regs.a0 = self.r_00167a();
         regs.a0 = self.r_0019b6();
         self.g_next(regs.a4, 0x007020);
         regs.c = false;
@@ -349,7 +349,7 @@ impl Game {
         let go = if v == 0 {
             true
         } else {
-            (r.x, r.c) = self.r_001486(r.d0, r.d1, r.a0, r.x);
+            r.c = self.r_001486(r.d0, r.d1, r.a0);
             r.c
         };
         if go {
@@ -358,10 +358,10 @@ impl Game {
             self.write8(UP_AC7C, n.wrapping_add(1));
             let n = self.read8(DOWN_A959);
             self.write8(DOWN_A959, n.wrapping_sub(1));
-            (r.a0, r.x) = self.r_00167a();
+            r.a0 = self.r_00167a();
             (r.d0, r.a0) = self.r_00168c(r.d0);
             self.r_001278();
-            r.x = self.r_0010d6(r.d0);
+            self.r_0010d6(r.d0);
             (r.x, r.c) = self.r_0052f0(r.d0);
             let n = self.read8(ENDED);
             self.write8(ENDED, n.wrapping_add(1));
@@ -550,7 +550,7 @@ impl Game {
         self.g_place(r);
         self.g_depth(r);
         self.g_cell(r);
-        (r.a0, r.x) = self.r_00167a();
+        r.a0 = self.r_00167a();
         r.a0 = self.r_0019b6();
         self.g_next(r.a4, 0x0071D2);
         r.c = false;
@@ -567,9 +567,9 @@ impl Game {
         self.g_place(r);
         self.g_depth(r);
         self.g_cell(r);
-        (r.x, r.c) = self.r_001486(r.d0, r.d1, r.a0, r.x);
+        r.c = self.r_001486(r.d0, r.d1, r.a0);
         if r.c {
-            (r.a0, r.x) = self.r_00167a();
+            r.a0 = self.r_00167a();
             (r.d0, r.a0) = self.r_00168c(r.d0);
             self.g_next(r.a4, 0x006EE0);
             self.write8(r.a4 + OBJ_12, 1);
@@ -652,7 +652,7 @@ impl Game {
 
     /// d4 and a4 the object of index `index` (`func_001CFA`).
     fn g_object(&mut self, r: &mut Regs, index: u8) {
-        (r.d4, r.a4, r.x) = self.r_001cfa(low_byte(r.d4, index));
+        (r.d4, r.a4) = self.r_001cfa(low_byte(r.d4, index));
     }
 
     /// d5 and a5 the object's sprite record, kept in `SLOT_INDEX`,
@@ -875,7 +875,7 @@ impl Game {
         self.g_animate(r);
         let direction = self.read8(r.a4 + OBJ_NEXT_DIRECTION);
         r.d0 = low_byte(r.d0, direction);
-        r.x = self.r_00173e(r.d0, r.a4);
+        self.r_00173e(r.d0, r.a4);
         r.a0 = self.read32(CELL_AT);
         let cell = self.read8(r.a0);
         r.d0 = low_byte(r.d0, cell);
@@ -983,7 +983,7 @@ impl Game {
                 self.g_task_move(r);
                 self.g_reload_sprite(r);
                 r.d0 = low_byte(r.d0, 0x5D);
-                r.c = self.r_0013c0(r.d0, r.a5);
+                self.r_0013c0(r.d0, r.a5);
             }
             self.g_reload(r);
             if self.g_count_down_obj(r, OBJ_STEP) {
@@ -1039,7 +1039,7 @@ impl Game {
         let mut c = turn < mine;
         if turn == mine {
             d0 = self.r_0015f8(a6);
-            (a0, x) = self.r_00167a();
+            a0 = self.r_00167a();
             let cell = self.read8(a0);
             d0 = low_byte(d0, cell);
             c = cell < 1;
@@ -1119,7 +1119,7 @@ impl Game {
             if timer == 0 {
                 if self.read8(r.a4 + OBJ_STEP) == 4 {
                     r.d0 = low_byte(r.d0, 0x52);
-                    r.c = self.r_0013c0(r.d0, r.a5);
+                    self.r_0013c0(r.d0, r.a5);
                 }
                 if self.read8(r.a4 + OBJ_STEP) == 0x14 {
                     self.r_001542(r.a4);
@@ -1240,7 +1240,7 @@ impl Game {
             self.g_mark_all(r);
             self.g_next(r.a4, 0x0077D2);
             r.d0 = low_byte(r.d0, 0x53);
-            r.c = self.r_0013c0(r.d0, r.a5);
+            self.r_0013c0(r.d0, r.a5);
             self.g_clear_counters(r.a4);
             self.write8(r.a4 + OBJ_KIND, 5);
             self.g_set_anim(r);
@@ -1339,13 +1339,13 @@ impl Game {
                 let direction = self.read8(KEPT_DIRECTION);
                 self.write8(task + TASK_15, direction);
                 self.write8(task + TASK_COUNT, 0x20);
-                (r.d0, r.d1, _) = self.r_001be2(r.d1);
+                (r.d0, r.d1) = self.r_001be2(r.d1);
                 self.write8(task + TASK_17, r.d0 as u8);
-                (r.d0, r.d1, _) = self.r_001be2(r.d1);
+                (r.d0, r.d1) = self.r_001be2(r.d1);
                 let high = self.read8(task + TASK_X_LOW) & 0xF0;
                 r.d1 = low_byte(r.d1, high);
                 self.write8(task + TASK_X_LOW, ((r.d0 as u8 & 7) + 4) | high);
-                (r.d0, r.d1, _) = self.r_001be2(r.d1);
+                (r.d0, r.d1) = self.r_001be2(r.d1);
                 let high = self.read8(task + TASK_Y_LOW) & 0xF0;
                 r.d1 = low_byte(r.d1, high);
                 self.write8(task + TASK_Y_LOW, (r.d0 as u8 & 7) | high);

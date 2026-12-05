@@ -114,7 +114,7 @@ impl Game {
         }
         regs.a1 = LIST_A97A + 4 * LIST_LEN;
         regs.a2 = LIST_A996 + 4 * LIST_LEN;
-        (regs.d6, regs.a6, _, _) = self.r_0003e8(regs.d4, regs.d5, regs.d6, PRIORITY, STEPS_ROUTINE);
+        (regs.d6, regs.a6, _) = self.r_0003e8(regs.d4, regs.d5, regs.d6, PRIORITY, STEPS_ROUTINE);
         let d0 = low_word(kept, index(place) as u16);
         self.write8(regs.a6 + TASK_PLACE, place);
         self.write8(regs.a6 + TASK_STEP, 0);
@@ -176,7 +176,7 @@ impl Game {
         let step = self.read8(a6 + TASK_STEP);
         regs.d1 = low_word(regs.d1, index(step) as u16);
         let drawn = self.read8(STEP_DRAWN.wrapping_add(index(step)));
-        (regs.d0, regs.x, regs.c) = self.r_000fbe(low_byte(regs.d0, drawn));
+        regs.d0 = self.r_000fbe(low_byte(regs.d0, drawn));
     }
 
     /// `func_00DAE2`, in `LIST_A97A` (d0 the place plus 1): the task
@@ -187,8 +187,8 @@ impl Game {
         regs.unwound = false;
         let kept = regs.d0;
         regs.d6 = low_byte(regs.d6, self.read8(CURRENT_TASK));
-        (regs.d6, regs.a6, _) = self.r_0005f8(regs.d6);
-        (regs.x, _) = self.r_00053e(regs.d6, GOING_ROUTINE);
+        (regs.d6, regs.a6) = self.r_0005f8(regs.d6);
+        self.r_00053e(regs.d6, GOING_ROUTINE);
         let a6 = regs.a6;
         let flags = self.read8(a6 + TASK_FLAGS) | 0x20;
         self.write8(a6 + TASK_FLAGS, flags);
@@ -209,7 +209,7 @@ impl Game {
         (regs.d0, regs.a0) = self.r_00168c(regs.d0);
         self.write8(regs.a5 + SPRITE_FRAME, 0);
         self.write8(regs.a6 + TASK_COUNT, 0x30);
-        (regs.x, regs.c) = self.r_00053e(regs.d6, WAITING_ROUTINE);
+        self.r_00053e(regs.d6, WAITING_ROUTINE);
     }
 
     /// `func_00DB3E`: when its count runs out, the task put at its
@@ -240,7 +240,7 @@ impl Game {
         let row = self.read8(CORNER_Y + u32::from(place));
         self.write8(CELL_Y, row);
         self.write8(a6 + TASK_1B, row);
-        let (d0, _) = self.r_001550(low_byte(d0, row), a6);
+        let d0 = self.r_001550(low_byte(d0, row), a6);
         let flags = (self.read8(a6 + TASK_FLAGS) & 0x38) | 0x20 | self.read8(FACING);
         self.write8(a6 + TASK_FLAGS, flags);
         self.write16(a6 + TASK_ANIM, 0);
@@ -264,7 +264,7 @@ impl Game {
         regs.unwound = false;
         self.write8(PLACE, regs.d0 as u8);
         let object = self.read8(OBJECT);
-        (regs.d4, regs.a4, regs.x) = self.r_001cfa(low_byte(regs.d4, object));
+        (regs.d4, regs.a4) = self.r_001cfa(low_byte(regs.d4, object));
         regs.c = false;
         if self.read8(regs.a4 + OBJ_PLACE) != 0 {
             return;
@@ -285,7 +285,7 @@ impl Game {
             }
         }
         let object = self.read8(OBJECT);
-        (regs.d4, regs.a4, _) = self.r_001cfa(low_byte(regs.d4, object));
+        (regs.d4, regs.a4) = self.r_001cfa(low_byte(regs.d4, object));
         let place = self.read8(PLACE);
         self.write8(regs.a4 + OBJ_PLACE, place);
         let r = &mut *regs;
@@ -298,7 +298,7 @@ impl Game {
         let flags = self.read8(a4 + OBJ_FLAGS) | 0x80;
         self.write8(a4 + OBJ_FLAGS, flags);
         let object = self.read8(OBJECT);
-        (r.d4, r.a4, _) = self.r_001cfa(low_byte(r.d4, object));
+        (r.d4, r.a4) = self.r_001cfa(low_byte(r.d4, object));
         r.d4 = low_word(r.d4, index(r.d4 as u8) as u16);
         let word = low_byte(r.d0, r.d4 as u8) as u16;
         r.x = word & (1 << 13) != 0;
@@ -352,7 +352,7 @@ impl Game {
         }
         let r = &mut *regs;
         let object = self.read8(OBJECT);
-        (r.d4, r.a4, _) = self.r_001cfa(low_byte(r.d4, object));
+        (r.d4, r.a4) = self.r_001cfa(low_byte(r.d4, object));
         let place = self.read8(r.a4 + OBJ_PLACE) & 3;
         r.d4 = low_byte(r.d4, self.read8(RUNNING));
         r.a4 = self.read32(RUNNING_ADDR);
@@ -385,8 +385,8 @@ impl Game {
             self.write8(a5 + OBJ_Y_HIGH, y);
             let (_, _, _, a5, _, _) = self.r_0020e2(r.d0, r.d4, d5);
             let object = self.read8(OBJECT);
-            (r.d4, r.a4, _) = self.r_001cfa(low_byte(r.d4, object));
-            let (d0, _, _, _) = self.r_001b32(r.d1, r.a4, a5);
+            (r.d4, r.a4) = self.r_001cfa(low_byte(r.d4, object));
+            let (d0, _) = self.r_001b32(r.d1, r.a4, a5);
             r.d0 = low_byte(d0, 0x37);
             self.r_0034b6(r.d0);
         }

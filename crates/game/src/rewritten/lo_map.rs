@@ -178,16 +178,16 @@ impl Game {
     /// `func_000E3E`: the map (`MAP_BYTES` from `MAP`) and 0x38 bytes
     /// from 0xFF9E88 cleared, `SET_9EBD` 8, the scroll's task
     /// (`func_000E6C`, priority 0x30) made; then it goes on into that
-    /// task's routine.  Gives back d0, d1, d6, a6 and X.
+    /// task's routine.  Gives back d0, d1, d6 and a6.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_000e3e(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, bool) {
-        let (_, d1, _, _) = self.r_0011d2(CLEARED_9E88_BYTES, d1, CLEARED_9E88);
-        let (d0, d1, a0, _) = self.r_0011d2(MAP_BYTES, d1, MAP);
+    pub fn r_000e3e(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32) {
+        let (_, d1, _) = self.r_0011d2(CLEARED_9E88_BYTES, d1, CLEARED_9E88);
+        let (d0, d1, a0) = self.r_0011d2(MAP_BYTES, d1, MAP);
         self.write8(SET_9EBD, 8);
-        let (d6, a6, x, c) = self.r_0003e8(d4, d5, d6, SCROLL_TASK_PRIORITY, SCROLL_TASK);
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c, ..Regs::default() };
+        let (d6, a6, c) = self.r_0003e8(d4, d5, d6, SCROLL_TASK_PRIORITY, SCROLL_TASK);
+        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, c, ..Regs::default() };
         self.r_000e6c(&mut r);
-        (r.d0, r.d1, r.d6, r.a6, r.x)
+        (r.d0, r.d1, r.d6, r.a6)
     }
 
     /// `func_000E6C` (the scroll's task, a frame at a time): `SCROLL_X` +
@@ -209,13 +209,13 @@ impl Game {
     }
 
     /// `func_000E98`: the routine in `ENTRY_ROUTINE` run, a0 its
-    /// address.  Gives back the registers and X as it leaves them.
+    /// address.  Gives back the registers as it leaves them.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_000e98(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32, x: bool, c: bool) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool) {
+    pub fn r_000e98(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
         let a0 = self.read32(ENTRY_ROUTINE);
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c, ..Regs::default() };
+        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
         self.call_family_4(a0, &mut r);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x)
+        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6)
     }
 
     /// `func_000E9E`: `CLEARED_A936` cleared, the entry's routine run
@@ -226,15 +226,15 @@ impl Game {
     /// (`func_000FBE`); a `NARROW` map has its first column drawn again
     /// at column 16 and two columns of the plane cleared
     /// (`NARROW_CLEAR`).  Then `func_00108C`.  Gives back the registers
-    /// and X as that leaves them.
+    /// as that leaves them.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_000e9e(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32, x: bool) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool) {
+    pub fn r_000e9e(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
         self.write8(CLEARED_A936, 0);
         let mut r = Regs { a1, a2, a3, a4, a5, a6, ..Regs::default() };
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x) =
-            self.r_000e98(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, a6, x, false);
+        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
+            self.r_000e98(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, a6);
         if self.restarted.is_some() {
-            return (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x);
+            return (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
         }
         r.a0 = MAP_TABLE;
         r.d0 = low_byte(r.d0, self.read8(MAP_INDEX));
@@ -256,24 +256,19 @@ impl Game {
         r.d4 = low_word(r.d4, u16::from(height).wrapping_sub(1));
         loop {
             self.write8(COLUMN, 0);
-            let (cells, borrow) = u16::from(width).overflowing_sub(1);
-            r.d3 = low_word(r.d3, cells);
-            (r.x, r.c) = (borrow, borrow);
+            r.d3 = low_word(r.d3, u16::from(width).wrapping_sub(1));
             loop {
                 self.r_000cf4(&mut r);
                 self.write8(r.a1, r.d0 as u8);
                 r.a1 = r.a1.wrapping_add(1);
-                (r.d0, r.x, r.c) = self.r_000fbe(r.d0);
+                r.d0 = self.r_000fbe(r.d0);
                 let column = self.read8(COLUMN);
-                let (column, carry) = column.overflowing_add(2);
-                self.write8(COLUMN, column);
-                (r.x, r.c) = (carry, carry);
+                self.write8(COLUMN, column.wrapping_add(2));
                 if lo_dbra(&mut r.d3) {
                     break;
                 }
             }
-            let carry = self.lo_row_down();
-            (r.x, r.c) = (carry, carry);
+            self.lo_row_down();
             if lo_dbra(&mut r.d4) {
                 break;
             }
@@ -287,22 +282,20 @@ impl Game {
             loop {
                 let cell = self.read8(r.a1);
                 r.d0 = low_byte(r.d0, cell);
-                (r.d0, r.x, r.c) = self.r_000fbe(r.d0);
-                let carry = self.lo_row_down();
-                (r.x, r.c) = (carry, carry);
+                r.d0 = self.r_000fbe(r.d0);
+                self.lo_row_down();
                 r.a1 = r.a1.wrapping_add(0x10);
                 if lo_dbra(&mut r.d4) {
                     break;
                 }
             }
-            // (the status register saved and put back: X with it)
             let ipl = self.ipl();
             self.set_ipl(7);
             let step = (self.read16(REG15) & 0xFF00) | 0x80;
             self.write16(CONTROL, step);
             r.d1 = low_word(r.d1, 0);
             for at in NARROW_CLEAR {
-                let (command, _) = self.r_000282(low_word(r.d0, at));
+                let command = self.r_000282(low_word(r.d0, at));
                 r.d0 = command;
                 self.write32(CONTROL, command);
                 for _ in 0..NARROW_CLEAR_WORDS {
@@ -314,15 +307,13 @@ impl Game {
             let reg15 = self.read16(REG15);
             self.write16(CONTROL, reg15);
         }
-        self.r_00108c(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x)
+        self.r_00108c(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6)
     }
 
-    /// `ROW` a row of cells down; gives back the add's carry.
-    fn lo_row_down(&mut self) -> bool {
+    /// `ROW` a row of cells down.
+    fn lo_row_down(&mut self) {
         let row = self.read16(ROW);
-        let (row, carry) = row.overflowing_add(ROW_STEP);
-        self.write16(ROW, row);
-        carry
+        self.write16(ROW, row.wrapping_add(ROW_STEP));
     }
 
     /// `func_001030`: entry `INDEX` of `ENTRIES`: its four longs to
@@ -330,9 +321,9 @@ impl Game {
     /// `func_0094D8`); then `PICKED_WORD` the index's word of `WORDS`,
     /// and `PICKED_BYTE` 0xDE if that is 0x6000, else 0xDF.  Gives back
     /// d0 (the word), a0 (`WORDS`), the other registers as the load
-    /// leaves them, and X (the carry of the index x 2).
+    /// leaves them.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_001030(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool) {
+    pub fn r_001030(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
         let index = u16::from(self.read8(INDEX));
         let saved = low_word(d0, index);
         let by_two = index.wrapping_add(index);
@@ -345,19 +336,19 @@ impl Game {
         }
         self.write32(LOAD_LIST, at);
         // (X: the carry of the index x 4, a word)
-        let (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, _) =
+        let (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, _, _) =
             self.r_0094d8(low_word(d0, by_long), d1, d2, d3, d4, d5, d6, d7, at, a1, a2, a3, a4, a5, a6, carry);
         if self.restarted.is_some() {
-            return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x);
+            return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
         }
         self.write8(PICKED_BYTE, 0xDE);
-        let (by_word, carry) = (saved as u16).overflowing_add(saved as u16);
+        let by_word = (saved as u16).wrapping_add(saved as u16);
         let word = self.read16(WORDS.wrapping_add(by_word as i16 as u32));
         self.write16(PICKED_WORD, word);
         if word != 0x6000 {
             self.write8(PICKED_BYTE, 0xDF);
         }
-        (low_word(saved, word), d1, d2, d3, d4, d5, d6, d7, WORDS, a1, a2, a3, a4, a5, a6, carry)
+        (low_word(saved, word), d1, d2, d3, d4, d5, d6, d7, WORDS, a1, a2, a3, a4, a5, a6)
     }
 
     /// `func_00108C`: the cells' bytes unpacked (`CELL_BYTES_SOURCE` to
@@ -365,13 +356,13 @@ impl Game {
     /// stage's objects (`func_00355E`); d0-d4, a0 and a4 put back.
     /// Then (the code at 0x50EE): the cells' routines set to none, and
     /// the cell maps made from the map, a cell at a time
-    /// (`lo_cell_maps`).  Gives back the registers and X.
+    /// (`lo_cell_maps`).  Gives back the registers.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_00108c(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32, x: bool) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool) {
+    pub fn r_00108c(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
         let source = self.read32(CELL_BYTES_SOURCE);
         self.write32(SOURCE, source);
         self.r_000cba();
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, ..Regs::default() };
+        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
         r.d4 = low_word(d4, 0xFF);
         r.a4 = CELL_BYTES;
         r.c = false;
@@ -384,12 +375,12 @@ impl Game {
                 break;
             }
         }
-        (r.d6, r.a6, r.x, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, START_TASK_PRIORITY, START_TASK);
+        (r.d6, r.a6, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, START_TASK_PRIORITY, START_TASK);
         (r.d5, r.a5) = self.r_00355e(r.d1, r.d4, r.d5, r.a4, r.a5);
         // d0-d4, a0 and a4 put back
         (r.d0, r.d1, r.d2, r.d3, r.d4, r.a0, r.a4) = (d0, d1, d2, d3, d4, a0, a4);
-        r.x = self.lo_cell_maps(&mut r);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x)
+        self.lo_cell_maps(&mut r);
+        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6)
     }
 
     /// The code at 0x50EE (`func_00108C`'s end): the counts cleared, the
@@ -401,9 +392,8 @@ impl Game {
     /// routine gives C, or without one, without `NO_DRAW` and with
     /// `DRAW_BITS`, gets a number drawn (`func_001BE2`, kept at `DRAWN`);
     /// one below `BOUND` with no object in the cell (`func_005252`) is
-    /// marked (`MARK_TILES`, `MARK`, counted in `MARKED`).  Gives back
-    /// X (the borrow of the last row count).
-    fn lo_cell_maps(&mut self, r: &mut Regs) -> bool {
+    /// marked (`MARK_TILES`, `MARK`, counted in `MARKED`).
+    fn lo_cell_maps(&mut self, r: &mut Regs) {
         self.write8(MARKED, 0);
         self.write16(DRAWN_INDEX, 0);
         self.write8(CLEARED_ACE0, 0);
@@ -447,7 +437,7 @@ impl Game {
                     (r.d0, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, c) =
                         self.r_005336(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
                     if self.restarted.is_some() {
-                        return r.x;
+                        return;
                     }
                     self.lo_cell_to_maps(r, r.d0 as u8);
                     c
@@ -467,7 +457,7 @@ impl Game {
                     }
                 };
                 if draw {
-                    (r.d0, r.d1, r.x) = self.r_001be2(r.d1);
+                    (r.d0, r.d1) = self.r_001be2(r.d1);
                     let index = self.read16(DRAWN_INDEX);
                     r.a1 = index as i16 as u32;
                     self.write8(DRAWN.wrapping_add(r.a1), r.d0 as u8);
@@ -505,10 +495,10 @@ impl Game {
             self.write16(ROW, row.wrapping_add(ROW_STEP));
             let y = self.read16(POSITION_Y);
             self.write16(POSITION_Y, y.wrapping_add(0x10));
-            let (rows, borrow) = self.read8(ROWS_LEFT).overflowing_sub(1);
+            let rows = self.read8(ROWS_LEFT).wrapping_sub(1);
             self.write8(ROWS_LEFT, rows);
             if rows == 0 {
-                return borrow;
+                return;
             }
         }
     }
@@ -539,8 +529,8 @@ impl Game {
         if stopped {
             return;
         }
-        (r.d6, r.x, _) = self.r_000560(r.d5, r.d6, r.x);
-        (r.d0, r.d1, _, r.x) = self.r_0011d2(CLEARED_FF0000_BYTES, r.d1, CLEARED_FF0000);
+        r.d6 = self.r_000560(r.d5, r.d6);
+        (r.d0, r.d1, _) = self.r_0011d2(CLEARED_FF0000_BYTES, r.d1, CLEARED_FF0000);
         self.write32(CLEARED_FF0000 + CLEARED_FF0000_BYTES, 0);
         for k in 0..CLEARED_AAC0_LONGS {
             self.write32(CLEARED_AAC0 + 4 * k, 0);
@@ -552,7 +542,7 @@ impl Game {
             r.d0 = low_byte(r.d0, START_COMMAND);
             self.r_0034b6(r.d0);
         }
-        (r.d6, r.a6, r.x, _) = self.r_0003e8(r.d4, r.d5, r.d6, NEXT_TASK_PRIORITY, NEXT_TASK);
+        (r.d6, r.a6, _) = self.r_0003e8(r.d4, r.d5, r.d6, NEXT_TASK_PRIORITY, NEXT_TASK);
         self.write8(CLEARED_AC7C, 0);
         r.c = false;
     }
@@ -566,47 +556,26 @@ impl Game {
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
         0x000E3E => {
-            (regs.d0, regs.d1, regs.d6, regs.a6, regs.x) = game.r_000e3e(
+            (regs.d0, regs.d1, regs.d6, regs.a6) = game.r_000e3e(
                 regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2,
                 regs.a3, regs.a4, regs.a5,
             )
         }
         0x000E6C => game.r_000e6c(regs),
         0x000E98 => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1,
-                regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x,
-            ) = game.r_000e98(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1,
-                regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x, regs.c,
-            )
+            (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6) = game.r_000e98(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6)
         }
         0x000E9E => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x,
-            ) = game.r_000e9e(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1,
-                regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x,
-            )
+            (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6) = game.r_000e9e(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6)
         }
         0x001030 => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x,
-            ) = game.r_001030(
+            (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6) = game.r_001030(
                 regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1,
                 regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
             )
         }
         0x00108C => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x,
-            ) = game.r_00108c(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x,
-            )
+            (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6) = game.r_00108c(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6)
         }
         0x0010C8 => game.r_0010c8(regs),
         _ => return false,

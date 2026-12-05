@@ -157,7 +157,7 @@ impl Game {
     /// `func_001336` on the family's registers: the animation a frame
     /// on (C: it ended).
     fn s_animate(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, _, r.c) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4, r.x);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, _, r.c) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4);
     }
 
     /// `func_01479A` on the family's registers.
@@ -177,7 +177,7 @@ impl Game {
         self.s_animate(r);
         r.d0 = low_byte(r.d0, RATE_STEP);
         (r.d0, r.x, _) = self.r_004424(r.d0, r.a4);
-        (r.d0, r.x, _) = self.r_001abc(r.d0, r.a4);
+        (r.d0, _) = self.r_001abc(r.d0, r.a4);
         if r.d0 as u8 >= OFFSET_LANDED {
             (r.d0, r.d1, r.x, r.c) = self.r_013f98(r.d1, r.a4, r.a5);
             return;
@@ -220,14 +220,14 @@ impl Game {
                 let cells = self.read8(r.a4 + OBJ_CELLS).wrapping_sub(1);
                 self.write8(r.a4 + OBJ_CELLS, cells);
                 if cells == 0 {
-                    (r.d0, r.d1, r.x) = self.r_001be2(r.d1);
+                    (r.d0, r.d1) = self.r_001be2(r.d1);
                     if (r.d0 as u8 as i8) >= 0 {
                         self.write32(r.a4 + OBJ_ROUTINE, ROUTINE_140FC);
                     }
-                    (r.d0, r.d1, r.x) = self.r_001be2(r.d1);
+                    (r.d0, r.d1) = self.r_001be2(r.d1);
                     r.d0 = low_byte(r.d0, (r.d0 as u8 & 7) | 3);
                     self.write8(r.a4 + OBJ_CELLS, r.d0 as u8);
-                    (r.d0, r.d1, r.x) = self.r_001be2(r.d1);
+                    (r.d0, r.d1) = self.r_001be2(r.d1);
                     r.d0 = low_byte(r.d0, (r.d0 as u8 & 2) | 1);
                     self.write8(r.a4 + OBJ_DIRECTION, r.d0 as u8);
                 }
@@ -244,10 +244,10 @@ impl Game {
         self.write16(SPEED, WALK_SPEED);
         r.d0 = low_byte(r.d0, self.read8(r.a4 + OBJ_DIRECTION));
         self.r_001620(r.d0);
-        (r.d0, r.d1, r.x) = self.r_0019c0(r.d0, r.d1, r.a4);
+        (r.d0, r.d1) = self.r_0019c0(r.d0, r.d1, r.a4);
         (r.d0, r.d5, r.a5, r.x) = self.r_012a8c(r.d0, r.d5, r.a4);
-        (r.d0, r.d1, r.x, r.c) = self.r_001b32(r.d1, r.a4, r.a5);
-        (r.d0, r.x, r.c) = self.r_001b50(r.d0, r.a4, r.a5);
+        (r.d0, r.d1) = self.r_001b32(r.d1, r.a4, r.a5);
+        r.d0 = self.r_001b50(r.d0, r.a4, r.a5);
         self.s_copy_leader(r);
     }
 
@@ -260,7 +260,7 @@ impl Game {
         r.unwound = false;
         let v = self.read8(STOPPED).wrapping_add(1);
         self.write8(STOPPED, v);
-        (r.d0, r.d1, r.x) = self.r_001be2(r.d1);
+        (r.d0, r.d1) = self.r_001be2(r.d1);
         if (r.d0 as u8 as i8) >= 0 {
             self.write32(r.a4 + OBJ_ROUTINE, ROUTINE_1412A);
             r.c = false;
@@ -341,7 +341,7 @@ impl Game {
         self.write8(MADE, v);
         self.write16(SPEED, MADE_SPEED);
         loop {
-            (d5, d6, a5, a6, _, _) = self.r_001222(d4, d5, d6, a5, MADE_DEPTH, MADE_PRIORITY, ROUTINE_142B2);
+            (d5, d6, a5, a6, _) = self.r_001222(d4, d5, d6, a5, MADE_DEPTH, MADE_PRIORITY, ROUTINE_142B2);
             self.write8(a5 + SPRITE_FLAGS, MADE_FLAGS);
             let made = self.read8(MADE);
             d0 = low_word(d0, made as i8 as u16);
@@ -358,28 +358,28 @@ impl Game {
             let frame = self.read8(FRAMES.wrapping_add(i));
             d1 = low_byte(d1, frame);
             d5 = low_byte(d5, self.read8(SLOT_INDEX_LOW));
-            (d5, a5, _) = self.r_000b5a(d5);
+            (d5, a5) = self.r_000b5a(d5);
             self.write8(a5 + SPRITE_FRAME, frame);
             self.write8(a6 + TASK_FRAME, frame);
             self.write8(VELOCITY_X_FRACTION, 0);
             self.write8(VELOCITY_Y_FRACTION, 0);
             d4 = low_byte(d4, OBJECT_7);
-            (d4, a4, _) = self.r_001cfa(d4);
+            (d4, a4) = self.r_001cfa(d4);
             self.r_001542(a4);
             d4 = low_byte(d4, OBJECT_1);
-            (d4, a4, _) = self.r_001cfa(d4);
+            (d4, a4) = self.r_001cfa(d4);
             self.r_001300(a4);
-            (d0, d1, _) = self.r_0019c0(d0, d1, a4);
-            (_, d1, _) = self.r_0019da(d0, d1, a4);
+            (d0, d1) = self.r_0019c0(d0, d1, a4);
+            (_, d1) = self.r_0019da(d0, d1, a4);
             self.r_001542(a4);
             d6 = low_byte(d6, self.read8(NEW_TASK));
-            (d6, a6, _) = self.r_0005f8(d6);
+            (d6, a6) = self.r_0005f8(d6);
             let y = (0xFF00 | u16::from(self.read8(BYTE_A61C))).wrapping_add(self.read16(POSITION_Y));
             self.write16(a6 + TASK_Y, y);
             let v = self.read16(POSITION_X);
             self.write16(a6 + TASK_X, v);
             self.write8(a6 + TASK_OFFSET, MADE_OFFSET);
-            (d0, _, _) = self.r_001b94(a5, a6);
+            d0 = self.r_001b94(a5, a6);
             let step = self.read16(MADE_STEP);
             d0 = low_word(d0, step);
             let sprite_y = self.read16(a5 + SPRITE_Y);
@@ -424,7 +424,7 @@ impl Game {
         let count = self.read8(r.a6 + TASK_COUNT);
         r.d0 = low_byte(r.d0, count);
         if count == 0 {
-            (r.d6, r.x, r.c) = self.r_00121a(r.d5, r.d6, r.x);
+            r.d6 = self.r_00121a(r.d5, r.d6);
             return;
         }
         let mut frame = self.read8(r.a6 + TASK_FRAME);
@@ -452,22 +452,22 @@ impl Game {
         self.write8(VELOCITY_Y, v);
         self.r_00153a(r.a6);
         r.d4 = u32::from(OBJECT_1);
-        (r.d4, r.a4, r.x) = self.r_001cfa(r.d4);
+        (r.d4, r.a4) = self.r_001cfa(r.d4);
         self.r_001300(r.a4);
         r.c = false;
         loop {
-            (r.d0, r.d1, r.x) = self.r_0019c0(r.d0, r.d1, r.a4);
+            (r.d0, r.d1) = self.r_0019c0(r.d0, r.d1, r.a4);
             if self.read8(r.a4 + OBJ_X_HIGH) != 0 {
                 break;
             }
-            (r.d0, r.d1, r.x) = self.r_0019da(r.d0, r.d1, r.a4);
+            (r.d0, r.d1) = self.r_0019da(r.d0, r.d1, r.a4);
             if self.read8(r.a4 + OBJ_Y_HIGH) != 0 {
                 break;
             }
             r.d0 = CELL_HIT;
             (r.d1, r.d2, r.x) = self.r_0034de(r.d0, r.d1, r.d2, r.a4);
-            (r.d0, r.x) = self.r_0015e6(r.a4);
-            (r.a0, r.x) = self.r_00167a();
+            r.d0 = self.r_0015e6(r.a4);
+            r.a0 = self.r_00167a();
             let cell = self.read8(r.a0);
             r.d0 = low_byte(r.d0, cell);
             if cell == CELL_PUT {

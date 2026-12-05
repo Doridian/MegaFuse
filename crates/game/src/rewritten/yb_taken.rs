@@ -171,7 +171,7 @@ impl Game {
         }
         self.yb_own(r);
         r.d0 = low_byte(r.d0, 0xFA);
-        (r.d5, r.a5, r.x, r.c) = self.r_000796(r.d0, r.d5, r.a5, r.x);
+        (r.d5, r.a5, r.c) = self.r_000796(r.d0, r.d5, r.a5);
         self.write8(r.a6 + TASK_SLOT, r.d5 as u8);
         self.write8(r.a6 + TASK_FRAMES, 0);
         self.write8(r.a6 + TASK_13, 0);
@@ -209,7 +209,7 @@ impl Game {
         self.yb_own(r);
         self.write16(r.a6 + WAIT, 0x20);
         r.d0 = low_byte(r.d0, 0x32);
-        r.c = self.r_0007d2(r.d0);
+        self.r_0007d2(r.d0);
         self.yb_yield(r, AFTER_RISE);
     }
 
@@ -296,7 +296,7 @@ impl Game {
             r.d0 = low_byte(r.d0, radius);
             if radius == 0 {
                 self.write8(r.a5 + SPRITE_Y, 0xFF);
-                r.c = self.r_000890();
+                self.r_000890();
                 self.yb_sleep(r, 0x30, AFTER_TURN);
                 return;
             }

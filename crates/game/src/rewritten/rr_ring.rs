@@ -98,10 +98,10 @@ impl Game {
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn r_013508(&mut self, d0: u32, d4: u32, d5: u32, a5: u32) -> (u32, u32, u32, u32, u32, bool, bool) {
         let angle = d0;
-        let (free, _, _) = self.r_001456(d0);
-        let (d4, a4, x) = self.r_001cfa(low_byte(d4, free as u8));
+        let (free, _) = self.r_001456(d0);
+        let (d4, a4) = self.r_001cfa(low_byte(d4, free as u8));
         self.write32(OBJ_INIT_2, ROUTINE_01354C);
-        let (_, d5, a5, _) = self.r_0012a0(free, d5, a4, a5, x);
+        let (_, d5, a5, _) = self.r_0012a0(free, d5, a4, a5);
         self.write8(a5 + SPRITE_FLAGS, 0x81);
         self.write8(a4 + OBJ_0F, 0x21);
         self.write8(a4 + OBJ_11, 3);
@@ -158,7 +158,7 @@ impl Game {
             r.d0 = low_byte(r.d0, 0x70);
             self.r_0034b6(r.d0);
         }
-        (r.d0, r.x) = self.r_0015e6(r.a4);
+        r.d0 = self.r_0015e6(r.a4);
         (r.d0, r.d1, r.d2, r.a0, r.x, r.c) = self.r_006e28(r.d0, r.d1, r.d2, r.a0, r.a4, r.a5);
         if r.c {
             let (pieces, borrow) = self.read8(PIECES).overflowing_sub(1);
@@ -176,14 +176,14 @@ impl Game {
     pub fn r_0135d0(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, _, r.c) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4, r.x);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, _, r.c) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4);
         if r.c {
             self.write8(r.a4 + OBJ_USED, 0);
-            r.c = self.r_000890();
+            self.r_000890();
             return;
         }
-        (r.d0, r.d1, r.x, r.c) = self.r_001b32(r.d1, r.a4, r.a5);
-        (r.d0, r.x, r.c) = self.r_001b5c(r.d0, r.a5);
+        (r.d0, r.d1) = self.r_001b32(r.d1, r.a4, r.a5);
+        r.d0 = self.r_001b5c(r.d0, r.a5);
     }
 
     /// `func_0135E8`: the piece at `ANGLE` on the circle about object 6
@@ -207,8 +207,8 @@ impl Game {
         self.write16(a4 + OBJ_Y, y);
         let d5 = low_byte(d5, self.read8(SLOT_INDEX));
         let a5 = self.read32(SLOT_ADDR);
-        let (d0, d1, _, _) = self.r_001b32(RADIUS, a4, a5);
-        let (d0, _, _) = self.r_001b5c(d0, a5);
+        let (d0, d1) = self.r_001b32(RADIUS, a4, a5);
+        let d0 = self.r_001b5c(d0, a5);
         (d0, d1, d5, a5)
     }
 
@@ -234,14 +234,14 @@ impl Game {
         let mut a6;
         loop {
             let made;
-            (d5, d6, a5, a6, _, made) = self.r_001222(d4, d5, d6, a5, 0x80, 0x42, ROUTINE_0136F6);
+            (d5, d6, a5, a6, made) = self.r_001222(d4, d5, d6, a5, 0x80, 0x42, ROUTINE_0136F6);
             if !made {
                 let quarter = (self.read8(BURST_ANGLE) >> 5) & 3;
                 d0 = low_word(d0, u16::from(quarter));
                 a0 = BURST_FRAMES;
                 let other = self.read8(SLOT_8A59);
-                let x;
-                (d5, a5, x) = self.r_000b5a(low_byte(d5, other));
+                let x = false;
+                (d5, a5) = self.r_000b5a(low_byte(d5, other));
                 let frame = self.read8(BURST_FRAMES + u32::from(quarter));
                 self.write8(a5 + SPRITE_FRAME, frame);
                 self.r_00152a(a6);
@@ -249,8 +249,8 @@ impl Game {
                 self.write16(SPEED, 0x300);
                 let angle = self.read8(BURST_ANGLE);
                 (d0, d1, d2, _) = self.r_00410c(low_byte(d0, angle), d1, d2, x);
-                (d0, d1, _, _, _) = self.r_001a88(d0, d1, a6);
-                (_, d1, _, _, _) = self.r_001aa2(d0, d1, a6);
+                (d0, d1, _) = self.r_001a88(d0, d1, a6);
+                (_, d1, _) = self.r_001aa2(d0, d1, a6);
                 let v = self.read8(VELOCITY_X_FRACTION);
                 self.write8(a6 + TASK_VELOCITY_X_FRACTION, v);
                 let v = self.read8(VELOCITY_X);
@@ -259,7 +259,7 @@ impl Game {
                 self.write8(a6 + TASK_VELOCITY_Y_FRACTION, v);
                 let v = self.read8(VELOCITY_Y);
                 self.write8(a6 + TASK_VELOCITY_Y, v);
-                (d0, _, _) = self.r_001b7e(a5, a6);
+                d0 = self.r_001b7e(a5, a6);
             }
             let next = loop {
                 let angle = self.read8(BURST_ANGLE).wrapping_add(0x40);
@@ -296,22 +296,22 @@ impl Game {
         self.write8(VELOCITY_Y_FRACTION, v);
         let v = self.read8(r.a6 + TASK_VELOCITY_Y);
         self.write8(VELOCITY_Y, v);
-        (r.d0, r.d1, r.x, _, r.c) = self.r_001a88(r.d0, r.d1, r.a6);
+        (r.d0, r.d1, _) = self.r_001a88(r.d0, r.d1, r.a6);
         let mut off = self.read8(r.a6 + TASK_X_HIGH) != 0;
         if !off {
-            (r.d0, r.d1, r.x, _, r.c) = self.r_001aa2(r.d0, r.d1, r.a6);
+            (r.d0, r.d1, _) = self.r_001aa2(r.d0, r.d1, r.a6);
             off = self.read8(r.a6 + TASK_Y_HIGH) != 0;
         }
         if off {
-            (r.d6, r.x, r.c) = self.r_00121a(r.d5, r.d6, r.x);
+            r.d6 = self.r_00121a(r.d5, r.d6);
             return;
         }
-        (r.d0, r.x, r.c) = self.r_001b7e(r.a5, r.a6);
-        (r.d0, r.x, r.c) = self.r_001b5c(r.d0, r.a5);
+        r.d0 = self.r_001b7e(r.a5, r.a6);
+        r.d0 = self.r_001b5c(r.d0, r.a5);
         r.d0 = 8;
         (r.d1, r.d2, r.x, r.c) = self.r_003554(r.d0, r.d1, r.d2, r.a6);
         r.d0 = self.r_0015f8(r.a6);
-        (r.a0, r.x) = self.r_00167a();
+        r.a0 = self.r_00167a();
         let cell = self.read8(r.a0);
         r.d0 = low_byte(r.d0, cell);
         r.c = cell < 1;

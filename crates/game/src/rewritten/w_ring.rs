@@ -191,11 +191,11 @@ impl Game {
         self.write8(task + SPIRAL_ANGLE, angle.wrapping_sub(3));
         r.d5 = low_byte(r.d5, self.read8(SLOT_INDEX));
         r.a5 = self.read32(SLOT_ADDR);
-        (r.d0, r.x, r.c) = self.r_001b7e(r.a5, task);
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, task);
+        r.d0 = self.r_001b7e(r.a5, task);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, task);
         if r.c {
             self.write8(ACTIVE, 0);
-            (r.d6, r.x, r.c) = self.r_000560(r.d5, r.d6, r.x);
+            r.d6 = self.r_000560(r.d5, r.d6);
         }
     }
 
@@ -207,15 +207,15 @@ impl Game {
         regs.unwound = false;
         let r = &mut *regs;
         if self.read8(ACTIVE) == 0 {
-            (r.d6, r.x, r.c) = self.r_000560(r.d5, r.d6, r.x);
+            r.d6 = self.r_000560(r.d5, r.d6);
             return;
         }
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
         if !r.c {
             self.r_018418();
             return;
         }
-        (r.d6, r.x, r.c) = self.r_00121a(r.d5, r.d6, r.x);
+        r.d6 = self.r_00121a(r.d5, r.d6);
         (r.d0, r.d1, r.d5, r.d6, r.a5, r.a6, r.x, r.c) =
             self.r_0183b8(r.d1, r.d4, r.d5, r.d6, r.a5);
     }
@@ -228,18 +228,18 @@ impl Game {
     /// borrow) and C (clear).
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn r_0183b8(&mut self, d1: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, bool, bool) {
-        let (d5, d6, sprite, task, _, _) = self.r_001222(d4, d5, d6, a5, 0x32, 0xB4, RANDOM_TASK);
+        let (d5, d6, sprite, task, _) = self.r_001222(d4, d5, d6, a5, 0x32, 0xB4, RANDOM_TASK);
         self.write32(task + TASK_ANIM, ANIM_DE228);
         self.write8(sprite + SPRITE_FLAGS, SHOWN);
         // across: the random number less the negated offset
-        let (d0, d1, _) = self.r_001be2(d1);
+        let (d0, d1) = self.r_001be2(d1);
         let random = d0 as u8 & 0x3F;
         let minus = self.read8(H_OFFSET_LOW).wrapping_neg();
         let (low, borrow) = random.overflowing_sub(minus);
         self.write8(sprite + SPRITE_X_LOW, low);
         self.write8(sprite + SPRITE_X, 1u8.wrapping_sub(u8::from(borrow)));
         // down (d1's low byte cleared for the borrow's subx)
-        let (d0, d1, _) = self.r_001be2(low_byte(d1, 0));
+        let (d0, d1) = self.r_001be2(low_byte(d1, 0));
         let random = (d0 as u8 & 0x1F).wrapping_add(0xD0);
         let (low, borrow) = random.overflowing_sub(self.read8(V_OFFSET_LOW));
         self.write8(sprite + SPRITE_Y_LOW, low);
@@ -262,7 +262,7 @@ impl Game {
         self.write8(SEARCH_PRIORITY, 0x64);
         let (_, d6, found) = self.r_0184a8(low_byte(d0, 0), d6);
         let d6 = low_byte(d6, self.read8(found + TASK_SLOT));
-        let (d6, other, _) = self.r_000b48(d6);
+        let (d6, other) = self.r_000b48(d6);
         let d5 = low_byte(d5, self.read8(SLOT_INDEX));
         let sprite = self.read32(SLOT_ADDR);
         let x = self.read8(other + SPRITE_X_LOW);
@@ -272,7 +272,7 @@ impl Game {
         self.write8(sprite + SPRITE_X, 0);
         self.write8(sprite + SPRITE_Y, 0);
         let d6 = low_byte(d6, self.read8(CURRENT));
-        let (d6, task, _) = self.r_0005f8(d6);
+        let (d6, task) = self.r_0005f8(d6);
         let angle = self.read8(task + TASK_ANGLE);
         let radius = u32::from(self.read8(task + TASK_RADIUS));
         let d0 = self.r_017780(u32::from(angle), radius, d3);
@@ -288,7 +288,7 @@ impl Game {
         self.write8(sprite + SPRITE_FRAME, ((ticks >> 4) & 1) + 0x35);
         if self.read8(ACTIVE) == 0 {
             // the frame's add carried nothing: X clear
-            self.r_000560(d5, d6, false);
+            self.r_000560(d5, d6);
         }
     }
 
@@ -306,7 +306,7 @@ impl Game {
         let mut d0 = d0;
         let mut d6 = d6 & 0xFFFF_0000;
         loop {
-            let (_, task, _) = self.r_0005f8(d6);
+            let (_, task) = self.r_0005f8(d6);
             let next = self.read8(task + NEXT);
             d0 = low_byte(d0, next);
             if next == 0xFF {
@@ -341,7 +341,7 @@ impl Game {
             let n = self.read8(COUNT_ADCE);
             self.write8(COUNT_ADCE, n.wrapping_add(1));
         }
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
     }
 
     /// `func_018564`, `PLACED`: the running task's sprite at the
@@ -407,7 +407,7 @@ impl Game {
             let d0 = (d2 & 0xFFFF) * 6;
             let depth = self.read8(word_at(TABLE, d0));
             let task;
-            (d5, d6, a5, task, _, _) = self.r_001222(d4, d5, d6, a5, depth, 0x64, TABLE_TASK);
+            (d5, d6, a5, task, _) = self.r_001222(d4, d5, d6, a5, depth, 0x64, TABLE_TASK);
             self.write8(a5 + SPRITE_FLAGS, SHOWN);
             self.write8(task + TASK_INDEX, index);
             let angle = self.read8(word_at(TABLE_ANGLE, d0));
@@ -431,7 +431,7 @@ impl Game {
     /// Gives back d5, d6, a5 and a6.
     #[allow(clippy::too_many_arguments)]
     pub fn r_01865e(&mut self, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32) {
-        let (d5, d6, sprite, task, _, _) = self.r_001222(d4, d5, d6, a5, 0x64, 0x64, PLACED);
+        let (d5, d6, sprite, task, _) = self.r_001222(d4, d5, d6, a5, 0x64, 0x64, PLACED);
         self.write8(task + TASK_ANGLE, 0x4D);
         self.write8(task + TASK_RADIUS, 0);
         self.write8(sprite + SPRITE_FRAME, 0x10);
@@ -454,7 +454,7 @@ impl Game {
         r.d0 = low_byte(r.d0, y);
         self.write8(r.a5 + SPRITE_Y_LOW, y);
         self.write8(r.a5 + SPRITE_Y, 0);
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
     }
 
     /// `func_0186B2`: a sprite record at depth 0x32 (`func_000796`) for
@@ -465,8 +465,8 @@ impl Game {
     #[allow(clippy::too_many_arguments)]
     pub fn r_0186b2(&mut self, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32) {
         let d6 = low_byte(d6, self.read8(CURRENT));
-        let (d6, task, x) = self.r_0005f8(d6);
-        let (d5, sprite, _, _) = self.r_000796(0x32, d5, a5, x);
+        let (d6, task) = self.r_0005f8(d6);
+        let (d5, sprite, _) = self.r_000796(0x32, d5, a5);
         self.write8(task + TASK_SLOT, d5 as u8);
         self.write8(sprite + SPRITE_FRAME, 0xD);
         self.write8(sprite + SPRITE_FLAGS, SHOWN);
@@ -490,7 +490,8 @@ impl Game {
         let radius = self.read8(found + TASK_RADIUS).wrapping_add(0x6E);
         let d0 = low_byte(d0, radius);
         let d6 = low_byte(d6, self.read8(CURRENT));
-        let (d6, a6, x) = self.r_0005f8(d6);
+        let (d6, a6) = self.r_0005f8(d6);
+        let x = false;
         self.write8(a6 + TASK_RADIUS, radius);
         let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, ..Regs::default() };
         self.r_018564(&mut r);
@@ -508,7 +509,7 @@ impl Game {
         let (mut d0, mut d5, mut d6, mut a5) = (d0, d5, d6, a5);
         while (d0 as u8) < 1 {
             let task;
-            (d5, d6, a5, task, _, _) = self.r_001222(d4, d5, d6, a5, 0x32, 0xC8, ANGLE_TASK);
+            (d5, d6, a5, task, _) = self.r_001222(d4, d5, d6, a5, 0x32, 0xC8, ANGLE_TASK);
             let anim = self.read32(ANIM_80C8);
             self.write32(task + TASK_ANIM, anim);
             self.write8(a5 + SPRITE_FLAGS, SHOWN);
@@ -550,14 +551,16 @@ impl Game {
         self.r_000752(d0, d1, d2);
         self.r_0002e0();
         self.r_00033a();
-        let (a0, x) = self.r_000302();
+        let a0 = self.r_000302();
+        let x = false;
         self.write8(BYTE_A945, 0);
         self.write32(LOAD_LIST, LIST_18800);
         let (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, _) = self.r_0094d8(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x);
         if self.restarted.is_some() {
             return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x);
         }
-        let (d0, d1, a0, x) = self.r_000704(d0);
+        let (d0, d1, a0) = self.r_000704(d0);
+        let x = false;
         (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x)
     }
 }

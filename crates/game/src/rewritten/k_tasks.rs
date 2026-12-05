@@ -108,7 +108,8 @@ impl Game {
     /// No script runs it (checked by reading).
     #[allow(clippy::too_many_arguments)]
     pub fn r_00b1a2(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32) {
-        let (d5, d6, sprite, task, x, _) = self.r_001222(d4, d5, d6, a5, 4, 0x40, FLY_IN);
+        let (d5, d6, sprite, task, _) = self.r_001222(d4, d5, d6, a5, 4, 0x40, FLY_IN);
+        let x = false;
         self.write8(task + TIMER, 0x60);
         self.write16(task + TASK_X, 0x120);
         self.write16(task + TASK_Y, 0x60);
@@ -131,8 +132,8 @@ impl Game {
         let (up, _) = self.k_count_down(task, TIMER);
         if !up {
             self.write16(VELOCITY_X, 0xFC00);
-            (regs.d0, regs.d1, _, _, _) = self.r_001a88(regs.d0, regs.d1, task);
-            (regs.d0, regs.x, regs.c) = self.r_001b7e(regs.a5, task);
+            (regs.d0, regs.d1, _) = self.r_001a88(regs.d0, regs.d1, task);
+            regs.d0 = self.r_001b7e(regs.a5, task);
             regs.unwound = false;
             return;
         }
@@ -143,7 +144,7 @@ impl Game {
         self.write8(task + TIMER, 1);
         self.write8(task + CELL_ROW, 1);
         self.write8(task + CELLS_LEFT, 1);
-        (regs.x, regs.c) = self.r_00053e(regs.d6, WALK);
+        self.r_00053e(regs.d6, WALK);
         self.r_00b21a(regs);
     }
 
@@ -178,7 +179,7 @@ impl Game {
             let way = self.read8(word_at(PATH, regs.d0));
             regs.d1 = low_byte(regs.d1, way);
             if (way as i8) < 0 {
-                (regs.d6, regs.x, regs.c) = self.r_000560(regs.d5, regs.d6, regs.x);
+                regs.d6 = self.r_000560(regs.d5, regs.d6);
                 return;
             }
             self.write8(task + WAY, way);
@@ -215,7 +216,8 @@ impl Game {
         if self.read8(MODE) & MODE_EFFECTS == 0 {
             return (d0, d1, d5, d6, a1, a5, a6);
         }
-        let (d5, d6, sprite, task, x, _) = self.r_001222(d4, d5, d6, a5, 4, 0x30, FALL);
+        let (d5, d6, sprite, task, _) = self.r_001222(d4, d5, d6, a5, 4, 0x30, FALL);
+        let x = false;
         self.write16(task + TASK_X, 0x80);
         self.write16(task + TASK_Y, 0xFF80);
         self.write8(sprite + SPRITE_FLAGS, 0x84);
@@ -235,15 +237,15 @@ impl Game {
         let (up, _) = self.k_count_down(task, TIMER);
         if !up {
             self.write16(VELOCITY_Y, 0x600);
-            (regs.d0, regs.d1, _, _, _) = self.r_001aa2(regs.d0, regs.d1, task);
-            (regs.d0, regs.x, regs.c) = self.r_001b7e(regs.a5, task);
+            (regs.d0, regs.d1, _) = self.r_001aa2(regs.d0, regs.d1, task);
+            regs.d0 = self.r_001b7e(regs.a5, task);
             regs.unwound = false;
             return;
         }
         regs.d0 = low_byte(regs.d0, 0x29);
         self.r_0034b6(regs.d0);
         self.write8(task + TIMER, 0x80);
-        (regs.x, regs.c) = self.r_00053e(regs.d6, FALLEN);
+        self.r_00053e(regs.d6, FALLEN);
         self.r_00b300(regs);
     }
 
@@ -290,7 +292,8 @@ impl Game {
     /// first frame.  Gives back d0, d1, d5, d6, a1, a5, a6.
     #[allow(clippy::too_many_arguments)]
     pub fn r_00b346(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32) {
-        let (d5, d6, sprite, task, x, _) = self.r_001222(d4, d5, d6, a5, 1, 0x30, DROP);
+        let (d5, d6, sprite, task, _) = self.r_001222(d4, d5, d6, a5, 1, 0x30, DROP);
+        let x = false;
         self.write16(sprite + SPRITE_X, 0x80);
         self.write16(sprite + SPRITE_Y, 0xFFA0);
         self.write8(sprite + SPRITE_FLAGS, 0x83);
@@ -346,14 +349,14 @@ impl Game {
     /// No script runs it (checked by reading).
     #[allow(clippy::too_many_arguments)]
     pub fn r_00b3bc(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32) {
-        let (cell_at, _) = self.r_00167a();
+        let cell_at = self.r_00167a();
         let cell = self.read8(cell_at);
         let d0 = low_byte(d0, cell);
         if cell == 0 {
             self.write8(a6 + TIMER, 1);
             return (d0, d5, d6, cell_at, a5, a6);
         }
-        let (_, _, sprite, task, _, _) = self.r_001222(d4, d5, d6, a5, 4, 0x30, CELL_TASK);
+        let (_, _, sprite, task, _) = self.r_001222(d4, d5, d6, a5, 4, 0x30, CELL_TASK);
         let frame = self.read8(CELL_FRAME);
         self.write8(sprite + SPRITE_FRAME, frame);
         self.write8(sprite + SPRITE_FLAGS, 0x84);
@@ -362,7 +365,7 @@ impl Game {
         self.r_001550(d0, task);
         let y = self.read8(task + TASK_Y_HIGH);
         self.write8(task + TASK_Y_HIGH, y.wrapping_sub(1));
-        let (d0, _, _) = self.r_001b7e(sprite, task);
+        let d0 = self.r_001b7e(sprite, task);
         self.write8(task + TIMER, 0x40);
         (d0, d5, d6, cell_at, a5, a6)
     }
@@ -384,14 +387,14 @@ impl Game {
         if time != 0 {
             self.write8(task + TIMER, time);
             self.write16(VELOCITY_Y, 0x400);
-            (regs.d0, regs.d1, _, _, _) = self.r_001aa2(regs.d0, regs.d1, task);
-            (regs.d0, regs.x, regs.c) = self.r_001b7e(regs.a5, task);
+            (regs.d0, regs.d1, _) = self.r_001aa2(regs.d0, regs.d1, task);
+            regs.d0 = self.r_001b7e(regs.a5, task);
             return;
         }
         regs.d0 = low_byte(regs.d0, 0x2D);
         self.r_0034b6(regs.d0);
         // the borrow of the count (none) goes in as X
-        (regs.d6, _, _) = self.r_00121a(regs.d5, regs.d6, false);
+        regs.d6 = self.r_00121a(regs.d5, regs.d6);
         self.r_00167a();
         let r = &mut *regs;
         (r.d2, _) = self.r_0066fe(r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a5);

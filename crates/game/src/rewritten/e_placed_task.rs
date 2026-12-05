@@ -106,7 +106,8 @@ impl Game {
             self.r_00053e(r.d6, FLYING);
         }
         let d0 = self.r_0015f8(r.a6);
-        let x = self.r_001652();
+        self.r_001652();
+        let x = false;
         (r.d0, r.d5, r.a0, r.a5, r.x, r.c) = self.r_005fc4(d0, r.d1, r.d5, r.a0, r.a5, r.a6, x);
         r.unwound = false;
     }
@@ -124,7 +125,8 @@ impl Game {
         r.unwound = false;
         (r.d1, r.d2) = self.r_005cd0(r.d0, r.d1, r.d2, r.a6);
         let d0 = self.r_001b14(r.a6);
-        let (d0, x, up) = self.r_001aca(d0, r.a6);
+        let (d0, up) = self.r_001aca(d0, r.a6);
+        let x = false;
         (r.d0, r.x) = (d0, x);
         if !up {
             if self.e_lands(r) {
@@ -134,8 +136,8 @@ impl Game {
         }
         r.d5 = low_byte(r.d5, self.read8(SLOT_INDEX));
         (r.d0, r.d5, r.a0, r.a5, r.x, r.c) = self.r_00601e(r.d5, r.a6);
-        (r.d0, _, _) = self.r_001b94(r.a5, r.a6);
-        (r.d0, r.x, r.c) = self.r_001b74(r.d0, r.a5, r.a6);
+        r.d0 = self.r_001b94(r.a5, r.a6);
+        r.d0 = self.r_001b74(r.d0, r.a5, r.a6);
     }
 
     /// `loc_005C32` coming down: true if the task lands (its routine
@@ -143,7 +145,8 @@ impl Game {
     fn e_lands(&mut self, r: &mut Regs) -> bool {
         self.r_00187c(r.a6);
         r.d0 = self.r_0015f8(r.a6);
-        let (cell, x) = self.r_00167a();
+        let cell = self.r_00167a();
+        let x = false;
         (r.a0, r.x) = (cell, x);
         let byte = self.read8(cell);
         r.d0 = low_byte(r.d0, byte);
@@ -157,12 +160,12 @@ impl Game {
             let entry = self.read8(TABLE_AC00.wrapping_add(r.d1 as u16 as i16 as u32));
             r.d0 = low_byte(r.d0, entry);
             let current = self.read8(CURRENT_TASK);
-            (r.d6, r.a6, r.x) = self.r_0005f8(low_byte(r.d6, current));
+            (r.d6, r.a6) = self.r_0005f8(low_byte(r.d6, current));
             if entry == 0x8E {
                 return false;
             }
         }
-        let (d0, hit) = self.r_00191c(r.a6, r.x);
+        let (d0, hit) = self.r_00191c(r.a6);
         r.d0 = d0;
         if hit {
             (r.d0, r.a0) = self.r_002d3e(r.d0, r.d4, r.d5, r.a0);
@@ -174,7 +177,7 @@ impl Game {
         self.write16(r.a6 + TASK_CELL, cell);
         self.r_00167a();
         (r.d0, r.a0) = self.r_00168c(r.d0);
-        (r.x, r.c) = self.r_00053e(r.d6, PUT);
+        self.r_00053e(r.d6, PUT);
         true
     }
 
@@ -194,7 +197,7 @@ impl Game {
         // x's high byte against the width in 256 pixels
         let width = self.read8(WIDTH) >> 4;
         let d2 = low_byte(d2, width);
-        let (d0, d1, _, before, _) = self.r_001a88(d0, d1, a6);
+        let (d0, d1, before) = self.r_001a88(d0, d1, a6);
         let high = self.read8(a6 + TASK_X_HIGH);
         let mut d0 = d0;
         if before {
@@ -207,7 +210,7 @@ impl Game {
         }
         let height = u16::from(self.read8(HEIGHT)) << 4;
         let d2 = low_word(d2, height);
-        let (_, d1, _, before, _) = self.r_001aa2(d0, d1, a6);
+        let (_, d1, before) = self.r_001aa2(d0, d1, a6);
         let y = self.read16(a6 + TASK_Y);
         if before {
             self.write16(a6 + TASK_Y, y.wrapping_add(height));
@@ -227,7 +230,8 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         r.d0 = self.r_0015f8(r.a6);
-        let (cell, x) = self.r_00167a();
+        let cell = self.r_00167a();
+        let x = false;
         (r.a0, r.x) = (cell, x);
         let byte = self.read8(cell);
         r.d0 = low_byte(r.d0, byte);
@@ -245,7 +249,7 @@ impl Game {
             }
             self.r_00187c(r.a6);
             self.write8(r.a6 + TASK_FLAGS, 0);
-            (r.x, r.c) = self.r_00053e(r.d6, STOPPED);
+            self.r_00053e(r.d6, STOPPED);
             return;
         }
         if byte == 0 {
@@ -319,7 +323,7 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         r.d0 = self.r_0015f8(r.a6);
-        (r.a0, r.x) = self.r_00167a();
+        r.a0 = self.r_00167a();
         self.e_counted(r);
     }
 
@@ -345,9 +349,9 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         let current = self.read8(CURRENT_TASK);
-        (r.d6, r.a6, _) = self.r_0005f8(low_byte(r.d6, current));
+        (r.d6, r.a6) = self.r_0005f8(low_byte(r.d6, current));
         r.d0 = self.r_0015f8(r.a6);
-        (r.a0, r.x) = self.r_00167a();
+        r.a0 = self.r_00167a();
     }
 
     /// `func_005E8A` (way 1, pushed): it moves at `PUSHED` in its
@@ -368,7 +372,7 @@ impl Game {
             r.d0 = self.r_0015f8(r.a6);
             let flags = self.read8(r.a6 + TASK_FLAGS);
             self.write8(r.a6 + TASK_FLAGS, flags & PUSHED_KEEPS);
-            (r.a0, r.x) = self.r_00167a();
+            r.a0 = self.r_00167a();
             return;
         }
         let mover = u16::from(self.read8(r.a6 + TASK_MOVED_BY)) << 3;
@@ -396,7 +400,8 @@ impl Game {
         let d0 = self.r_0015f8(a6);
         let flags = self.read8(a6 + TASK_FLAGS);
         self.write8(a6 + TASK_FLAGS, flags & PUSHED_KEEPS);
-        let (_, x) = self.r_00167a();
+        self.r_00167a();
+        let x = false;
         self.r_005eea();
         (d0, x)
     }
@@ -414,11 +419,12 @@ impl Game {
         r.unwound = false;
         r.a2 = SLOW;
         let current = self.read8(CURRENT_TASK);
-        (r.d6, r.a6, _) = self.r_0005f8(low_byte(r.d6, current));
+        (r.d6, r.a6) = self.r_0005f8(low_byte(r.d6, current));
         (r.d0, _) = self.r_00168c(r.d0);
         let direction = self.read8(r.a6 + TASK_DIRECTION);
         r.d0 = low_byte(r.d0, direction);
-        let x = self.r_001726(r.d0, r.a6);
+        self.r_001726(r.d0, r.a6);
+        let x = false;
         r.a0 = self.read32(CELL_AT);
         let second = self.read8(r.a0 + SECOND);
         r.d0 = low_byte(r.d0, second);
@@ -440,11 +446,12 @@ impl Game {
     /// No script calls it: reviewed by reading.
     pub fn r_005f3a(&mut self, d0: u32, d1: u32, d2: u32, d6: u32, a2: u32) -> (u32, u32, u32, u32, bool) {
         let current = self.read8(CURRENT_TASK);
-        let (d6, a6, _) = self.r_0005f8(low_byte(d6, current));
+        let (d6, a6) = self.r_0005f8(low_byte(d6, current));
         let (d0, _) = self.r_00168c(d0);
         let direction = self.read8(a6 + TASK_DIRECTION);
         let d0 = low_byte(d0, direction);
-        let x = self.r_001726(d0, a6);
+        self.r_001726(d0, a6);
+        let x = false;
         let (d0, d1, _, blocked) = self.r_005f4e(d0, d1, d2, a2, a6, x);
         (d0, d1, d6, a6, blocked)
     }
@@ -463,7 +470,8 @@ impl Game {
             return (d0, d1, x, true);
         }
         let direction = self.read8(a6 + TASK_DIRECTION);
-        let (d0, d1, _, x, taken) = self.r_0018c4(low_byte(d0, direction), d1, at, a6);
+        let (d0, d1, _, taken) = self.r_0018c4(low_byte(d0, direction), d1, at, a6);
+        let x = false;
         if taken {
             return (d0, d1, x, true);
         }
@@ -479,7 +487,8 @@ impl Game {
         }
         let d1 = self.r_005fac(d0, d1, a2, a6);
         let d0 = self.r_0015f8(a6);
-        let (_, x) = self.r_00167a();
+        self.r_00167a();
+        let x = false;
         (d0, d1, x, false)
     }
 

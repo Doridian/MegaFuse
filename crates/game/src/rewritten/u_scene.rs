@@ -95,25 +95,25 @@ impl Game {
                 self.write32(r.a6 + TASK_ANIM, ANIM_TURNED);
             }
         }
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
         if r.c {
-            (r.d6, r.x, r.c) = self.r_00121a(r.d5, r.d6, r.x);
+            r.d6 = self.r_00121a(r.d5, r.d6);
             return;
         }
         let kept = self.read16(KEPT);
         self.write16(r.a6 + TASK_ANIM, kept);
         let scripted = self.read8(SCRIPTED);
-        (r.d6, r.a6, r.x) = self.r_0005f8(low_byte(r.d6, scripted));
+        (r.d6, r.a6) = self.r_0005f8(low_byte(r.d6, scripted));
         self.r_00153a(r.a6);
         let current = self.read8(CURRENT_TASK);
-        (r.d6, r.a6, r.x) = self.r_0005f8(low_byte(r.d6, current));
+        (r.d6, r.a6) = self.r_0005f8(low_byte(r.d6, current));
         self.r_00152a(r.a6);
         let nibble = self.read8(FRAME_A) >> 4;
         r.d0 = low_word(r.d0, u16::from(nibble));
         let rise = self.read8(RISE_BY_FRAME + u32::from(nibble));
         self.write8(VELOCITY_Y, rise);
         self.write8(VELOCITY_Y_LOW, 0);
-        (r.d0, r.d1, r.x, _, r.c) = self.r_001aa2(r.d0, r.d1, r.a6);
+        (r.d0, r.d1, _) = self.r_001aa2(r.d0, r.d1, r.a6);
         r.d6 = low_byte(r.d6, self.read8(SLOT_INDEX));
         r.a6 = self.read32(SLOT_ADDR);
         r.c = self.r_015f46(r.a5, r.a6);
@@ -162,7 +162,7 @@ impl Game {
         self.write16(VELOCITY_X_KEPT, vx);
         r.d0 = low_word(r.d0, vx.wrapping_neg());
         r.d2 = low_word(r.d2, SCROLL_FACTOR);
-        (r.d1, _) = self.r_0011ca(r.d0, r.d2);
+        r.d1 = self.r_0011ca(r.d0, r.d2);
         let whole = (r.d1 as u16 >> 8) as u8;
         r.d0 = low_word(r.d0, r.d1 as u16 >> 8);
         let fraction = self.read8(OFFSET_X_FRACTION);

@@ -207,7 +207,7 @@ impl Game {
         self.write8(r.a6 + TASK_Y_HIGH, 0);
         self.write8(r.a5 + SPRITE_FLAGS, 0x80);
         self.write8(r.a5 + SPRITE_FRAME, 0);
-        (r.d0, r.x, r.c) = self.r_001b7e(r.a5, r.a6);
+        r.d0 = self.r_001b7e(r.a5, r.a6);
         self.write32(r.a6 + TASK_ANIM, ANIM_DC280);
         self.write8(r.a6 + TASK_ANIM_STEP, 0);
         self.write8(r.a6 + TASK_ANIM_TIMER, 0);
@@ -268,7 +268,7 @@ impl Game {
     /// The running task's record (`func_0005F8` with `CURRENT_TASK`).
     fn y_find_task(&mut self, r: &mut Regs) {
         r.d6 = low_byte(r.d6, self.read8(CURRENT_TASK));
-        (r.d6, r.a6, r.x) = self.r_0005f8(r.d6);
+        (r.d6, r.a6) = self.r_0005f8(r.d6);
     }
 
     /// `func_01ACB6`, a task: after 0x3C frames `SEQ_STATE` 1 and it
@@ -443,8 +443,8 @@ impl Game {
             self.write8(r.a6 + TASK_ANGLE, angle);
             self.write8(r.a6 + TASK_DISTANCE, 0);
             r.d0 = 0xA;
-            (r.d5, r.a5, r.x, r.c) =
-                self.r_000796(r.d0, r.d5, r.a5, r.x);
+            (r.d5, r.a5, r.c) =
+                self.r_000796(r.d0, r.d5, r.a5);
             self.write8(r.a6 + TASK_SPRITE, r.d5 as u8);
             let number = self.read8(STATE_AECE);
             r.d0 = low_byte(r.d0, 0x33u8.wrapping_add(number));

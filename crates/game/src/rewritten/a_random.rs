@@ -34,9 +34,9 @@ impl Game {
     }
 
     /// `func_001BE2`: the next number (a byte): the state stepped, then
-    /// `STATE_B` ^ `STATE_A`.  d1 is kept.  Gives back d0 (the number),
-    /// d1 and X (the bit shifted out of `STATE_B`).
-    pub fn r_001be2(&mut self, d1: u32) -> (u32, u32, bool) {
+    /// `STATE_B` ^ `STATE_A`.  d1 is kept.  Gives back d0 (the number)
+    /// and d1.
+    pub fn r_001be2(&mut self, d1: u32) -> (u32, u32) {
         let a = self.read8(STATE_A);
         let b = self.read8(STATE_B);
         // bit 0 of roxl.b #3 is bit 6 of b, whatever X was
@@ -47,10 +47,9 @@ impl Game {
         let a = mixed << 1 | u8::from(bit);
         self.write8(STATE_A, a);
         let carry = mixed & 0x80 != 0;
-        let x = b & 0x80 != 0;
         let b = b << 1 | u8::from(carry);
         self.write8(STATE_B, b);
-        (u32::from(b ^ a), d1, x)
+        (u32::from(b ^ a), d1)
     }
 
     /// `func_001C16`: the state seeded from `SEED` (all three bytes),
@@ -66,13 +65,11 @@ impl Game {
     }
 
     /// `func_001C3A`: the state copied to `SAVED_MADE`, `SAVED_STATE`.
-    /// Gives back C (clear).
-    pub fn r_001c3a(&mut self) -> bool {
+    pub fn r_001c3a(&mut self) {
         let made = self.read8(MADE);
         self.write8(SAVED_MADE, made);
         let state = self.read16(STATE_A);
         self.write16(SAVED_STATE, state);
-        false
     }
 
     /// `func_001C48`: the state set to `START_MADE`, `START_STATE`.
@@ -90,9 +87,9 @@ impl Game {
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
         0x001BC0 => regs.d0 = game.r_001bc0(regs.d0, regs.d1),
-        0x001BE2 => (regs.d0, regs.d1, regs.x) = game.r_001be2(regs.d1),
+        0x001BE2 => (regs.d0, regs.d1) = game.r_001be2(regs.d1),
         0x001C16 => game.r_001c16(),
-        0x001C3A => regs.c = game.r_001c3a(),
+        0x001C3A => game.r_001c3a(),
         0x001C48 => game.r_001c48(),
         _ => return false,
     }

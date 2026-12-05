@@ -50,7 +50,7 @@ impl Game {
     /// `DEPTH`; true if there was none.
     fn v_new_sprite(&mut self, r: &mut Regs) -> bool {
         r.d0 = low_byte(r.d0, DEPTH);
-        (r.d5, r.a5, r.x, r.c) = self.r_000796(r.d0, r.d5, r.a5, r.x);
+        (r.d5, r.a5, r.c) = self.r_000796(r.d0, r.d5, r.a5);
         r.c
     }
 
@@ -58,7 +58,7 @@ impl Game {
     /// `FRAME` and `FLAGS`.
     fn v_show(&mut self, r: &mut Regs, field: u32) {
         r.d5 = low_byte(r.d5, self.read8(r.a6 + field));
-        (r.d5, r.a5, r.x) = self.r_000b5a(r.d5);
+        (r.d5, r.a5) = self.r_000b5a(r.d5);
         self.write8(r.a5 + SPRITE_FRAME, FRAME);
         self.write8(r.a5 + SPRITE_FLAGS, FLAGS);
     }
@@ -93,23 +93,23 @@ impl Game {
         self.write8(r.a6 + FRAMES, 0);
         r.a0 = ROUTINE_01768A;
         r.d0 = low_byte(r.d0, PRIORITY);
-        (r.d6, r.a6, r.x, r.c) = self.r_000404(r.d0, r.d4, r.d5, r.d6, r.a0);
+        (r.d6, r.a6, r.c) = self.r_000404(r.d0, r.d4, r.d5, r.d6, r.a0);
         if r.c {
             return;
         }
         for field in [SPRITE, SPRITE_2] {
             if self.v_new_sprite(r) {
-                (r.x, r.c) = self.r_000564(r.d5, r.d6, r.x);
+                self.r_000564(r.d5, r.d6);
                 return;
             }
             self.write8(r.a6 + field, r.d5 as u8);
         }
         for i in 0..4 {
-            (r.d0, r.d1, r.x) = self.r_001be2(r.d1);
+            (r.d0, r.d1) = self.r_001be2(r.d1);
             self.write8(r.a6 + DIRECTIONS + i, r.d0 as u8);
         }
         for i in 0..4 {
-            (r.d0, r.d1, r.x) = self.r_001be2(r.d1);
+            (r.d0, r.d1) = self.r_001be2(r.d1);
             r.d0 = low_byte(r.d0, (r.d0 as u8 & 3) + 1);
             // addq.b #1 on 0-3, which never carries
             r.x = false;
@@ -121,7 +121,7 @@ impl Game {
         self.v_show(r, SPRITE);
         self.v_show(r, SPRITE_2);
         r.d6 = low_byte(r.d6, self.read8(CURRENT_TASK));
-        (r.d6, r.a6, r.x) = self.r_0005f8(r.d6);
+        (r.d6, r.a6) = self.r_0005f8(r.d6);
         let left = self.read8(r.a6 + MADE_LEFT);
         self.write8(r.a6 + MADE_LEFT, left.wrapping_sub(2));
         r.x = left < 2;
@@ -129,7 +129,7 @@ impl Game {
         if left.wrapping_sub(2) & 0x80 == 0 {
             return;
         }
-        (r.d6, r.x, r.c) = self.r_000560(r.d5, r.d6, r.x);
+        r.d6 = self.r_000560(r.d5, r.d6);
     }
 
     /// `func_01768A`, a task's routine: each length grows by its speed;
@@ -148,7 +148,7 @@ impl Game {
         self.write8(r.a6 + MOVED, moved);
         let first = if moved & 1 != 0 { 0 } else { 2 };
         r.d5 = low_byte(r.d5, self.read8(r.a6 + SPRITE_2));
-        (r.d5, r.a5, r.x) = self.r_000b5a(r.d5);
+        (r.d5, r.a5) = self.r_000b5a(r.d5);
         self.v_put(r, first);
         r.d5 = low_byte(r.d5, self.read8(SLOT_INDEX));
         r.a5 = self.read32(SLOT_ADDR);

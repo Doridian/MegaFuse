@@ -103,7 +103,7 @@ impl Game {
     /// The object at `OBJECT` (`func_001CFA`): d4 and its address.
     fn object(&mut self, regs: &mut Regs) -> u32 {
         let object = self.read8(OBJECT);
-        let (d4, a4, _) = self.r_001cfa(low_byte(regs.d4, object));
+        let (d4, a4) = self.r_001cfa(low_byte(regs.d4, object));
         regs.d4 = d4;
         a4
     }
@@ -178,7 +178,7 @@ impl Game {
     /// `SIGNAL` 0x40.
     pub fn r_006a84(&mut self, regs: &mut Regs) {
         let failed;
-        (regs.d6, regs.a6, _, failed) = self.r_0003e8(regs.d4, regs.d5, regs.d6, TASK_PRIORITY, SIGNAL_TASK);
+        (regs.d6, regs.a6, failed) = self.r_0003e8(regs.d4, regs.d5, regs.d6, TASK_PRIORITY, SIGNAL_TASK);
         if !failed {
             self.write8(regs.a6 + TASK_COUNT, 4);
             self.write8(SIGNAL, 0x40);
@@ -307,15 +307,15 @@ impl Game {
         d0 = low_byte(d0, flags);
         let mut d1 = low_byte(regs.d1, flags_5 & 0x80);
         let mut d2 = regs.d2;
-        let (a0, _, _) = self.r_00130e(d0, a4);
+        let a0 = self.r_00130e(d0, a4);
         (d0, d1, d2) = self.r_006cd2(d0, d1, d2, regs.d3, d4, d5, regs.d6, regs.d7, a0, regs.a1, regs.a2, regs.a3, a4, a5);
         self.r_001542(a4);
-        let (a0, _, _) = self.r_00130e(d0, a5);
+        let a0 = self.r_00130e(d0, a5);
         (_, d1, d2) = self.r_006cd2(d0, d1, d2, regs.d3, d5, d4, regs.d6, regs.d7, a0, regs.a1, regs.a2, regs.a3, a5, a4);
         regs.d4 = low_byte(d5, self.read8(RUNNING));
         let running = self.read32(RUNNING_ADDR);
-        let (d0, _) = self.r_0015e6(running);
-        let (a0, _) = self.r_00167a();
+        let d0 = self.r_0015e6(running);
+        let a0 = self.r_00167a();
         regs.d0 = d0;
         regs.d1 = d1;
         regs.d2 = d2;
@@ -334,7 +334,7 @@ impl Game {
     /// `func_006D10`: a task running `func_006DD4` for 600 frames.
     pub fn r_006d10(&mut self, regs: &mut Regs) {
         let failed;
-        (regs.d6, regs.a6, _, failed) = self.r_0003e8(regs.d4, regs.d5, regs.d6, TASK_PRIORITY, MOVING_TASK);
+        (regs.d6, regs.a6, failed) = self.r_0003e8(regs.d4, regs.d5, regs.d6, TASK_PRIORITY, MOVING_TASK);
         if !failed {
             self.write16(regs.a6 + TASK_WORD, 600);
         }
@@ -376,7 +376,7 @@ impl Game {
         regs.d1 = low_byte(low_word(regs.d1, 0), found);
         regs.a0 = RECORDS;
         let task = self.read8(RECORDS + u32::from(found) + REC_TASK);
-        (regs.d6, regs.a6, _) = self.r_0005f8(low_byte(regs.d6, task));
+        (regs.d6, regs.a6) = self.r_0005f8(low_byte(regs.d6, task));
         self.write32(regs.a6 + TASK_ANIM, FALL_ANIM);
         self.write8(regs.a6 + TASK_STEP, 0);
         self.write8(regs.a6 + TASK_TIMER, 0);
@@ -384,11 +384,11 @@ impl Game {
         let a4 = self.read32(RUNNING_ADDR);
         self.or8(a4 + OBJ_FLAGS, 0x80);
         self.write8(a4 + OBJ_KIND, 8);
-        let (_, x, _) = self.r_00130e(regs.d0, a4);
+        self.r_00130e(regs.d0, a4);
         self.write8(a4 + OBJ_TIMER, 0);
         self.write8(a4 + OBJ_STEP, 2);
         let r = &mut *regs;
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, _, _, _) = self.r_001336(r.d0, r.d1, r.d2, r.d5, a4, x);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, _, _) = self.r_001336(r.d0, r.d1, r.d2, r.d5, a4);
         self.write16(a4 + OBJ_RATE, 0xFC80);
         let value = self.read32(a4 + OBJ_ROUTINE);
         self.write32(a4 + OBJ_KEPT, value);
@@ -404,10 +404,10 @@ impl Game {
         self.write16(VELOCITY_X, 0xFF00);
         let r = &mut *regs;
         let done;
-        (r.d0, r.d1, r.x, done, r.c) = self.r_001a88(r.d0, r.d1, r.a6);
+        (r.d0, r.d1, done) = self.r_001a88(r.d0, r.d1, r.a6);
         if done {
             self.write8(MOVING, 0);
-            (r.d6, r.x, r.c) = self.r_000560(r.d5, r.d6, r.x);
+            r.d6 = self.r_000560(r.d5, r.d6);
         }
         r.unwound = false;
     }
@@ -428,7 +428,7 @@ impl Game {
         regs.x = count == 0;
         regs.c = regs.x;
         if count == 1 {
-            (regs.d6, regs.x, regs.c) = self.r_000560(regs.d5, regs.d6, regs.x);
+            regs.d6 = self.r_000560(regs.d5, regs.d6);
         }
     }
 }

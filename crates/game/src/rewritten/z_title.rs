@@ -166,12 +166,12 @@ impl Game {
 
     /// `func_0013D6`: the task's animation a frame on.
     fn z_animate(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
     }
 
     /// `func_00053E`: `routine` the running task's routine.
     fn z_next(&mut self, r: &mut Regs, routine: u32) {
-        (r.x, r.c) = self.r_00053e(r.d6, routine);
+        self.r_00053e(r.d6, routine);
     }
 
     /// `func_01A8CA`: the running task's sprite record freed and the
@@ -182,7 +182,7 @@ impl Game {
 
     /// `func_000560`: the running task ends.
     fn z_end_task(&mut self, r: &mut Regs) {
-        (r.d6, r.x, r.c) = self.r_000560(r.d5, r.d6, r.x);
+        r.d6 = self.r_000560(r.d5, r.d6);
     }
 
     /// `func_008664` with the registers: d0's low word, X and C from it.
@@ -194,13 +194,13 @@ impl Game {
 
     /// `func_001222`: a task running `routine` with a sprite record.
     fn z_sprite_task(&mut self, r: &mut Regs, depth: u8, priority: u8, routine: u32) {
-        (r.d5, r.d6, r.a5, r.a6, r.x, r.c) =
+        (r.d5, r.d6, r.a5, r.a6, r.c) =
             self.r_001222(r.d4, r.d5, r.d6, r.a5, depth, priority, routine);
     }
 
     /// `func_0003E8`: a task running `routine`.
     fn z_task(&mut self, r: &mut Regs, priority: u8, routine: u32) {
-        (r.d6, r.a6, r.x, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, priority, routine);
+        (r.d6, r.a6, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, priority, routine);
     }
 
     /// The new sprite-task placed (`func_01B684`) at `x`, `y`, with
@@ -408,7 +408,7 @@ impl Game {
         r.unwound = false;
         self.z_animate(r);
         r.d6 = low_byte(r.d6, self.read8(r.a6 + TASK_COUNT));
-        (r.d6, r.a6, r.x) = self.r_0005f8(r.d6);
+        (r.d6, r.a6) = self.r_0005f8(r.d6);
         r.c = false;
         if self.read8(r.a6 + FADE_RUNNING) != 0 {
             return;
@@ -715,7 +715,7 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         (r.d0, r.d1, r.d6, r.a0, r.a6) = self.r_0003da(r.d2, r.d3, r.d4, r.d5, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
-        (r.d0, r.d1, r.a0, r.x) = self.r_000704(r.d0);
+        (r.d0, r.d1, r.a0) = self.r_000704(r.d0);
         if self.z_load(r, LIST_1B78A) {
             return;
         }
@@ -760,7 +760,8 @@ impl Game {
         self.write8(a5 + SPRITE_FLAGS, value);
         self.write8(a5 + SPRITE_PALETTE, 0);
         self.write8(a5 + SPRITE_FRAME, 0);
-        let (d0, x, _) = self.r_001b7e(a5, a6);
+        let d0 = self.r_001b7e(a5, a6);
+        let x = false;
         let value = self.read32(PLACE_ANIM);
         self.write32(a6 + TASK_ANIM, value);
         self.write8(a6 + TASK_TIMER, 0);
@@ -775,7 +776,8 @@ impl Game {
     /// `BYTE_AEC9` 0x31.  Gives back d6, a6 (the task's), X and C
     /// (clear).
     pub fn r_01b6b6(&mut self, d4: u32, d5: u32, d6: u32) -> (u32, u32, bool, bool) {
-        let (d6, a6, x, _) = self.r_0003e8(d4, d5, d6, 0x32, R_01B404);
+        let (d6, a6, _) = self.r_0003e8(d4, d5, d6, 0x32, R_01B404);
+        let x = false;
         self.write8(BYTE_AECA, 2);
         self.write8(BYTE_AEC9, 0x31);
         (d6, a6, x, false)

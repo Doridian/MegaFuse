@@ -116,7 +116,8 @@ impl Game {
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn r_01884a(&mut self, d2: u32, d3: u32, d4: u32, d5: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, bool, bool) {
         let (d0, d1, d6, a0, _) = self.r_0003da(d2, d3, d4, d5, d7, a1, a2, a3, a4, a5);
-        let (d6, a6, x, c) = self.r_0003e8(d4, d5, d6, 0x32, TASK_18D80);
+        let (d6, a6, c) = self.r_0003e8(d4, d5, d6, 0x32, TASK_18D80);
+        let x = false;
         (d0, d1, d6, a0, a6, x, c)
     }
 
@@ -126,7 +127,8 @@ impl Game {
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn r_018860(&mut self, d2: u32, d3: u32, d4: u32, d5: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, bool, bool) {
         let (d0, d1, d6, a0, _) = self.r_0003da(d2, d3, d4, d5, d7, a1, a2, a3, a4, a5);
-        let (d6, a6, x, c) = self.r_0003e8(d4, d5, d6, 0x32, TASK_191BA);
+        let (d6, a6, c) = self.r_0003e8(d4, d5, d6, 0x32, TASK_191BA);
+        let x = false;
         (d0, d1, d6, a0, a6, x, c)
     }
 
@@ -155,7 +157,7 @@ impl Game {
         if waiting {
             return;
         }
-        (r.x, r.c) = self.r_00053e(r.d6, AFTER_18B24);
+        self.r_00053e(r.d6, AFTER_18B24);
         (r.d0, r.d1, r.a1, r.x, r.c) = self.r_018b0c(r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
     }
 
@@ -279,7 +281,7 @@ impl Game {
             self.write8(r.a5 + SPRITE_FRAME, 0);
         }
         r.d6 = low_byte(r.d6, self.read8(CURRENT));
-        (r.d6, r.a6, r.x) = self.r_0005f8(r.d6);
+        (r.d6, r.a6) = self.r_0005f8(r.d6);
         let off_x = self.read8(word_at(ENTRIES + 1, r.d0));
         self.write8(r.a6 + TASK_OFF_X, off_x);
         let off_y = self.read8(word_at(ENTRIES + 2, r.d0));
@@ -312,7 +314,7 @@ impl Game {
         regs.unwound = false;
         let r = &mut *regs;
         (r.d0, r.d1, r.x, r.c) = self.r_018bf2(r.d0, r.d1, r.a5, r.a6);
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
     }
 
     /// `func_018C24`, a task: its sprite and its second one
@@ -330,7 +332,7 @@ impl Game {
         self.write16(r.a5 + SPRITE_X, r.d0 as u16);
         let slot2 = self.read8(task + TASK_SLOT_2);
         r.d5 = low_byte(r.d5, slot2);
-        (r.d5, r.a5, r.x) = self.r_000b5a(r.d5);
+        (r.d5, r.a5) = self.r_000b5a(r.d5);
         self.write16(r.a5 + SPRITE_X, r.d0 as u16);
         r.d5 = low_byte(r.d5, self.read8(SLOT_INDEX));
         r.a5 = self.read32(SLOT_ADDR);
@@ -338,14 +340,14 @@ impl Game {
         r.d0 = (r.d0 & 0xFFFF_0000) | u32::from(down);
         self.write16(r.a5 + SPRITE_Y, r.d0 as u16);
         r.d5 = low_byte(r.d5, slot2);
-        (r.d5, r.a5, r.x) = self.r_000b5a(r.d5);
+        (r.d5, r.a5) = self.r_000b5a(r.d5);
         self.write16(r.a5 + SPRITE_Y, r.d0 as u16);
         r.d5 = low_byte(r.d5, self.read8(SLOT_INDEX));
         r.a5 = self.read32(SLOT_ADDR);
         let choice = self.read8(CHOICE);
         if choice == CHOICE_LAST {
             r.d5 = low_byte(r.d5, slot2);
-            (r.d5, r.a5, r.x) = self.r_000b5a(r.d5);
+            (r.d5, r.a5) = self.r_000b5a(r.d5);
             self.write8(r.a5 + SPRITE_FRAME, 0);
             r.d5 = low_byte(r.d5, self.read8(SLOT_INDEX));
             r.a5 = self.read32(SLOT_ADDR);
@@ -353,7 +355,7 @@ impl Game {
         } else {
             self.write8(r.a5 + SPRITE_FRAME, 0x3C);
             r.d5 = low_byte(r.d5, slot2);
-            (r.d5, r.a5, r.x) = self.r_000b5a(r.d5);
+            (r.d5, r.a5) = self.r_000b5a(r.d5);
             let (frame, carry) = 0x3Eu8.overflowing_add(choice);
             r.d0 = low_byte(r.d0, frame);
             r.x = carry;
@@ -421,8 +423,8 @@ impl Game {
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn r_018d22(&mut self, d0: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
         self.r_008624();
-        let (_, d1, _, _) = self.r_000704(d0);
-        let (d6, _, _) = self.r_001c56(d4, d5, d6);
+        let (_, d1, _) = self.r_000704(d0);
+        let (d6, _) = self.r_001c56(d4, d5, d6);
         self.write16(WORD_954A, 0x88);
         self.write16(WORD_954C, 0xA8);
         self.write8(MODE, 0xC0);
@@ -439,7 +441,7 @@ impl Game {
         }
         self.write8(BYTE_A945, 0);
         self.write8(BYTE_954F, 1);
-        let (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, _, _) = self.r_001ca0(d0, d1, d2, d3, d5, d6, d7, a0, a1, a2, a3, a5, a6);
+        let (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6) = self.r_001ca0(d0, d1, d2, d3, d5, d6, d7, a0, a1, a2, a3, a5, a6);
         if self.restarted.is_some() {
             return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
         }

@@ -40,7 +40,7 @@ impl Game {
         let mut d1 = d1;
         let sought = self.read8(SOUGHT);
         for index in 0..COUNT {
-            let (_, object, _) = self.r_001cfa((d4 & 0xFFFF_0000) | u32::from(index));
+            let (_, object) = self.r_001cfa((d4 & 0xFFFF_0000) | u32::from(index));
             if (self.read8(object + OBJ_GROUP) ^ sought) & GROUP_BITS == 0 {
                 let entry = d1 as u16;
                 self.write8(ORDER.wrapping_add(entry as i16 as u32), index);

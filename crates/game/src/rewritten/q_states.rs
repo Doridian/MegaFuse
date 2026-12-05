@@ -126,7 +126,7 @@ impl Game {
         let r = regs;
         let mode = self.read8(MODE);
         self.write8(MODE, mode | MODE_BIT3);
-        (r.x, r.c) = self.r_00053e(r.d6, TASK_0120B4);
+        self.r_00053e(r.d6, TASK_0120B4);
         r.d0 = 4;
         (r.d0, r.a1, r.x, r.c) = self.r_00a51a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
         r.d1 = 0x10;
@@ -237,7 +237,7 @@ impl Game {
         let r = regs;
         r.unwound = false;
         if self.q_next_pressed() {
-            (r.d5, r.d6, r.a5, r.a6, r.x, r.c) =
+            (r.d5, r.d6, r.a5, r.a6, r.c) =
                 self.r_001222(r.d4, r.d5, r.d6, r.a5, 3, 0x80, STEP_012276);
             if !r.c {
                 self.write8(TASK_INDEX, r.d6 as u8);
@@ -246,7 +246,7 @@ impl Game {
                 self.write8(r.a6 + TASK_COUNT, 0x18);
                 self.write8(r.a5 + SPRITE_FRAME, 0x19);
                 self.write8(r.a5 + SPRITE_FLAGS, 0x84);
-                (r.d0, r.x, r.c) = self.r_001b7e(r.a5, r.a6);
+                r.d0 = self.r_001b7e(r.a5, r.a6);
                 self.write32(STATE, STEP_012276);
                 self.q_sound(r, 0x26, Some(0xFC));
                 r.d0 = 1;
@@ -261,8 +261,8 @@ impl Game {
     /// it got to 0.
     fn q_task_moved(&mut self, r: &mut Regs, velocity: u16) -> bool {
         self.write16(VELOCITY_Y, velocity);
-        (r.d0, r.d1, r.x, _, r.c) = self.r_001aa2(r.d0, r.d1, r.a6);
-        (r.d0, r.x, r.c) = self.r_001b7e(r.a5, r.a6);
+        (r.d0, r.d1, _) = self.r_001aa2(r.d0, r.d1, r.a6);
+        r.d0 = self.r_001b7e(r.a5, r.a6);
         let count = self.read8(r.a6 + TASK_COUNT);
         self.write8(r.a6 + TASK_COUNT, count.wrapping_sub(1));
         r.x = count == 0;
@@ -304,7 +304,7 @@ impl Game {
                 let flip = self.read8(r.a6 + TASK_FLIP) ^ 1;
                 self.write8(r.a6 + TASK_FLIP, flip);
                 if flip == 0 {
-                    (r.d0, r.d1, r.x) = self.r_001be2(r.d1);
+                    (r.d0, r.d1) = self.r_001be2(r.d1);
                     let count = ((r.d0 as u8) | 7) & 0x7F;
                     r.d0 = low_byte(r.d0, count);
                     self.write8(r.a6 + TASK_COUNT, count);
@@ -323,11 +323,11 @@ impl Game {
     pub fn r_0122fa(&mut self, regs: &mut Regs) {
         let r = regs;
         if self.q_task_moved(r, 0xF800) {
-            (r.x, r.c) = self.r_000564(r.d5, r.d6, r.x);
-            (r.d5, r.a5, r.x) = self.r_000b5a(r.d5);
+            self.r_000564(r.d5, r.d6);
+            (r.d5, r.a5) = self.r_000b5a(r.d5);
             self.write8(SLOT_INDEX, r.d5 as u8);
             self.write32(SLOT_ADDR, r.a5);
-            r.c = self.r_000890();
+            self.r_000890();
             r.d0 = low_byte(r.d0, 0xFD);
             self.r_00349e(r.d0);
             self.write32(STATE, STEP_01220E);

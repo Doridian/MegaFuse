@@ -119,15 +119,15 @@ impl Game {
 
     /// `func_001B7E`, `func_001B5C` on the family's registers.
     fn l_place(&mut self, r: &mut Regs) {
-        (r.d0, r.x, r.c) = self.r_001b7e(r.a5, r.a6);
-        (r.d0, r.x, r.c) = self.r_001b5c(r.d0, r.a5);
+        r.d0 = self.r_001b7e(r.a5, r.a6);
+        r.d0 = self.r_001b5c(r.d0, r.a5);
     }
 
     /// The object (an index below `OBJECTS_COUNTED`) in the cell under
     /// the task (`func_0018C4`), if any.
     fn l_under(&mut self, r: &mut Regs) -> bool {
         let found;
-        (r.d0, r.d1, r.a0, r.x, found) = self.r_0018c4(low_byte(r.d0, DOWN), r.d1, r.a0, r.a6);
+        (r.d0, r.d1, r.a0, found) = self.r_0018c4(low_byte(r.d0, DOWN), r.d1, r.a0, r.a6);
         r.c = found;
         if !found {
             return false;
@@ -169,8 +169,8 @@ impl Game {
         self.write8(r.a6 + TASK_OFFSET, offset);
         r.d5 = low_byte(r.d5, self.read8(SLOT_INDEX));
         r.a5 = self.read32(SLOT_ADDR);
-        (r.d0, r.x, r.c) = self.r_001b94(r.a5, r.a6);
-        (r.d0, r.x, r.c) = self.r_001b74(r.d0, r.a5, r.a6);
+        r.d0 = self.r_001b94(r.a5, r.a6);
+        r.d0 = self.r_001b74(r.d0, r.a5, r.a6);
         if self.read8(FLAGS) & 0x20 == 0 {
             return;
         }
@@ -179,10 +179,10 @@ impl Game {
             return;
         }
         self.write32(r.a6 + TASK_ANIM, ANIM_C054);
-        (r.x, r.c) = self.r_00053e(r.d6, ROUTINE_C0D6);
+        self.r_00053e(r.d6, ROUTINE_C0D6);
         self.r_00153a(r.a6);
         self.write8(MADE_FRAME, 0xF3);
-        (r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_001222(r.d4, r.d5, r.d6, r.a5, MADE_DEPTH, MADE_PRIORITY, ROUTINE_C15A);
+        (r.d5, r.d6, r.a5, r.a6, r.c) = self.r_001222(r.d4, r.d5, r.d6, r.a5, MADE_DEPTH, MADE_PRIORITY, ROUTINE_C15A);
         (r.d0, r.c) = self.r_00ca06(r.d0, r.a5, r.a6);
         self.write8(r.a6 + TASK_COUNT, 0x48);
         r.c = false;
@@ -196,11 +196,11 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         self.l_place(r);
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
         if r.c {
             self.write8(r.a6 + TASK_COUNT, 0x40);
             self.write8(r.a5 + SPRITE_FLAGS, 0x44);
-            (r.x, r.c) = self.r_00053e(r.d6, ROUTINE_C100);
+            self.r_00053e(r.d6, ROUTINE_C100);
         }
     }
 
@@ -219,8 +219,8 @@ impl Game {
         if left != 0 {
             return;
         }
-        (r.d6, r.x, r.c) = self.r_00121a(r.d5, r.d6, r.x);
-        (r.d6, r.a6, r.x, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, B8C0_PRIORITY, ROUTINE_B8C0);
+        r.d6 = self.r_00121a(r.d5, r.d6);
+        (r.d6, r.a6, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, B8C0_PRIORITY, ROUTINE_B8C0);
         let task = r.a6;
         self.write16(task + NEW_10, 0x2F80);
         self.write16(task + NEW_12, 0x003F);
@@ -251,7 +251,7 @@ impl Game {
         self.write8(r.a6 + TASK_OFFSET, 0);
         self.write8(r.a6 + TASK_TIMER, 1);
         self.write8(r.a6 + TASK_COUNT_2, 0x40);
-        (r.x, r.c) = self.r_00053e(r.d6, ROUTINE_C1F6);
+        self.r_00053e(r.d6, ROUTINE_C1F6);
         r.d0 = low_byte(r.d0, 0x47);
         self.r_0034b6(r.d0);
         self.r_00153a(r.a6);
@@ -259,7 +259,7 @@ impl Game {
         loop {
             r.d0 = low_byte(r.d0, number);
             self.write8(PIECE_NUMBER, number);
-            (r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_001222(r.d4, r.d5, r.d6, r.a5, MADE_DEPTH, PIECE_PRIORITY, PIECE);
+            (r.d5, r.d6, r.a5, r.a6, r.c) = self.r_001222(r.d4, r.d5, r.d6, r.a5, MADE_DEPTH, PIECE_PRIORITY, PIECE);
             if r.c {
                 return;
             }
@@ -315,17 +315,17 @@ impl Game {
             self.write8(BYTE_954F, 0);
             let count = self.read8(COUNT_A957);
             self.write8(COUNT_A957, count.wrapping_add(1));
-            (r.x, r.c) = self.r_00053e(r.d6, ROUTINE_C292);
+            self.r_00053e(r.d6, ROUTINE_C292);
             r.d1 = low_byte(r.d1, 0x20);
             r.d0 = low_byte(r.d0, 0xFE);
             self.r_00349e(r.d0);
             let current = self.read8(CURRENT_TASK);
-            (r.d6, r.a6, r.x) = self.r_0005f8(low_byte(r.d6, current));
+            (r.d6, r.a6) = self.r_0005f8(low_byte(r.d6, current));
         }
         r.d5 = low_byte(r.d5, self.read8(SLOT_INDEX));
         r.a5 = self.read32(SLOT_ADDR);
-        (r.d0, r.x, r.c) = self.r_001b94(r.a5, r.a6);
-        (r.d0, r.x, r.c) = self.r_001b5c(r.d0, r.a5);
+        r.d0 = self.r_001b94(r.a5, r.a6);
+        r.d0 = self.r_001b5c(r.d0, r.a5);
     }
 
     /// `func_00C4DA`, a task's routine: the cells from `LOOK_AT` to
@@ -374,7 +374,8 @@ impl Game {
         let spared = self.read8(SPARED);
         self.write8(SPARED, spared | 0x01);
         self.write8(a6 + TASK_COUNT, 0x80);
-        let (x, _) = self.r_00053e(d6, ROUTINE_C544);
+        self.r_00053e(d6, ROUTINE_C544);
+        let x = false;
         let mut d0 = self.r_0034ce(d0);
         if d0 as u8 == 0 {
             d0 = low_byte(d0, 0x7F);
@@ -395,7 +396,7 @@ impl Game {
         if left != 0 {
             return;
         }
-        (r.x, r.c) = self.r_00053e(r.d6, ROUTINE_C568);
+        self.r_00053e(r.d6, ROUTINE_C568);
         let flags = self.read8(FLAGS);
         self.write8(FLAGS, flags | 0x08);
         (r.d0, r.a1, r.x, r.c) = self.r_00a51a(4, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);

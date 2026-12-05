@@ -80,13 +80,14 @@ impl Game {
     #[allow(clippy::too_many_arguments)]
     pub fn r_00555e(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32) -> bool {
         self.write8(DIRECTION, d0 as u8);
-        let (d0, _) = self.r_0015e6(a4);
+        let d0 = self.r_0015e6(a4);
         let direction = self.read8(DIRECTION);
         let (d0, _, x, no) = self.r_002c36(low_byte(d0, direction), a4);
         if no {
             return x;
         }
-        let (cell, x) = self.r_00167a();
+        let cell = self.r_00167a();
+        let x = false;
         let byte = self.read8(cell);
         let d0 = low_byte(d0, byte);
         if byte != 2 {
@@ -108,7 +109,8 @@ impl Game {
     /// No script calls it: reviewed by reading.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn r_0055a0(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, bool) {
-        let (d5, d6, sprite, task, x, failed) = self.r_001222(d4, d5, d6, a5, TASK_DEPTH, TASK_PRIORITY, TASK_ROUTINE);
+        let (d5, d6, sprite, task, failed) = self.r_001222(d4, d5, d6, a5, TASK_DEPTH, TASK_PRIORITY, TASK_ROUTINE);
+        let x = false;
         if failed {
             return (d0, d1, d5, d6, sprite, task, x);
         }
@@ -144,7 +146,7 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         r.d0 = self.r_0015f8(r.a6);
-        (r.a0, r.x) = self.r_00167a();
+        r.a0 = self.r_00167a();
         let byte = self.read8(r.a0);
         r.d0 = low_byte(r.d0, byte);
         if byte == 5 {
@@ -183,7 +185,7 @@ impl Game {
                 }
                 r.a0 = self.r_0019ac();
                 self.write8(r.a5 + SPRITE_FRAME, MOVING_FRAME);
-                (r.d0, r.x, r.c) = self.r_001b7e(r.a5, r.a6);
+                r.d0 = self.r_001b7e(r.a5, r.a6);
                 return;
             }
         }
@@ -205,22 +207,22 @@ impl Game {
 
     /// The task ends (`func_00121A`) on the family's registers.
     fn e_cell_task_ends(&mut self, r: &mut Regs) {
-        (r.d6, r.x, r.c) = self.r_00121a(r.d5, r.d6, r.x);
+        r.d6 = self.r_00121a(r.d5, r.d6);
     }
 
     /// `func_00560A` when the task can't move: stuck for `STUCK_FRAMES`
     /// frames (`STUCK` from now on, run at once).
     fn e_cell_task_stuck(&mut self, r: &mut Regs) {
         let current = self.read8(CURRENT_TASK);
-        (r.d6, r.a6, r.x) = self.r_0005f8(low_byte(r.d6, current));
+        (r.d6, r.a6) = self.r_0005f8(low_byte(r.d6, current));
         r.d5 = low_byte(r.d5, self.read8(SLOT_INDEX));
         r.a5 = self.read32(SLOT_ADDR);
         self.write8(r.a5 + SPRITE_FRAME, MOVING_FRAME);
         r.d0 = self.r_0015f8(r.a6);
-        (r.a0, r.x) = self.r_00167a();
+        r.a0 = self.r_00167a();
         r.a0 = self.r_0019ac();
         self.write8(r.a6 + TASK_COUNT, STUCK_FRAMES);
-        (r.x, r.c) = self.r_00053e(r.d6, STUCK);
+        self.r_00053e(r.d6, STUCK);
         self.r_0056ec(r);
     }
 
@@ -235,13 +237,13 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         r.d0 = self.r_0015f8(r.a6);
-        (r.a0, r.x) = self.r_00167a();
+        r.a0 = self.r_00167a();
         let byte = self.read8(r.a0);
         r.d0 = low_byte(r.d0, byte);
         if byte != 2 {
             return self.e_cell_task_ends(r);
         }
-        (r.d0, r.x, r.c) = self.r_001b7e(r.a5, r.a6);
+        r.d0 = self.r_001b7e(r.a5, r.a6);
         let left = self.read8(r.a6 + TASK_COUNT).wrapping_sub(1);
         self.write8(r.a6 + TASK_COUNT, left);
         if left != 0 {
@@ -274,7 +276,7 @@ impl Game {
         r.d1 = low_byte(r.d1, dy);
         let row = self.read8(CELL_Y).wrapping_add(dy);
         self.write8(CELL_Y, row);
-        (r.a0, r.x) = self.r_00167a();
+        r.a0 = self.r_00167a();
         let byte = self.read8(r.a0);
         r.d0 = low_byte(r.d0, byte);
         if byte == 2 {

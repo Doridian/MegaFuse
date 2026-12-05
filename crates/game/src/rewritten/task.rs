@@ -61,10 +61,6 @@ const FLAG_1B: u32 = 0x1B;
 /// A routine kept to be the task's routine again (`loc_000558`).
 const KEPT_ROUTINE: u32 = 0x1C;
 
-/// The flags a `func_0005F8` look-up leaves: X clear (the index x 4
-/// doesn't carry out of the word).
-const LOOKUP_X: bool = false;
-
 impl Game {
     /// The address of task `index`'s record.
     fn task(&mut self, index: u8) -> u32 {
@@ -114,7 +110,7 @@ impl Game {
 
     /// `func_0003E8`: `func_000404` with its arguments on the stack (the
     /// priority, a byte, then the routine).
-    pub fn r_0003e8(&mut self, d4: u32, d5: u32, d6: u32, priority: u8, routine: u32) -> (u32, u32, bool, bool) {
+    pub fn r_0003e8(&mut self, d4: u32, d5: u32, d6: u32, priority: u8, routine: u32) -> (u32, u32, bool) {
         self.r_000404(u32::from(priority), d4, d5, d6, routine)
     }
 
@@ -124,8 +120,8 @@ impl Game {
     /// the last task whose priority has bit 7 is ended for it (its slot
     /// freed, `func_000870`); if there is none, C is set and d6 is 0xFF.
     /// Gives back d6 (its low byte the new task's index), a6 (its
-    /// record), X and C.
-    pub fn r_000404(&mut self, d0: u32, _d4: u32, d5: u32, d6: u32, routine: u32) -> (u32, u32, bool, bool) {
+    /// record) and C.
+    pub fn r_000404(&mut self, d0: u32, _d4: u32, d5: u32, d6: u32, routine: u32) -> (u32, u32, bool) {
         let priority = d0 as u8;
         let made = self.read8(MADE);
         self.write8(MADE, made.wrapping_add(1));
@@ -163,7 +159,7 @@ impl Game {
                     }
                     index = self.read8(record + PREV);
                     if index == 0 {
-                        return (0xFF, record, LOOKUP_X, true);
+                        return (0xFF, record, true);
                     }
                 }
             }
@@ -196,8 +192,7 @@ impl Game {
         let count = self.read8(COUNT);
         self.write8(COUNT, count.wrapping_add(1));
         self.write8(NEW, index);
-        // X: the count's carry
-        ((d6 & !0xFF) | u32::from(index), record, count == 0xFF, false)
+        ((d6 & !0xFF) | u32::from(index), record, false)
     }
 
     /// `func_0004FE`: the head's routine.
@@ -212,54 +207,50 @@ impl Game {
 
     /// `func_000522`, the yield: the rest of the routine that calls it
     /// (from `resume`, its return address) is the running task's routine
-    /// from now on, and the routine returns at once (the unwind, the
-    /// last flag).  Gives back X and C (clear) too.
-    pub fn r_000522(&mut self, _d6: u32, resume: u32) -> (bool, bool, bool) {
+    /// from now on, and the routine returns at once (the unwind: always
+    /// true).
+    pub fn r_000522(&mut self, _d6: u32, resume: u32) -> bool {
         let current = self.read8(CURRENT);
         let record = self.task(current);
         self.write32(record + ROUTINE, resume);
-        (LOOKUP_X, false, true)
+        true
     }
 
     /// `func_00053E`: `routine` is the running task's routine from now
-    /// on.  Gives back X and C (clear).
-    pub fn r_00053e(&mut self, _d6: u32, routine: u32) -> (bool, bool) {
+    /// on.
+    pub fn r_00053e(&mut self, _d6: u32, routine: u32) {
         let current = self.read8(CURRENT);
         let record = self.task(current);
         self.write32(record + ROUTINE, routine);
-        (LOOKUP_X, false)
     }
 
     /// `loc_000558`: the routine kept in the task at `record` is its
-    /// routine again.  Gives back C (clear).
-    pub fn r_000558(&mut self, record: u32) -> bool {
+    /// routine again.
+    pub fn r_000558(&mut self, record: u32) {
         let routine = self.read32(record + KEPT_ROUTINE);
         self.write32(record + ROUTINE, routine);
-        false
     }
 
     /// `func_000560`: the running task ends (`func_000564`).  Gives back
-    /// d6 (its low byte the task's index), X and C.
-    pub fn r_000560(&mut self, d5: u32, d6: u32, x: bool) -> (u32, bool, bool) {
+    /// d6 (its low byte the task's index).
+    pub fn r_000560(&mut self, d5: u32, d6: u32) -> u32 {
         let d6 = (d6 & !0xFF) | u32::from(self.read8(CURRENT));
-        let (x, c) = self.r_000564(d5, d6, x);
-        (d6, x, c)
+        self.r_000564(d5, d6);
+        d6
     }
 
     /// `func_000564`: task `d6` (its low byte; none if negative) ends:
     /// out of the list, its record cleared.  If it is the one running,
-    /// the scheduler goes on from the one before.  Gives back X (the
-    /// count's borrow; `x` if no task ended) and C (clear).
-    pub fn r_000564(&mut self, _d5: u32, d6: u32, x: bool) -> (bool, bool) {
+    /// the scheduler goes on from the one before.
+    pub fn r_000564(&mut self, _d5: u32, d6: u32) {
         let index = d6 as u8;
-        if index & 0x80 != 0 {
-            return (x, false);
+        if index & 0x80 == 0 {
+            self.end_task(index);
         }
-        (self.end_task(index), false)
     }
 
-    /// Task `index` ends; true if the count was 0 (its borrow).
-    fn end_task(&mut self, index: u8) -> bool {
+    /// Task `index` ends.
+    fn end_task(&mut self, index: u8) {
         let record = self.task(index);
         self.write8(record + FLAG_1B, 0);
         let prev = self.read8(record + PREV);
@@ -279,7 +270,6 @@ impl Game {
         self.write8(record + PREV, 0);
         self.write8(record + NEXT, 0);
         self.write32(record + NEXT_ADDR, 0);
-        count == 0
     }
 
     /// `func_0005C0`, the scheduler: each task's routine in turn, from
@@ -296,7 +286,7 @@ impl Game {
             let record = self.task(index);
             let routine = self.read32(record + ROUTINE);
             let slot = self.read8(record + SLOT);
-            let (_, slot_addr, _) = self.r_000b5a(u32::from(slot));
+            let (_, slot_addr) = self.r_000b5a(u32::from(slot));
             self.write8(SLOT_INDEX, slot);
             self.write32(SLOT_ADDR, slot_addr);
             regs.d0 = 0;
@@ -337,46 +327,49 @@ impl Game {
         (d4, a4)
     }
 
-    /// `func_0006F6`: task `d6`'s routine; d6 is kept.  Gives back X.
-    pub fn r_0006f6(&mut self, d6: u32, routine: u32) -> (u32, bool) {
+    /// `func_0006F6`: task `d6`'s routine; d6 is kept.
+    pub fn r_0006f6(&mut self, d6: u32, routine: u32) -> u32 {
         let record = self.task(d6 as u8);
         self.write32(record + ROUTINE, routine);
-        (d6, LOOKUP_X)
+        d6
     }
     /// `func_00121A`: the running task ends (`func_000560`) and its
-    /// sprite record is freed (`func_000890`).  Gives back d6, X and C.
-    pub fn r_00121a(&mut self, d5: u32, d6: u32, x: bool) -> (u32, bool, bool) {
-        let (d6, x, _) = self.r_000560(d5, d6, x);
-        let c = self.r_000890();
-        (d6, x, c)
+    /// sprite record is freed (`func_000890`).  Gives back d6.
+    pub fn r_00121a(&mut self, d5: u32, d6: u32) -> u32 {
+        let d6 = self.r_000560(d5, d6);
+        self.r_000890();
+        d6
     }
 
     /// `func_001212` (a task's routine): unless `func_001BB4` says to
     /// stop here, the task's kept routine is its routine again
-    /// (`loc_000558`).  Gives back C.
+    /// (`loc_000558`).  Gives back C (clear).
     pub fn r_001212(&mut self, regs: &mut Regs) {
         let (c, stop) = self.r_001bb4();
-        regs.c = if stop { c } else { self.r_000558(regs.a6) };
+        if !stop {
+            self.r_000558(regs.a6);
+        }
+        regs.c = c;
     }
 
     /// `func_001222`: a task running `routine` at `priority`
     /// (`func_000404`) with a sprite record at `depth` (`func_000796`),
     /// its frame 0, the task's byte 3 its index; C set if either can't
     /// be had (the task ended again).  Gives back d5 and a5 (the
-    /// sprite's index and record), d6 and a6 (the task's), X and C.
+    /// sprite's index and record), d6 and a6 (the task's) and C.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_001222(&mut self, d4: u32, d5: u32, d6: u32, a5: u32, depth: u8, priority: u8, routine: u32) -> (u32, u32, u32, u32, bool, bool) {
+    pub fn r_001222(&mut self, d4: u32, d5: u32, d6: u32, a5: u32, depth: u8, priority: u8, routine: u32) -> (u32, u32, u32, u32, bool) {
         /// The sprite record's frame, and the long written at its y.
         const FRAME: u32 = 0x04;
         const Y: u32 = 0x0A;
-        let (d6, task, x, failed) = self.r_000404(u32::from(priority), d4, d5, d6, routine);
+        let (d6, task, failed) = self.r_000404(u32::from(priority), d4, d5, d6, routine);
         if failed {
-            return (d5, d6, a5, task, x, true);
+            return (d5, d6, a5, task, true);
         }
-        let (d5, sprite, x, failed) = self.r_000796(u32::from(depth), d5, a5, x);
+        let (d5, sprite, failed) = self.r_000796(u32::from(depth), d5, a5);
         if failed {
-            let (x, _) = self.r_000564(d5, d6, x);
-            return (d5, d6, sprite, task, x, true);
+            self.r_000564(d5, d6);
+            return (d5, d6, sprite, task, true);
         }
         self.write8(task + SLOT, d5 as u8);
         self.write8(sprite + FRAME, 0);
@@ -384,7 +377,7 @@ impl Game {
         self.write32(sprite + Y, 0x100);
         self.write8(task + 0x12, 0);
         self.write8(task + 0x13, 0);
-        (d5, d6, sprite, task, x, false)
+        (d5, d6, sprite, task, false)
     }
 }
 
@@ -409,14 +402,14 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
             )
         }
         0x000404 => {
-            (regs.d6, regs.a6, regs.x, regs.c) =
+            (regs.d6, regs.a6, regs.c) =
                 game.r_000404(regs.d0, regs.d4, regs.d5, regs.d6, regs.a0)
         }
         0x0004FE => game.r_0004fe(regs.a0),
         0x000510 => game.r_000510(regs.a0),
-        0x000558 => regs.c = game.r_000558(regs.a6),
-        0x000560 => (regs.d6, regs.x, regs.c) = game.r_000560(regs.d5, regs.d6, regs.x),
-        0x000564 => (regs.x, regs.c) = game.r_000564(regs.d5, regs.d6, regs.x),
+        0x000558 => game.r_000558(regs.a6),
+        0x000560 => regs.d6 = game.r_000560(regs.d5, regs.d6),
+        0x000564 => game.r_000564(regs.d5, regs.d6),
         0x0005C0 => {
             (
                 regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d6, regs.d7, regs.a3, regs.a4,
@@ -427,9 +420,9 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         }
         0x00060A => (regs.d5, regs.a5) = game.r_00060a(regs.d5),
         0x00061C => (regs.d4, regs.a4) = game.r_00061c(regs.d4),
-        0x0006F6 => (regs.d6, regs.x) = game.r_0006f6(regs.d6, regs.a0),
+        0x0006F6 => regs.d6 = game.r_0006f6(regs.d6, regs.a0),
         0x001212 => game.r_001212(regs),
-        0x00121A => (regs.d6, regs.x, regs.c) = game.r_00121a(regs.d5, regs.d6, regs.x),
+        0x00121A => regs.d6 = game.r_00121a(regs.d5, regs.d6),
         _ => return false,
     }
     true

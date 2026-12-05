@@ -74,7 +74,7 @@ const SPRITE_X_LOW: u32 = 0x09;
 impl Game {
     /// `func_001B7E` with the registers: the task's sprite placed.
     fn y_put(&mut self, r: &mut Regs) {
-        (r.d0, r.x, r.c) = self.r_001b7e(r.a5, r.a6);
+        r.d0 = self.r_001b7e(r.a5, r.a6);
     }
 
     /// `func_01A7EC`, a task: ends (`func_01A85E`) once `SEQ_STATE` is
@@ -132,8 +132,9 @@ impl Game {
 
     /// `loc_01A85E`: the running task ends (`func_000560`).  Gives back
     /// d6, X and C.
-    pub fn r_01a85e(&mut self, d5: u32, d6: u32, x: bool) -> (u32, bool, bool) {
-        self.r_000560(d5, d6, x)
+    pub fn r_01a85e(&mut self, d5: u32, d6: u32, _x: bool) -> (u32, bool, bool) {
+        let d6 = self.r_000560(d5, d6);
+        (d6, false, false)
     }
 
     /// `func_01A864`, a task: `func_01A8E2` next with its counts 0, and
@@ -175,9 +176,10 @@ impl Game {
 
     /// `func_01A8CA`: the task's sprite record (`func_000890`) and the
     /// task end (`func_000560`).  Gives back d6, X and C.
-    pub fn r_01a8ca(&mut self, d5: u32, d6: u32, x: bool) -> (u32, bool, bool) {
+    pub fn r_01a8ca(&mut self, d5: u32, d6: u32, _x: bool) -> (u32, bool, bool) {
         self.r_000890();
-        self.r_000560(d5, d6, x)
+        let d6 = self.r_000560(d5, d6);
+        (d6, false, false)
     }
 
     /// `func_01A8E2`, a task: waits for `ARRIVED`; ends (`func_01A85E`)

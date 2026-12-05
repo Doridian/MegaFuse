@@ -293,7 +293,7 @@ impl Game {
         let r = regs;
         r.unwound = false;
         self.r_007dfa();
-        r.c = self.r_000296(BACKDROP);
+        self.r_000296(BACKDROP);
         (r.d1, r.a1, r.a2) = self.r_01041a(r.d1);
         self.r_010268(r.d0);
         self.write8(CLEARED_6A, 0);

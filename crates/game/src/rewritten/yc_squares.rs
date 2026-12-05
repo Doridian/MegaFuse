@@ -136,7 +136,7 @@ impl Game {
         }
         r.d0 = low_byte(r.d0, SOUND);
         self.r_0034b6(r.d0);
-        (r.d6, r.x, r.c) = self.r_000560(r.d5, r.d6, r.x);
+        r.d6 = self.r_000560(r.d5, r.d6);
     }
 
     /// `func_0193BA` (a task's routine): the row cleared, and on
@@ -170,18 +170,18 @@ impl Game {
         let cell_y = row.wrapping_add(row).wrapping_add(2);
         r.d0 = low_byte(r.d0, cell_y);
         self.write8(CELL_Y, cell_y);
-        (r.d6, r.a6, r.x, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, SQUARE_PRIORITY, SQUARE_TASK);
+        (r.d6, r.a6, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, SQUARE_PRIORITY, SQUARE_TASK);
         // the first sprite's depth: !(y + CELL_TOP) & 0xFE | 2
         let (y, carry) = (self.read8(CELL_Y) << 4).overflowing_add(CELL_TOP);
         r.x = carry;
         r.d0 = low_byte(r.d0, (!y & 0xFE) | 2);
-        (r.d5, r.a5, r.x, r.c) = self.r_000796(r.d0, r.d5, r.a5, r.x);
+        (r.d5, r.a5, r.c) = self.r_000796(r.d0, r.d5, r.a5);
         self.write8(r.a6 + TASK_SPRITE, r.d5 as u8);
         self.write8(r.a5 + SPRITE_FRAME, FIRST_FRAME);
         self.write8(r.a5 + SPRITE_FLAGS, SPRITE_FLAGS_84);
         self.write16(r.a5 + SPRITE_Y, FIRST_Y);
         r.d0 = low_byte(r.d0, SECOND_DEPTH);
-        (r.d5, r.a5, r.x, r.c) = self.r_000796(r.d0, r.d5, r.a5, r.x);
+        (r.d5, r.a5, r.c) = self.r_000796(r.d0, r.d5, r.a5);
         self.write8(r.a6 + TASK_SPRITE_2, r.d5 as u8);
         self.write8(r.a5 + SPRITE_FRAME, SECOND_FRAME);
         self.write8(r.a5 + SPRITE_FLAGS, SPRITE_FLAGS_84);
@@ -195,7 +195,7 @@ impl Game {
         self.write8(r.a6 + TASK_Y, y);
         self.write8(r.a5 + SPRITE_Y_LOW, y);
         r.d6 = low_byte(r.d6, self.read8(CURRENT_TASK));
-        (r.d6, r.a6, r.x) = self.r_0005f8(r.d6);
+        (r.d6, r.a6) = self.r_0005f8(r.d6);
         let (column, carry) = self.read8(r.a6 + TASK_COLUMN).overflowing_add(1);
         self.write8(r.a6 + TASK_COLUMN, column);
         r.x = carry;
@@ -215,7 +215,7 @@ impl Game {
         if self.yc_waiting(r) {
             return;
         }
-        (r.x, r.c) = self.r_00053e(r.d6, ROW_START);
+        self.r_00053e(r.d6, ROW_START);
         let (row, carry) = self.read8(r.a6 + TASK_ROW).overflowing_add(1);
         self.write8(r.a6 + TASK_ROW, row);
         r.x = carry;
@@ -223,7 +223,7 @@ impl Game {
             r.c = row < ROWS;
             return;
         }
-        (r.d6, r.x, r.c) = self.r_000560(r.d5, r.d6, r.x);
+        r.d6 = self.r_000560(r.d5, r.d6);
     }
 
     /// `func_01954E` (a task's routine): while `TASK_DROP` isn't 0 it
@@ -297,12 +297,12 @@ impl Game {
         self.write8(CELL_Y, cell_y);
         (r.d0, r.a0) = self.r_0195fc();
         r.d0 = low_byte(r.d0, self.read8(r.a6 + TASK_SPRITE_2));
-        r.x = self.r_000870(r.d0, r.d5);
+        self.r_000870(r.d0, r.d5);
         r.d5 = low_byte(r.d5, self.read8(r.a6 + TASK_SPRITE));
-        (r.d5, r.a5, r.x) = self.r_000b5a(r.d5);
+        (r.d5, r.a5) = self.r_000b5a(r.d5);
         self.write8(SLOT_INDEX, r.d5 as u8);
         self.write32(SLOT_ADDR, r.a5);
-        (r.d6, r.x, r.c) = self.r_00121a(r.d5, r.d6, r.x);
+        r.d6 = self.r_00121a(r.d5, r.d6);
         r.unwound = false;
     }
 }

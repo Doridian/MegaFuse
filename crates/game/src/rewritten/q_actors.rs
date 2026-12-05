@@ -86,7 +86,7 @@ impl Game {
     /// Gives back its Z.
     fn q_animate(&mut self, r: &mut Regs) -> bool {
         let z;
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, z, r.c) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4, r.x);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, z, r.c) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4);
         z
     }
 
@@ -204,8 +204,10 @@ impl Game {
     /// No script calls it: reviewed by reading.
     #[allow(clippy::too_many_arguments)]
     pub fn r_0123bc(&mut self, d1: u32, a4: u32, a5: u32) -> (u32, u32, bool, bool) {
-        let (d0, d1, _, _) = self.r_001b32(d1, a4, a5);
-        let (d0, x, c) = self.r_001b50(d0, a4, a5);
+        let (d0, d1) = self.r_001b32(d1, a4, a5);
+        let d0 = self.r_001b50(d0, a4, a5);
+        let x = false;
+        let c = false;
         (d0, d1, x, c)
     }
 
@@ -331,7 +333,7 @@ impl Game {
     pub fn r_012482(&mut self, regs: &mut Regs) {
         let r = regs;
         self.write16(VELOCITY_Y, 0x100);
-        (r.d0, r.d1, r.x) = self.r_0019da(r.d0, r.d1, r.a4);
+        (r.d0, r.d1) = self.r_0019da(r.d0, r.d1, r.a4);
         self.q_animate(r);
         self.q_count_place(r);
         r.unwound = false;
@@ -355,7 +357,7 @@ impl Game {
     pub fn r_0124a0(&mut self, regs: &mut Regs) {
         let r = regs;
         self.q_animate(r);
-        (r.d0, r.d1, r.x, r.c) = self.r_001b32(r.d1, r.a4, r.a5);
+        (r.d0, r.d1) = self.r_001b32(r.d1, r.a4, r.a5);
         r.unwound = false;
     }
 
@@ -486,7 +488,7 @@ impl Game {
             self.write32(r.a4 + OBJ_ROUTINE, ANIMATING_0125BA);
             self.write32(r.a4 + OBJ_ANIM, ANIM_125E4);
         }
-        (r.d0, r.d1, r.x, r.c) = self.r_001b32(r.d1, r.a4, r.a5);
+        (r.d0, r.d1) = self.r_001b32(r.d1, r.a4, r.a5);
         r.unwound = false;
     }
 

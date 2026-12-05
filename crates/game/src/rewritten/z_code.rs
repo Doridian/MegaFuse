@@ -192,11 +192,11 @@ impl Game {
     /// digit, flags 0x80.  Gives back d0 (0x1E, its low byte the last
     /// frame), d3 (its low word 4), d5 and a5 (the last record), a0
     /// (`SHOWN`), X and C (clear).
-    pub fn r_01bb9a(&mut self, d3: u32, d5: u32, a5: u32, x: bool) -> (u32, u32, u32, u32, u32, bool, bool) {
-        let (mut d0, mut d5, mut a0, mut a5, mut x) = (0, d5, 0, a5, x);
+    pub fn r_01bb9a(&mut self, d3: u32, d5: u32, a5: u32, _x: bool) -> (u32, u32, u32, u32, u32, bool, bool) {
+        let (mut d0, mut d5, mut a0, mut a5) = (0, d5, 0, a5);
         for i in 0..4u8 {
             d0 = u32::from(DIGIT_DEPTH);
-            (d5, a5, _, _) = self.r_000796(d0, d5, a5, x);
+            (d5, a5, _) = self.r_000796(d0, d5, a5);
             let value = self.read8(SHOWN_X + u32::from(i));
             self.write8(a5 + SPRITE_X_LOW, value);
             self.write8(a5 + SPRITE_X_HIGH, 0);
@@ -208,7 +208,6 @@ impl Game {
             self.write8(a5 + SPRITE_FRAME, frame);
             self.write8(a5 + SPRITE_PALETTE, 0);
             self.write8(a5 + SPRITE_FLAGS, 0x80);
-            x = false;
         }
         // the count's add (to 4) carries nothing
         (d0, low_word(d3, 4), d5, a0, a5, false, false)
@@ -264,7 +263,7 @@ impl Game {
         } else if pressed & 0x10 != 0 {
             r.d0 = 4;
             (r.d0, r.a1, r.x, r.c) = self.r_00a51a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
-            (r.x, r.c) = self.r_00053e(r.d6, R_01C016);
+            self.r_00053e(r.d6, R_01C016);
         } else if pressed & 0xE0 != 0 {
             self.z_check(r);
         }
@@ -302,13 +301,13 @@ impl Game {
             self.write8(RESULT_956C, 1);
             self.write8(RETRY, 0);
             self.write8(RESULT_956D, 0);
-            (r.x, r.c) = self.r_00053e(r.d6, R_01C0D8);
-            r.c = self.r_000890();
+            self.r_00053e(r.d6, R_01C0D8);
+            self.r_000890();
             return;
         }
         r.d0 = low_byte(r.d0, SOUND_REFUSED);
         self.r_0034b6(r.d0);
-        (r.x, _) = self.r_00053e(r.d6, R_01BFC2);
+        self.r_00053e(r.d6, R_01BFC2);
         self.r_000890();
         self.write8(RESULT_956C, 0);
         self.write8(RETRY, 0);
@@ -380,9 +379,9 @@ impl Game {
         if self.read8(RETRY) == 0 {
             return;
         }
-        (r.x, r.c) = self.r_00053e(r.d6, R_01BD36);
+        self.r_00053e(r.d6, R_01BD36);
         r.d0 = u32::from(CURSOR_DEPTH);
-        (r.d5, r.a5, r.x, r.c) = self.r_000796(r.d0, r.d5, r.a5, r.x);
+        (r.d5, r.a5, r.c) = self.r_000796(r.d0, r.d5, r.a5);
         self.write8(r.a6 + TASK_SPRITE, r.d5 as u8);
         self.write8(r.a5 + SPRITE_FRAME, CURSOR_FRAME);
         let x = self.z_cursor_x(r);

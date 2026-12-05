@@ -227,7 +227,7 @@ impl Game {
         if self.restarted.is_some() {
             return;
         }
-        (r.x, r.c) = self.r_00053e(r.d6, MENU);
+        self.r_00053e(r.d6, MENU);
     }
 
     /// `func_01124A`: `p_back_to_menu`.
@@ -254,7 +254,7 @@ impl Game {
         }
         r.a0 = SCREEN_5_TASK;
         r.d0 = u32::from(TASK_PRIORITY);
-        (r.d6, r.a6, r.x, r.c) = self.r_000404(r.d0, r.d4, r.d5, r.d6, r.a0);
+        (r.d6, r.a6, r.c) = self.r_000404(r.d0, r.d4, r.d5, r.d6, r.a0);
         self.write8(r.a6 + TASK_COUNT, 0);
         self.write16(TILE, 0xA050);
         self.write16(TILE_2, 0xA0B2);
@@ -309,7 +309,7 @@ impl Game {
             x = carry;
             let ipl = self.ipl();
             self.set_ipl(7);
-            let (command, _) = self.r_000282(low_word(d0, second));
+            let command = self.r_000282(low_word(d0, second));
             self.write32(CONTROL, command);
             self.write16(DATA, d1 as u16);
             let command = command.wrapping_add(NEXT_ROW);
@@ -352,7 +352,7 @@ impl Game {
             ..Regs::default()
         };
         loop {
-            (_, r.a4, r.x) = self.r_001cfa(r.d4);
+            (_, r.a4) = self.r_001cfa(r.d4);
             let index = (r.d4 as u8).wrapping_mul(2) as i8;
             let word = self.read16(OBJECT_LIST_WORDS.wrapping_add(i32::from(index) as u32));
             self.write16(OBJECT_LIST_WORD, word);
@@ -413,8 +413,8 @@ impl Game {
         self.write8(GAME_A93A, 1);
         self.write8(GAME_9548, 0);
         (r.d0, r.d1, r.d6, r.a0, r.a6) = self.r_0003da(r.d2, r.d3, r.d4, r.d5, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
-        (r.d0, r.d1, r.a0, r.x) = self.r_000704(r.d0);
-        (r.d6, r.a6, r.x) = self.r_001c56(r.d4, r.d5, r.d6);
+        (r.d0, r.d1, r.a0) = self.r_000704(r.d0);
+        (r.d6, r.a6) = self.r_001c56(r.d4, r.d5, r.d6);
         (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x, r.c) =
             self.r_0099e6(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x);
     }
@@ -435,7 +435,7 @@ impl Game {
         }
         r.a0 = SCREEN_7_TASK;
         r.d0 = u32::from(TASK_PRIORITY);
-        (r.d6, r.a6, r.x, r.c) = self.r_000404(r.d0, r.d4, r.d5, r.d6, r.a0);
+        (r.d6, r.a6, r.c) = self.r_000404(r.d0, r.d4, r.d5, r.d6, r.a0);
         self.write16(r.a6 + TASK_WORD, 0x2D0);
         r.d0 = low_byte(r.d0, SOUND_7);
         self.r_0034b6(r.d0);
@@ -462,7 +462,7 @@ impl Game {
         }
         if !self.p_buttons(r, Self::r_0102b6, BUTTONS) {
             self.write16(VELOCITY_X, 0xFF00);
-            (r.d0, r.d1, r.x, _, _) = self.r_001a88(r.d0, r.d1, r.a6);
+            (r.d0, r.d1, _) = self.r_001a88(r.d0, r.d1, r.a6);
             r.c = false;
             if self.read16(r.a6 + TASK_WORD) != 0 {
                 return;
@@ -488,7 +488,7 @@ impl Game {
         if self.read8(FLAGS) & BY_SIDE != 0 {
             self.r_00b126(d1, d4);
             let d4 = low_byte(d4, self.read8(SORTED));
-            let (_, a4, _) = self.r_001cfa(d4);
+            let (_, a4) = self.r_001cfa(d4);
             self.write16(AT, 0xE48E);
             let (d0, d1, _, a6) = self.r_01174c(d0, d1, d3, a0, a4, a6);
             self.write16(AT, 0xE88E);
@@ -496,7 +496,7 @@ impl Game {
             let d0 = low_word(d0, objects as i8 as u16);
             let offset = (i32::from(objects as i8) - 1) as u32;
             let d4 = low_byte(d4, self.read8(SORTED.wrapping_add(offset)));
-            let (_, a4, _) = self.r_001cfa(d4);
+            let (_, a4) = self.r_001cfa(d4);
             let (d0, d1, a0, _) = self.r_01174c(d0, d1, d3, SORTED, a4, a6);
             return (d0, d1, d3, d4, a0);
         }
@@ -505,7 +505,7 @@ impl Game {
         d3 = low_word(d3, 0);
         loop {
             d4 = low_word(d4, d3 as u16);
-            let (_, a4, _) = self.r_001cfa(d4);
+            let (_, a4) = self.r_001cfa(d4);
             (d0, d1, a0, a6) = self.r_01174c(d0, d1, d3, a0, a4, a6);
             self.write8(AT_LOW, 0x0E);
             let at = self.read8(AT).wrapping_add(2);
@@ -589,7 +589,7 @@ impl Game {
         if self.p_load(r, LIST_8) {
             return;
         }
-        (r.d6, r.a6, r.x, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, TASK_PRIORITY, SCREEN_8_TASK);
+        (r.d6, r.a6, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, TASK_PRIORITY, SCREEN_8_TASK);
         self.p_show(r);
         const TEXTS: [(u32, u16); 6] =
             [(0x0D9152, 0x68), (0x0D915A, 0x69), (0x0D9162, 0x6A), (0x0D916C, 0x6C), (0x0D9174, 0x6D), (0x0D917C, 0x6E)];

@@ -38,8 +38,8 @@ fn low_word(reg: u32, w: u16) -> u32 {
 
 impl Game {
     /// `func_000FBE`: map cell `d0` (its low byte) drawn (`func_000FDA`).
-    /// Gives back d0, X and C as that leaves them.
-    pub fn r_000fbe(&mut self, d0: u32) -> (u32, bool, bool) {
+    /// Gives back d0 as that leaves it.
+    pub fn r_000fbe(&mut self, d0: u32) -> u32 {
         let by_cell = ((d0 as u16) & 0xFF) << 3;
         let tiles = (by_cell as i16 as u32).wrapping_add(self.read32(CELLS));
         self.r_000fda(d0, tiles)
@@ -47,19 +47,13 @@ impl Game {
 
     /// `func_000FDA`: a cell's 4 tile words from `tiles`, two on a line
     /// and two on the next, at `COLUMN` and `ROW`, interrupts masked.
-    /// Gives back d0 (the second line's VRAM write command), X (the
-    /// carry of its address) and C (clear).
-    pub fn r_000fda(&mut self, d0: u32, tiles: u32) -> (u32, bool, bool) {
+    /// Gives back d0 (the second line's VRAM write command).
+    pub fn r_000fda(&mut self, d0: u32, tiles: u32) -> u32 {
         let column = u16::from(self.read8(COLUMN));
         let at = column.wrapping_add(self.read16(ROW)).wrapping_mul(2).wrapping_add(PLANE);
-        let mut x = false;
         let mut d0 = d0;
         for (line, from) in [(0u16, tiles), (0x80, tiles + 4)] {
-            let (at, carry) = at.overflowing_add(line);
-            if line != 0 {
-                x = carry;
-            }
-            d0 = self.r_000282(low_word(d0, at)).0;
+            d0 = self.r_000282(low_word(d0, at.wrapping_add(line)));
             let ipl = self.ipl();
             self.set_ipl(7);
             self.write32(CONTROL, d0);
@@ -69,14 +63,14 @@ impl Game {
             self.write16(DATA, second);
             self.set_ipl(ipl);
         }
-        (d0, x, false)
+        d0
     }
 
-    /// `func_0010D6`: the map's cell at `MAP_AT` drawn.  Gives back X.
-    pub fn r_0010d6(&mut self, d0: u32) -> bool {
+    /// `func_0010D6`: the map's cell at `MAP_AT` drawn.
+    pub fn r_0010d6(&mut self, d0: u32) {
         let at = self.read32(MAP_AT);
         let cell = self.read8(at.wrapping_add(MAP));
-        self.r_000fbe((d0 & !0xFF) | u32::from(cell)).1
+        self.r_000fbe((d0 & !0xFF) | u32::from(cell));
     }
 
     /// `func_0010EC`: the rows' tables: each row's offset (0x80 more
@@ -113,9 +107,9 @@ impl Game {
 /// (`Game::call_by_address`).  False when no routine here is at `entry`.
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
-        0x000FBE => (regs.d0, regs.x, regs.c) = game.r_000fbe(regs.d0),
-        0x000FDA => (regs.d0, regs.x, regs.c) = game.r_000fda(regs.d0, regs.a3),
-        0x0010D6 => regs.x = game.r_0010d6(regs.d0),
+        0x000FBE => regs.d0 = game.r_000fbe(regs.d0),
+        0x000FDA => regs.d0 = game.r_000fda(regs.d0, regs.a3),
+        0x0010D6 => game.r_0010d6(regs.d0),
         0x0010EC => game.r_0010ec(),
         0x001278 => game.r_001278(),
         _ => return false,

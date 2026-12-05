@@ -63,15 +63,15 @@ impl Game {
         }
         (r.x, r.c) = self.r_0099a2(r.d4);
         (r.d0, r.d1, r.d6, r.a0, r.a6) = self.r_0003da(r.d2, r.d3, r.d4, r.d5, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
-        (r.d0, r.d1, r.a0, r.x) = self.r_000704(r.d0);
-        (r.d6, r.a6, r.x) = self.r_001c56(r.d4, r.d5, r.d6);
+        (r.d0, r.d1, r.a0) = self.r_000704(r.d0);
+        (r.d6, r.a6) = self.r_001c56(r.d4, r.d5, r.d6);
         self.r_0002e6();
         let stage = self.read8(STAGE);
         self.write8(STAGE, stage.wrapping_add(1));
         (r.d0, r.d1, r.x) = self.r_009966(r.d0, r.d1);
-        (r.d0, r.d1, r.d6, r.a6, r.x) = self.r_000e3e(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x) =
-            self.r_000e9e(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x);
+        (r.d0, r.d1, r.d6, r.a6) = self.r_000e3e(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
+            self.r_000e9e(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
         if self.restarted.is_some() {
             return;
         }
@@ -100,8 +100,9 @@ impl Game {
     /// and C.
     #[allow(clippy::too_many_arguments)]
     pub fn r_00d074(&mut self, a5: u32, a6: u32) -> (u32, bool, bool) {
-        let (d0, _, _) = self.r_001b7e(a5, a6);
-        self.r_001b5c(d0, a5)
+        let d0 = self.r_001b7e(a5, a6);
+        let d0 = self.r_001b5c(d0, a5);
+        (d0, false, false)
     }
 
     /// `func_00E29E`, a task's routine: while bit 0 of `FLAGS` is clear,
@@ -112,7 +113,7 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         if self.read8(FLAGS) & 1 == 0 {
-            (r.x, r.c) = self.r_00053e(r.d6, BLINK);
+            self.r_00053e(r.d6, BLINK);
             self.ya_call(r, Game::r_00e2b4);
             return;
         }

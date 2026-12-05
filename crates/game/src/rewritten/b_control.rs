@@ -103,7 +103,8 @@ impl Game {
     pub fn r_00211c(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, d7: u32, a0: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, bool) {
         let (mut d0, mut d1, mut d5, mut d7, mut a0, mut a5) = (d0, d1, d5, d7, a0, a5);
         let index = self.read8(WALKER);
-        let (mut d4, a4, mut x) = self.r_001cfa(low_byte(d4, index));
+        let (mut d4, a4) = self.r_001cfa(low_byte(d4, index));
+        let mut x = false;
         let arg = self.read8(a4 + OBJ_2E);
         self.write8(ARG_A934, arg);
         self.write8(ARG_A935, 0x98);
@@ -169,7 +170,8 @@ impl Game {
         self.call_family_25(routine, &mut regs);
         let (mut d0, d1) = (regs.d0, regs.d1);
         let index = self.read8(WALKER);
-        let (d4, _, mut x) = self.r_001cfa(low_byte(regs.d4, index));
+        let (d4, _) = self.r_001cfa(low_byte(regs.d4, index));
+        let x = false;
         let mut d4 = ext(d4);
         let mut a0 = if self.read8(at(EFFECT_LEFT, d4)) != 0 {
             EFFECT_LEFT
@@ -182,7 +184,7 @@ impl Game {
         let current = self.read32(CURRENT_ADDR);
         self.write8(current + OBJ_00, 0);
         let c;
-        (d0, x, c) = self.r_00190a(current, x);
+        (d0, c) = self.r_00190a(current);
         let n = self.read8(current + OBJ_00);
         self.write8(current + OBJ_00, n.wrapping_add(1));
         if !c {
@@ -197,7 +199,7 @@ impl Game {
         if self.read8(at(EFFECT, d0)) == 0 {
             self.r_0034b6(low_byte(d0, 0x2B));
             let index = self.read8(WALKER);
-            (d4, _, x) = self.r_001cfa(low_byte(d4, index));
+            (d4, _) = self.r_001cfa(low_byte(d4, index));
             for table in [EFFECT, EFFECT_COUNT, EFFECT_LEFT] {
                 let b = self.read8(at(table, d4));
                 self.write8(at(table, d0), b);
@@ -246,7 +248,7 @@ impl Game {
             return;
         }
         let index = self.read8(WALKER);
-        let (d4, walker, _) = self.r_001cfa(low_byte(regs.d4, index));
+        let (d4, walker) = self.r_001cfa(low_byte(regs.d4, index));
         regs.d4 = d4;
         if self.read8(walker + OBJ_FLAGS) & (1 << 4) != 0 {
             return;

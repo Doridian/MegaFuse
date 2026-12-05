@@ -161,8 +161,8 @@ impl Game {
         let byte = self.read8(kind + KIND_BYTE);
         let made = self.read8(MADE);
         self.write8(MADE, made.wrapping_add(1));
-        let (d4, obj, x) = self.r_001cfa(low_byte(d4, made.wrapping_add(6)));
-        let (_, d5, a5, _) = self.r_0012a0(low_byte(kind, byte), d5, obj, a5, x);
+        let (d4, obj) = self.r_001cfa(low_byte(d4, made.wrapping_add(6)));
+        let (_, d5, a5, _) = self.r_0012a0(low_byte(kind, byte), d5, obj, a5);
         self.write8(a5 + SPRITE_FLAGS, 1);
         self.write8(obj + OBJ_0F, 0);
         self.r_001852(obj);
@@ -192,8 +192,8 @@ impl Game {
         self.write32(OBJ_INIT_2, ROUTINE_706C);
         let made = self.read8(MADE);
         self.write8(MADE, made.wrapping_add(1));
-        let (d4, obj, x) = self.r_001cfa(low_byte(d4, made.wrapping_add(6)));
-        let (_, d5, a5, _) = self.r_0012a0(d0, d5, obj, a5, x);
+        let (d4, obj) = self.r_001cfa(low_byte(d4, made.wrapping_add(6)));
+        let (_, d5, a5, _) = self.r_0012a0(d0, d5, obj, a5);
         self.write8(a5 + SPRITE_FLAGS, 4);
         self.write8(obj + OBJ_0F, 0);
         self.r_001852(obj);

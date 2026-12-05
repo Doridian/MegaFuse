@@ -182,7 +182,7 @@ impl Game {
     /// (`func_00130E`), the timer and step cleared, its first frame
     /// (`func_001336`).
     fn zd_restart(&mut self, r: &mut Regs) {
-        (r.a0, r.x, r.c) = self.r_00130e(r.d0, r.a4);
+        r.a0 = self.r_00130e(r.d0, r.a4);
         self.write8(r.a4 + OBJ_TIMER, 0);
         self.write8(r.a4 + OBJ_STEP, 0);
         self.zd_animate(r);
@@ -190,12 +190,12 @@ impl Game {
 
     /// `func_001336` on the family's registers.
     fn zd_animate(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, _, r.c) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4, r.x);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, _, r.c) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4);
     }
 
     /// `func_001B32` on the family's registers.
     fn zd_place(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.x, r.c) = self.r_001b32(r.d1, r.a4, r.a5);
+        (r.d0, r.d1) = self.r_001b32(r.d1, r.a4, r.a5);
     }
 
     /// An object made (`func_001456`, `func_0012A0`) with the
@@ -205,13 +205,13 @@ impl Game {
     /// record's.
     fn zd_make(&mut self, r: &mut Regs, flags: u8) -> bool {
         let none;
-        (r.d0, r.x, none) = self.r_001456(r.d0);
+        (r.d0, none) = self.r_001456(r.d0);
         r.c = none;
         if none {
             return false;
         }
-        (r.d4, r.a4, r.x) = self.r_001cfa(low_byte(r.d4, r.d0 as u8));
-        (r.d0, r.d5, r.a5, r.x) = self.r_0012a0(r.d0, r.d5, r.a4, r.a5, r.x);
+        (r.d4, r.a4) = self.r_001cfa(low_byte(r.d4, r.d0 as u8));
+        (r.d0, r.d5, r.a5, r.x) = self.r_0012a0(r.d0, r.d5, r.a4, r.a5);
         self.write8(r.a5 + SPRITE_FRAME, 0);
         self.write8(r.a4 + OBJ_0F, 0x21);
         self.write8(r.a5 + SPRITE_FLAGS, flags);
@@ -231,7 +231,7 @@ impl Game {
             r.c = count < 0x17;
             return;
         }
-        (r.d6, r.x, r.c) = self.r_000560(r.d5, r.d6, r.x);
+        r.d6 = self.r_000560(r.d5, r.d6);
         r.d0 = low_byte(r.d0, THROW_SOUND);
         self.r_0034b6(r.d0);
         let sides = self.read8(SIDES);
@@ -269,7 +269,7 @@ impl Game {
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn r_01d090(&mut self, d0: u32, d1: u32, d2: u32, d5: u32, d6: u32, a0: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
         let left = d0 as u8 == 0;
-        let (d4, a4, _) = self.r_001cfa(BOSS);
+        let (d4, a4) = self.r_001cfa(BOSS);
         let mut r = Regs { d0, d1, d2, d4, d5, d6, a0, a4, a5, a6, ..Regs::default() };
         let angles: [u8; 3] = if left { [0x80, 0x90, 0xA0] } else { [0x80, 0x70, 0x60] };
         for ((dx, dy), angle) in [(0xC, 0xC), (0x10, 0xE), (0x14, 0x10)].into_iter().zip(angles) {
@@ -352,8 +352,8 @@ impl Game {
         self.write8(SPEED_HIGH, 4);
         r.d0 = low_byte(r.d0, self.read8(r.a4 + OBJ_ANGLE));
         (r.d0, r.d1, r.d2, r.x) = self.r_00410c(r.d0, r.d1, r.d2, r.x);
-        (r.d0, r.d1, r.x) = self.r_0019c0(r.d0, r.d1, r.a4);
-        (r.d0, r.d1, r.x) = self.r_0019da(r.d0, r.d1, r.a4);
+        (r.d0, r.d1) = self.r_0019c0(r.d0, r.d1, r.a4);
+        (r.d0, r.d1) = self.r_0019da(r.d0, r.d1, r.a4);
         self.write8(r.a4 + OBJ_TIMER, 0);
         self.write8(r.a4 + OBJ_STEP, 0);
         self.zd_animate(r);
@@ -387,7 +387,7 @@ impl Game {
         }
         self.zd_place(r);
         let index = self.read8(KEPT_INDEX);
-        (r.d4, r.a4, r.x) = self.r_001cfa(low_byte(r.d4, index));
+        (r.d4, r.a4) = self.r_001cfa(low_byte(r.d4, index));
         if self.read8(r.a4 + OBJ_X_HIGH) != 0 || self.read8(r.a4 + OBJ_Y_LOW) >= 0xF0 {
             r.c = self.r_01d30a(r.a4);
             return;
@@ -426,7 +426,7 @@ impl Game {
         r.unwound = false;
         self.zd_animate(r);
         self.zd_animate(r);
-        (r.d0, r.x) = self.r_0015e6(r.a4);
+        r.d0 = self.r_0015e6(r.a4);
         (r.d0, r.d1, r.d2, r.a0, r.x, r.c) = self.r_006e7c(r.d1, r.d2, r.a0, r.a4, r.a5);
         if r.c {
             (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, r.c) = self.r_01d632(r.d0, r.d1, r.d2, r.d5, r.a4, r.x);
@@ -524,7 +524,8 @@ impl Game {
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn r_01d458(&mut self, d0: u32, d1: u32, d2: u32, d5: u32, a0: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, bool) {
         self.write8(PLACE, d0 as u8);
-        let (d4, a4, x) = self.r_001cfa(BOSS);
+        let (d4, a4) = self.r_001cfa(BOSS);
+        let x = false;
         let place = d0 as u8 as i8 as i16 as u16;
         let d0 = low_word(d0, place);
         let at = i32::from(place as i16) as u32;
@@ -563,7 +564,7 @@ impl Game {
         self.write16(WORD_A960, 0x66);
         (r.d0, r.d1, r.d4, r.a4) = self.r_00398c(r.d0, r.d1, r.d4, r.a4, r.a5);
         (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_01c558(r.d0, r.d1, r.d2, r.d5, r.a4);
-        (r.d0, r.x) = self.r_0015e6(r.a4);
+        r.d0 = self.r_0015e6(r.a4);
     }
 
     /// `func_01D4F4`, the boss's routine: it goes after object 0
@@ -798,7 +799,7 @@ impl Game {
         }
         self.r_000890();
         self.write8(r.a4 + OBJ_ID, 0);
-        (r.d6, r.a6, r.x, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, END_PRIORITY, ROUTINE_019262);
+        (r.d6, r.a6, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, END_PRIORITY, ROUTINE_019262);
     }
 }
 

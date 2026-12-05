@@ -190,7 +190,7 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         r.d0 = low_byte(r.d0, SEVEN_DEPTH);
-        r.c = self.r_0007d2(r.d0);
+        self.r_0007d2(r.d0);
         if (self.read8(STATE) as i8) < 0 {
             self.write32(r.a4 + OBJ_ROUTINE, ROUTINE_01DE66);
         }
@@ -236,8 +236,8 @@ impl Game {
             self.r_001300(r.a4);
             r.d0 = SWING_HIT;
             (r.d1, r.d2, r.x) = self.r_0034de(r.d0, r.d1, r.d2, r.a4);
-            (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, _, r.c) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4, r.x);
-            (r.d0, r.d1, r.x, r.c) = self.r_001b32(r.d1, r.a4, r.a5);
+            (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, _, r.c) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4);
+            (r.d0, r.d1) = self.r_001b32(r.d1, r.a4, r.a5);
             return;
         }
         (r.d4, r.d5, r.a4, r.a5) = self.r_01dae0(r.d4, r.d5);
@@ -249,7 +249,7 @@ impl Game {
             self.write8(r.a4 + OBJ_OFFSET, 0);
         }
         self.write8(r.a5 + SPRITE_FRAME, SEVEN_FRAME);
-        (r.d0, r.d1, r.x, r.c) = self.r_001b32(r.d1, r.a4, r.a5);
+        (r.d0, r.d1) = self.r_001b32(r.d1, r.a4, r.a5);
     }
 
     /// `func_01DD58`: a circle from the object at a4 to object 0: the
@@ -346,13 +346,13 @@ impl Game {
         self.write16(AT_Y, y);
         self.write8(LEFT, 0);
         loop {
-            (r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_001222(r.d4, r.d5, r.d6, r.a5, TASK_DEPTH, TASK_PRIORITY, ROUTINE_01DC60);
+            (r.d5, r.d6, r.a5, r.a6, r.c) = self.r_001222(r.d4, r.d5, r.d6, r.a5, TASK_DEPTH, TASK_PRIORITY, ROUTINE_01DC60);
             self.r_01dec4();
             self.r_00152a(r.a6);
             self.write8(r.a5 + SPRITE_FLAGS, FLAGS);
             self.write32(r.a6 + TASK_ANIM, ANIM_EB536);
-            (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
-            (r.d0, r.x, r.c) = self.r_001b7e(r.a5, r.a6);
+            (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
+            r.d0 = self.r_001b7e(r.a5, r.a6);
             let was = self.read8(LEFT);
             let place = was.wrapping_add(2);
             self.write8(LEFT, place);
@@ -385,7 +385,7 @@ impl Game {
         self.write8(r.a4 + OBJ_COUNT, count);
         r.x = count < was;
         if count < END_FRAMES {
-            (r.d0, r.d1, r.x, r.c) = self.r_001b32(r.d1, r.a4, r.a5);
+            (r.d0, r.d1) = self.r_001b32(r.d1, r.a4, r.a5);
             return;
         }
         self.r_000890();
@@ -407,7 +407,7 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         r.d0 = low_byte(r.d0, THROWN_DEPTH);
-        r.c = self.r_0007d2(r.d0);
+        self.r_0007d2(r.d0);
         let phase = self.read8(r.a4 + OBJ_PHASE);
         r.d0 = low_byte(r.d0, phase);
         if phase == 0 {
@@ -415,7 +415,7 @@ impl Game {
             r.d0 = self.r_01dfc0(r.d0, r.d3, r.a4);
             self.r_01dfdc(r.d0, r.d1, r.a4);
             self.r_001300(r.a4);
-            (r.d0, r.d1, r.x, r.c) = self.r_001b32(r.d1, r.a4, r.a5);
+            (r.d0, r.d1) = self.r_001b32(r.d1, r.a4, r.a5);
             return;
         }
         self.r_001542(r.a4);
@@ -434,8 +434,8 @@ impl Game {
         }
         self.r_001300(r.a4);
         r.x = self.r_01e0bc(r.a4);
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, _, r.c) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4, r.x);
-        (r.d0, r.d1, r.x, r.c) = self.r_001b32(r.d1, r.a4, r.a5);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, _, r.c) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4);
+        (r.d0, r.d1) = self.r_001b32(r.d1, r.a4, r.a5);
     }
 
     /// `func_01DFA4`: `POSITION_X` the centre's x plus the circle's x
@@ -576,7 +576,7 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         self.write32(r.a4 + OBJ_ANIM, MEET_ANIM);
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, _, r.c) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4, r.x);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, _, r.c) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4);
         if !r.c {
             return;
         }

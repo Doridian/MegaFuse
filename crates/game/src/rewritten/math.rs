@@ -46,23 +46,22 @@ impl Game {
         self.write16(SHARE_X, share_x);
         let share_y = self.share(u32::from(abs_y as u8) << 8, total);
         let speed = self.read16(SPEED);
-        let (vy, _) = self.r_0011ca(u32::from(share_y), u32::from(speed));
+        let vy = self.r_0011ca(u32::from(share_y), u32::from(speed));
         let vy = vy as u16;
         let vy = if self.read8(SIGN_Y) & 0x80 != 0 { vy.wrapping_neg() } else { vy };
         self.write16(VELOCITY_Y, vy);
         let speed = self.read16(SPEED);
         let share_x = self.read16(SHARE_X);
-        let (vx, _) = self.r_0011ca(u32::from(share_x), u32::from(speed));
+        let vx = self.r_0011ca(u32::from(share_x), u32::from(speed));
         let vx = vx as u16;
         let vx = if self.read8(SIGN_X) & 0x80 != 0 { vx.wrapping_neg() } else { vx };
         self.write16(VELOCITY_X, vx);
     }
 
-    /// `func_0011CA`: d1 = `d0` x `d2` (their low words) / 0x100.  Gives
-    /// back X, the last bit shifted out.
-    pub fn r_0011ca(&mut self, d0: u32, d2: u32) -> (u32, bool) {
+    /// `func_0011CA`: d1 = `d0` x `d2` (their low words) / 0x100.
+    pub fn r_0011ca(&mut self, d0: u32, d2: u32) -> u32 {
         let product = u32::from(d0 as u16) * u32::from(d2 as u16);
-        (product >> 8, product & 0x80 != 0)
+        product >> 8
     }
 }
 
@@ -74,7 +73,7 @@ impl Game {
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
         0x00112C => game.r_00112c(),
-        0x0011CA => (regs.d1, regs.x) = game.r_0011ca(regs.d0, regs.d2),
+        0x0011CA => regs.d1 = game.r_0011ca(regs.d0, regs.d2),
         _ => return false,
     }
     true

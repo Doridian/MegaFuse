@@ -109,8 +109,8 @@ impl Game {
         self.write16(TO_Y, FLY_TO_Y);
         self.write16(SPEED, FLY_SPEED);
         self.r_00112c();
-        (r.d0, r.d1, r.x) = self.r_0019c0(r.d0, r.d1, r.a4);
-        (r.d0, r.d1, r.x) = self.r_0019da(r.d0, r.d1, r.a4);
+        (r.d0, r.d1) = self.r_0019c0(r.d0, r.d1, r.a4);
+        (r.d0, r.d1) = self.r_0019da(r.d0, r.d1, r.a4);
         let there;
         (r.d0, r.x, there) = self.r_004348(REACH);
         if there {
@@ -134,8 +134,10 @@ impl Game {
     /// depth (`func_001B5C`).  Gives back d0, d1, X and C.
     #[allow(clippy::too_many_arguments)]
     pub fn r_0133d0(&mut self, d1: u32, a4: u32, a5: u32) -> (u32, u32, bool, bool) {
-        let (d0, d1, _, _) = self.r_001b32(d1, a4, a5);
-        let (d0, x, c) = self.r_001b5c(d0, a5);
+        let (d0, d1) = self.r_001b32(d1, a4, a5);
+        let d0 = self.r_001b5c(d0, a5);
+        let x = false;
+        let c = false;
         (d0, d1, x, c)
     }
 
@@ -191,14 +193,14 @@ impl Game {
     pub fn r_01343c(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, _, r.c) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4, r.x);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, _, r.c) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4);
         if !r.c {
             (r.d0, r.d1, r.x, r.c) = self.r_0133d0(r.d1, r.a4, r.a5);
             return;
         }
         self.write8(COUNT_AD57, 0);
         self.write32(r.a4 + OBJ_ROUTINE, ROUTINE_013466);
-        (r.d6, r.a6, r.x, _) = self.r_0003e8(r.d4, r.d5, r.d6, TASK_PRIORITY, TASK_0134E6);
+        (r.d6, r.a6, _) = self.r_0003e8(r.d4, r.d5, r.d6, TASK_PRIORITY, TASK_0134E6);
         r.d4 = low_byte(r.d4, self.read8(RUNNING));
         r.a4 = self.read32(RUNNING_ADDR);
         r.c = false;
@@ -255,7 +257,7 @@ impl Game {
                 self.r_0034b6(r.d0);
             }
         }
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, _, r.c) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4, r.x);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, _, r.c) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4);
         if !r.c {
             return;
         }
@@ -288,7 +290,7 @@ impl Game {
         let (count, carry) = self.read8(COUNT_9663).overflowing_add(1);
         self.write8(COUNT_9663, count);
         (r.x, r.c) = (carry, carry);
-        (r.d6, r.x, r.c) = self.r_000560(r.d5, r.d6, r.x);
+        r.d6 = self.r_000560(r.d5, r.d6);
     }
 
     /// `func_013750`, a task's routine: `func_013756` with the point's
@@ -316,16 +318,19 @@ impl Game {
         let (mut d0, _, there) = self.r_004348(REACH);
         if there {
             self.write8(BYTE_954F, 1);
-            let (x, c) = self.r_00053e(d6, ROUTINE_0137CA);
+            self.r_00053e(d6, ROUTINE_0137CA);
+            let x = false;
+            let c = false;
             return (d0, d4, a0, a4, x, c);
         }
         loop {
             self.write8(WAY, d0 as u8);
-            let (d4, a4, _) = self.r_001cfa(d4 & 0xFFFF_FF00);
-            (d0, _) = self.r_0015e6(a4);
+            let (d4, a4) = self.r_001cfa(d4 & 0xFFFF_FF00);
+            d0 = self.r_0015e6(a4);
             let way = self.read8(WAY);
             d0 = low_byte(d0, way);
-            let x = self.r_00173e(d0, a4);
+            self.r_00173e(d0, a4);
+            let x = false;
             let a0 = self.read32(CELL_AT);
             let cell = self.read8(a0);
             d0 = low_byte(d0, cell);
@@ -349,7 +354,7 @@ impl Game {
         let (count, carry) = self.read8(COUNT_AD57).overflowing_add(1);
         self.write8(COUNT_AD57, count);
         (r.x, r.c) = (carry, carry);
-        (r.d6, r.x, r.c) = self.r_000560(r.d5, r.d6, r.x);
+        r.d6 = self.r_000560(r.d5, r.d6);
     }
 }
 

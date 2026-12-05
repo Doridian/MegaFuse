@@ -199,18 +199,18 @@ impl Game {
     /// The object's animation a frame on (`func_001336`): true (and C)
     /// at its end.  Z is left alone.
     fn zc_animate(&mut self, r: &mut Regs) -> bool {
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, _, r.c) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4, r.x);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, _, r.c) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4);
         r.c
     }
 
     /// The sprite placed for the object (`func_001B32`): d0, d1, X, C.
     fn zc_place(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.x, r.c) = self.r_001b32(r.d1, r.a4, r.a5);
+        (r.d0, r.d1) = self.r_001b32(r.d1, r.a4, r.a5);
     }
 
     /// Object `index` to a4 (`func_001CFA`).
     fn zc_object(&mut self, r: &mut Regs, index: u32) {
-        (r.d4, r.a4, r.x) = self.r_001cfa(index);
+        (r.d4, r.a4) = self.r_001cfa(index);
     }
 
     /// A byte of the object counted up (`addq`, X its carry) and
@@ -225,7 +225,7 @@ impl Game {
 
     /// An object made at a4 (`func_0012A0`): `OBJ_0F`, its sprite's flags.
     fn zc_make(&mut self, r: &mut Regs, byte_0f: u8) {
-        (r.d0, r.d5, r.a5, r.x) = self.r_0012a0(r.d0, r.d5, r.a4, r.a5, r.x);
+        (r.d0, r.d5, r.a5, r.x) = self.r_0012a0(r.d0, r.d5, r.a4, r.a5);
         self.write8(r.a4 + OBJ_0F, byte_0f);
         self.write8(r.a5 + SPRITE_FLAGS, 0x86);
     }
@@ -264,7 +264,7 @@ impl Game {
         self.write32(KEPT_5810, kept);
         self.r_0094b2();
         self.write8(STATE, 0);
-        let (d5, d6, a5, a6, _, _) = self.r_001222(d4, d5, d6, a5, SPRITE_TASK_DEPTH, SPRITE_TASK_PRIORITY, SPRITE_TASK);
+        let (d5, d6, a5, a6, _) = self.r_001222(d4, d5, d6, a5, SPRITE_TASK_DEPTH, SPRITE_TASK_PRIORITY, SPRITE_TASK);
         self.write16(ARG_X, 0x88);
         self.write16(ARG_Y, 0x37);
         self.write16(ARG_FLAGS, 0x186);
@@ -278,7 +278,7 @@ impl Game {
         self.zc_object(&mut r, OBJ6);
         self.zc_make(&mut r, 0x31);
         self.write8(r.a4 + OBJ_FACING, 0);
-        (r.a0, r.x, _) = self.r_00130e(r.d0, r.a4);
+        r.a0 = self.r_00130e(r.d0, r.a4);
         self.zc_animate(&mut r);
         self.write8(r.a4 + OBJ_26, 0);
         self.write8(r.a4 + OBJ_11, 8);
@@ -295,14 +295,14 @@ impl Game {
     pub fn r_01c366(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, _) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
-        (r.d0, r.x, _) = self.r_001b7e(r.a5, r.a6);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, _) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
+        r.d0 = self.r_001b7e(r.a5, r.a6);
         if self.read8(STATE) == 0 {
             r.c = false;
             return;
         }
         self.r_000890();
-        (r.d6, r.x, r.c) = self.r_000560(r.d5, r.d6, r.x);
+        r.d6 = self.r_000560(r.d5, r.d6);
     }
 
     /// `func_01C380`, `OBJ6_DOWN`: object 6 moves down (y velocity
@@ -315,7 +315,7 @@ impl Game {
         r.unwound = false;
         self.zc_animate(r);
         self.write16(VELOCITY_Y, 0x100);
-        (r.d0, r.d1, r.x) = self.r_0019da(r.d0, r.d1, r.a4);
+        (r.d0, r.d1) = self.r_0019da(r.d0, r.d1, r.a4);
         self.zc_place(r);
         if !self.zc_count(r, OBJ_26, 0x57) {
             return;
@@ -333,9 +333,9 @@ impl Game {
         self.write8(r.a4 + OBJ_27, 0);
         self.write8(r.a4 + OBJ_11, 4);
         self.write8(r.a4 + OBJ_FACING, 0);
-        (r.a0, r.x, _) = self.r_00130e(r.d0, r.a4);
+        r.a0 = self.r_00130e(r.d0, r.a4);
         self.zc_animate(r);
-        (r.d6, r.a6, r.x, _) = self.r_0003e8(r.d4, r.d5, r.d6, MAKER_PRIORITY, MAKER);
+        (r.d6, r.a6, _) = self.r_0003e8(r.d4, r.d5, r.d6, MAKER_PRIORITY, MAKER);
         self.write8(r.a6 + TASK_COUNT, 0);
         self.write8(r.a6 + TASK_19, 0);
         self.write8(STATE, 3);
@@ -382,9 +382,9 @@ impl Game {
         r.unwound = false;
         self.zc_animate(r);
         r.d0 = self.r_001af6(r.a4);
-        (r.d0, r.x, _) = self.r_001abc(r.d0, r.a4);
+        (r.d0, _) = self.r_001abc(r.d0, r.a4);
         self.write16(VELOCITY_X, 0x80);
-        (r.d0, r.d1, r.x) = self.r_0019c0(r.d0, r.d1, r.a4);
+        (r.d0, r.d1) = self.r_0019c0(r.d0, r.d1, r.a4);
         self.zc_place(r);
         if !self.zc_count(r, OBJ_26, 0x1D) {
             return;
@@ -402,7 +402,7 @@ impl Game {
         r.unwound = false;
         self.zc_animate(r);
         self.write16(VELOCITY_X, 0x100);
-        (r.d0, r.d1, r.x) = self.r_0019c0(r.d0, r.d1, r.a4);
+        (r.d0, r.d1) = self.r_0019c0(r.d0, r.d1, r.a4);
         self.zc_place(r);
         let x = self.read8(r.a5 + SPRITE_X_LOW);
         r.c = x < 0xA0;
@@ -430,7 +430,7 @@ impl Game {
             self.write8(r.a4 + OBJ_OFFSET, 0);
             self.write32(r.a4 + OBJ_ANIMS, OBJ7_WALK_ANIMS);
             self.write8(r.a4 + OBJ_FACING, 0);
-            (r.a0, r.x, _) = self.r_00130e(r.d0, r.a4);
+            r.a0 = self.r_00130e(r.d0, r.a4);
             self.write8(r.a4 + OBJ_TIMER, 0);
             self.write8(r.a4 + OBJ_STEP, 0);
             self.write32(r.a4 + OBJ_ROUTINE, OBJ7_PICK);
@@ -479,11 +479,11 @@ impl Game {
             d0 = low_byte(d0, facing);
             self.write8(a4 + OBJ_FACING, facing);
         }
-        let (_, x, _) = self.r_00130e(d0, a4);
-        let (_, d1, d2, d5, a0, a5, _, z, _) = self.r_001336(d0, d1, d2, d5, a4, x);
+        self.r_00130e(d0, a4);
+        let (_, d1, d2, d5, a0, a5, z, _) = self.r_001336(d0, d1, d2, d5, a4);
         let ipl = self.ipl();
-        let (d0, d1, _, _) = self.r_001b32(d1, a4, a5);
-        let (d0, _, _) = self.r_001b50(d0, a4, a5);
+        let (d0, d1) = self.r_001b32(d1, a4, a5);
+        let d0 = self.r_001b50(d0, a4, a5);
         self.set_ipl(ipl);
         (d0, d1, d2, d5, a0, a5, !z)
     }
@@ -513,7 +513,7 @@ impl Game {
         if ended {
             self.write8(STEPS, 0);
         }
-        (r.d0, r.x) = self.r_0015e6(r.a4);
+        r.d0 = self.r_0015e6(r.a4);
         self.zc_object(r, OBJ7);
         if self.read8(r.a4 + OBJ_11) != 0 {
             self.zc_object(r, OBJ6);
@@ -544,7 +544,7 @@ impl Game {
         if self.zc_animate(r) {
             let facing = self.read8(r.a4 + OBJ_FACING).wrapping_add(1);
             self.write8(r.a4 + OBJ_FACING, facing);
-            (r.a0, r.x, _) = self.r_00130e(r.d0, r.a4);
+            r.a0 = self.r_00130e(r.d0, r.a4);
             self.write32(r.a4 + OBJ_ROUTINE, OBJ6_GONE);
         }
         (r.d0, r.d1, r.x, r.c) = self.r_01c638(r.d1, r.a4, r.a5);
@@ -553,7 +553,8 @@ impl Game {
     /// `func_01C638`: `func_001B32` (the object's sprite placed).  Gives
     /// back d0, d1, X and C.
     pub fn r_01c638(&mut self, d1: u32, a4: u32, a5: u32) -> (u32, u32, bool, bool) {
-        self.r_001b32(d1, a4, a5)
+        let (d0, d1) = self.r_001b32(d1, a4, a5);
+        (d0, d1, false, false)
     }
 
     /// `func_01C63E`, `OBJ6_GONE`: at its animation's end the sprite
@@ -616,7 +617,7 @@ impl Game {
         r.unwound = false;
         (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_01c558(r.d0, r.d1, r.d2, r.d5, r.a4);
         if self.read8(r.a4 + OBJ_27) == 0 {
-            (r.d0, r.x) = self.r_0015e6(r.a4);
+            r.d0 = self.r_0015e6(r.a4);
             (r.d0, r.d1, r.d2, r.a0, r.x, r.c) = self.r_006e7c(r.d1, r.d2, r.a0, r.a4, r.a5);
             if r.c {
                 self.write8(r.a4 + OBJ_27, 1);
@@ -625,8 +626,8 @@ impl Game {
         self.write16(SPEED, 0x133);
         r.d0 = low_byte(r.d0, self.read8(r.a4 + OBJ_DIRECTION));
         self.r_001620(r.d0);
-        (r.d0, r.d1, r.x) = self.r_0019c0(r.d0, r.d1, r.a4);
-        (r.d0, r.d1, r.x) = self.r_0019da(r.d0, r.d1, r.a4);
+        (r.d0, r.d1) = self.r_0019c0(r.d0, r.d1, r.a4);
+        (r.d0, r.d1) = self.r_0019da(r.d0, r.d1, r.a4);
         self.zc_place(r);
         if !self.zc_count(r, OBJ_26, 0xD) {
             return;
@@ -646,15 +647,16 @@ impl Game {
     /// bit 0 set, `BYTE_80DF` 0 and `FLAGS` bit 6 set.  Gives back d4
     /// and a4 (object 7), a0, X and C (clear).
     pub fn r_01c716(&mut self, d0: u32) -> (u32, u32, u32, bool, bool) {
-        let (_, obj7, _) = self.r_001cfa(OBJ7);
+        let (_, obj7) = self.r_001cfa(OBJ7);
         self.write32(obj7 + OBJ_ROUTINE, OBJ7_DONE);
         self.write8(obj7 + OBJ_FACING, 0);
         self.write8(obj7 + OBJ_ANIM_KIND, 4);
         let (a0, _, _) = self.r_01c89e(d0, obj7);
         self.write8(BYTE_954F, 0);
-        let (_, obj6, _) = self.r_001cfa(OBJ6);
+        let (_, obj6) = self.r_001cfa(OBJ6);
         self.write8(obj6 + OBJ_11, 0);
-        let (d4, a4, x) = self.r_001cfa(OBJ7);
+        let (d4, a4) = self.r_001cfa(OBJ7);
+        let x = false;
         let spared = self.read8(SPARED);
         self.write8(SPARED, spared | 1);
         self.write8(BYTE_80DF, 0);
@@ -693,8 +695,8 @@ impl Game {
             self.write16(VELOCITY_X, 0x300);
             self.write8(r.a4 + OBJ_FACING, 2);
         }
-        (r.d0, r.d1, r.x) = self.r_0019c0(r.d0, r.d1, r.a4);
-        (r.a0, r.x, _) = self.r_00130e(r.d0, r.a4);
+        (r.d0, r.d1) = self.r_0019c0(r.d0, r.d1, r.a4);
+        r.a0 = self.r_00130e(r.d0, r.a4);
         self.zc_place(r);
         let (count, carry) = self.read8(r.a4 + OBJ_26).overflowing_add(1);
         self.write8(r.a4 + OBJ_26, count);
@@ -731,7 +733,7 @@ impl Game {
         r.unwound = false;
         self.zc_animate(r);
         self.write16(VELOCITY_X, 0xFD00);
-        (r.d0, r.d1, r.x) = self.r_0019c0(r.d0, r.d1, r.a4);
+        (r.d0, r.d1) = self.r_0019c0(r.d0, r.d1, r.a4);
         self.zc_place(r);
         r.c = self.read8(r.a4 + OBJ_X_LOW) < 0x20;
         if !r.c {
@@ -742,7 +744,7 @@ impl Game {
         let y = self.read8(r.a5 + SPRITE_Y_LOW).wrapping_sub(0x28);
         r.d0 = low_byte(r.d0, y);
         self.write8(ARG_Y_LOW, y);
-        (r.d5, r.d6, r.a5, r.a6, r.x, _) = self.r_001222(r.d4, r.d5, r.d6, r.a5, LEAVE_TASK_DEPTH, LEAVE_TASK_PRIORITY, LEAVE_TASK);
+        (r.d5, r.d6, r.a5, r.a6, _) = self.r_001222(r.d4, r.d5, r.d6, r.a5, LEAVE_TASK_DEPTH, LEAVE_TASK_PRIORITY, LEAVE_TASK);
         self.write16(ARG_X, 0x18);
         self.write8(ARG_Y, 0);
         self.write16(ARG_FLAGS, 0x1186);
@@ -770,7 +772,8 @@ impl Game {
     /// `func_01C89E`: the object's animation by its facing
     /// (`func_00130E`) from its start.  Gives back a0, X and C (clear).
     pub fn r_01c89e(&mut self, d0: u32, a4: u32) -> (u32, bool, bool) {
-        let (a0, x, _) = self.r_00130e(d0, a4);
+        let a0 = self.r_00130e(d0, a4);
+        let x = false;
         self.write8(a4 + OBJ_TIMER, 0);
         self.write8(a4 + OBJ_STEP, 0);
         (a0, x, false)
@@ -804,10 +807,10 @@ impl Game {
     pub fn r_01c908(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
         if r.c {
             self.r_000890();
-            (r.d6, r.x, r.c) = self.r_000560(r.d5, r.d6, r.x);
+            r.d6 = self.r_000560(r.d5, r.d6);
         }
     }
 
@@ -841,7 +844,7 @@ impl Game {
         self.zc_object(r, OBJ9);
         self.zc_make(r, 0x31);
         self.write8(r.a4 + OBJ_FACING, 0);
-        (r.a0, r.x, _) = self.r_00130e(r.d0, r.a4);
+        r.a0 = self.r_00130e(r.d0, r.a4);
         self.zc_animate(r);
         r.d0 = low_byte(r.d0, GOING_SOUND);
         self.r_0034b6(r.d0);
@@ -858,7 +861,7 @@ impl Game {
         }
         self.r_000890();
         self.write8(r.a4 + OBJ_KIND, 0);
-        (r.d6, r.a6, r.x, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, AFTER_PRIORITY, AFTER_TASK);
+        (r.d6, r.a6, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, AFTER_PRIORITY, AFTER_TASK);
     }
 
     /// `func_01C9A6`, `MAKER`: ends once object 6's `OBJ_11` is 0.
@@ -873,7 +876,7 @@ impl Game {
         r.unwound = false;
         self.zc_object(r, OBJ6);
         if self.read8(r.a4 + OBJ_11) == 0 {
-            (r.d6, r.x, r.c) = self.r_000560(r.d5, r.d6, r.x);
+            r.d6 = self.r_000560(r.d5, r.d6);
             return;
         }
         let (count, carry) = self.read16(r.a6 + TASK_COUNT).overflowing_add(1);
@@ -905,7 +908,7 @@ impl Game {
         self.write8(r.a4 + OBJ_FACING, 0);
         self.write8(r.a4 + OBJ_ANIM_KIND, 0);
         self.write8(r.a4 + OBJ_OFFSET, 0xC0);
-        (r.a0, r.x, _) = self.r_00130e(r.d0, r.a4);
+        r.a0 = self.r_00130e(r.d0, r.a4);
         self.zc_animate(r);
         self.zc_place(r);
         r.d0 = low_byte(r.d0, MAKE_SOUND);
@@ -964,20 +967,20 @@ impl Game {
     /// (`func_00112C`, `func_0019C0`, `func_0019DA`).  Gives back a4
     /// (object 8).
     pub fn r_01cad2(&mut self, d0: u32, d1: u32) -> u32 {
-        let (_, obj8, _) = self.r_001cfa(OBJ8);
+        let (_, obj8) = self.r_001cfa(OBJ8);
         let x = self.read16(obj8 + OBJ_X);
         self.write16(FROM_X, x);
         let y = self.read16(obj8 + OBJ_Y);
         self.write16(FROM_Y, y);
-        let (_, obj6, _) = self.r_001cfa(OBJ6);
+        let (_, obj6) = self.r_001cfa(OBJ6);
         let x = self.read16(obj6 + OBJ_X);
         self.write16(TO_X, x);
         let y = self.read16(obj6 + OBJ_Y);
         self.write16(TO_Y, y);
         self.write16(SPEED, 0x280);
         self.r_00112c();
-        let (_, a4, _) = self.r_001cfa(OBJ8);
-        let (d0, d1, _) = self.r_0019c0(d0, d1, a4);
+        let (_, a4) = self.r_001cfa(OBJ8);
+        let (d0, d1) = self.r_0019c0(d0, d1, a4);
         self.r_0019da(d0, d1, a4);
         a4
     }

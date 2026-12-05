@@ -181,7 +181,8 @@ impl Game {
         let facing = self.read8(current + OBJ_13);
         self.write8(OLD_FACING, facing);
         let walker = self.read8(WALKER);
-        let (mut d4, obj, mut x) = self.r_001cfa(low_byte(d4, walker));
+        let (mut d4, obj) = self.r_001cfa(low_byte(d4, walker));
+        let mut x = false;
         let (mut d0, mut d1, mut d7) = (d0, d1, d7);
         let keep = self.read8(obj + OBJ_KEEP);
         let mut kept = false;
@@ -227,7 +228,7 @@ impl Game {
         let y = self.read8(obj + OBJ_Y);
         self.write8(obj + OBJ_SEARCH_Y, y);
         let walker = self.read8(WALKER);
-        let (_, obj, _) = self.r_001cfa(low_byte(d4, walker));
+        let (_, obj) = self.r_001cfa(low_byte(d4, walker));
         let twice = self.read8(obj + OBJ_2C).wrapping_mul(2);
         let limits = self.read32(at(LIMITS, u32::from(twice as i8 as u16)));
         self.write32(LIMIT, limits);
@@ -243,7 +244,7 @@ impl Game {
         let d0 = low_word(d0, u16::from(y));
         let (d4, d7) = self.r_00890c(d0, d1, d2, d4, d7);
         let walker = self.read8(WALKER);
-        let (d4, obj, _) = self.r_001cfa(low_byte(d4, walker));
+        let (d4, obj) = self.r_001cfa(low_byte(d4, walker));
         let request = self.read8(REQUEST);
         self.write8(obj + OBJ_KEPT, request);
         (d4, d7)
@@ -291,7 +292,7 @@ impl Game {
                 return (d4, d7);
             }
             let walker = self.read8(WALKER);
-            let (d4, obj, _) = self.r_001cfa(low_byte(d4, walker));
+            let (d4, obj) = self.r_001cfa(low_byte(d4, walker));
             self.write8(obj + OBJ_KEEP, 0);
             self.write8(REQUEST, 0);
             self.write8(REQUEST_2, 0x20);
@@ -309,14 +310,14 @@ impl Game {
     /// and `OBJ_KEEP` 0.  Gives back d4.
     fn nearest(&mut self, d4: u32) -> u32 {
         let walker = self.read8(WALKER);
-        let (_, obj, _) = self.r_001cfa(low_byte(d4, walker));
+        let (_, obj) = self.r_001cfa(low_byte(d4, walker));
         self.r_0015e6(obj);
         self.write8(NEAREST, 0xFF);
         let own = self.read8(obj + OBJ_FLAGS);
         self.write8(OWN_FLAGS, own);
         let mut d4 = low_word(d4, 0);
         loop {
-            let (_, obj, _) = self.r_001cfa(d4);
+            let (_, obj) = self.r_001cfa(d4);
             let index = d4 as u8;
             let flags = self.read8(obj + OBJ_FLAGS);
             let skip = index == self.read8(WALKER)
@@ -364,7 +365,7 @@ impl Game {
             return d4;
         }
         let walker = self.read8(WALKER);
-        let (d4, obj, _) = self.r_001cfa(low_byte(d4, walker));
+        let (d4, obj) = self.r_001cfa(low_byte(d4, walker));
         if self.read8(ARG_A934) >= self.read8(NEAREST) && self.read8(obj + OBJ_2F) < self.read8(LIMIT_2) {
             self.write8(REQUEST_2, 0x20);
             self.write8(obj + OBJ_KEEP, 0);

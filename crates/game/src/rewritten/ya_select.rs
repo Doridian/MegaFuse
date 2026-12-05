@@ -96,7 +96,7 @@ fn low_byte(reg: u32, b: u8) -> u32 {
 impl Game {
     /// The yield (`func_000522`) to `resume`; the routine returns.
     pub(super) fn ya_yield(&mut self, r: &mut Regs, resume: u32) {
-        (r.x, r.c, _) = self.r_000522(r.d6, resume);
+        self.r_000522(r.d6, resume);
     }
 
     /// `func_001BB4` on the family's registers: true if the objects
@@ -163,14 +163,14 @@ impl Game {
 
     /// A task of the sparks (`func_0175A4`, its count `SPARKS`).
     fn ya_sparks(&mut self, r: &mut Regs) {
-        (r.d6, r.a6, r.x, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, PRIORITY_32, ROUTINE_0175A4);
+        (r.d6, r.a6, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, PRIORITY_32, ROUTINE_0175A4);
         self.write8(r.a6 + TASK_0C, SPARKS);
     }
 
     /// The turning sprite's task (`func_001222` with `func_01868A`),
     /// its animation `ANIM_DE202`, its sprite's byte 5 0x81.
     fn ya_turning(&mut self, r: &mut Regs) {
-        (r.d5, r.d6, r.a5, r.a6, r.x, r.c) =
+        (r.d5, r.d6, r.a5, r.a6, r.c) =
             self.r_001222(r.d4, r.d5, r.d6, r.a5, PRIORITY_32, SPRITE_KIND_B4, ROUTINE_01868A);
         self.write32(r.a6 + ANIM, ANIM_DE202);
         self.write8(r.a5 + SPRITE_05, 0x81);
@@ -180,7 +180,7 @@ impl Game {
     /// `func_0005F8`).
     fn ya_wait(&mut self, r: &mut Regs, frames: u16) {
         r.d6 = low_byte(r.d6, self.read8(CURRENT_TASK));
-        (r.d6, r.a6, r.x) = self.r_0005f8(r.d6);
+        (r.d6, r.a6) = self.r_0005f8(r.d6);
         self.write16(r.a6 + WAIT, frames);
     }
 
@@ -237,7 +237,8 @@ impl Game {
         self.ya_0186b2(r);
         // d5 and a5 are saved around it (movem)
         let index = low_byte(r.d5, self.read8(r.a6 + TASK_SPRITE));
-        let (index, record, x) = self.r_000b5a(index);
+        let (index, record) = self.r_000b5a(index);
+        let x = false;
         r.x = x;
         self.write8(KEPT_INDEX, index as u8);
         self.write32(KEPT_RECORD, record);
@@ -335,7 +336,9 @@ impl Game {
             resume = AFTER_LAST;
         }
         let (d0, a1, _, _) = self.r_00a51a(4, d1, d2, d3, d4, d5, d6, d7, a2, a3, a4, a5);
-        let (x, c, _) = self.r_000522(d6, resume);
+        self.r_000522(d6, resume);
+        let x = false;
+        let c = false;
         (d0, d1, d6, a0, a1, a6, x, c)
     }
 
@@ -347,7 +350,7 @@ impl Game {
         r.unwound = false;
         self.write8(CHOICE, 0);
         self.write8(BITS, 0);
-        (r.d6, r.a6, r.x, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, SCREEN_PRIORITY, ROUTINE_0179EA);
+        (r.d6, r.a6, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, SCREEN_PRIORITY, ROUTINE_0179EA);
         self.ya_yield(r, AFTER_017D6C);
     }
 
@@ -361,7 +364,7 @@ impl Game {
         r.unwound = false;
         self.ya_task_of(r, 0x96, 0);
         r.d5 = low_byte(r.d5, self.read8(r.a6 + TASK_SPRITE));
-        (r.d5, r.a5, r.x) = self.r_000b5a(r.d5);
+        (r.d5, r.a5) = self.r_000b5a(r.d5);
         self.write8(r.a5 + SPRITE_FRAME, 0);
         self.write8(r.a5 + SPRITE_X_LOW, 0xFF);
         if self.ya_stopped(r) {
@@ -499,7 +502,7 @@ impl Game {
         }
         self.write8(r.a5 + SPRITE_FRAME, 0);
         self.r_00033a();
-        (r.a0, r.x) = self.r_000302();
+        r.a0 = self.r_000302();
         if self.ya_load(r, LIST_187F2) {
             return;
         }
@@ -508,8 +511,8 @@ impl Game {
             let which = r.d2 as u8;
             self.ya_task_of(r, 0x64, which);
             r.d0 = low_byte(r.d0, self.read8(r.a6 + TASK_SPRITE));
-            r.x = self.r_000870(r.d0, r.d5);
-            (r.x, r.c) = self.r_000564(r.d5, r.d6, r.x);
+            self.r_000870(r.d0, r.d5);
+            self.r_000564(r.d5, r.d6);
             let next = (r.d2 as u8).wrapping_add(1);
             r.d2 = low_byte(r.d2, next);
             r.c = next < 5;
@@ -523,7 +526,7 @@ impl Game {
             self.r_00a542(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a2, r.a3, r.a4, r.a5, r.a6);
         self.r_0185cc();
         r.d6 = low_byte(r.d6, self.read8(CURRENT_TASK));
-        (r.d6, r.a6, r.x) = self.r_0005f8(r.d6);
+        (r.d6, r.a6) = self.r_0005f8(r.d6);
         self.write8(r.a6 + TASK_0C, 0x4D);
         self.write8(r.a6 + TASK_0D, 0xFF);
         self.ya_yield(r, AFTER_017F70);

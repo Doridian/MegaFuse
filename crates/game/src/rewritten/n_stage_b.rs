@@ -132,7 +132,8 @@ impl Game {
     /// (clear).
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn r_00e5a2(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, bool, bool) {
-        let (d5, d6, a5, a6, x, _) = self.r_001222(d4, d5, d6, a5, 0xF0, 0x42, RISER);
+        let (d5, d6, a5, a6, _) = self.r_001222(d4, d5, d6, a5, 0xF0, 0x42, RISER);
+        let x = false;
         self.r_00ca06(d0, a5, a6);
         self.write8(a6 + TASK_KIND, d0 as u8);
         (low_byte(d0, RISER_GIVES), d5, d6, a5, a6, x, false)
@@ -167,14 +168,15 @@ impl Game {
         let command = if self.read8(r.a6 + TASK_KIND) != 0 { 0x5A } else { 0x59 };
         r.d0 = low_byte(r.d0, command);
         self.r_0034b6(r.d0);
-        (r.x, r.c) = self.r_00053e(r.d6, RISER_STARTED);
+        self.r_00053e(r.d6, RISER_STARTED);
         self.r_00e61e(r);
     }
 
     /// `loc_00E5F2`: the task's sprite placed (`func_001B7E`).  Gives
     /// back d0, X and C.
     pub fn r_00e5f2(&mut self, a5: u32, a6: u32) -> (u32, bool, bool) {
-        self.r_001b7e(a5, a6)
+        let d0 = self.r_001b7e(a5, a6);
+        (d0, false, false)
     }
 
     /// `func_00E61E`, `RISER_STARTED`: `RISING` from the next frame,
@@ -222,13 +224,14 @@ impl Game {
                 r.x = self.n_open(OPEN_SECOND);
             }
         }
-        (r.d6, r.x, r.c) = self.r_00121a(r.d5, r.d6, r.x);
+        r.d6 = self.r_00121a(r.d5, r.d6);
     }
 
     /// The cell at `CELL_X`, `CELL_Y` set to `OPEN`, its second byte
     /// `second` (`func_00167A`'s X given back).
     fn n_open(&mut self, second: u8) -> bool {
-        let (at, x) = self.r_00167a();
+        let at = self.r_00167a();
+        let x = false;
         self.write8(at, OPEN);
         self.write8(at + SECOND, second);
         x
@@ -238,7 +241,7 @@ impl Game {
     /// a5 its sprite record again.  Gives back d0, d1, d5, a5.
     pub fn r_00e6b8(&mut self, d0: u32, d1: u32, d5: u32, a6: u32) -> (u32, u32, u32, u32) {
         self.write16(VELOCITY_Y, 0xFF00);
-        let (d0, d1, _, _, _) = self.r_001aa2(d0, d1, a6);
+        let (d0, d1, _) = self.r_001aa2(d0, d1, a6);
         let d5 = low_byte(d5, self.read8(SLOT_INDEX));
         let a5 = self.read32(SLOT_ADDR);
         (d0, d1, d5, a5)
@@ -251,7 +254,7 @@ impl Game {
         let r = &mut *regs;
         let kept = low_byte(r.d0, (r.d0 as u8).wrapping_sub(8));
         self.write8(NEW_FRAME, STEPPER_FRAME);
-        (r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_001222(r.d4, r.d5, r.d6, r.a5, 0x80, 0x42, STEPPER);
+        (r.d5, r.d6, r.a5, r.a6, r.c) = self.r_001222(r.d4, r.d5, r.d6, r.a5, 0x80, 0x42, STEPPER);
         self.r_00ca06(kept, r.a5, r.a6);
         self.write8(r.a6 + TASK_18, kept as u8);
         r.d0 = low_byte(kept, 0);
@@ -264,8 +267,8 @@ impl Game {
     /// `TASK_18` not 0) round 0-2, its frame `STEPPER_FRAME` plus it.
     pub fn r_00e860(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
-        let (d0, _, _) = self.r_001b7e(r.a5, r.a6);
-        let (d0, _, _) = self.r_001b5c(d0, r.a5);
+        let d0 = self.r_001b7e(r.a5, r.a6);
+        let d0 = self.r_001b5c(d0, r.a5);
         let by: u8 = if self.read8(r.a6 + TASK_18) != 0 { 0xFF } else { 1 };
         r.d2 = low_byte(r.d2, by);
         let step = self.read8(r.a6 + TASK_STEP).wrapping_add(by);
@@ -291,8 +294,8 @@ impl Game {
     /// d0 = 6, d6, a6, X, C clear.
     pub fn r_00e8a0(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
-        (r.d0, _, _) = self.r_000fbe(low_byte(r.d0, 0x83));
-        (r.d6, r.a6, r.x, _) = self.r_0003e8(r.d4, r.d5, r.d6, 0x42, CLEARER);
+        r.d0 = self.r_000fbe(low_byte(r.d0, 0x83));
+        (r.d6, r.a6, _) = self.r_0003e8(r.d4, r.d5, r.d6, 0x42, CLEARER);
         self.r_00152a(r.a6);
         r.d0 = low_byte(r.d0, 6);
         r.c = false;
@@ -311,12 +314,11 @@ impl Game {
             return;
         }
         r.d0 = self.r_0015f8(r.a6);
-        let at;
-        (at, _) = self.r_00167a();
+        let at = self.r_00167a();
         r.a0 = at;
         self.write8(at, 0);
         self.write8(at + SECOND, 0);
-        (r.x, r.c) = self.r_00053e(r.d6, CLEARING);
+        self.r_00053e(r.d6, CLEARING);
         self.r_00e8e4(r);
     }
 
@@ -343,7 +345,7 @@ impl Game {
         let dy = self.read8(STEP_Y + u32::from(way));
         let row = self.read8(CELL_Y);
         self.write8(CELL_Y, row.wrapping_add(dy));
-        (r.a0, r.x) = self.r_0016ac();
+        r.a0 = self.r_0016ac();
         let held = self.read8(r.a0);
         r.d0 = low_byte(r.d0, held);
         r.c = false;
@@ -362,8 +364,8 @@ impl Game {
         self.r_00167a();
         r.a0 = self.r_001984();
         self.r_001278();
-        r.x = self.r_0010d6(r.d0);
-        (r.x, _) = self.r_000564(r.d5, r.d6, r.x);
+        self.r_0010d6(r.d0);
+        self.r_000564(r.d5, r.d6);
         self.write8(TIMER_OUT, 5);
         (r.d0, r.d1, r.d2, r.d5, r.d6, r.a0, r.a5, r.a6, r.x, r.c) = self.r_0060cc(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x, false);
     }
@@ -376,7 +378,7 @@ impl Game {
         let r = &mut *regs;
         let kept = low_byte(r.d0, (r.d0 as u8).wrapping_sub(2).wrapping_mul(4));
         self.write8(NEW_FRAME, WAITER_FRAME);
-        (r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_001222(r.d4, r.d5, r.d6, r.a5, 0x80, 0x43, WAITER);
+        (r.d5, r.d6, r.a5, r.a6, r.c) = self.r_001222(r.d4, r.d5, r.d6, r.a5, 0x80, 0x43, WAITER);
         self.r_00ca06(kept, r.a5, r.a6);
         self.write8(r.a6 + TASK_17, 0);
         let (made, carry) = self.read8(MADE).overflowing_add(1);
@@ -403,7 +405,7 @@ impl Game {
             return;
         }
         self.write8(r.a6 + TASK_COUNT, 0x10);
-        (r.x, r.c) = self.r_00053e(r.d6, SHOWING);
+        self.r_00053e(r.d6, SHOWING);
         self.r_00e9c4(r);
     }
 
@@ -429,12 +431,12 @@ impl Game {
         r.d0 = self.r_0015f8(r.a6);
         self.write8(NEW_FRAME, 0);
         let failed;
-        (r.d5, r.d6, r.a5, r.a6, r.x, failed) = self.r_001222(r.d4, r.d5, r.d6, r.a5, 0x10, 0x43, HITTER);
+        (r.d5, r.d6, r.a5, r.a6, failed) = self.r_001222(r.d4, r.d5, r.d6, r.a5, 0x10, 0x43, HITTER);
         r.d0 = direction;
         if !failed {
             self.write8(r.a6 + TASK_18, direction as u8);
             (r.d0, _) = self.r_00ca06(r.d0, r.a5, r.a6);
-            (r.d0, r.x) = self.r_001550(r.d0, r.a6);
+            r.d0 = self.r_001550(r.d0, r.a6);
             self.write8(r.a6 + TASK_COUNT, 0);
             self.write8(r.a5 + SPRITE_FLAGS, 0x44);
         }
@@ -458,11 +460,13 @@ impl Game {
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn r_00ea46(&mut self, d5: u32, d6: u32) -> (u32, u32, u32, u32, u32, bool, bool) {
         let current = self.read8(CURRENT_TASK);
-        let (d6, a6, _) = self.r_0005f8(low_byte(d6, current));
+        let (d6, a6) = self.r_0005f8(low_byte(d6, current));
         let d5 = low_byte(d5, self.read8(SLOT_INDEX));
         let a5 = self.read32(SLOT_ADDR);
-        let (d0, _, _) = self.r_001b7e(a5, a6);
-        let (d0, x, c) = self.r_001b5c(d0, a5);
+        let d0 = self.r_001b7e(a5, a6);
+        let d0 = self.r_001b5c(d0, a5);
+        let x = false;
+        let c = false;
         (d0, d5, d6, a5, a6, x, c)
     }
 
@@ -478,7 +482,7 @@ impl Game {
             (r.d0, r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_00ea46(r.d5, r.d6);
             return;
         }
-        (r.x, r.c) = self.r_00053e(r.d6, RETURNING);
+        self.r_00053e(r.d6, RETURNING);
         self.r_00ea74(r);
     }
 
@@ -529,8 +533,10 @@ impl Game {
         let a5 = self.read32(SLOT_ADDR);
         let frame = self.read8(HITTER_FRAMES.wrapping_add(signed(index)));
         self.write8(a5 + SPRITE_FRAME, frame);
-        let (d0, _, _) = self.r_001b7e(a5, a6);
-        let (d0, x, c) = self.r_001b5c(d0, a5);
+        let d0 = self.r_001b7e(a5, a6);
+        let d0 = self.r_001b5c(d0, a5);
+        let x = false;
+        let c = false;
         (d0, d5, a5, x, c)
     }
 
@@ -552,7 +558,7 @@ impl Game {
             return;
         }
         self.write8(r.a6 + TASK_COUNT, 0x10);
-        (r.x, r.c) = self.r_00053e(r.d6, HITTER_ENDING);
+        self.r_00053e(r.d6, HITTER_ENDING);
         self.r_00eb10(r);
     }
 
@@ -570,7 +576,7 @@ impl Game {
             (r.d0, r.d5, r.a5, r.x, r.c) = self.r_00eaba(r.d5, r.a6);
             return;
         }
-        (r.d6, r.x, r.c) = self.r_00121a(r.d5, r.d6, r.x);
+        r.d6 = self.r_00121a(r.d5, r.d6);
     }
 
     /// `func_00EB28`: the object in front of the task (`func_0018C4`
@@ -582,7 +588,7 @@ impl Game {
         let half = self.read8(a6 + TASK_COUNT).wrapping_mul(2) & 2;
         let d1 = low_byte(d1, self.read8(a6 + TASK_18) >> 2);
         let d0 = low_byte(d0 & 0xFFFF_0000, half | d1 as u8);
-        let (mut d0, d1, mut a0, _, found) = self.r_0018c4(d0, d1, a0, a6);
+        let (mut d0, d1, mut a0, found) = self.r_0018c4(d0, d1, a0, a6);
         if found && (d0 as u8) < 6 {
             (d0, a0) = self.r_002e4e(d0, d4, d5, d6, a5);
             d0 = low_byte(d0, HIT_SOUND);

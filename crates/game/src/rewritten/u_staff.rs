@@ -97,7 +97,8 @@ impl Game {
         let (d0, _, _) = self.r_00be40(d0);
         self.write8(STAYS, d0 as u8);
         let (d0, _) = self.r_0168ba(a6);
-        let (d6, a6, x, _) = self.r_0003e8(d4, d5, d6, 0x40, ROUTINE_16A16);
+        let (d6, a6, _) = self.r_0003e8(d4, d5, d6, 0x40, ROUTINE_16A16);
+        let x = false;
         let flags = self.read8(FLAGS);
         self.write8(a6 + TASK_FLAGS, flags);
         let stays = self.read8(STAYS);
@@ -107,7 +108,8 @@ impl Game {
         self.write8(BLANK, 0);
         let (_, d1, d2, _) = self.r_01691e(d0, d1, d2, a6, x);
         let current = self.read8(CURRENT_TASK);
-        let (d6, a6, x) = self.r_0005f8(low_byte(d6, current));
+        let (d6, a6) = self.r_0005f8(low_byte(d6, current));
+        let x = false;
         let (d0, c) = self.r_0168ba(a6);
         (d0, d1, d2, d6, a6, x, c)
     }
@@ -176,12 +178,12 @@ impl Game {
         let ipl = self.ipl();
         self.set_ipl(7);
         let cell = self.read16(CELL);
-        let (command, _) = self.r_000282((d0 & 0xFFFF_0000) | u32::from(cell));
+        let command = self.r_000282((d0 & 0xFFFF_0000) | u32::from(cell));
         self.write32(CONTROL, command);
         let high = self.read8(DIGIT_BITS) | CELL_HIGH;
         let upper = self.read8(UPPER);
         self.write16(DATA, u16::from(high) << 8 | u16::from(upper));
-        let (command, _) = self.r_000282((d0 & 0xFFFF_0000) | u32::from(cell.wrapping_add(0x40)));
+        let command = self.r_000282((d0 & 0xFFFF_0000) | u32::from(cell.wrapping_add(0x40)));
         self.write32(CONTROL, command);
         let high = self.read8(DIGIT_BITS) | CELL_HIGH;
         let lower = self.read8(LOWER);
@@ -225,7 +227,7 @@ impl Game {
             return;
         }
         self.write8(r.a6 + TASK_COUNT, 0x40);
-        (r.x, _) = self.r_00053e(r.d6, ROUTINE_16A68);
+        self.r_00053e(r.d6, ROUTINE_16A68);
         self.write16(ARG_80C4, 0x7000);
         let flags = self.read8(r.a6 + TASK_FLAGS);
         if flags & 2 != 0 {
@@ -264,7 +266,7 @@ impl Game {
         r.d0 = low_byte(r.d0, flags);
         let gone = self.read8(GONE);
         self.write8(GONE, gone | flags);
-        (r.d6, r.x, r.c) = self.r_000560(r.d5, r.d6, r.x);
+        r.d6 = self.r_000560(r.d5, r.d6);
     }
 }
 

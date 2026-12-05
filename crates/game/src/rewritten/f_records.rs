@@ -147,7 +147,7 @@ impl Game {
             let mut column = 0u8;
             loop {
                 self.write8(CELL_X, column);
-                let (cell, _) = self.r_00167a();
+                let cell = self.r_00167a();
                 if self.read8(cell) == 2 {
                     let at = count as i16 as i32 as u32;
                     let value = self.read8(CELL_X);
@@ -209,7 +209,7 @@ impl Game {
             loop {
                 let free = self.read8(FREE_COUNT);
                 if free != 0 {
-                    (d0, d1, _) = self.r_001be2(d1);
+                    (d0, d1) = self.r_001be2(d1);
                     let value = self.read8(RANDOM_STATE).wrapping_add(1);
                     self.write8(RANDOM_STATE, value);
                     let mut pick = d0 as u8;
@@ -278,8 +278,9 @@ impl Game {
         self.r_001278();
         self.r_0052f0(d0);
         // whether a task could be had isn't looked at
-        let (d5, d6, a5, a6, _, _) = self.r_001222(d4, d5, d6, a5, 0x80, 0x3F, WITH_TASK_ROUTINE);
-        let (d0, x) = self.r_001550(d0, a6);
+        let (d5, d6, a5, a6, _) = self.r_001222(d4, d5, d6, a5, 0x80, 0x3F, WITH_TASK_ROUTINE);
+        let d0 = self.r_001550(d0, a6);
+        let x = false;
         self.write32(a6 + TASK_ANIM, WITH_TASK_ANIM);
         self.write8(a5 + SPRITE_FLAGS, 4);
         let slot_index = self.read8(SLOT_INDEX);
@@ -300,15 +301,15 @@ impl Game {
     pub fn r_006652(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         let ended;
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, ended) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, ended) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
         if ended {
-            (r.d6, r.x, r.c) = self.r_00121a(r.d5, r.d6, r.x);
+            r.d6 = self.r_00121a(r.d5, r.d6);
         } else {
-            (r.d0, _, _) = self.r_001b7e(r.a5, r.a6);
+            r.d0 = self.r_001b7e(r.a5, r.a6);
             let (depth, borrow) = depth_from_y(self.read8(r.a5 + SPRITE_Y_LOW), 0x11);
             r.d0 = low_byte(r.d0, depth);
             r.x = borrow;
-            r.c = self.r_0007d2(r.d0);
+            self.r_0007d2(r.d0);
         }
         r.unwound = false;
     }
@@ -367,16 +368,16 @@ impl Game {
             let task = self.read8(at + REC_TASK);
             d6 = low_byte(d6, task);
             if task != 0 {
-                let (index, a6, _) = self.r_0005f8(d6);
+                let (index, a6) = self.r_0005f8(d6);
                 d6 = index;
                 self.write8(at + REC_TASK, 0);
                 d0 = low_byte(d0, self.read8(a6 + TASK_SPRITE));
                 let slot_index = self.read8(SLOT_INDEX);
                 let slot_addr = self.read32(SLOT_ADDR);
-                let x = self.r_000870(d0, d5);
+                self.r_000870(d0, d5);
                 self.write32(SLOT_ADDR, slot_addr);
                 self.write8(SLOT_INDEX, slot_index);
-                self.r_000564(d5, d6, x);
+                self.r_000564(d5, d6);
             }
         }
         let (d0, a0) = self.r_00168c(d0);
@@ -393,7 +394,8 @@ impl Game {
     /// could be had).
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn r_006766(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a0: u32, a5: u32) -> (u32, u32, u32, u32, bool, bool) {
-        let (d5, _, a5, a6, x, failed) = self.r_001222(d4, d5, d6, a5, 0x20, 0xD0, GONE_ROUTINE);
+        let (d5, _, a5, a6, failed) = self.r_001222(d4, d5, d6, a5, 0x20, 0xD0, GONE_ROUTINE);
+        let x = false;
         if failed {
             return (d0, d1, d2, a0, x, true);
         }
@@ -401,8 +403,9 @@ impl Game {
         self.write8(a5 + SPRITE_FLAGS, 4);
         let anim = if self.read8(MODE) == 2 { GONE_ANIM_MODE_2 } else { GONE_ANIM };
         self.write32(a6 + TASK_ANIM, anim);
-        let (d0, _, _) = self.r_001b7e(a5, a6);
-        let (d0, d1, d2, _, a0, _, x, c) = self.r_0013d6(d0, d1, d2, d5, a6);
+        let d0 = self.r_001b7e(a5, a6);
+        let (d0, d1, d2, _, a0, _, c) = self.r_0013d6(d0, d1, d2, d5, a6);
+        let x = false;
         (d0, d1, d2, a0, x, c)
     }
 
@@ -412,12 +415,12 @@ impl Game {
     pub fn r_0067b4(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         let ended;
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, ended) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, ended) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
         if ended {
-            (r.d6, r.x, r.c) = self.r_00121a(r.d5, r.d6, r.x);
+            r.d6 = self.r_00121a(r.d5, r.d6);
         } else {
-            (r.d0, _, _) = self.r_001b7e(r.a5, r.a6);
-            (r.d0, r.x, r.c) = self.r_001b5c(r.d0, r.a5);
+            r.d0 = self.r_001b7e(r.a5, r.a6);
+            r.d0 = self.r_001b5c(r.d0, r.a5);
         }
         r.unwound = false;
     }
@@ -477,7 +480,7 @@ impl Game {
             d0 = low_byte(d0, self.read8(CELL_X));
             loop {
                 self.write8(CELL_X, d0 as u8);
-                let (cell, _) = self.r_00167a();
+                let cell = self.r_00167a();
                 let held = self.read8(cell);
                 d0 = low_byte(d0, held);
                 if held == PLACE_ON {
@@ -509,7 +512,7 @@ impl Game {
         self.write16(at + REC_CELL, value);
         let d1 = low_word(d1, offset);
         let (d0, d1, a0, _) = self.r_00667e(d0, d1, RECORDS);
-        let (d5, d6, a5, a6, _, failed) = self.r_001222(d4, d5, d6, a5, 0xF0, 0xC0, PLACED_ROUTINE);
+        let (d5, d6, a5, a6, failed) = self.r_001222(d4, d5, d6, a5, 0xF0, 0xC0, PLACED_ROUTINE);
         if !failed {
             self.r_001550(d0, a6);
             self.r_006918(d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
@@ -526,7 +529,9 @@ impl Game {
         self.write8(a6 + TASK_TIMER, 0);
         self.write8(a6 + TASK_STEP, 0);
         self.write32(a6 + TASK_ANIM, PLACED_ANIM);
-        let (d0, x, c) = self.r_001b7e(a5, a6);
+        let d0 = self.r_001b7e(a5, a6);
+        let x = false;
+        let c = false;
         let mut regs = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c, ..Regs::default() };
         self.r_00693a(&mut regs);
         (regs.d0, regs.d1, regs.d2)
@@ -538,10 +543,10 @@ impl Game {
     pub fn r_00693a(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         let ended;
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, ended) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, ended) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
         r.c = ended;
         if ended {
-            (r.d6, r.x, r.c) = self.r_00121a(r.d5, r.d6, r.x);
+            r.d6 = self.r_00121a(r.d5, r.d6);
         }
         r.unwound = false;
     }
@@ -555,7 +560,7 @@ impl Game {
     /// (the object being run), d5, d6, a0, a5, a6.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn r_006948(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
-        let (cell, _) = self.r_00167a();
+        let cell = self.r_00167a();
         let held = self.read8(cell);
         let d0 = low_byte(d0, held);
         if held != 5 {
@@ -593,7 +598,7 @@ impl Game {
     /// d4, d5, d6, a4, a5, a6; gives back d0, d1, d2.
     #[allow(clippy::too_many_arguments)]
     pub fn r_006cd2(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32) {
-        let (d5, d6, a5, a6, _, failed) = self.r_001222(d4, d5, d6, a5, 0x10, 0xC0, PLACED_ROUTINE);
+        let (d5, d6, a5, a6, failed) = self.r_001222(d4, d5, d6, a5, 0x10, 0xC0, PLACED_ROUTINE);
         if failed {
             return (d0, d1, d2);
         }
