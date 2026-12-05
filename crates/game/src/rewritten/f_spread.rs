@@ -82,7 +82,7 @@ impl Game {
     /// it, unless that says not to), 5 to `func_0066FE`.  A last cell
     /// holding 7 has the next one looked at too.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_006112(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32) {
+    pub fn r_006112(&mut self, d0: u32, d1: u32, d2: u32, _d3: u32, d4: u32, d5: u32, d6: u32, _d7: u32, _a1: u32, _a2: u32, _a3: u32, _a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32) {
         let (mut d0, mut d1, mut d2, mut d5, mut d6, mut a5, mut a6) = (d0, d1, d2, d5, d6, a5, a6);
         let mut a0;
         let value = self.read8(REACH);
@@ -114,7 +114,10 @@ impl Game {
                         d0 = low_byte(d0, 7);
                         self.r_00625c(d0);
                         if self.read8(MODE) == 2 {
-                            (d0, d1, d2, d5, d6, a0, a5, a6) = self.r_00d8be(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5);
+                            let sprite = super::g_objects::Slot { index: d5, addr: a5 };
+                            let shown = self.r_00d8be(d0, d1, d2, d4, sprite, d6);
+                            (d0, d1, d2) = (shown.d0, shown.d1, shown.d2);
+                            (d5, a5, d6, a6) = (shown.sprite.index, shown.sprite.addr, shown.task.index, shown.task.addr);
                         }
                     }
                     break;

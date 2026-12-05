@@ -86,11 +86,12 @@ impl Game {
     /// data's decoder started (LZ, or runs for one with `RUNS` set,
     /// that bit cleared) and its command run, with a4 at the list.  d0
     /// to d4 and a0 to a4 are kept.  The backdrop is `BACKDROP_BUSY`
-    /// meanwhile.  Gives back every register.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_0094d8(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
+    /// meanwhile.  On the registers (the commands run on them; their
+    /// flags as they were).
+    pub fn r_0094d8(&mut self, regs: &mut Regs) {
         self.r_000296(BACKDROP_BUSY);
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
+        let kept = *regs;
+        let r = regs;
         r.a4 = self.read32(LIST);
         loop {
             let op = self.read8(r.a4);
@@ -98,10 +99,13 @@ impl Game {
             r.d0 = low_byte(r.d0, op);
             if op == END {
                 self.r_000296(BACKDROP_DEFAULT);
-                return (d0, d1, d2, d3, d4, r.d5, r.d6, r.d7, a0, a1, a2, a3, a4, r.a5, r.a6);
+                (r.d0, r.d1, r.d2, r.d3, r.d4) = (kept.d0, kept.d1, kept.d2, kept.d3, kept.d4);
+                (r.a0, r.a1, r.a2, r.a3, r.a4) = (kept.a0, kept.a1, kept.a2, kept.a3, kept.a4);
+                i_flags_back(r, &kept);
+                return;
             }
             if op == PICK_TABLE {
-                let index = self.i_list_index(&mut r);
+                let index = self.i_list_index(r);
                 let table = self.read32(TABLES + index);
                 self.write32(TABLE, table);
                 continue;
@@ -115,14 +119,15 @@ impl Game {
                 self.r_000d7a();
                 self.write32(NEXT_BYTE, RUN_BYTE);
             }
-            let index = self.i_list_index(&mut r);
+            let index = self.i_list_index(r);
             let command = self.read32(COMMANDS + index);
             r.a0 = command;
             (r.n, r.z, r.v, r.c) = (false, index == 0, false, false);
             r.unwound = false;
-            self.call_family_12(command, &mut r);
+            self.call_family_12(command, r);
             if r.unwound || self.restarted.is_some() {
-                return (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+                i_flags_back(r, &kept);
+                return;
             }
         }
     }
@@ -138,13 +143,15 @@ impl Game {
     }
 
     /// `func_00956C`: a word of the data (two bytes, `NEXT_BYTE`'s
-    /// routine twice, the first the high byte).  d2 is kept.  Gives
-    /// back the registers the decoder leaves, d0's low word the word.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_00956c(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, a6, ..Regs::default() };
-        self.i_load_word(&mut r);
-        (r.d0, r.d1, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6)
+    /// routine twice, the first the high byte).  d2 is kept.  On the
+    /// registers (the decoder runs on them; their flags as they were):
+    /// d0's low word the word.
+    pub fn r_00956c(&mut self, regs: &mut Regs) {
+        let kept = *regs;
+        i_flags_back(regs, &Regs::default());
+        self.i_load_word(regs);
+        regs.d2 = kept.d2;
+        i_flags_back(regs, &kept);
     }
 
     /// `func_00956C` on `r` (d2 changed: the caller keeps it).
@@ -197,29 +204,31 @@ impl Game {
 
     /// `func_0095CE`'s and `func_0095BA`'s end: `func_0095D0` on `r`.
     fn i_patterns(&mut self, r: &mut Regs) {
-        let (d0, d1, d3, d5, d6, d7, a1, a2, a3, a5) =
-            self.r_0095d0(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
-        (r.d0, r.d1, r.d3, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a5) = (d0, d1, d3, d5, d6, d7, a1, a2, a3, a5);
+        self.r_0095d0(r);
         r.unwound = false;
     }
 
     /// `func_0095D0`: `LENGTH` words of the data (`func_00956C`) to
     /// `PATTERNS`, then copied to VRAM from pattern `d0` less
     /// `PATTERN_BIAS` (`COPY_SOURCE`, `COPY_TARGET`, `COPY_LENGTH` for
-    /// `func_00B9D0`).  d2, d4, a4 and a6 are kept.  Gives back the
-    /// registers the decoder leaves.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_0095d0(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
-        let target = (d0 as u16).wrapping_sub(PATTERN_BIAS).wrapping_mul(2);
+    /// `func_00B9D0`).  d2, d4, a0, a4 and a6 are kept.  On the
+    /// registers (the decoder runs on them; their flags as they were).
+    pub fn r_0095d0(&mut self, regs: &mut Regs) {
+        let kept = *regs;
+        let r = regs;
+        i_flags_back(r, &Regs::default());
+        let target = (r.d0 as u16).wrapping_sub(PATTERN_BIAS).wrapping_mul(2);
         self.write16(COPY_TARGET, target);
         self.write32(COPY_SOURCE, PATTERNS);
         let length = self.read16(LENGTH);
         self.write16(COPY_LENGTH, length);
         // the count (dbra: 0 is 0x10000) in d4, which the decoder is
         // given and gives back
-        let mut r = Regs { d0: low_word(d0, target), d1, d2, d3, d4: low_word(d4, length.wrapping_sub(1)), d5, d6, d7, a1, a2, a3, a4, a5, a6: PATTERNS, ..Regs::default() };
+        r.d0 = low_word(r.d0, target);
+        r.d4 = low_word(r.d4, length.wrapping_sub(1));
+        r.a6 = PATTERNS;
         loop {
-            self.i_load_word(&mut r);
+            self.i_load_word(r);
             if self.restarted.is_some() {
                 break;
             }
@@ -233,7 +242,8 @@ impl Game {
                 break;
             }
         }
-        (r.d0, r.d1, r.d3, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a5)
+        (r.d2, r.d4, r.a0, r.a4, r.a6) = (kept.d2, kept.d4, kept.a0, kept.a4, kept.a6);
+        i_flags_back(r, &kept);
     }
 
     /// `func_00960A`, a command: colours (`func_0093FC`, `LENGTH` of
@@ -292,8 +302,7 @@ impl Game {
         let place = self.read16(r.a4);
         r.a4 += 2;
         r.d0 = low_word(r.d0, place);
-        (r.d0, r.d1, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a5, r.a6) =
-            self.r_009674(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        self.r_009674(r);
         r.unwound = false;
     }
 
@@ -318,41 +327,39 @@ impl Game {
 
     /// `func_009658` on `r`.
     fn i_followed(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
-            self.r_009658(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        self.r_009658(r);
         r.unwound = false;
     }
 
     /// `func_009658`: the list's next word (a place: row x 0x40 +
     /// column) moved by `FOLLOW` (the column within the row's 0x40),
-    /// then `func_009674`.  Gives back the registers it leaves, a4
-    /// past the word.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_009658(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
-        let place = self.read16(a4);
+    /// then `func_009674`.  On the registers it leaves (the decoder
+    /// runs on them), a4 past the word.
+    pub fn r_009658(&mut self, regs: &mut Regs) {
+        let r = regs;
+        let place = self.read16(r.a4);
         let column = (place as u8).wrapping_add(self.read8(FOLLOW_LOW));
         let column = u16::from(column) & 0x3F;
-        let d1 = low_word(d1, column);
+        r.d1 = low_word(r.d1, column);
         let row = self.read16(FOLLOW) & 0xFFC0;
-        let d2 = low_word(d2, row);
-        let a4 = a4 + 2;
+        r.d2 = low_word(r.d2, row);
+        r.a4 += 2;
         let place = (place & 0xFFC0).wrapping_add(row) | column;
-        let (d0, d1, d3, d4, d5, d6, d7, a1, a2, a3, a5, a6) =
-            self.r_009674(low_word(d0, place), d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, a6);
-        (d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, a6)
+        r.d0 = low_word(r.d0, place);
+        self.r_009674(r);
     }
 
     /// `func_009674`: a map (`LENGTH` cells of the data) to plane A at
-    /// place `d0` (`PLACE`, `func_0100AE`).  a4 is kept.  Gives back
-    /// the registers `func_0100AE` does.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_009674(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
-        let place = (d0 as u16).wrapping_mul(2).wrapping_add(PLANE_A);
+    /// place `d0` (`PLACE`, `func_0100AE`).  d2, a0 and a4 are kept.
+    /// On the registers `func_0100AE` leaves (the decoder runs on
+    /// them).
+    pub fn r_009674(&mut self, regs: &mut Regs) {
+        let r = regs;
+        let place = (r.d0 as u16).wrapping_mul(2).wrapping_add(PLANE_A);
         self.write16(PLACE, place);
-        let d1 = low_word(d1, self.read16(LENGTH));
-        let (d0, d1, d3, d4, d5, d6, d7, a1, a2, a3, a5, a6) =
-            self.r_0100ae(low_word(d0, place), d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, a6);
-        (d0, d1, d3, d4, d5, d6, d7, a1, a2, a3, a5, a6)
+        r.d1 = low_word(r.d1, self.read16(LENGTH));
+        (r.d0, r.d1, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a5, r.a6) =
+            self.r_0100ae(low_word(r.d0, place), r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
     }
 
     /// `func_009692`: when `LENGTH_LOW` has bit 7 set, the list's next
@@ -385,6 +392,13 @@ impl Game {
     }
 }
 
+/// The flags of `kept` (and whether it unwound) back in `r`: the
+/// loading routines hand the registers through the decoder and the
+/// commands, but not their flags.
+pub(super) fn i_flags_back(r: &mut Regs, kept: &Regs) {
+    (r.x, r.n, r.z, r.v, r.c, r.unwound) = (kept.x, kept.n, kept.z, kept.v, kept.c, kept.unwound);
+}
+
 /// The adapters of this module's routines (docs/PORT.md, "Rewriting"):
 /// the routine at `entry` called with its arguments from the original's
 /// registers, its results put back in the registers the original leaves
@@ -392,35 +406,11 @@ impl Game {
 /// (`Game::call_by_address`).  False when no routine here is at `entry`.
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
-        0x0094D8 => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            ) = game.r_0094d8(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            )
-        }
-        0x00956C => {
-            (
-                regs.d0, regs.d1, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1,
-                regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            ) = game.r_00956c(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1,
-                regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            )
-        }
+        0x0094D8 => game.r_0094d8(regs),
+        0x00956C => game.r_00956c(regs),
         0x0095BA => game.r_0095ba(regs),
         0x0095CE => game.r_0095ce(regs),
-        0x0095D0 => {
-            (
-                regs.d0, regs.d1, regs.d3, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3,
-                regs.a5,
-            ) = game.r_0095d0(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1,
-                regs.a2, regs.a3, regs.a4, regs.a5,
-            )
-        }
+        0x0095D0 => game.r_0095d0(regs),
         0x00960A => game.r_00960a(regs),
         0x009620 => game.r_009620(regs),
         0x009622 => game.r_009622(regs),
@@ -430,24 +420,8 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x009636 => game.r_009636(regs),
         0x009640 => game.r_009640(regs),
         0x009648 => game.r_009648(regs),
-        0x009658 => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1,
-                regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            ) = game.r_009658(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1,
-                regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            )
-        }
-        0x009674 => {
-            (
-                regs.d0, regs.d1, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2,
-                regs.a3, regs.a5, regs.a6,
-            ) = game.r_009674(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1,
-                regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            )
-        }
+        0x009658 => game.r_009658(regs),
+        0x009674 => game.r_009674(regs),
         0x009692 => (regs.d0, regs.a4) = game.r_009692(regs.d0, regs.a4),
         0x0096AA => game.r_0096aa(regs),
         0x0096AC => game.r_0096ac(regs.d0),

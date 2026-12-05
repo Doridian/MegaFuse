@@ -167,8 +167,7 @@ impl Game {
             r.d0 = low_word(r.d0, cell);
             if cell == self.read16(TARGET) {
                 self.write32(LIST, LIST_0139D4);
-                (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
-                    self.r_0094d8(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+                self.r_0094d8(r);
                 if self.restarted.is_some() {
                     return;
                 }

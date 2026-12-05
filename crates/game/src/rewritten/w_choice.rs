@@ -163,12 +163,12 @@ impl Game {
     /// (`func_00349E`), then `func_00A51A` (4; d1 0x20).  Gives back d0,
     /// d1 and a1.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_018b0c(&mut self, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32) {
+    pub fn r_018b0c(&mut self, _d2: u32, _d3: u32, _d4: u32, _d5: u32, d6: u32, _d7: u32, _a2: u32, _a3: u32, _a4: u32, _a5: u32) -> (u32, u32, u32) {
         let mode = self.read8(MODE);
         self.write8(MODE, mode | MODE_BIT3);
         let d1 = 0x20;
         self.r_00349e(0xFE);
-        let (d0, a1) = self.r_00a51a(4, d1, d2, d3, d4, d5, d6, d7, a2, a3, a4, a5);
+        let (d0, a1) = self.r_00a51a(4, d6);
         (d0, d1, a1)
     }
 
@@ -198,8 +198,7 @@ impl Game {
         }
         let flags = self.read8(FLAGS_9548);
         self.write8(FLAGS_9548, flags & !1);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
-            self.r_0098f8(r.d2, r.d3, r.d4, r.d5, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        self.r_0098f8(r);
     }
 
     /// `func_018B3C`: `COUNT_ADD3` 4 (3 when `ROW` is 0), `COUNT_ADD2`
@@ -378,13 +377,17 @@ impl Game {
         self.write16(LIST_ADE0, 0x7000);
         self.write8(LIST_ADE2, 0xFF);
         self.write32(LOAD_LIST, LIST_196EE);
-        let (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6) = self.r_0094d8(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+        let mut regs_0094d8 = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
+        self.r_0094d8(&mut regs_0094d8);
+        let Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, .. } = regs_0094d8;
         if self.restarted.is_some() {
             return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5);
         }
         let kept = self.read32(LONG_5810);
         self.write32(LOAD_LIST, LIST_ADDA);
-        let (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, _) = self.r_0094d8(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+        let mut regs_0094d8 = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
+        self.r_0094d8(&mut regs_0094d8);
+        let Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, .. } = regs_0094d8;
         if self.restarted.is_some() {
             return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5);
         }
@@ -421,14 +424,18 @@ impl Game {
         self.write16(WORD_954A, 0x88);
         self.write16(WORD_954C, 0xA8);
         self.write8(MODE, 0xC0);
-        let (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6) = self.r_00be96(d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5);
+        let mut regs_00be96 = Regs { d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, ..Regs::default() };
+        self.r_00be96(&mut regs_00be96);
+        let Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, .. } = regs_00be96;
         if self.restarted.is_some() {
             return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
         }
         let count = self.read8(COUNT_A93C).wrapping_add(1);
         self.write8(COUNT_A93C, count);
         self.write32(LOAD_LIST, LIST_196FE);
-        let (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6) = self.r_0094d8(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+        let mut regs_0094d8 = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
+        self.r_0094d8(&mut regs_0094d8);
+        let Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, .. } = regs_0094d8;
         if self.restarted.is_some() {
             return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
         }

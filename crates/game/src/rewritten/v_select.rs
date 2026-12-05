@@ -303,8 +303,9 @@ impl Game {
         self.write16(ENTRY_C0, 0xC0);
         self.write8(ENTRY_END, 0xFF);
         self.write32(LIST, ENTRY);
-        let (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6) =
-            self.r_0094d8(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+        let mut regs_0094d8 = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
+        self.r_0094d8(&mut regs_0094d8);
+        let Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, .. } = regs_0094d8;
         (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6)
     }
 
@@ -348,8 +349,7 @@ impl Game {
         if self.v_stopped() {
             return;
         }
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
-            self.r_0098f8(r.d2, r.d3, r.d4, r.d5, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        self.r_0098f8(r);
     }
 
     /// `loc_017D4C`, a task's continuation: unless the objects are
@@ -422,8 +422,9 @@ impl Game {
             return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5);
         }
         self.write32(LIST, LIST_187E0);
-        let (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, _) =
-            self.r_0094d8(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+        let mut regs_0094d8 = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
+        self.r_0094d8(&mut regs_0094d8);
+        let Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, .. } = regs_0094d8;
         if self.restarted.is_some() {
             return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5);
         }

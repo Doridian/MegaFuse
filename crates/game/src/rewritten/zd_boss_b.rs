@@ -237,8 +237,7 @@ impl Game {
         r.d0 = self.r_000776(low_byte(r.d0, SET), r.a0, r.a1);
         let kept = self.read32(KEPT_5810);
         self.write32(LIST, BOSS_LIST);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
-            self.r_0094d8(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        self.r_0094d8(&mut r);
         if self.restarted.is_none() {
             self.write32(KEPT_5810, kept);
             self.r_0094b2();

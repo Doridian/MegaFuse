@@ -5,6 +5,7 @@
 //! for its kinds of cell (`func_00BF28`, `func_00BF86`, with
 //! `func_00BFE4`).
 
+use super::g_objects::Slot;
 use crate::{Game, Regs};
 
 /// Counts down a frame (`func_00BDD8`) once set: at 0xE0
@@ -188,9 +189,11 @@ impl Game {
     pub fn r_00bdd8(&mut self, regs: &mut Regs) {
         regs.unwound = false;
         let r = &mut *regs;
-        (r.d0, r.d1, r.d5, r.d6, r.a0, r.a1, r.a5, r.a6) = self.r_00aca4(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        let (sprite, task) = (Slot { index: r.d5, addr: r.a5 }, Slot { index: r.d6, addr: r.a6 });
+        self.r_00aca4(r.d0, r.d1, r.d4, r.a1, sprite, task).put(r);
         if self.read8(ASK_AF26) != 0 {
-            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6) = self.r_00af26(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6);
+            let (sprite, task) = (Slot { index: r.d5, addr: r.a5 }, Slot { index: r.d6, addr: r.a6 });
+            self.r_00af26(r.d0, r.d1, r.d3, r.d4, sprite, task).put(r);
             self.write8(ASK_AF26, 0);
         }
         // tst, or the count's borrow (never): C clear
@@ -218,58 +221,60 @@ impl Game {
     /// `SETUP_LIST` through `func_0094D8`, `func_000E9E`,
     /// `func_00ABE0`, `func_00ABA6`, the window (`func_00B49A`),
     /// `func_0010EC`, `func_009B0A`, `func_00AF26`; then `func_00A506`
-    /// with 4.  Gives back the registers as they are left.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_00be96(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
+    /// with 4.  On the registers (the list's commands and the objects run
+    /// on them; the flags as they were).
+    pub fn r_00be96(&mut self, regs: &mut Regs) {
+        let kept = *regs;
+        super::i_load::i_flags_back(regs, &Regs::default());
+        self.k_set_up(regs);
+        super::i_load::i_flags_back(regs, &kept);
+    }
+
+    /// `func_00BE96`'s work, on `r`.
+    fn k_set_up(&mut self, r: &mut Regs) {
         self.write8(COPY_ON, 0);
         self.write8(TURNS, 0);
         let number = self.read8(NUMBER);
         self.write8(STAGE, number.wrapping_add(STAGE_OFFSET));
-        let mut r = Regs { d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, ..Regs::default() };
-        macro_rules! all {
-            ($r:expr) => {
-                ($r.d0, $r.d1, $r.d2, $r.d3, $r.d4, $r.d5, $r.d6, $r.d7, $r.a0, $r.a1, $r.a2, $r.a3, $r.a4, $r.a5, $r.a6)
-            };
-        }
         (r.d0, r.a0, r.a1) = self.r_009874(r.a1);
         self.r_0002e0();
         self.r_0002e6();
-        self.r_000e3e(r.d1, r.d5, r.d6).put(&mut r);
+        self.r_000e3e(r.d1, r.d5, r.d6).put(r);
         let number = self.read8(NUMBER);
         self.write8(NUMBER, 6);
         (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
             self.r_001030(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
         if self.restarted.is_some() {
-            return all!(r);
+            return;
         }
         self.write8(NUMBER, number);
         self.write32(LIST_94D8, SETUP_LIST);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) = self.r_0094d8(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        self.r_0094d8(r);
         if self.restarted.is_some() {
-            return all!(r);
+            return;
         }
-        self.r_000e9e(&mut r);
+        self.r_000e9e(r);
         if self.restarted.is_some() {
-            return all!(r);
+            return;
         }
         (r.d0, r.d1) = self.r_00abe0(r.d0, r.d1);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) = self.r_00aba6(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        self.r_00aba6(r);
         if self.restarted.is_some() {
-            return all!(r);
+            return;
         }
         self.write16(WORD_D002, 0xFF00);
-        self.r_00b49a(&mut r);
+        self.r_00b49a(r);
         self.write8(BYTE_80DF, 0);
         self.r_0010ec();
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) = self.r_009b0a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        self.r_009b0a(r);
         if self.restarted.is_some() {
-            return all!(r);
+            return;
         }
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6) = self.r_00af26(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6);
+        let (sprite, task) = (Slot { index: r.d5, addr: r.a5 }, Slot { index: r.d6, addr: r.a6 });
+        self.r_00af26(r.d0, r.d1, r.d3, r.d4, sprite, task).put(r);
         self.write8(COUNTDOWN, 0);
         r.d0 = low_byte(r.d0, 4);
-        (r.d0, r.a1) = self.r_00a506(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
-        all!(r)
+        (r.d0, r.a1) = self.r_00a506(r.d0 as u8, r.d6);
     }
 
     /// `func_00BF28`: unless `NUMBER` is below `UPTO` (not 0),
@@ -308,13 +313,13 @@ impl Game {
         }
         regs.d0 = low_byte(regs.d0, bits);
         self.write32(LIST_94D8, BUILT_LIST);
-        let r = &mut *regs;
-        // lsr's X (the bit out: clear) goes in
-        let (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6) = self.r_0094d8(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        // (lsr's X, the bit out, goes in: the list sets X before any
+        // command reads it)
+        let kept = *regs;
+        self.r_0094d8(regs);
         if self.restarted.is_some() {
-            return;
+            *regs = kept;
         }
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) = (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
     }
 
     /// `func_00BF86`: unless `func_00BFE4` leaves it out, a task running
@@ -367,15 +372,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         }
         0x00BD14 => game.r_00bd14(regs),
         0x00BDD8 => game.r_00bdd8(regs),
-        0x00BE96 => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            ) = game.r_00be96(
-                regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2,
-                regs.a3, regs.a4, regs.a5,
-            )
-        }
+        0x00BE96 => game.r_00be96(regs),
         0x00BF28 => game.r_00bf28(regs),
         0x00BF86 => game.r_00bf86(regs),
         0x00BFE4 => {

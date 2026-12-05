@@ -125,8 +125,7 @@ impl Game {
         (r.d0, r.d1, r.d6, r.a6) = self.r_0003da();
         (r.d0, r.d1, r.a0) = self.r_000704(r.d0);
         self.write32(LOAD_LIST, SCENE_LIST);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
-            self.r_0094d8(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        self.r_0094d8(&mut r);
         if self.restarted.is_some() {
             return (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
         }
@@ -212,7 +211,7 @@ impl Game {
         self.write8(STOPPED, 1);
         self.write8(FADE_LINES, 0xFF);
         r.d0 = FADE_KIND;
-        (r.d0, r.a1) = self.r_00a63a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.a1) = self.r_00a63a(r.d0 as u8, r.d6);
     }
 
     /// `func_015E8E`, `FADED`: nothing while the objects are stopped

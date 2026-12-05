@@ -55,8 +55,7 @@ impl Game {
         let kept = self.read32(KEPT_5810);
         self.write32(LOAD_LIST, ARRIVAL_LIST);
         let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
-            self.r_0094d8(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        self.r_0094d8(&mut r);
         if self.restarted.is_none() {
             self.write32(KEPT_5810, kept);
             self.r_0094b2();

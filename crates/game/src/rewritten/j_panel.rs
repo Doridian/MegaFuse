@@ -7,7 +7,41 @@
 //! drawn by `func_00AF26`), and two helpers that place a sprite record
 //! by a task's position (`func_00A030`, `func_00AEFA`).
 
+use super::g_objects::Slot;
+use super::k_tasks::Started;
 use crate::{Game, Regs};
+
+/// What `func_00AF26` leaves that its callers read (they hand them on
+/// to the tasks): d0, d1, d4, a0 and a6 as left, and the rest by the
+/// way it went.
+#[derive(Clone, Copy)]
+pub struct PanelLeft {
+    pub d0: u32,
+    pub d1: u32,
+    pub d4: u32,
+    pub a0: u32,
+    pub a6: u32,
+    pub rest: PanelRest,
+}
+
+/// The marks (mode 0) leave the sprite record's (d5, a5) and a4; the
+/// step count and the sum d2, d3 and d6.
+#[derive(Clone, Copy)]
+pub enum PanelRest {
+    Marks { d5: u32, a4: u32, a5: u32 },
+    Count { d2: u32, d3: u32, d6: u32 },
+}
+
+impl PanelLeft {
+    /// Into the registers.
+    pub(super) fn put(self, r: &mut Regs) {
+        (r.d0, r.d1, r.d4, r.a0, r.a6) = (self.d0, self.d1, self.d4, self.a0, self.a6);
+        match self.rest {
+            PanelRest::Marks { d5, a4, a5 } => (r.d5, r.a4, r.a5) = (d5, a4, a5),
+            PanelRest::Count { d2, d3, d6 } => (r.d2, r.d3, r.d6) = (d2, d3, d6),
+        }
+    }
+}
 
 /// The VDP's control port and data port.
 const CONTROL: u32 = 0xC00004;
@@ -225,20 +259,17 @@ impl Game {
 
     /// `func_00ABA6`: `WORD_A422` and `WORD_A424` set, the mode's list
     /// loaded (`func_0094D8`) and the clock drawn (`func_00AD66`).
-    /// Gives back every register.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_00aba6(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
+    /// On the registers (the list's commands run on them).
+    pub fn r_00aba6(&mut self, regs: &mut Regs) {
         self.write16(WORD_A422, 0);
         self.write16(WORD_A424, WORD_A424_START);
         let list = if self.read8(MODE) & MODE_0 != 0 { LOAD_MODE_0 } else { LOAD_OTHER };
         self.write32(LOAD_LIST, list);
-        let (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6) =
-            self.r_0094d8(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+        self.r_0094d8(regs);
         if self.restarted.is_some() {
-            return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+            return;
         }
-        let d0 = self.r_00ad66(d0);
-        (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6)
+        regs.d0 = self.r_00ad66(regs.d0);
     }
 
     /// `func_00ABE0`: the clock set: `MODE_0_MINUTES` in mode 0, else
@@ -304,24 +335,25 @@ impl Game {
     /// called in mode 0, else `func_00B346` (not with `NO_END_CALL`,
     /// and then the objects don't stop).  Then, in mode 0, at 1:01.0
     /// `func_00B1A2`; else with 0 minutes the large clock
-    /// (`func_00ADF2`); and the clock drawn (`func_00AD66`).  Gives back
-    /// d0, d1, d5, d6, a0, a1, a5 and a6.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_00aca4(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32) {
+    /// (`func_00ADF2`); and the clock drawn (`func_00AD66`).  d0, d1,
+    /// d4 and a1 are the registers it starts from (`func_00B2A0`,
+    /// `func_00B346` and `func_00B1A2` run a task's first frame from
+    /// them), `sprite` and `task` the caller's.
+    pub fn r_00aca4(&mut self, d0: u32, d1: u32, d4: u32, a1: u32, sprite: Slot, task: Slot) -> Started {
+        let mut left = Started { d0, d1, a1, sprite, task };
         let (_, stopped) = self.r_001bb4();
         if stopped {
-            return (d0, d1, d5, d6, a0, a1, a5, a6);
+            return left;
         }
-        let (mut d0, mut d1, mut d5, mut d6, mut a0, mut a1, mut a5, mut a6) = (d0, d1, d5, d6, a0, a1, a5, a6);
         let held = self.read8(MODE) & CLOCK_HELD;
-        d0 = low_byte(d0, held);
+        left.d0 = low_byte(left.d0, held);
         if held != 0 {
-            return (d0, d1, d5, d6, a0, a1, a5, a6);
+            return left;
         }
         let tick = self.read8(CLOCK_TICK);
         self.write8(CLOCK_TICK, tick.wrapping_sub(1));
         if tick != 1 {
-            return (d0, d1, d5, d6, a0, a1, a5, a6);
+            return left;
         }
         self.write8(CLOCK_TICK, TICK_FRAMES);
         if self.j_clock_down(CLOCK_TENTHS)
@@ -337,25 +369,29 @@ impl Game {
             self.write8(MODE, mode);
             if mode & MODE_0 != 0 {
                 self.j_stop_objects();
-                (d0, d1, d5, d6, a1, a5, a6) = self.r_00b2a0(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+                if let Some(started) = self.r_00b2a0(left.d0, left.d1, d4, left.a1, left.sprite, left.task.index) {
+                    left = started;
+                }
             } else {
                 let no_call = self.read8(MODE) & NO_END_CALL;
-                d0 = low_byte(d0, no_call);
+                left.d0 = low_byte(left.d0, no_call);
                 if no_call == 0 {
                     self.j_stop_objects();
-                    (d0, d1, d5, d6, a1, a5, a6) = self.r_00b346(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5);
+                    left = self.r_00b346(left.d0, left.d1, d4, left.a1, left.sprite, left.task.index);
                 }
             }
         }
         if self.read8(MODE) & MODE_0 == 0 {
             if self.read8(CLOCK_MINUTES) == 0 {
-                (d0, d5, d6, a5, a6) = self.r_00adf2(d0, d4, d5, d6, a5, a6);
+                let (sprite, task) = (left.sprite, left.task);
+                let (d0, d5, d6, a5, a6) = self.r_00adf2(left.d0, d4, sprite.index, task.index, sprite.addr, task.addr);
+                (left.d0, left.sprite, left.task) = (d0, Slot { index: d5, addr: a5 }, Slot { index: d6, addr: a6 });
             }
         } else if self.read8(CLOCK_TENTHS) == 0 && self.read8(CLOCK_SECONDS) == 1 && self.read8(CLOCK_MINUTES) == 1 {
-            (d0, d1, d5, d6, a0, a5, a6) = self.r_00b1a2(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5);
+            left = self.r_00b1a2(left.d0, left.d1, d4, left.a1, left.sprite, left.task.index);
         }
-        d0 = self.r_00ad66(d0);
-        (d0, d1, d5, d6, a0, a1, a5, a6)
+        left.d0 = self.r_00ad66(left.d0);
+        left
     }
 
     /// A count of the clock less 1.  Gives back whether it went below
@@ -523,12 +559,13 @@ impl Game {
     /// a row of `BLOCK_ROW` blocks (`func_0101BA`): `MARKS` marks
     /// (`MARKS_OTHER` of them the other), the rest none.  With
     /// `MARKS_OTHER` 0 it becomes 0xFF and (without `MODE_7`) a task is
-    /// made (`AF26_TASK`).  Gives back d0-d6, a0, a4, a5 and a6.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_00af26(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
+    /// made (`AF26_TASK`).  d0, d1, d3 and d4 are the registers it
+    /// starts from, `sprite` (d5, a5) and `task` (d6, a6) the caller's.
+    pub fn r_00af26(&mut self, d0: u32, d1: u32, d3: u32, d4: u32, sprite: Slot, task: Slot) -> PanelLeft {
         if self.read8(MODE) & MODE_0 != 0 {
-            return self.j_marks(d0, d1, d2, d3, d4, d5, d6, a5, a6);
+            return self.j_marks(d0, d1, d4, sprite, task.addr);
         }
+        let (d5, d6, a6) = (sprite.index, task.index, task.addr);
         self.write16(DRAW_AT, STEP_COUNT_AT);
         let count = self.read8(STEP_COUNT).min(STEP_COUNT_TOP);
         let mut d0 = self.r_00adc0(low_byte(d0, count));
@@ -601,7 +638,7 @@ impl Game {
                 self.write8(a6 + AF26_TASK_FIELD, AF26_TASK_VALUE);
             }
         }
-        (d0, d1, d2, d3, d4, d5, d6, a0, a4, a5, a6)
+        PanelLeft { d0, d1, d4, a0, a6, rest: PanelRest::Count { d2, d3, d6 } }
     }
 
     /// `func_00AF26` in mode 0: for each of `MARK_COUNT` objects marked
@@ -610,10 +647,10 @@ impl Game {
     /// number (`FLAG_NUMBER` + 1, `func_00ADCA`): with `MODE_COMPARE`,
     /// only if it is the last (`MODE_COUNT` less 1) or its side differs
     /// from the next object's.  The marks' area cleared first
-    /// (`func_00B126`).
-    #[allow(clippy::too_many_arguments)]
-    fn j_marks(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
-        let (mut d0, mut d1, mut d4, mut d5, mut a5, mut a6) = (d0, d1, d4, d5, a5, a6);
+    /// (`func_00B126`).  From the registers given, as `func_00AF26`.
+    fn j_marks(&mut self, d0: u32, d1: u32, d4: u32, sprite: Slot, a6: u32) -> PanelLeft {
+        let (mut d0, mut d1, mut d4, mut a6) = (d0, d1, d4, a6);
+        let (mut d5, mut a5) = (sprite.index, sprite.addr);
         let (mut a0, mut a4);
         self.r_00b126(d1, d4);
         self.write8(LAST_SIDE, 0);
@@ -685,8 +722,9 @@ impl Game {
                 break;
             }
         }
-        (d0, d1, d2, d3, d4, d5, d6, a0, a4, a5, a6)
+        PanelLeft { d0, d1, d4, a0, a6, rest: PanelRest::Marks { d5, a4, a5 } }
     }
+
 }
 
 /// The adapters of this module's routines (docs/PORT.md, "Rewriting"):
@@ -698,24 +736,12 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
     match entry {
         0x00A030 => regs.d0 = game.r_00a030(regs.d0, regs.a5, regs.a6),
         0x00A040 => regs.d0 = game.r_00a040(regs.d0, regs.a6),
-        0x00ABA6 => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            ) = game.r_00aba6(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            )
-        }
+        0x00ABA6 => game.r_00aba6(regs),
         0x00ABE0 => (regs.d0, regs.d1) = game.r_00abe0(regs.d0, regs.d1),
         0x00AC64 => regs.d0 = game.r_00ac64(regs.d0),
         0x00ACA4 => {
-            (
-                regs.d0, regs.d1, regs.d5, regs.d6, regs.a0, regs.a1, regs.a5, regs.a6,
-            ) = game.r_00aca4(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            )
+            let (sprite, task) = (Slot { index: regs.d5, addr: regs.a5 }, Slot { index: regs.d6, addr: regs.a6 });
+            game.r_00aca4(regs.d0, regs.d1, regs.d4, regs.a1, sprite, task).put(regs)
         }
         0x00AD66 => regs.d0 = game.r_00ad66(regs.d0),
         0x00ADC0 => regs.d0 = game.r_00adc0(regs.d0),
@@ -729,13 +755,8 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
             (regs.d0, regs.d3) = game.r_00aefa(regs.d0, regs.d3, regs.a5, regs.a6)
         }
         0x00AF26 => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4,
-                regs.a5, regs.a6,
-            ) = game.r_00af26(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5,
-                regs.a6,
-            )
+            let (sprite, task) = (Slot { index: regs.d5, addr: regs.a5 }, Slot { index: regs.d6, addr: regs.a6 });
+            game.r_00af26(regs.d0, regs.d1, regs.d3, regs.d4, sprite, task).put(regs)
         }
         _ => return false,
     }

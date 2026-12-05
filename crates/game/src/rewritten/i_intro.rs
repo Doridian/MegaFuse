@@ -494,7 +494,7 @@ impl Game {
             r.d6 = self.r_000560(r.d5, r.d6);
             self.write16(ENDED, 0xFFFF);
             r.d0 = ON_END;
-            (r.d0, r.a1) = self.r_00a63a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
+            (r.d0, r.a1) = self.r_00a63a(r.d0 as u8, r.d6);
         }
         r.unwound = false;
     }

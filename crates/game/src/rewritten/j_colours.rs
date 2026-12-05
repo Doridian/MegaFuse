@@ -134,47 +134,45 @@ const LIFT_STEPS: u8 = 8;
 impl Game {
     /// `func_00A506`: every fade ended (`func_00A55E`), all lines
     /// (`func_00A556`), then a fade in from black (`func_00A63A`) at
-    /// speed `d0`.  Gives back d0 (the task's index) and a1.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_00a506(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32) {
+    /// `speed`.  Gives back the task's index (d0: `d6` with its low byte
+    /// the index) and `SAVED` (a1).
+    pub fn r_00a506(&mut self, speed: u8, d6: u32) -> (u32, u32) {
         self.r_00a55e();
         self.r_00a556();
-        self.r_00a63a(d0, d1, d2, d3, d4, d5, d6, d7, a2, a3, a4, a5)
+        self.r_00a63a(speed, d6)
     }
 
     /// `func_00A51A`: as `func_00A506`, a fade out to black
     /// (`loc_00A686`).
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_00a51a(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32) {
+    pub fn r_00a51a(&mut self, speed: u8, d6: u32) -> (u32, u32) {
         self.r_00a55e();
         self.r_00a556();
-        self.r_00a686(d0, d1, d2, d3, d4, d5, d6, d7, a2, a3, a4, a5)
+        self.r_00a686(speed, d6)
     }
 
-    /// `func_00A52E`: as `func_00A506`, a fade to white at speed `d0`:
-    /// a task running `func_00A61C`, its level full.  d6, a0, a6 are
-    /// kept.  Gives back d0 (the task's index), d6, a0, a1 and a6.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_00a52e(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32) {
+    /// `func_00A52E`: as `func_00A506`, a fade to white at `speed`: a
+    /// task running `func_00A61C`, its level full.  (d6, a0 and a6 are
+    /// kept.)  Gives back the task's index and `SAVED`, as
+    /// `func_00A506`.
+    pub fn r_00a52e(&mut self, speed: u8, d6: u32) -> (u32, u32) {
         self.r_00a55e();
         self.r_00a556();
-        let (_, index, a1, task) = self.r_00a6c0(d0, d1, d2, d3, d4, d5, d6, d7, FADE_TO_WHITE, a2, a3, a4, a5);
+        let (index, task) = self.r_00a6c0(speed, d6, FADE_TO_WHITE);
         self.write8(task + FADE_LEVEL, FULL);
-        (index, d6, a0, a1, a6)
+        (index, SAVED)
     }
 
-    /// `func_00A542`: as `func_00A506`, a fade from white at speed `d0`:
-    /// a task running `func_00A5E6`, its level full and its lift too.
-    /// d6, a0, a6 are kept.  Gives back d0 (the task's index), d6, a0,
-    /// a1 and a6.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_00a542(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32) {
+    /// `func_00A542`: as `func_00A506`, a fade from white at `speed`: a
+    /// task running `func_00A5E6`, its level full and its lift too.
+    /// (d6, a0 and a6 are kept.)  Gives back the task's index and
+    /// `SAVED`, as `func_00A506`.
+    pub fn r_00a542(&mut self, speed: u8, d6: u32) -> (u32, u32) {
         self.r_00a55e();
         self.r_00a556();
-        let (_, index, a1, task) = self.r_00a6c0(d0, d1, d2, d3, d4, d5, d6, d7, FADE_FROM_WHITE, a2, a3, a4, a5);
+        let (index, task) = self.r_00a6c0(speed, d6, FADE_FROM_WHITE);
         self.write8(task + FADE_LEVEL, FULL);
         self.write8(task + FADE_LIFT, FULL);
-        (index, d6, a0, a1, a6)
+        (index, SAVED)
     }
 
     /// `func_00A556`: a fade works on all four lines.
@@ -200,20 +198,20 @@ impl Game {
 
     /// `func_00A592`: the lines in `LINES_DEFAULT` of `COLOURS` at their
     /// full level with `d0` added (`func_00A770`).
-    pub fn r_00a592(&mut self, d0: u32, d3: u32) {
+    pub fn r_00a592(&mut self, d0: u32) {
         self.write8(LIFT, d0 as u8);
         self.write8(LEVEL, FULL);
         self.write32(SOURCE, COLOURS);
-        self.r_00a770(d3);
+        self.r_00a770();
     }
 
     /// `func_00A5AC`: the lines in `LINES_DEFAULT` of `COLOURS` at level
     /// `d0` (`func_00A770`).
-    pub fn r_00a5ac(&mut self, d0: u32, d3: u32) {
+    pub fn r_00a5ac(&mut self, d0: u32) {
         self.write8(LEVEL, d0 as u8);
         self.write8(LIFT, 0);
         self.write32(SOURCE, COLOURS);
-        self.r_00a770(d3);
+        self.r_00a770();
     }
 
     /// `func_00A5E6` (a task's routine), the fade from white: at each
@@ -244,17 +242,17 @@ impl Game {
         }
     }
 
-    /// `func_00A63A`: a fade in from black at speed `d0`: a task running
-    /// `func_00A664`, its first step taken at once (`func_00A702`, level 0)
-    /// and the next `FIRST_WAIT` frames on.  d6 is kept.  Gives back
-    /// d0 (the task's index) and a1.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_00a63a(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32) {
-        let (d0, index, a1, task) = self.r_00a6c0(d0, d1, d2, d3, d4, d5, d6, d7, FADE_IN, a2, a3, a4, a5);
+    /// `func_00A63A`: a fade in from black at `speed`: a task running
+    /// `func_00A664`, its first step taken at once (`func_00A702`, level
+    /// 0) and the next `FIRST_WAIT` frames on.  (d6 is kept.)  Gives
+    /// back the task's index (d0: `d6` with its low byte the index) and
+    /// `SAVED` (a1).
+    pub fn r_00a63a(&mut self, speed: u8, d6: u32) -> (u32, u32) {
+        let (index, task) = self.r_00a6c0(speed, d6, FADE_IN);
         self.write8(task + FADE_WAIT, 1);
-        self.r_00a702(d0, d3, task);
+        self.r_00a702(task);
         self.write8(task + FADE_WAIT, FIRST_WAIT);
-        (index, a1)
+        (index, SAVED)
     }
 
     /// `func_00A664` (a task's routine), the fade in: at each step
@@ -272,14 +270,13 @@ impl Game {
         }
     }
 
-    /// `loc_00A686`: a fade out to black at speed `d0`: a task running
-    /// `func_00A6A4`, its level full.  Gives back d0 (the task's index)
-    /// and a1.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_00a686(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32) {
-        let (_, index, a1, task) = self.r_00a6c0(d0, d1, d2, d3, d4, d5, d6, d7, FADE_OUT, a2, a3, a4, a5);
+    /// `loc_00A686`: a fade out to black at `speed`: a task running
+    /// `func_00A6A4`, its level full.  Gives back the task's index and
+    /// `SAVED`, as `func_00A63A`.
+    pub fn r_00a686(&mut self, speed: u8, d6: u32) -> (u32, u32) {
+        let (index, task) = self.r_00a6c0(speed, d6, FADE_OUT);
         self.write8(task + FADE_LEVEL, FULL);
-        (index, a1)
+        (index, SAVED)
     }
 
     /// `func_00A6A4` (a task's routine), the fade out: at each step
@@ -299,16 +296,17 @@ impl Game {
     }
 
     /// `func_00A6C0`: a fade's task, running `routine`
-    /// (`func_000404`, at `FADE_PRIORITY`), at speed `d0` (its low
-    /// byte): `COLOURS` copied to `SAVED` (`func_00AAE2`), its first
-    /// step next frame, level and lift 0, its lines `LINES_DEFAULT`
-    /// (`func_00AAC4`); the objects stop.  Gives back d0 (0xA), d6 and
-    /// a6 (the task's index and record) and a1 (`SAVED`).
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_00a6c0(&mut self, d0: u32, _d1: u32, _d2: u32, _d3: u32, _d4: u32, d5: u32, d6: u32, _d7: u32, routine: u32, _a2: u32, _a3: u32, _a4: u32, _a5: u32) -> (u32, u32, u32, u32) {
-        self.write8(LINES_LEFT, d0 as u8);
+    /// (`func_000404`, at `FADE_PRIORITY`), at `speed`: `COLOURS`
+    /// copied to `SAVED` (`func_00AAE2`), its first step next frame,
+    /// level and lift 0, its lines `LINES_DEFAULT` (`func_00AAC4`); the
+    /// objects stop.  Gives back the task's index (d6: `d6` with its
+    /// low byte the index) and record (a6).  (The original leaves d0
+    /// `FADE_PRIORITY` and a1 `SAVED`.)
+    pub fn r_00a6c0(&mut self, speed: u8, d6: u32, routine: u32) -> (u32, u32) {
+        self.write8(LINES_LEFT, speed);
         let d0 = u32::from(FADE_PRIORITY);
-        let (d6, task) = self.r_000404(d0, d5, d6, routine).unwrap_or_else(|left| left);
+        // func_000404 reads neither d4 nor d5
+        let (d6, task) = self.r_000404(d0, 0, d6, routine).unwrap_or_else(|left| left);
         self.r_00aae2(COLOURS, SAVED);
         let speed = self.read8(LINES_LEFT);
         self.write8(task + FADE_SPEED, speed);
@@ -319,19 +317,19 @@ impl Game {
         self.write8(OBJECTS_STOPPED, 1);
         let mut regs = Regs { a6: task, ..Regs::default() };
         self.r_00aac4(&mut regs);
-        (d0, d6, SAVED, task)
+        (d6, task)
     }
 
     /// `func_00A702`: a fade's wait counted down; when it runs out, it
     /// starts again from the speed and the step is taken: the task's
     /// lines of `SAVED` to `COLOURS` at its level and lift
-    /// (`func_00A75C`), sent on (`func_0094B2`).  Gives back d0 (0 if the
-    /// step was taken) and whether it was (the original's Z).
-    pub fn r_00a702(&mut self, d0: u32, d3: u32, task: u32) -> (u32, bool) {
+    /// (`func_00A75C`), sent on (`func_0094B2`).  Gives back whether it
+    /// was (the original's Z; then d0 is 0).
+    pub fn r_00a702(&mut self, task: u32) -> bool {
         let wait = self.read8(task + FADE_WAIT);
         self.write8(task + FADE_WAIT, wait.wrapping_sub(1));
         if wait != 1 {
-            return (d0, false);
+            return false;
         }
         let speed = self.read8(task + FADE_SPEED);
         self.write8(task + FADE_WAIT, speed);
@@ -340,18 +338,16 @@ impl Game {
         let lift = self.read8(task + FADE_LIFT);
         self.write8(LIFT, lift.wrapping_add(lift));
         self.write32(SOURCE, SAVED);
-        self.r_00a75c(d3, task);
+        self.r_00a75c(task);
         self.r_0094b2();
-        (0, true)
+        true
     }
 
     /// `func_00A738` (where a fade ends; the end of a task's routine):
-    /// the task yields (`func_000522`) and goes on in `func_00A73C`.
-    /// Gives back d6, a0 and a1.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_00a738(&mut self, _d0: u32, _d1: u32, _d2: u32, _d3: u32, _d4: u32, _d5: u32, d6: u32, _d7: u32, a0: u32, a1: u32, _a2: u32, _a3: u32, _a4: u32, _a5: u32, _a6: u32) -> (u32, u32, u32) {
+    /// the task (index `d6`) yields (`func_000522`) and goes on in
+    /// `func_00A73C`.
+    pub fn r_00a738(&mut self, d6: u32) {
         self.r_000522(d6, FADE_END_1);
-        (d6, a0, a1)
     }
 
     /// `func_00A73C` (a task's routine, a fade's end, the frame after):
@@ -375,31 +371,31 @@ impl Game {
     }
 
     /// `func_00A75C`: `func_00A784` on the lines of fade task `task`.
-    pub fn r_00a75c(&mut self, d3: u32, task: u32) {
+    pub fn r_00a75c(&mut self, task: u32) {
         self.r_00aad4(task);
-        self.r_00a784(d3);
+        self.r_00a784();
     }
 
     /// `func_00A770`: `func_00A784` on the lines in `LINES_DEFAULT`.
-    pub fn r_00a770(&mut self, d3: u32) {
+    pub fn r_00a770(&mut self) {
         self.r_00aacc();
-        self.r_00a784(d3);
+        self.r_00a784();
     }
 
     /// `func_00A784`: each line in `LINES_LOW` of the colours at
     /// `SOURCE` to `COLOURS`, each colour at `LEVEL` and `LIFT`
-    /// (`func_00A7C8`).
-    pub fn r_00a784(&mut self, d3: u32) {
+    /// (`func_00A7C8`; d3 as it leaves it, which nothing reads, isn't
+    /// kept).
+    pub fn r_00a784(&mut self) {
         let mut from = self.read32(SOURCE);
         let mut to = COLOURS;
-        let mut d3 = d3;
         for _ in 0..LINE_COUNT {
             let take = self.r_00aadc();
             if take {
                 for _ in 0..LINE_WORDS {
                     let colour = self.read16(from);
-                    d3 = self.r_00a7c8((d3 & 0xFFFF_0000) | u32::from(colour));
-                    self.write16(to, d3 as u16);
+                    let made = self.r_00a7c8(u32::from(colour)) as u16;
+                    self.write16(to, made);
                     from += 2;
                     to += 2;
                 }
@@ -662,8 +658,10 @@ impl Game {
     /// A fade's step (`func_00A702`, from a fade task's routine).
     /// Gives back whether it was taken.
     fn j_fade_step(&mut self, regs: &mut Regs) -> bool {
-        let (d0, stepped) = self.r_00a702(regs.d0, regs.d3, regs.a6);
-        regs.d0 = d0;
+        let stepped = self.r_00a702(regs.a6);
+        if stepped {
+            regs.d0 = 0;
+        }
         stepped
     }
 
@@ -684,7 +682,7 @@ impl Game {
     /// A fade ends (`func_00A738`, the end of the task's routine).
     fn j_fade_end(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
-        (r.d6, r.a0, r.a1) = self.r_00a738(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        self.r_00a738(r.d6);
     }
 }
 
@@ -696,67 +694,53 @@ impl Game {
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
         0x00A506 => {
-            (regs.d0, regs.a1) = game.r_00a506(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a2,
-                regs.a3, regs.a4, regs.a5,
-            )
+            (regs.d0, regs.a1) = game.r_00a506(regs.d0 as u8, regs.d6)
         }
         0x00A51A => {
-            (regs.d0, regs.a1) = game.r_00a51a(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a2,
-                regs.a3, regs.a4, regs.a5,
-            )
+            (regs.d0, regs.a1) = game.r_00a51a(regs.d0 as u8, regs.d6)
         }
         0x00A52E => {
-            (regs.d0, regs.d6, regs.a0, regs.a1, regs.a6) = game.r_00a52e(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            )
+            (regs.d0, regs.a1) = game.r_00a52e(regs.d0 as u8, regs.d6)
         }
         0x00A542 => {
-            (regs.d0, regs.d6, regs.a0, regs.a1, regs.a6) = game.r_00a542(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            )
+            (regs.d0, regs.a1) = game.r_00a542(regs.d0 as u8, regs.d6)
         }
         0x00A556 => game.r_00a556(),
         0x00A55E => game.r_00a55e(),
-        0x00A592 => game.r_00a592(regs.d0, regs.d3),
-        0x00A5AC => game.r_00a5ac(regs.d0, regs.d3),
+        0x00A592 => game.r_00a592(regs.d0),
+        0x00A5AC => game.r_00a5ac(regs.d0),
         0x00A5E6 => game.r_00a5e6(regs),
         0x00A61C => game.r_00a61c(regs),
         0x00A63A => {
-            (regs.d0, regs.a1) = game.r_00a63a(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a2,
-                regs.a3, regs.a4, regs.a5,
-            )
+            (regs.d0, regs.a1) = game.r_00a63a(regs.d0 as u8, regs.d6)
         }
         0x00A664 => game.r_00a664(regs),
         0x00A686 => {
-            (regs.d0, regs.a1) = game.r_00a686(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a2,
-                regs.a3, regs.a4, regs.a5,
-            )
+            (regs.d0, regs.a1) = game.r_00a686(regs.d0 as u8, regs.d6)
         }
         0x00A6A4 => game.r_00a6a4(regs),
         0x00A6C0 => {
-            (regs.d0, regs.d6, regs.a1, regs.a6) = game.r_00a6c0(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a2, regs.a3, regs.a4, regs.a5,
-            )
+            {
+            (regs.d6, regs.a6) = game.r_00a6c0(regs.d0 as u8, regs.d6, regs.a0);
+            regs.d0 = u32::from(FADE_PRIORITY);
+            regs.a1 = SAVED;
         }
-        0x00A702 => (regs.d0, regs.z) = game.r_00a702(regs.d0, regs.d3, regs.a6),
+        }
+        0x00A702 => {
+            regs.z = game.r_00a702(regs.a6);
+            if regs.z {
+                regs.d0 = 0;
+            }
+        }
         0x00A738 => {
-            (regs.d6, regs.a0, regs.a1) = game.r_00a738(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            )
+            game.r_00a738(regs.d6)
         }
         0x00A73C => game.r_00a73c(regs),
         0x00A744 => game.r_00a744(regs),
-        0x00A75C => game.r_00a75c(regs.d3, regs.a6),
-        0x00A770 => game.r_00a770(regs.d3),
-        0x00A784 => game.r_00a784(regs.d3),
+        0x00A75C => game.r_00a75c(regs.a6),
+        0x00A770 => game.r_00a770(),
+        0x00A784 => game.r_00a784(),
+
         0x00A7C8 => regs.d3 = game.r_00a7c8(regs.d3),
         0x00A8C2 => game.r_00a8c2(regs),
         0x00A904 => game.r_00a904(regs.a6),

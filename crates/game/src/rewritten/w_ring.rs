@@ -131,8 +131,7 @@ impl Game {
         }
         let flags = self.read8(FLAGS_9548);
         self.write8(FLAGS_9548, flags & !1);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
-            self.r_0098f8(r.d2, r.d3, r.d4, r.d5, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        self.r_0098f8(r);
     }
 
     /// `func_0180CA` (from `func_01808A`, past its wait): `func_001BB4`
@@ -393,9 +392,9 @@ impl Game {
     /// radius 0, or `RADIUS_FAR` from `SEARCH_PRIORITY` on.  Gives back
     /// d2, d5, d6, a1 and a5.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_0185ec(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
+    pub fn r_0185ec(&mut self, _d1: u32, d2: u32, _d3: u32, _d4: u32, d5: u32, d6: u32, _d7: u32, _a2: u32, _a3: u32, _a4: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
         self.r_0002da();
-        let (_, a1) = self.r_00a506(4, d1, d2, d3, d4, d5, d6, d7, a2, a3, a4, a5);
+        let (_, a1) = self.r_00a506(4, d6);
         let (mut d2, mut d5, mut d6, mut a5) = (d2 & 0xFFFF_0000, d5, d6, a5);
         loop {
             let index = d2 as u8;
@@ -546,7 +545,9 @@ impl Game {
         let a0 = self.r_000302();
         self.write8(BYTE_A945, 0);
         self.write32(LOAD_LIST, LIST_18800);
-        let (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6) = self.r_0094d8(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+        let mut regs_0094d8 = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
+        self.r_0094d8(&mut regs_0094d8);
+        let Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, .. } = regs_0094d8;
         if self.restarted.is_some() {
             return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
         }

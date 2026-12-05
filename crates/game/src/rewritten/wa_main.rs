@@ -144,7 +144,7 @@ impl Game {
         r.d1 = 0;
         r.a0 = WORK + 4 * WORK_LONGS;
         r.d7 = self.r_007e08();
-        self.r_009310(r.d2, r.d3, r.d4, r.d5, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        self.r_009310();
         self.write8(PROBE, 1);
         self.r_009086();
         self.write8(PROBE, 0);
@@ -297,8 +297,7 @@ impl Game {
         self.r_010268(r.d0);
         self.write8(CLEARED_6A, 0);
         self.write8(STEPPING, 1);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a6) =
-            self.r_0093ba(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a6);
+        self.r_0093ba(r);
         if self.restarted.is_some() {
             return;
         }

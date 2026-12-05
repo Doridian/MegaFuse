@@ -91,7 +91,9 @@ impl Game {
         let mut a0: u32;
         let (mut a1, mut a2, mut a3, mut a4, mut a5) = (a1, a2, a3, a4, a5);
         loop {
-            (d0, d1, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6) = self.r_00956c(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, a6);
+            let mut regs_00956c = crate::Regs { d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, a6, ..crate::Regs::default() };
+            self.r_00956c(&mut regs_00956c);
+            (d0, d1, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6) = (regs_00956c.d0, regs_00956c.d1, regs_00956c.d3, regs_00956c.d4, regs_00956c.d5, regs_00956c.d6, regs_00956c.d7, regs_00956c.a0, regs_00956c.a1, regs_00956c.a2, regs_00956c.a3, regs_00956c.a4, regs_00956c.a5, regs_00956c.a6);
             if self.restarted.is_some() {
                 return (d0, d1, d3, d4, d5, d6, d7, a1, a2, a3, a5, a6);
             }

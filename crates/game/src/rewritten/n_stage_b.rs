@@ -6,6 +6,7 @@
 //! (`func_00E8A0`), and one that waits, shows a frame cycle and makes a
 //! task that hits what is in front of it (`func_00E958`).
 
+use super::g_objects::Slot;
 use crate::{Game, Regs};
 
 /// Settings bits: bit 5 lets `func_00E5E8`'s task rise.
@@ -498,7 +499,7 @@ impl Game {
     pub fn r_00ea94(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        (r.d0, r.d1, r.a0) = self.r_00eb28(r.d0, r.d1, r.d4, r.d5, r.d6, r.a0, r.a5, r.a6);
+        self.n_hit(r);
         let count = self.read8(r.a6 + TASK_COUNT).wrapping_add(1);
         self.write8(r.a6 + TASK_COUNT, count);
         if count == 0x10 {
@@ -529,7 +530,7 @@ impl Game {
     pub fn r_00eae0(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        (r.d0, r.d1, r.a0) = self.r_00eb28(r.d0, r.d1, r.d4, r.d5, r.d6, r.a0, r.a5, r.a6);
+        self.n_hit(r);
         let count = (self.read8(r.a6 + TASK_COUNT).wrapping_add(1) & 7) | 8;
         r.d0 = low_byte(r.d0, count);
         self.write8(r.a6 + TASK_COUNT, count);
@@ -551,7 +552,7 @@ impl Game {
     pub fn r_00eb10(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        (r.d0, r.d1, r.a0) = self.r_00eb28(r.d0, r.d1, r.d4, r.d5, r.d6, r.a0, r.a5, r.a6);
+        self.n_hit(r);
         let count = self.read8(r.a6 + TASK_COUNT).wrapping_sub(1);
         self.write8(r.a6 + TASK_COUNT, count);
         if count != 0 {
@@ -564,21 +565,36 @@ impl Game {
     /// `func_00EB28`: the object in front of the task (`func_0018C4`
     /// with its direction, `TASK_18` over 4, and bit 1 from its count),
     /// if one of the first 6, is hit (`func_002E4E`) and the Z80 sent
-    /// `HIT_SOUND`.  Gives back d0, d1, a0.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_00eb28(&mut self, d0: u32, d1: u32, d4: u32, d5: u32, d6: u32, a0: u32, a5: u32, a6: u32) -> (u32, u32, u32) {
+    /// `HIT_SOUND`.  d0, d1 and d4 are the registers it starts from,
+    /// `sprite` (d5, a5) and `task` (d6, a6) the caller's.  Gives back
+    /// d0 and d1 as left and, when something was hit, a0 as
+    /// `func_002E4E` leaves it.
+    pub fn r_00eb28(&mut self, d0: u32, d1: u32, d4: u32, sprite: Slot, task: Slot) -> (u32, u32, Option<u32>) {
+        let a6 = task.addr;
         let half = self.read8(a6 + TASK_COUNT).wrapping_mul(2) & 2;
         let d1 = low_byte(d1, self.read8(a6 + TASK_18) >> 2);
         let d0 = low_byte(d0 & 0xFFFF_0000, half | d1 as u8);
         let object = self.r_0018c4(d0, a6);
         let mut d0 = object.unwrap_or_else(|left| left);
-        let mut a0 = a0;
+        let mut a0 = None;
         if object.is_ok() && (d0 as u8) < 6 {
-            (d0, a0) = self.r_002e4e(d0, d4, d5, d6, a5);
+            let hit;
+            (d0, hit) = self.r_002e4e(d0, d4, sprite.index, task.index, sprite.addr);
+            a0 = Some(hit);
             d0 = low_byte(d0, HIT_SOUND);
             self.r_0034b6(d0);
         }
         (d0, d1, a0)
+    }
+
+    /// `func_00EB28` on the registers.
+    fn n_hit(&mut self, r: &mut Regs) {
+        let (sprite, task) = (Slot { index: r.d5, addr: r.a5 }, Slot { index: r.d6, addr: r.a6 });
+        let (d0, d1, a0) = self.r_00eb28(r.d0, r.d1, r.d4, sprite, task);
+        (r.d0, r.d1) = (d0, d1);
+        if let Some(a0) = a0 {
+            r.a0 = a0;
+        }
     }
 }
 
@@ -624,11 +640,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x00EABA => (regs.d0, regs.d5, regs.a5) = game.r_00eaba(regs.d5, regs.a6),
         0x00EAE0 => game.r_00eae0(regs),
         0x00EB10 => game.r_00eb10(regs),
-        0x00EB28 => {
-            (regs.d0, regs.d1, regs.a0) = game.r_00eb28(
-                regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a0, regs.a5, regs.a6,
-            )
-        }
+        0x00EB28 => game.n_hit(regs),
         _ => return false,
     }
     true

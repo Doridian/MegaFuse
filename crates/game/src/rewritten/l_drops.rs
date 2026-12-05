@@ -6,6 +6,7 @@
 //! `func_00CE58` and hit it (`func_00CF42`), leaving `func_00CEAC`
 //! behind.
 
+use super::g_objects::Slot;
 use crate::{Game, Regs};
 
 /// A task's fields: its x's low byte, its y's high byte, its
@@ -401,7 +402,8 @@ impl Game {
             self.write32(r.a6 + TASK_ANIM, LANDED_ANIM);
             self.write8(r.a6 + TASK_TIMER, 0);
             self.write8(r.a6 + TASK_STEP, 0);
-            (r.d0, r.d2, r.a0) = self.r_00cf42(r.d1, r.d2, r.d4, r.d5, r.d6, r.a5, r.a6);
+            let (sprite, task) = (Slot { index: r.d5, addr: r.a5 }, Slot { index: r.d6, addr: r.a6 });
+            (r.d0, r.d2) = self.r_00cf42(r.d1, r.d2, r.d4, sprite, task);
         }
         self.write16(VELOCITY_Y, 0x0400);
         (r.d0, r.d1) = self.r_001aa2(r.d0, r.d1, r.a6);
@@ -495,16 +497,17 @@ impl Game {
     /// made again from its source and cleared on the plane
     /// (`func_00168C`, `func_0052F0`), its record taken
     /// (`func_0066FE`), and an object there hit (`func_002D3E`).
-    /// Gives back d0, d2 and a0.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_00cf42(&mut self, _d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, _a5: u32, a6: u32) -> (u32, u32, u32) {
-        let d0 = self.r_0015f8(a6);
+    /// The task is `task` (d6, a6); d1, d2 and d4 and the sprite record
+    /// (d5, a5) go on to the record's and the object's routines.  Gives
+    /// back d0 and d2 as it leaves them.
+    pub fn r_00cf42(&mut self, _d1: u32, d2: u32, d4: u32, sprite: Slot, task: Slot) -> (u32, u32) {
+        let d0 = self.r_0015f8(task.addr);
         let mut a0 = self.r_00167a();
         let byte = self.read8(a0);
         let mut d0 = low_byte(d0, byte);
         if byte == 1 {
-            self.r_005e0e(d6, a6);
-            return (d0, d2, a0);
+            self.r_005e0e(task.index, task.addr);
+            return (d0, d2);
         }
         if byte == 2 {
             (d0, a0) = self.r_00168c(d0);
@@ -512,13 +515,14 @@ impl Game {
             self.r_0052f0(d0);
         }
         let d2 = self.r_0066fe(d0, d2);
-        let object = self.r_00191c(a6);
+        let object = self.r_00191c(task.addr);
         d0 = object.unwrap_or_else(|left| left);
         if object.is_ok() {
-            (d0, a0) = self.r_002d3e(d0, d4, d5, a0);
+            (d0, _) = self.r_002d3e(d0, d4, sprite.index, a0);
         }
-        (d0, d2, a0)
+        (d0, d2)
     }
+
 }
 
 /// The adapters of this module's routines (docs/PORT.md, "Rewriting"):
@@ -546,9 +550,8 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x00CEAC => game.r_00ceac(regs),
         0x00CED8 => (regs.d0, regs.d1, regs.a0) = game.r_00ced8(regs.d1),
         0x00CF42 => {
-            (regs.d0, regs.d2, regs.a0) = game.r_00cf42(
-                regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a5, regs.a6,
-            )
+            let (sprite, task) = (Slot { index: regs.d5, addr: regs.a5 }, Slot { index: regs.d6, addr: regs.a6 });
+            (regs.d0, regs.d2) = game.r_00cf42(regs.d1, regs.d2, regs.d4, sprite, task)
         }
         _ => return false,
     }

@@ -8,7 +8,19 @@
 //! `func_00D5E0` and `func_00D8BE`).  And `func_00D652`, which nothing
 //! runs, with the task it makes (`func_00D6DC`).
 
+use super::g_objects::Slot;
 use crate::{Game, Regs};
+
+/// What `func_00D8BE` leaves that its callers read: d0, d1 and d2 as
+/// left, the sprite record (d5, a5) and the task (d6, a6).
+#[derive(Clone, Copy)]
+pub struct Shown {
+    pub d0: u32,
+    pub d1: u32,
+    pub d2: u32,
+    pub sprite: Slot,
+    pub task: Slot,
+}
 
 /// Flags: bit 0 leaves out `func_00D630`'s task, bit 5 starts
 /// `func_00D84A`'s.
@@ -393,25 +405,28 @@ impl Game {
 
     /// `func_00D8BE`: a task running `func_00D8F0` (`SHOWN_ANIM`,
     /// sprite flags 4) placed and made the routine's sprite, and run
-    /// once.  Gives back d0, d1, d2, d5, d6, a0, a5 and a6.
-    #[allow(clippy::type_complexity)]
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_00d8be(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32) {
-        let made = self.r_001222(d5, d6, a5, SHOWN_DEPTH, PRIORITY_C2, SHOWN_ROUTINE);
+    /// once (the task's routine, from d0, d1 and d2 as given).  d4 and
+    /// `sprite` (d5, a5) go to `func_001222`, with `task_index` (d6).
+    pub fn r_00d8be(&mut self, d0: u32, d1: u32, d2: u32, _d4: u32, sprite: Slot, task_index: u32) -> Shown {
+        let made = self.r_001222(sprite.index, task_index, sprite.addr, SHOWN_DEPTH, PRIORITY_C2, SHOWN_ROUTINE);
         let failed = made.is_err();
         let (d5, d6, a5, a6) = made.unwrap_or_else(|left| left);
+        let (sprite, task) = (Slot { index: d5, addr: a5 }, Slot { index: d6, addr: a6 });
         if failed {
-            return (d0, d1, d2, d5, d6, a0, a5, a6);
+            return Shown { d0, d1, d2, sprite, task };
         }
         let d0 = self.r_001550(d0, a6);
         self.write8(a5 + SPRITE_FLAGS, 4);
         self.write32(a6 + TASK_ANIM, SHOWN_ANIM);
         self.write8(SLOT_INDEX, d5 as u8);
         self.write32(SLOT_ADDR, a5);
-        let mut regs = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
-        self.r_00d8f0(&mut regs);
-        (regs.d0, regs.d1, regs.d2, regs.d5, regs.d6, regs.a0, regs.a5, regs.a6)
+        // the task's routine (its animation) on the registers it reads
+        let mut first = Regs { d0, d1, d2, d5, d6, a5, a6, ..Regs::default() };
+        self.r_00d8f0(&mut first);
+        let (sprite, task) = (Slot { index: first.d5, addr: first.a5 }, Slot { index: first.d6, addr: first.a6 });
+        Shown { d0: first.d0, d1: first.d1, d2: first.d2, sprite, task }
     }
+
 }
 
 /// The adapters of this module's routines (docs/PORT.md, "Rewriting"):
@@ -440,12 +455,9 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x00D8A6 => regs.d0 = game.r_00d8a6(regs.a5, regs.a6),
         0x00D8AA => game.r_00d8aa(regs),
         0x00D8BE => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d5, regs.d6, regs.a0, regs.a5, regs.a6,
-            ) = game.r_00d8be(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5,
-            )
+            let shown = game.r_00d8be(regs.d0, regs.d1, regs.d2, regs.d4, Slot { index: regs.d5, addr: regs.a5 }, regs.d6);
+            (regs.d0, regs.d1, regs.d2) = (shown.d0, shown.d1, shown.d2);
+            (regs.d5, regs.a5, regs.d6, regs.a6) = (shown.sprite.index, shown.sprite.addr, shown.task.index, shown.task.addr);
         }
         0x00D8F0 => game.r_00d8f0(regs),
         _ => return false,

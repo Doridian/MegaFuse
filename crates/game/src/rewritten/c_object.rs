@@ -307,7 +307,7 @@ impl Game {
         self.write32(obj + OBJ_ROUTINE, ROUTINE_31F4);
         let mode = self.read8(MODE);
         self.write8(MODE, mode | 0xC);
-        (regs.d0, regs.a1) = self.r_00a51a(4, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a2, regs.a3, regs.a4, regs.a5);
+        (regs.d0, regs.a1) = self.r_00a51a(4, regs.d6);
     }
 
     /// `func_0031F4`: object 0's byte 0 cleared, and a task running

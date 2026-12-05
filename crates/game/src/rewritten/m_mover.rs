@@ -10,7 +10,29 @@
 //! `func_004E5C`/`func_001F7E` (or `func_004D7E`/`loc_0045E2`), and goes
 //! on to `func_00CFF8`.  Bit 2 of `FLAGS` stops it (`func_00D554`).
 
+use super::g_objects::Slot;
 use crate::{Game, Regs};
+
+/// What `func_00D418` leaves that its callers read: d0, d1 and a1 as
+/// left, the object (d4, a4) and sprite record (d5, a5) it did last,
+/// and the running task's index (d6).
+#[derive(Clone, Copy)]
+pub struct Carried {
+    pub d0: u32,
+    pub d1: u32,
+    pub a1: u32,
+    pub object: Slot,
+    pub sprite: Slot,
+    pub task_index: u32,
+}
+
+impl Carried {
+    /// Into the registers.
+    fn put(self, r: &mut Regs) {
+        (r.d0, r.d1, r.a1, r.d6) = (self.d0, self.d1, self.a1, self.task_index);
+        (r.d4, r.a4, r.d5, r.a5) = (self.object.index, self.object.addr, self.sprite.index, self.sprite.addr);
+    }
+}
 
 /// Flags: bit 2 stops the task's routines (`func_00D554`).
 const FLAGS: u32 = 0xFF9540;
@@ -274,7 +296,7 @@ impl Game {
         self.m_or8(regs.a5 + SPRITE_Y_LOW, or_y);
         let r = &mut *regs;
         r.d0 = self.r_001b5c(r.d0, r.a5);
-        (r.d0, r.d1, r.d4, r.d5, r.d6, r.a0, r.a1, r.a4, r.a5, r.a6) = self.r_00d418(r.d0, r.d1, r.d4, r.d5, r.d6, r.a1, r.a5, r.a6);
+        self.m_d418(r);
         r.d6 = low_byte(r.d6, self.read8(CURRENT_TASK));
         (r.d6, r.a6) = self.r_0005f8(r.d6);
         let a6 = r.a6;
@@ -383,7 +405,13 @@ impl Game {
         r.d0 = self.r_001b94(r.a5, a6);
         r.d0 = self.r_001b74(r.d0, r.a5, a6);
         self.write8(OR_Y, 0);
-        (r.d0, r.d1, r.d4, r.d5, r.d6, r.a0, r.a1, r.a4, r.a5, r.a6) = self.r_00d418(r.d0, r.d1, r.d4, r.d5, r.d6, r.a1, r.a5, a6);
+        self.m_d418(r);
+    }
+
+    /// `func_00D418` on the registers.
+    fn m_d418(&mut self, r: &mut Regs) {
+        let (sprite, task) = (Slot { index: r.d5, addr: r.a5 }, Slot { index: r.d6, addr: r.a6 });
+        self.r_00d418(r.d0, r.d1, r.d4, r.a1, sprite, task).put(r);
     }
 
     /// `func_00D2DE`: the task moved a step in its direction (the
@@ -492,11 +520,10 @@ impl Game {
     /// as the one run) put at the task's place (`func_00153A`,
     /// `func_005776`, `func_002F70`), their sprites framed from the
     /// facing (`func_00D4DA`); the other object's sprite is done first
-    /// or last by the facing.  Gives back d0, d1, d4, d5, d6, a0, a1,
-    /// a4, a5 and a6.
-    #[allow(clippy::type_complexity)]
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_00d418(&mut self, d0: u32, d1: u32, d4: u32, d5: u32, d6: u32, a1: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
+    /// or last by the facing.  d0, d1, d4 and a1 are the registers it
+    /// starts from, `sprite` (d5, a5) and `task` (d6, a6) the caller's.
+    pub fn r_00d418(&mut self, d0: u32, d1: u32, d4: u32, a1: u32, sprite: Slot, task: Slot) -> Carried {
+        let (d5, d6, a5, a6) = (sprite.index, task.index, sprite.addr, task.addr);
         let facing = self.read8(a6 + TASK_FACING);
         self.write8(FACING, facing);
         let byte = self.read8(a6 + TASK_20);
@@ -537,17 +564,19 @@ impl Game {
                 (d0, d1, d5, _) = self.r_00d4da(d0, d1, d5, a4);
                 self.write8(BASE, BASE_OTHER);
                 let (d0, d1, d5, a5) = self.r_00d4da(d0, d1, d5, kept_a4);
-                return (d0, d1, kept_d4, d5, d6, a0, a1, kept_a4, a5, a6);
+                let (object, sprite) = (Slot { index: kept_d4, addr: kept_a4 }, Slot { index: d5, addr: a5 });
+                return Carried { d0, d1, a1, object, sprite, task_index: d6 };
             }
             (d4, a4) = (kept_d4, kept_a4);
             self.write8(BASE, BASE_OTHER);
             (d0, d1, d5, _) = self.r_00d4da(d0, d1, d5, a4);
         }
-        (d0, d1, a0, a1) = self.r_002f70(d0, d1, d4, a0, a1);
+        (d0, d1, _, a1) = self.r_002f70(d0, d1, d4, a0, a1);
         (d4, a4) = self.r_001cfa(low_byte(d4, 0));
         self.write8(BASE, BASE_0);
         let (d0, d1, d5, a5) = self.r_00d4da(d0, d1, d5, a4);
-        (d0, d1, d4, d5, d6, a0, a1, a4, a5, a6)
+        let (object, sprite) = (Slot { index: d4, addr: a4 }, Slot { index: d5, addr: a5 });
+        Carried { d0, d1, a1, object, sprite, task_index: d6 }
     }
 
     /// `func_00D4DA`: the object at a4 put at `POSITION_X`,
@@ -664,9 +693,8 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
             regs.c = direction.is_none();
         }
         0x00D418 => {
-            (regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a0, regs.a1, regs.a4, regs.a5, regs.a6) = game.r_00d418(
-                regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a1, regs.a5, regs.a6,
-            )
+            let (sprite, task) = (Slot { index: regs.d5, addr: regs.a5 }, Slot { index: regs.d6, addr: regs.a6 });
+            game.r_00d418(regs.d0, regs.d1, regs.d4, regs.a1, sprite, task).put(regs)
         }
         0x00D4DA => {
             (regs.d0, regs.d1, regs.d5, regs.a5) = game.r_00d4da(regs.d0, regs.d1, regs.d5, regs.a4)

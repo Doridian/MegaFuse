@@ -4,7 +4,41 @@
 //! come down and then end the play (`func_00B2A0`, `func_00B346`, with
 //! `loc_00B312`).
 
+use super::g_objects::Slot;
 use crate::{Game, Regs};
+
+/// What a task's making and first frame (`func_00B1A2`, `func_00B2A0`,
+/// `func_00B346`; `func_00ACA4` through them) leave that their callers
+/// read: d0, d1 and a1 as left, the sprite record (d5, a5) and the task
+/// (d6, a6).
+#[derive(Clone, Copy)]
+pub struct Started {
+    pub d0: u32,
+    pub d1: u32,
+    pub a1: u32,
+    pub sprite: Slot,
+    pub task: Slot,
+}
+
+impl Started {
+    /// The registers the task's first frame starts from: d0, d1, a1
+    /// and, for `func_00B3BC`, d4, besides the task made.
+    fn regs(self, d4: u32) -> Regs {
+        let (sprite, task) = (self.sprite, self.task);
+        Regs { d0: self.d0, d1: self.d1, d4, d5: sprite.index, d6: task.index, a1: self.a1, a5: sprite.addr, a6: task.addr, ..Regs::default() }
+    }
+
+    /// What the first frame leaves of them.
+    fn of(r: &Regs) -> Started {
+        Started { d0: r.d0, d1: r.d1, a1: r.a1, sprite: Slot { index: r.d5, addr: r.a5 }, task: Slot { index: r.d6, addr: r.a6 } }
+    }
+
+    /// Into the registers.
+    pub(super) fn put(self, r: &mut Regs) {
+        (r.d0, r.d1, r.a1) = (self.d0, self.d1, self.a1);
+        (r.d5, r.a5, r.d6, r.a6) = (self.sprite.index, self.sprite.addr, self.task.index, self.task.addr);
+    }
+}
 
 /// The tasks' routines (code addresses).
 const FLY_IN: u32 = 0x00B1DC;
@@ -104,11 +138,11 @@ impl Game {
 
     /// `func_00B1A2`: a task running `FLY_IN` (priority 0x40, sprite
     /// depth 4) at 0x120, 0x60, 0x60 frames; frame 0x18; sound 0x28;
-    /// then its first frame.  Gives back d0, d1, d5, d6, a0, a5, a6.
+    /// then its first frame (the task's routine, from d0, d1, a1 and d4
+    /// as given).  `task_index` is d6 as `func_001222` is given it.
     /// No script runs it (checked by reading).
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_00b1a2(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32) {
-        let (d5, d6, sprite, task) = self.r_001222(d5, d6, a5, 4, 0x40, FLY_IN).unwrap_or_else(|left| left);
+    pub fn r_00b1a2(&mut self, d0: u32, d1: u32, d4: u32, a1: u32, sprite: Slot, task_index: u32) -> Started {
+        let (d5, d6, sprite, task) = self.r_001222(sprite.index, task_index, sprite.addr, 4, 0x40, FLY_IN).unwrap_or_else(|left| left);
         self.write8(task + TIMER, 0x60);
         self.write16(task + TASK_X, 0x120);
         self.write16(task + TASK_Y, 0x60);
@@ -116,9 +150,10 @@ impl Game {
         self.write8(sprite + SPRITE_FLAGS, 0xC4);
         let d0 = low_byte(d0, 0x28);
         self.r_0034b6(d0);
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5: sprite, a6: task, ..Regs::default() };
+        let made = Started { d0, d1, a1, sprite: Slot { index: d5, addr: sprite }, task: Slot { index: d6, addr: task } };
+        let mut r = made.regs(d4);
         self.r_00b1dc(&mut r);
-        (r.d0, r.d1, r.d5, r.d6, r.a0, r.a5, r.a6)
+        Started::of(&r)
     }
 
     /// `func_00B1DC`, `FLY_IN`: the task moves left (x velocity
@@ -208,22 +243,24 @@ impl Game {
 
     /// `func_00B2A0`: in the effects' mode, a task running `FALL`
     /// (priority 0x30, sprite depth 4) at 0x80, -0x80, 0x25 frames;
-    /// then its first frame.  Gives back d0, d1, d5, d6, a1, a5, a6.
+    /// then its first frame (the task's routine, from d0, d1, a1 and d4
+    /// as given).  `task_index` is d6 as `func_001222` is given it.
+    /// None out of that mode.
     /// No script runs it (checked by reading).
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_00b2a0(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32) {
+    pub fn r_00b2a0(&mut self, d0: u32, d1: u32, d4: u32, a1: u32, sprite: Slot, task_index: u32) -> Option<Started> {
         if self.read8(MODE) & MODE_EFFECTS == 0 {
-            return (d0, d1, d5, d6, a1, a5, a6);
+            return None;
         }
-        let (d5, d6, sprite, task) = self.r_001222(d5, d6, a5, 4, 0x30, FALL).unwrap_or_else(|left| left);
+        let (d5, d6, sprite, task) = self.r_001222(sprite.index, task_index, sprite.addr, 4, 0x30, FALL).unwrap_or_else(|left| left);
         self.write16(task + TASK_X, 0x80);
         self.write16(task + TASK_Y, 0xFF80);
         self.write8(sprite + SPRITE_FLAGS, 0x84);
         self.write8(sprite + SPRITE_FRAME, 0x17);
         self.write8(task + TIMER, 0x25);
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5: sprite, a6: task, ..Regs::default() };
+        let made = Started { d0, d1, a1, sprite: Slot { index: d5, addr: sprite }, task: Slot { index: d6, addr: task } };
+        let mut r = made.regs(d4);
         self.r_00b2de(&mut r);
-        (r.d0, r.d1, r.d5, r.d6, r.a1, r.a5, r.a6)
+        Some(Started::of(&r))
     }
 
     /// `func_00B2DE`, `FALL`: the task moves down (y velocity 6) for
@@ -268,18 +305,17 @@ impl Game {
         }
         self.write32(task + KEPT, kept);
         let r = &mut *regs;
-        (r.d0, r.d1, r.a1) = self.r_00b312(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.d1, r.a1) = self.r_00b312(r.d6);
     }
 
-    /// `loc_00B312`: the task runs `LAST` from now on, `MODE_ENDED` is
-    /// set, `func_00A51A` with 4, and 0xFE to the Z80 (d1 0x10).
-    /// Gives back d0, d1 and a1.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_00b312(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32) {
+    /// `loc_00B312`: the task (index `d6`) runs `LAST` from now on,
+    /// `MODE_ENDED` is set, `func_00A51A` with 4, and 0xFE to the Z80
+    /// (d1 0x10).  Gives back d0, d1 and a1.
+    pub fn r_00b312(&mut self, d6: u32) -> (u32, u32, u32) {
         self.r_00053e(d6, LAST);
         let mode = self.read8(MODE);
         self.write8(MODE, mode | MODE_ENDED);
-        let (d0, a1) = self.r_00a51a(4, d1, d2, d3, d4, d5, d6, d7, a2, a3, a4, a5);
+        let (d0, a1) = self.r_00a51a(4, d6);
         let d0 = low_byte(d0, 0xFE);
         self.r_00349e(d0);
         (d0, 0x10, a1)
@@ -287,19 +323,21 @@ impl Game {
 
     /// `func_00B346`: a task running `DROP` (priority 0x30, sprite
     /// depth 1), its sprite at 0x80, -0x60, 0x25 frames; then its
-    /// first frame.  Gives back d0, d1, d5, d6, a1, a5, a6.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_00b346(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32) {
-        let (d5, d6, sprite, task) = self.r_001222(d5, d6, a5, 1, 0x30, DROP).unwrap_or_else(|left| left);
+    /// first frame (the task's routine, from d0, d1, a1 and d4 as
+    /// given).  `task_index` is d6 as `func_001222` is given it.
+    pub fn r_00b346(&mut self, d0: u32, d1: u32, d4: u32, a1: u32, sprite: Slot, task_index: u32) -> Started {
+        let (d5, d6, sprite, task) = self.r_001222(sprite.index, task_index, sprite.addr, 1, 0x30, DROP).unwrap_or_else(|left| left);
         self.write16(sprite + SPRITE_X, 0x80);
         self.write16(sprite + SPRITE_Y, 0xFFA0);
         self.write8(sprite + SPRITE_FLAGS, 0x83);
         self.write8(sprite + SPRITE_FRAME, 0x17);
         self.write8(task + TIMER, 0x25);
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5: sprite, a6: task, ..Regs::default() };
+        let made = Started { d0, d1, a1, sprite: Slot { index: d5, addr: sprite }, task: Slot { index: d6, addr: task } };
+        let mut r = made.regs(d4);
         self.r_00b378(&mut r);
-        (r.d0, r.d1, r.d5, r.d6, r.a1, r.a5, r.a6)
+        Started::of(&r)
     }
+
 
     /// `func_00B378`, `DROP`: the sprite moves down 6 a frame for the
     /// task's time; then sound 0x29, `STOPPED` one more and `DROPPED`
@@ -423,38 +461,23 @@ impl Game {
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
         0x00B1A2 => {
-            (
-                regs.d0, regs.d1, regs.d5, regs.d6, regs.a0, regs.a5, regs.a6,
-            ) = game.r_00b1a2(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5,
-            )
+            let sprite = Slot { index: regs.d5, addr: regs.a5 };
+            game.r_00b1a2(regs.d0, regs.d1, regs.d4, regs.a1, sprite, regs.d6).put(regs)
         }
         0x00B1DC => game.r_00b1dc(regs),
         0x00B21A => game.r_00b21a(regs),
         0x00B2A0 => {
-            (
-                regs.d0, regs.d1, regs.d5, regs.d6, regs.a1, regs.a5, regs.a6,
-            ) = game.r_00b2a0(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            )
+            let sprite = Slot { index: regs.d5, addr: regs.a5 };
+            if let Some(started) = game.r_00b2a0(regs.d0, regs.d1, regs.d4, regs.a1, sprite, regs.d6) {
+                started.put(regs);
+            }
         }
         0x00B2DE => game.r_00b2de(regs),
         0x00B300 => game.r_00b300(regs),
-        0x00B312 => {
-            (regs.d0, regs.d1, regs.a1) = game.r_00b312(
-                regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a2, regs.a3,
-                regs.a4, regs.a5,
-            )
-        }
+        0x00B312 => (regs.d0, regs.d1, regs.a1) = game.r_00b312(regs.d6),
         0x00B346 => {
-            (
-                regs.d0, regs.d1, regs.d5, regs.d6, regs.a1, regs.a5, regs.a6,
-            ) = game.r_00b346(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5,
-            )
+            let sprite = Slot { index: regs.d5, addr: regs.a5 };
+            game.r_00b346(regs.d0, regs.d1, regs.d4, regs.a1, sprite, regs.d6).put(regs)
         }
         0x00B378 => game.r_00b378(regs),
         0x00B39E => game.r_00b39e(regs),

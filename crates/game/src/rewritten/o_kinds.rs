@@ -11,7 +11,39 @@
 //! and d4 the object and its index, a5 and d5 a sprite record and its
 //! index, a6 a task.
 
+use super::g_objects::{Drawn, Made, Slot};
 use crate::{Game, Regs};
+
+/// What `func_00F102` leaves that its callers read: d0 as left and,
+/// when it fired, the rest.
+#[derive(Clone, Copy)]
+pub struct Shot {
+    pub d0: u32,
+    pub fired: Option<Fired>,
+}
+
+/// d1 and d2 as left, the object running (d4, a4) and its sprite
+/// record (d5, a5) reloaded, and the task (d6, a6) as `func_001222`
+/// leaves it.
+#[derive(Clone, Copy)]
+pub struct Fired {
+    pub d1: u32,
+    pub d2: u32,
+    pub object: Slot,
+    pub sprite: Slot,
+    pub task: Slot,
+}
+
+impl Shot {
+    /// Into a family's registers.
+    fn put(self, r: &mut Regs) {
+        r.d0 = self.d0;
+        if let Some(fired) = self.fired {
+            (r.d1, r.d2, r.d4, r.a4) = (fired.d1, fired.d2, fired.object.index, fired.object.addr);
+            (r.d5, r.a5, r.d6, r.a6) = (fired.sprite.index, fired.sprite.addr, fired.task.index, fired.task.addr);
+        }
+    }
+}
 
 /// An object's fields (`anim.rs`, `d_pair.rs`): not 0 while in use
 /// (`CARRYING` when the object before it rides it: its height is set
@@ -201,12 +233,20 @@ impl Game {
         r.unwound = false;
     }
 
+    /// `func_00F1D0` on the registers, C whether the object falls.
     fn o_puff(&mut self, r: &mut Regs) {
-        (r.d5, r.d6, r.a5, r.a6) = self.r_00f1d0(r.d4, r.d5, r.d6, r.a4, r.a5, r.a6, r.c);
+        let (object, sprite) = (Slot { index: r.d4, addr: r.a4 }, Slot { index: r.d5, addr: r.a5 });
+        if let Some(made) = self.r_00f1d0(r.c, object, sprite, r.d6) {
+            made.put(r);
+        }
     }
 
+    /// `func_00F4AE` on the registers, C whether the object falls.
     fn o_puff_2(&mut self, r: &mut Regs) {
-        (r.d5, r.d6, r.a5, r.a6) = self.r_00f4ae(r.d4, r.d5, r.d6, r.a4, r.a5, r.a6, r.c);
+        let (object, sprite) = (Slot { index: r.d4, addr: r.a4 }, Slot { index: r.d5, addr: r.a5 });
+        if let Some(made) = self.r_00f4ae(r.c, object, sprite, r.d6) {
+            made.put(r);
+        }
     }
 
     /// `func_00F000`, a kind's routine: set up the first time (its
@@ -227,7 +267,7 @@ impl Game {
             let height = self.read8(HEIGHTS + u32::from(step));
             self.write8(r.a4.wrapping_add(BEFORE_HEIGHT), height);
             self.o_slot(r);
-            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.c) = self.r_00722e(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+            self.r_00722e(r);
             if self.restarted.is_none() {
                 self.o_puff(r);
             }
@@ -266,7 +306,8 @@ impl Game {
     pub fn r_00f048(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, _, r.c) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4);
-        (r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6) = self.r_00f102(r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6);
+        let (object, sprite) = (Slot { index: r.d4, addr: r.a4 }, Slot { index: r.d5, addr: r.a5 });
+        self.r_00f102(r.d0, r.d1, r.d2, object, sprite, r.d6).put(r);
         let count = self.read8(r.a4 + OBJ_COUNT);
         self.write8(r.a4 + OBJ_COUNT, count.wrapping_sub(1));
         if count != 1 {
@@ -310,62 +351,67 @@ impl Game {
 
     /// `func_00F082` on the routines' registers.
     fn o_end_hold(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6) = self.r_00f082(r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6);
+        let (object, sprite) = (Slot { index: r.d4, addr: r.a4 }, Slot { index: r.d5, addr: r.a5 });
+        let (object, drawn) = self.r_00f082(r.d1, r.d2, object, sprite, r.d6);
+        r.a4 = object;
+        drawn.put(r);
         r.unwound = false;
     }
 
     /// `func_00F082`: as `func_0071A0` moves it (`func_00F0B4`), or,
     /// carrying the object before, that one's height by the sprite
-    /// frame (`HEIGHTS_BY_FRAME`) and both moved (`func_00725A`); a
-    /// puff when they say so.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_00f082(&mut self, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a0: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
-        let used = self.read8(a4 + OBJ_USED);
+    /// frame (`HEIGHTS_BY_FRAME`) and both moved (`func_00725A`, the
+    /// sprite record `SLOT_INDEX`, into `sprite`'s low byte, and
+    /// `SLOT_ADDR`); a puff when they say so.  d1 and d2 are the
+    /// registers it starts from, `task_index` d6 for `func_001222`.
+    /// Gives back the object (a4: `func_00725A` looks it up again) and
+    /// what is drawn.
+    pub fn r_00f082(&mut self, d1: u32, d2: u32, object: Slot, sprite: Slot, task_index: u32) -> (u32, Drawn) {
+        let used = self.read8(object.addr + OBJ_USED);
         if used != CARRYING {
-            let (d0, d1, d2, d5, d6, a0, a5, a6) = self.r_00f0b4(d1, d2, d4, d5, d6, a0, a4, a5, a6);
-            return (d0, d1, d2, d4, d5, d6, a0, a4, a5, a6);
+            return (object.addr, self.r_00f0b4(d1, d2, object, sprite, task_index));
         }
-        let frame = self.read8(a5 + SPRITE_FRAME);
+        let frame = self.read8(sprite.addr + SPRITE_FRAME);
         let height = self.read8(HEIGHTS_BY_FRAME + u32::from(frame));
-        self.write8(a4.wrapping_add(BEFORE_HEIGHT), height);
-        let d5 = low_byte(d5, self.read8(SLOT_INDEX));
-        let a5 = self.read32(SLOT_ADDR);
-        self.r_0015e6(a4);
-        let (d0, d1, d2, d4, d5, a0, a4, a5, falls) = self.r_00725a(d1, d2, d4, d5, HEIGHTS_BY_FRAME, a4, a5);
-        let (d5, d6, a5, a6) = self.r_00f1d0(d4, d5, d6, a4, a5, a6, falls);
-        (d0, d1, d2, d4, d5, d6, a0, a4, a5, a6)
+        self.write8(object.addr.wrapping_add(BEFORE_HEIGHT), height);
+        let sprite = Slot { index: low_byte(sprite.index, self.read8(SLOT_INDEX)), addr: self.read32(SLOT_ADDR) };
+        self.r_0015e6(object.addr);
+        let paired = self.r_00725a(d1, d2, object, sprite);
+        let made = self.r_00f1d0(paired.falls, paired.object, paired.sprite, task_index);
+        (paired.object.addr, Drawn::with(paired.d0, paired.d1, paired.d2, paired.sprite, made))
     }
 
-    /// `func_00F0B4`: `func_0071A0`, then a puff when it says so.
-    /// Only `func_00F082` calls it; checked through it.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_00f0b4(&mut self, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a0: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32) {
-        let (d0, d1, d2, a0, falls) = self.r_0071a0(d1, d2, a0, a4, a5);
-        let (d5, d6, a5, a6) = self.r_00f1d0(d4, d5, d6, a4, a5, a6, falls);
-        (d0, d1, d2, d5, d6, a0, a5, a6)
+    /// `func_00F0B4`: `func_0071A0`, then a puff when it says so.  d1
+    /// and d2 are the registers it starts from, `task_index` d6 for
+    /// `func_001222`.  Only `func_00F082` calls it; checked through it.
+    pub fn r_00f0b4(&mut self, d1: u32, d2: u32, object: Slot, sprite: Slot, task_index: u32) -> Drawn {
+        // a0 only rides through func_0071A0 to what isn't read
+        let (d0, d1, d2, _, falls) = self.r_0071a0(d1, d2, 0, object.addr, sprite.addr);
+        let made = self.r_00f1d0(falls, object, sprite, task_index);
+        Drawn::with(d0, d1, d2, sprite, made)
     }
 
     /// `func_00F102`: when bits 0-1 of `OBJ_COUNT` are both set, a shot
     /// (`SHOT`) in the direction of the count (bit 2 clear: 0x80 added),
     /// moving at `SHOT_SPEED` (`func_00410C`'s velocity, kept in
     /// `TASK_VELOCITY`) from a step on; the object's sprite record
-    /// given `SHOT_COMMAND`.  d4, a4, d5, a5 come back the object being
-    /// run and its sprite record.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_00f102(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32) {
-        let count = self.read8(a4 + OBJ_COUNT);
-        let mut d0 = low_byte(d0, count & 3);
+    /// given `SHOT_COMMAND`.  d0, d1 and d2 are the registers it starts
+    /// from, `task_index` d6 for `func_001222`.
+    pub fn r_00f102(&mut self, d0: u32, d1: u32, d2: u32, object: Slot, sprite: Slot, task_index: u32) -> Shot {
+        let count = self.read8(object.addr + OBJ_COUNT);
+        let d0 = low_byte(d0, count & 3);
         if count & 3 != 3 {
-            return (d0, d1, d2, d4, d5, d6, a4, a5, a6);
+            return Shot { d0, fired: None };
         }
         let direction = if count & 4 != 0 { count } else { count.wrapping_add(0x80) };
-        d0 = low_byte(d0, direction);
+        let d0 = low_byte(d0, direction);
         self.write8(DIRECTION, direction);
-        self.r_001542(a4);
-        let (mut d1, mut d2) = (d1, d2);
-        let made = self.r_001222(d5, d6, a5, SHOT_DEPTH, SHOT_PRIORITY, SHOT);
+        self.r_001542(object.addr);
+        let d5 = sprite.index;
+        let made = self.r_001222(sprite.index, task_index, sprite.addr, SHOT_DEPTH, SHOT_PRIORITY, SHOT);
         let failed = made.is_err();
         let (_, d6, sprite, a6) = made.unwrap_or_else(|left| left);
+        let (mut d0, mut d1, mut d2) = (d0, d1, d2);
         if !failed {
             self.r_00152a(a6);
             let direction = self.read8(DIRECTION);
@@ -381,11 +427,10 @@ impl Game {
             d0 = low_byte(d0, SHOT_COMMAND);
             self.r_0013c0(d0, slot);
         }
-        let d4 = low_byte(d4, self.read8(RUNNING));
-        let a4 = self.read32(RUNNING_ADDR);
-        let d5 = low_byte(d5, self.read8(SLOT_INDEX));
-        let a5 = self.read32(SLOT_ADDR);
-        (d0, d1, d2, d4, d5, d6, a4, a5, a6)
+        let object = Slot { index: low_byte(object.index, self.read8(RUNNING)), addr: self.read32(RUNNING_ADDR) };
+        let sprite = Slot { index: low_byte(d5, self.read8(SLOT_INDEX)), addr: self.read32(SLOT_ADDR) };
+        let task = Slot { index: d6, addr: a6 };
+        Shot { d0, fired: Some(Fired { d1, d2, object, sprite, task }) }
     }
 
     /// `func_00F192`, the shot's routine: its animation `SHOT_ANIM`;
@@ -422,22 +467,24 @@ impl Game {
     /// `func_00F1D0`: when the object falls (C, as `func_006E28` sets
     /// it up to), a puff task (`PUFF`, depth `PUFF_DEPTH`) with
     /// `PUFF_ANIM` and `PUFF_COUNT`, the object's sprite record hidden
-    /// first (`func_001542`).  Gives back d5, d6, a5 and a6.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_00f1d0(&mut self, _d4: u32, d5: u32, d6: u32, a4: u32, a5: u32, a6: u32, falls: bool) -> (u32, u32, u32, u32) {
+    /// first (`func_001542`).  `task_index` is d6 as `func_001222` is
+    /// given it; gives back what that leaves (None: the object doesn't
+    /// fall).
+    pub fn r_00f1d0(&mut self, falls: bool, object: Slot, sprite: Slot, task_index: u32) -> Option<Made> {
         if !falls {
-            return (d5, d6, a5, a6);
+            return None;
         }
-        self.r_001542(a4);
-        let (d5, d6, a5, a6) = match self.r_001222(d5, d6, a5, PUFF_DEPTH, PUFF_PRIORITY, PUFF) {
-            Ok(made) => made,
-            Err(left) => return left,
+        self.r_001542(object.addr);
+        let made = self.r_001222(sprite.index, task_index, sprite.addr, PUFF_DEPTH, PUFF_PRIORITY, PUFF);
+        let left = Made::of(made.unwrap_or_else(|left| left));
+        let Ok((_, _, a5, a6)) = made else {
+            return Some(left);
         };
         self.r_00152a(a6);
         self.write32(a6 + TASK_ANIM, PUFF_ANIM);
         self.write8(a6 + TASK_COUNT, PUFF_COUNT);
         self.write8(a5 + SPRITE_FLAGS, 1);
-        (d5, d6, a5, a6)
+        Some(left)
     }
 
     /// `func_00F20E`, a kind's routine: set up the first time (kind
@@ -692,21 +739,21 @@ impl Game {
 
     /// `func_00F4AE`: as `func_00F1D0` with depth `PUFF_DEPTH_2` and
     /// `PUFF_ANIM_2`.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_00f4ae(&mut self, _d4: u32, d5: u32, d6: u32, a4: u32, a5: u32, a6: u32, falls: bool) -> (u32, u32, u32, u32) {
+    pub fn r_00f4ae(&mut self, falls: bool, object: Slot, sprite: Slot, task_index: u32) -> Option<Made> {
         if !falls {
-            return (d5, d6, a5, a6);
+            return None;
         }
-        self.r_001542(a4);
-        let (d5, d6, a5, a6) = match self.r_001222(d5, d6, a5, PUFF_DEPTH_2, PUFF_PRIORITY, PUFF) {
-            Ok(made) => made,
-            Err(left) => return left,
+        self.r_001542(object.addr);
+        let made = self.r_001222(sprite.index, task_index, sprite.addr, PUFF_DEPTH_2, PUFF_PRIORITY, PUFF);
+        let left = Made::of(made.unwrap_or_else(|left| left));
+        let Ok((_, _, a5, a6)) = made else {
+            return Some(left);
         };
         self.write32(a6 + TASK_ANIM, PUFF_ANIM_2);
         self.r_00152a(a6);
         self.write8(a5 + SPRITE_FLAGS, 1);
         self.write8(a6 + TASK_COUNT, PUFF_COUNT);
-        (d5, d6, a5, a6)
+        Some(left)
     }
 }
 
@@ -722,26 +769,26 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x00F048 => game.r_00f048(regs),
         0x00F072 => game.r_00f072(regs),
         0x00F082 => {
-            (regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5, regs.a6) = game.r_00f082(
-                regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5, regs.a6,
-            )
+            let (object, sprite) = (Slot { index: regs.d4, addr: regs.a4 }, Slot { index: regs.d5, addr: regs.a5 });
+            let (object, drawn) = game.r_00f082(regs.d1, regs.d2, object, sprite, regs.d6);
+            regs.a4 = object;
+            drawn.put(regs);
         }
         0x00F0B4 => {
-            (regs.d0, regs.d1, regs.d2, regs.d5, regs.d6, regs.a0, regs.a5, regs.a6) = game.r_00f0b4(
-                regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5, regs.a6,
-            )
+            let (object, sprite) = (Slot { index: regs.d4, addr: regs.a4 }, Slot { index: regs.d5, addr: regs.a5 });
+            game.r_00f0b4(regs.d1, regs.d2, object, sprite, regs.d6).put(regs);
         }
         0x00F102 => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6,
-            ) = game.r_00f102(
-                regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6,
-            )
+            let (object, sprite) = (Slot { index: regs.d4, addr: regs.a4 }, Slot { index: regs.d5, addr: regs.a5 });
+            game.r_00f102(regs.d0, regs.d1, regs.d2, object, sprite, regs.d6).put(regs);
         }
         0x00F192 => game.r_00f192(regs),
         0x00F1CC => game.r_00f1cc(regs),
         0x00F1D0 => {
-            (regs.d5, regs.d6, regs.a5, regs.a6) = game.r_00f1d0(regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6, regs.c)
+            let (object, sprite) = (Slot { index: regs.d4, addr: regs.a4 }, Slot { index: regs.d5, addr: regs.a5 });
+            if let Some(made) = game.r_00f1d0(regs.c, object, sprite, regs.d6) {
+                made.put(regs);
+            }
         }
         0x00F20E => game.r_00f20e(regs),
         0x00F23A => game.r_00f23a(regs),
@@ -751,7 +798,10 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x00F3FC => game.r_00f3fc(regs),
         0x00F4AA => game.r_00f4aa(regs),
         0x00F4AE => {
-            (regs.d5, regs.d6, regs.a5, regs.a6) = game.r_00f4ae(regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6, regs.c)
+            let (object, sprite) = (Slot { index: regs.d4, addr: regs.a4 }, Slot { index: regs.d5, addr: regs.a5 });
+            if let Some(made) = game.r_00f4ae(regs.c, object, sprite, regs.d6) {
+                made.put(regs);
+            }
         }
         _ => return false,
     }

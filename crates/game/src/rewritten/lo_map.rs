@@ -358,8 +358,9 @@ impl Game {
         }
         self.write32(LOAD_LIST, at);
         // (X: the carry of the index x 4, a word)
-        let (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6) =
-            self.r_0094d8(low_word(d0, by_long), d1, d2, d3, d4, d5, d6, d7, at, a1, a2, a3, a4, a5, a6);
+        let mut regs_0094d8 = Regs { d0: low_word(d0, by_long), d1, d2, d3, d4, d5, d6, d7, a0: at, a1, a2, a3, a4, a5, a6, ..Regs::default() };
+        self.r_0094d8(&mut regs_0094d8);
+        let Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, .. } = regs_0094d8;
         if self.restarted.is_some() {
             return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
         }

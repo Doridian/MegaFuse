@@ -6,7 +6,20 @@
 //! objects 6-19's sprites (`func_00C496`); each frame `func_00C5AE`
 //! places them by their angles.
 
+use super::g_objects::Slot;
 use crate::{Game, Regs};
+
+/// What `func_00C5AE` leaves that its task hands on: d0, d1, d2 and d3
+/// as left, the routine's sprite record (d4, a4) and a1 (`ANGLES`).
+#[derive(Clone, Copy)]
+pub struct CircleLeft {
+    pub d0: u32,
+    pub d1: u32,
+    pub d2: u32,
+    pub d3: u32,
+    pub own: Slot,
+    pub a1: u32,
+}
 
 /// A task's fields: its sprite's index; its position (words; the x's
 /// low byte), a count, a second count, its rate (a word) and its offset
@@ -227,7 +240,9 @@ impl Game {
 
     /// `func_00C5AE` on the family's registers.
     fn l_circle(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.a0, r.a1, r.a4, r.a5) = self.r_00c5ae(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.a4, r.a5, r.a6);
+        let left = self.r_00c5ae(r.d0, r.d1, r.d2, r.d3, Slot { index: r.d4, addr: r.a4 }, r.a6);
+        (r.d0, r.d1, r.d2, r.d3) = (left.d0, left.d1, left.d2, left.d3);
+        (r.d4, r.a4, r.a1) = (left.own.index, left.own.addr, left.a1);
     }
 
     /// `func_00C3B6`, a task's routine: after 0x30 frames it goes on as
@@ -356,10 +371,13 @@ impl Game {
     /// `BYTE_80D8`) and placed `RADIUS` out from object 0's sprite at
     /// their angle (`func_01777C` for y, `func_00C66C`; `func_017780`
     /// for x); they show only from radius 0x12, but for the first two.
-    /// Gives back d0, d1, d2, d3, d4, d5, a0, a1, a4 and a5.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_00c5ae(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
-        let (mut d0, mut d1, mut d2, mut d3, mut d4, mut d5, mut a4, mut a5) = (d0, d1, d2, d3, d4, d5, a4, a5);
+    /// The task is `a6`, `own` the routine's sprite record (d4, a4);
+    /// d0 to d3 the registers it starts from.
+    pub fn r_00c5ae(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, own: Slot, a6: u32) -> CircleLeft {
+        let (mut d0, mut d1, mut d2, mut d3) = (d0, d1, d2, d3);
+        let (mut d4, mut a4) = (own.index, own.addr);
+        // d5's upper bytes, and a5, reach nothing it leaves
+        let (mut d5, mut a5): (u32, u32);
         self.write8(LEFT, COUNT);
         let step = self.read8(a6 + TASK_COUNT_2).wrapping_add(1);
         self.write8(a6 + TASK_COUNT_2, step);
@@ -368,7 +386,7 @@ impl Game {
         loop {
             let i = (d2 as u16 as i16) as u32;
             let sprite = self.read8(SPRITES.wrapping_add(i));
-            d5 = low_byte(d5, sprite);
+            d5 = u32::from(sprite);
             if (sprite as i8) >= 0 {
                 (d5, a5) = self.r_000b5a(d5);
                 self.write8(SLOT_INDEX, d5 as u8);
@@ -387,7 +405,7 @@ impl Game {
                 d0 = kept;
                 d1 = low_byte(d1, self.read8(RADIUS));
                 d0 = self.r_017780(d0, d1, d3);
-                (d4, a4, d5, a5) = self.l_sprites(d4, d5);
+                (d4, a4, _, a5) = self.l_sprites(d4, d5);
                 let x = (d0 as u16).wrapping_add(self.read16(a5 + SPRITE_X));
                 d0 = low_word(d0, x);
                 self.write16(a4 + SPRITE_X, x);
@@ -400,7 +418,7 @@ impl Game {
             let left = self.read8(LEFT);
             self.write8(LEFT, left.wrapping_sub(1));
             if left == 1 {
-                return (d0, d1, d2, d3, d4, d5, SPRITES, ANGLES, a4, a5);
+                return CircleLeft { d0, d1, d2, d3, own: Slot { index: d4, addr: a4 }, a1: ANGLES };
             }
         }
     }
@@ -439,9 +457,9 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x00C3E4 => game.r_00c3e4(regs),
         0x00C496 => (regs.d0, regs.d4, regs.d5, regs.a4, regs.a5) = game.r_00c496(regs.d0, regs.d5),
         0x00C5AE => {
-            (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.a0, regs.a1, regs.a4, regs.a5) = game.r_00c5ae(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.a4, regs.a5, regs.a6,
-            )
+            let left = game.r_00c5ae(regs.d0, regs.d1, regs.d2, regs.d3, Slot { index: regs.d4, addr: regs.a4 }, regs.a6);
+            (regs.d0, regs.d1, regs.d2, regs.d3) = (left.d0, left.d1, left.d2, left.d3);
+            (regs.d4, regs.a4, regs.a1) = (left.own.index, left.own.addr, left.a1);
         }
         0x00C66C => game.r_00c66c(regs.d0, regs.a4, regs.a5),
         _ => return false,

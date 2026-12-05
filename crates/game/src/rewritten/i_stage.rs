@@ -3,6 +3,7 @@
 //! (`i_load.rs`), the map, the objects placed (`func_009B0A`), and the
 //! opening (`i_intro.rs`) or, in the `MODE` with bit 0, `func_00A506`.
 
+use super::g_objects::Slot;
 use crate::{Game, Regs};
 
 /// Flags: bit 0 a mode (the objects placed by `func_009B0A`'s other
@@ -151,25 +152,24 @@ impl Game {
         (d0, FRAMES_D9386, SET_2.1)
     }
 
-    /// `loc_0098F8`: the stage set up from `STEP` 0 (`loc_0098FC`).
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_0098f8(&mut self, d2: u32, d3: u32, d4: u32, d5: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
+    /// `loc_0098F8`: the stage set up from `STEP` 0 (`loc_0098FC`), on
+    /// the registers.
+    pub fn r_0098f8(&mut self, regs: &mut Regs) {
         self.write8(STEP, 0);
-        self.r_0098fc(d2, d3, d4, d5, d7, a1, a2, a3, a4, a5)
+        self.r_0098fc(regs);
     }
 
     /// `loc_0098FC`: the tasks (`func_0003DA`), sprites (`func_000704`)
     /// and objects (`func_001C56`) anew, `MODE` 0, the number worked out
-    /// (`func_009966`), then `func_0099E6`.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_0098fc(&mut self, d2: u32, d3: u32, d4: u32, d5: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
-        let _ = (d2, d3, d7, a1, a2, a3, a4, a5); // (func_0003DA reads none of them)
+    /// (`func_009966`), then `func_0099E6`, on the registers.
+    pub fn r_0098fc(&mut self, regs: &mut Regs) {
+        let r = regs;
         let (d0, _, d6, _) = self.r_0003da();
-        let (d0, d1, a0) = self.r_000704(d0);
-        let (d6, a6) = self.r_001c56(d4, d5, d6);
+        (r.d0, r.d1, r.a0) = self.r_000704(d0);
+        (r.d6, r.a6) = self.r_001c56(r.d4, r.d5, d6);
         self.write8(MODE, 0);
-        let (d0, d1) = self.r_009966(d0, d1);
-        self.r_0099e6(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6)
+        (r.d0, r.d1) = self.r_009966(r.d0, r.d1);
+        self.r_0099e6(r);
     }
 
     /// `func_009966`: `NUMBER` = `NUMBERS`[`STARTS`[kind] + `KIND_2`] +
@@ -210,32 +210,39 @@ impl Game {
     /// `func_00ABE0`, `func_00ABA6`, `RUNNING`, the objects placed
     /// (`func_009B0A`), `func_00AF26`; then in the mode `func_00A506`,
     /// else the opening (`func_009C7A`) with the objects `STOPPED`.
-    /// Gives back every register.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_0099e6(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
+    /// On the registers (the lists' commands and the objects run on
+    /// them; the flags as they were).
+    pub fn r_0099e6(&mut self, regs: &mut Regs) {
+        let kept = *regs;
+        super::i_load::i_flags_back(regs, &Regs::default());
+        self.i_set_up(regs);
+        super::i_load::i_flags_back(regs, &kept);
+    }
+
+    /// `func_0099E6`'s work, on `r`.
+    fn i_set_up(&mut self, r: &mut Regs) {
         self.r_0002e0();
         self.r_00033a();
         self.r_0002e6();
-        self.r_00b49a(&mut r);
+        self.r_00b49a(r);
         self.r_0103d4();
-        self.r_000e3e(r.d1, r.d5, r.d6).put(&mut r);
+        self.r_000e3e(r.d1, r.d5, r.d6).put(r);
         (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
             self.r_001030(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
         if self.restarted.is_some() {
-            return i_all(&r);
+            return;
         }
         if self.read8(MODE) & MODE_OTHER != 0 {
             (r.d0, r.a0, r.a1) = self.r_009840();
             self.write32(LIST, LIST_OTHER);
-            if self.i_load(&mut r) {
-                return i_all(&r);
+            if self.i_load(r) {
+                return;
             }
         } else {
             (r.d0, r.a0, r.a1) = self.r_009874(r.a1);
             self.write32(LIST, LIST_STAGE);
-            if self.i_load(&mut r) {
-                return i_all(&r);
+            if self.i_load(r) {
+                return;
             }
             for i in 0..PATCH_LEN {
                 let b = self.read8(PATCH + i);
@@ -253,29 +260,27 @@ impl Game {
             self.write32(LIST, MADE_LIST);
             r.a0 = PATCH + PATCH_LEN;
             r.a1 = MADE_LIST + PATCH_LEN;
-            if self.i_load(&mut r) {
-                return i_all(&r);
+            if self.i_load(r) {
+                return;
             }
         }
-        self.r_000e9e(&mut r);
+        self.r_000e9e(r);
         if self.restarted.is_some() {
-            return i_all(&r);
+            return;
         }
         (r.d0, r.d1, r.d2, r.d3, r.a0, r.a1, r.a2) = self.r_00644a(r.d1, r.d2, r.d3);
         (r.d0, r.d1) = self.r_00abe0(r.d0, r.d1);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
-            self.r_00aba6(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        self.r_00aba6(r);
         if self.restarted.is_some() {
-            return i_all(&r);
+            return;
         }
         self.write8(RUNNING, 1);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
-            self.r_009b0a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        self.r_009b0a(r);
         if self.restarted.is_some() {
-            return i_all(&r);
+            return;
         }
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6) =
-            self.r_00af26(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6);
+        let (sprite, task) = (Slot { index: r.d5, addr: r.a5 }, Slot { index: r.d6, addr: r.a6 });
+        self.r_00af26(r.d0, r.d1, r.d3, r.d4, sprite, task).put(r);
         self.write8(CLEARED_1, 0);
         self.write8(CLEARED_2, 0);
         if self.read8(MODE) & MODE_OTHER == 0 {
@@ -285,16 +290,13 @@ impl Game {
             self.write8(CLEARED_3, 0);
         } else {
             (r.d0, r.a1) =
-                self.r_00a506(IN_MODE, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
-            return i_all(&r);
+                self.r_00a506(IN_MODE as u8, r.d6);
         }
-        i_all(&r)
     }
 
     /// `func_0094D8` on `r`; true when the game restarted meanwhile.
     fn i_load(&mut self, r: &mut Regs) -> bool {
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
-            self.r_0094d8(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        self.r_0094d8(r);
         self.restarted.is_some()
     }
 
@@ -305,13 +307,20 @@ impl Game {
     /// `func_000E6C`, `CLEARED_AREA` cleared, and the objects run once
     /// (`func_001C96`) with `MODE_ONCE`.  The other way (`MODE_OTHER`):
     /// objects 0 to `PLACED` - 1 at `PLACES_X`, `PLACES_Y`, each with
-    /// its look.  Gives back every register.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_009b0a(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
+    /// its look.  On the registers (the objects run on them; the flags
+    /// as they were).
+    pub fn r_009b0a(&mut self, regs: &mut Regs) {
+        let kept = *regs;
+        super::i_load::i_flags_back(regs, &Regs::default());
+        self.i_place(regs);
+        super::i_load::i_flags_back(regs, &kept);
+    }
+
+    /// `func_009B0A`'s work, on `r`.
+    fn i_place(&mut self, r: &mut Regs) {
         if self.read8(MODE) & MODE_OTHER != 0 {
-            self.i_place_all(&mut r);
-            return (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+            self.i_place_all(r);
+            return;
         }
         self.write8(CLEARED_B, 0);
         self.write32(STEP_ROUTINE, STEP_ONE);
@@ -344,7 +353,7 @@ impl Game {
         }
         r.d0 = self.r_002cc0(r.d0);
         r.unwound = false;
-        self.r_000e6c(&mut r);
+        self.r_000e6c(r);
         r.a0 = CLEARED_AREA;
         r.d0 = CLEARED_LONGS;
         (r.d0, r.d1, r.a0) = self.r_0011d2(r.d0, r.d1, r.a0);
@@ -354,11 +363,10 @@ impl Game {
         self.write8(MODE, mode | MODE_ONCE);
         r.c = false;
         r.unwound = false;
-        self.r_001c96(&mut r);
+        self.r_001c96(r);
         if self.restarted.is_none() {
             self.write8(MODE, mode);
         }
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6)
     }
 
     /// `func_009B0A`'s other way.
@@ -393,11 +401,6 @@ impl Game {
     }
 }
 
-/// Every register of `r`, as the routines give them back.
-#[allow(clippy::type_complexity)]
-fn i_all(r: &Regs) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
-    (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6)
-}
 
 /// The adapters of this module's routines (docs/PORT.md, "Rewriting"):
 /// the routine at `entry` called with its arguments from the original's
@@ -409,44 +412,12 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x009840 => (regs.d0, regs.a0, regs.a1) = game.r_009840(),
         0x009874 => (regs.d0, regs.a0, regs.a1) = game.r_009874(regs.a1),
         0x00989A => (regs.d0, regs.a0, regs.a1) = game.r_00989a(),
-        0x0098F8 => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            ) = game.r_0098f8(
-                regs.d2, regs.d3, regs.d4, regs.d5, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4,
-                regs.a5,
-            )
-        }
-        0x0098FC => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            ) = game.r_0098fc(
-                regs.d2, regs.d3, regs.d4, regs.d5, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4,
-                regs.a5,
-            )
-        }
+        0x0098F8 => game.r_0098f8(regs),
+        0x0098FC => game.r_0098fc(regs),
         0x009966 => (regs.d0, regs.d1) = game.r_009966(regs.d0, regs.d1),
         0x0099A2 => game.r_0099a2(regs.d4),
-        0x0099E6 => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            ) = game.r_0099e6(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            )
-        }
-        0x009B0A => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            ) = game.r_009b0a(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            )
-        }
+        0x0099E6 => game.r_0099e6(regs),
+        0x009B0A => game.r_009b0a(regs),
         _ => return false,
     }
     true

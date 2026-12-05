@@ -263,7 +263,7 @@ impl Game {
         if self.read8(BYTE_953E) != 5 {
             self.write8(BYTE_A3F9, 0x7F);
         }
-        (r.d0, r.a1) = self.r_00a686(4, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.a1) = self.r_00a686(4, r.d6);
     }
 
     /// `func_00C8F4`: `func_00C904` with frame 0x37.  C clear.

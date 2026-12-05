@@ -4,6 +4,22 @@
 use super::wa_vint::Dma;
 use crate::Game;
 
+/// What `func_0082FA` leaves in the registers that its caller's yield
+/// hands on (tools/recomp sees them read there).
+#[derive(Clone, Copy)]
+pub struct SetUpLeft {
+    pub d0: u32,
+    pub d1: u32,
+    pub d2: u32,
+    pub d3: u32,
+    pub d4: u32,
+    pub d6: u32,
+    pub d7: u32,
+    pub a1: u32,
+    pub a2: u32,
+    pub a4: u32,
+}
+
 /// The VDP's control and data ports.
 const CONTROL: u32 = 0xC00004;
 const DATA: u32 = 0xC00000;
@@ -60,10 +76,9 @@ impl Game {
     /// the map (`MAP`, `func_008604`) and abroad two more words;
     /// `CYCLE_AT`, `LEFT` and `CYCLE_DELAY` set; interrupts let in, a
     /// frame waited for (`func_007DFA`), the `PALETTE`'s colour 0 cleared and the
-    /// colours of `COLOURS` (`func_00856A`).  Gives back the registers
-    /// as it leaves them.
-    #[allow(clippy::type_complexity)]
-    pub fn r_0082fa(&mut self, d4: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
+    /// colours of `COLOURS` (`func_00856A`).  `d4` is the register it
+    /// starts from (its low word becomes the DMA's last setting).
+    pub fn r_0082fa(&mut self, d4: u32) -> SetUpLeft {
         let ipl = self.ipl();
         self.set_ipl(ipl | 7);
         self.r_00855a();
@@ -84,7 +99,7 @@ impl Game {
         let (_, d1, d2) = self.r_008490(d1);
         let on = self.wa_dma(&PATTERNS);
         let d4 = low_word(d4, on);
-        let (d2, d3, d5, d6, a5, a6) = self.r_008604(d2, MAP_AT, MAP_ROWS, MAP_COLUMNS, MAP);
+        let (d2, d3, _, d6, _, _) = self.r_008604(d2, MAP_AT, MAP_ROWS, MAP_COLUMNS, MAP);
         if (self.read8(VERSION) as i8) < 0 {
             self.write32(CONTROL, ABROAD_AT);
             self.write32(DATA, ABROAD);
@@ -97,8 +112,9 @@ impl Game {
         self.write16(PALETTE, 0);
         let (d0, a1) = self.r_00856a(COLOURS);
         let a2 = SETTINGS + 2 * SETTINGS_COUNT;
-        (d0, d1, d2, d3, d4, d5, d6, MAP_COLUMNS, REGS, a1, a2, CONTROL, a5, a6)
+        SetUpLeft { d0, d1, d2, d3, d4, d6, d7: MAP_COLUMNS, a1, a2, a4: CONTROL }
     }
+
 }
 
 /// The adapters of this module's routines (docs/PORT.md, "Rewriting"):
@@ -109,10 +125,9 @@ impl Game {
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
         0x0082FA => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a4, regs.a5, regs.a6,
-            ) = game.r_0082fa(regs.d4)
+            let left = game.r_0082fa(regs.d4);
+            (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4) = (left.d0, left.d1, left.d2, left.d3, left.d4);
+            (regs.d6, regs.d7, regs.a1, regs.a2, regs.a4) = (left.d6, left.d7, left.a1, left.a2, left.a4);
         }
         _ => return false,
     }

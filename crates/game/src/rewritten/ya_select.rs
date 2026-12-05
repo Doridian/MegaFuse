@@ -133,7 +133,7 @@ impl Game {
     /// `func_00A51A` with d0 `d0` (a fade).
     pub(super) fn ya_fade(&mut self, r: &mut Regs, d0: u32) {
         r.d0 = d0;
-        (r.d0, r.a1) = self.r_00a51a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.a1) = self.r_00a51a(r.d0 as u8, r.d6);
     }
 
     /// `func_018772` on the registers; true if the game restarted in it.
@@ -147,8 +147,7 @@ impl Game {
     /// restarted in it.
     fn ya_load(&mut self, r: &mut Regs, list: u32) -> bool {
         self.write32(LIST, list);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
-            self.r_0094d8(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        self.r_0094d8(r);
         self.restarted.is_some()
     }
 
@@ -269,7 +268,7 @@ impl Game {
         self.write16(WORD_D402, 0x80);
         self.ya_call(r, Game::r_008664);
         r.d0 = 4;
-        (r.d0, r.a1) = self.r_00a506(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.a1) = self.r_00a506(r.d0 as u8, r.d6);
         self.r_0185cc();
         self.ya_01865e(r);
         self.write8(r.a6 + TASK_0D, 0xAA);
@@ -319,7 +318,7 @@ impl Game {
     /// `func_017952` gives Z (its four bits set), to `loc_017D62`
     /// otherwise.  Gives back d0, d1, d6, a0, a1 and a6.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_017d20(&mut self, d0: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32) {
+    pub fn r_017d20(&mut self, d0: u32, _d2: u32, _d3: u32, _d4: u32, _d5: u32, d6: u32, _d7: u32, a0: u32, _a2: u32, _a3: u32, _a4: u32, _a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32) {
         let d1 = 0x20;
         let d0 = low_byte(d0, 0xFE);
         self.r_00349e(d0);
@@ -329,7 +328,7 @@ impl Game {
         if d0 as u8 >= self.read8(LAST) && self.r_017952(d0).1 {
             resume = AFTER_LAST;
         }
-        let (d0, a1) = self.r_00a51a(4, d1, d2, d3, d4, d5, d6, d7, a2, a3, a4, a5);
+        let (d0, a1) = self.r_00a51a(4, d6);
         self.r_000522(d6, resume);
         (d0, d1, d6, a0, a1, a6)
     }
@@ -474,8 +473,8 @@ impl Game {
         }
         self.ya_sound(r, 0x77);
         r.d0 = 3;
-        (r.d0, r.d6, r.a0, r.a1, r.a6) =
-            self.r_00a52e(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a2, r.a3, r.a4, r.a5, r.a6);
+        (r.d0, r.a1) =
+            self.r_00a52e(r.d0 as u8, r.d6);
         self.ya_yield(r, AFTER_017F3A);
     }
 
@@ -513,8 +512,8 @@ impl Game {
         }
         self.ya_01865e(r);
         r.d0 = 3;
-        (r.d0, r.d6, r.a0, r.a1, r.a6) =
-            self.r_00a542(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a2, r.a3, r.a4, r.a5, r.a6);
+        (r.d0, r.a1) =
+            self.r_00a542(r.d0 as u8, r.d6);
         self.r_0185cc();
         r.d6 = low_byte(r.d6, self.read8(CURRENT_TASK));
         (r.d6, r.a6) = self.r_0005f8(r.d6);

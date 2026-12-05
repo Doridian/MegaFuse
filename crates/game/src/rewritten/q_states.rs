@@ -128,7 +128,7 @@ impl Game {
         self.write8(MODE, mode | MODE_BIT3);
         self.r_00053e(r.d6, TASK_0120B4);
         r.d0 = 4;
-        (r.d0, r.a1) = self.r_00a51a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.a1) = self.r_00a51a(r.d0 as u8, r.d6);
         r.d1 = 0x10;
         r.d0 = low_byte(r.d0, 0xFE);
         self.r_00349e(r.d0);
@@ -174,8 +174,7 @@ impl Game {
                 continue;
             }
             self.write32(LIST, LIST_12204);
-            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
-                self.r_0094d8(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+            self.r_0094d8(r);
             if self.restarted.is_some() {
                 return;
             }

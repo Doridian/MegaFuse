@@ -7,6 +7,7 @@
 //! (a task that flashes its frame, and one whose count runs down to a
 //! fall, a fade and a task of its own, `func_00E30C` on).
 
+use super::g_objects::Slot;
 use crate::{Game, Regs};
 
 /// Settings bits: bit 0 is tested by `func_00E076`, `func_00E29E` and
@@ -467,7 +468,7 @@ impl Game {
         let count = self.read8(r.a6 + TASK_COUNT).wrapping_sub(1);
         self.write8(r.a6 + TASK_COUNT, count);
         if count != 0 {
-            (r.d0, r.d5, r.d6, r.a5, r.a6) = self.r_00e4ca(r.d0, r.d1, r.d4, r.d5, r.d6, r.a5, r.a6);
+            self.n_puffs(r);
             let rate = self.read16(r.a6 + TASK_RATE).wrapping_sub(0x20);
             r.d0 = (r.d0 & 0xFFFF_0000) | u32::from(rate);
             self.write16(r.a6 + TASK_RATE, rate);
@@ -505,13 +506,14 @@ impl Game {
         let count = self.read8(r.a6 + TASK_COUNT).wrapping_sub(1);
         self.write8(r.a6 + TASK_COUNT, count);
         if count != 0 {
-            (r.d0, r.d5, r.d6, r.a5, r.a6) = self.r_00e4ca(r.d0, r.d1, r.d4, r.d5, r.d6, r.a5, r.a6);
+            self.n_puffs(r);
             self.write16(VELOCITY_Y, 0x400);
             (r.d0, r.d1) = self.r_001aa2(r.d0, r.d1, r.a6);
             r.d0 = self.r_001b7e(r.a5, r.a6);
             return;
         }
-        (r.d0, r.d2, r.a0) = self.r_00cf42(r.d1, r.d2, r.d4, r.d5, r.d6, r.a5, r.a6);
+        let (sprite, task) = (Slot { index: r.d5, addr: r.a5 }, Slot { index: r.d6, addr: r.a6 });
+        (r.d0, r.d2) = self.r_00cf42(r.d1, r.d2, r.d4, sprite, task);
         self.write32(r.a6 + TASK_OFFSET, STOPPED_ANIM);
         self.r_00053e(r.d6, ANIMATING);
         r.d0 = low_byte(r.d0, 0x4D);
@@ -577,10 +579,12 @@ impl Game {
     /// sprite flags 0x44) with a random rate (4-11, `func_001BC0`) in
     /// its x's fraction's low nibble, animation `PUFF_ANIM`, its depth
     /// from byte 2 of the task's sprite record (`func_0007D2`).  The running task and
-    /// its sprite again after (`func_0005F8`, `func_000B5A`).  Gives
-    /// back d0, d5, d6, a5, a6.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_00e4ca(&mut self, d0: u32, d1: u32, _d4: u32, d5: u32, d6: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32) {
+    /// its sprite again after (`func_0005F8`, `func_000B5A`).  d0, d1
+    /// and d4 are the registers it starts from, `sprite` (d5, a5) and
+    /// `task` (d6, a6) the caller's.  Gives back d0 as left, the running
+    /// task's sprite record and the running task.
+    pub fn r_00e4ca(&mut self, d0: u32, d1: u32, _d4: u32, sprite: Slot, task: Slot) -> (u32, Slot, Slot) {
+        let (d5, d6, a5, a6) = (sprite.index, task.index, sprite.addr, task.addr);
         let count = self.read8(a6 + TASK_COUNT) & 7;
         let mut d0 = low_byte(d0, count);
         let (mut d5, mut d6) = (d5, d6);
@@ -614,7 +618,14 @@ impl Game {
         let (d6, a6) = self.r_0005f8(low_byte(d6, current));
         let sprite = self.read8(a6 + TASK_SPRITE);
         let (d5, a5) = self.r_000b5a(low_byte(d5, sprite));
-        (d0, d5, d6, a5, a6)
+        (d0, Slot { index: d5, addr: a5 }, Slot { index: d6, addr: a6 })
+    }
+
+    /// `func_00E4CA` on the registers.
+    fn n_puffs(&mut self, r: &mut Regs) {
+        let (sprite, task) = (Slot { index: r.d5, addr: r.a5 }, Slot { index: r.d6, addr: r.a6 });
+        let (d0, sprite, task) = self.r_00e4ca(r.d0, r.d1, r.d4, sprite, task);
+        (r.d0, r.d5, r.a5, r.d6, r.a6) = (d0, sprite.index, sprite.addr, task.index, task.addr);
     }
 
     /// `func_00E548`, `PUFF`'s routine: its animation a frame on
@@ -693,11 +704,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x00E466 => game.r_00e466(regs),
         0x00E49E => game.r_00e49e(regs),
         0x00E4C2 => regs.d0 = game.r_00e4c2(regs.a5, regs.a6),
-        0x00E4CA => {
-            (regs.d0, regs.d5, regs.d6, regs.a5, regs.a6) = game.r_00e4ca(
-                regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a5, regs.a6,
-            )
-        }
+        0x00E4CA => game.n_puffs(regs),
         0x00E548 => game.r_00e548(regs),
         0x00E558 => game.r_00e558(regs),
         0x00E56E => game.r_00e56e(regs),

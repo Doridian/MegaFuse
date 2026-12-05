@@ -88,8 +88,7 @@ impl Game {
     /// anew (`func_000372`) with the head's routine `HEAD_ROUTINE`, the
     /// random numbers seeded (`func_001C16`) and the sprites anew
     /// (`func_000704`).
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_009310(&mut self, d2: u32, d3: u32, d4: u32, d5: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) {
+    pub fn r_009310(&mut self) {
         for at in [FRAMES, CLEARED_D5, CLEARED_D6, CLEARED_D7] {
             self.write8(at, 0);
         }
@@ -100,7 +99,7 @@ impl Game {
         for at in [STEP_RESULT, RUNNING, CLEARED_45, CLEARED_44] {
             self.write8(at, 0);
         }
-        let _ = (d2, d3, d4, d5, d7, a1, a2, a3, a4, a5); // (func_000372 reads none of them)
+        // func_000372 reads none of the registers it is given
         let (d0, ..) = self.r_000372();
         self.r_0004fe(HEAD_ROUTINE);
         self.r_001c16();
@@ -115,34 +114,39 @@ impl Game {
     /// `func_0093BA`, the main loop's step: unless `STOPPED`, and only
     /// while `RUNNING`, with `STEP_TASK`'s record (a6) and its sprite
     /// record (d5, a5), `func_0102E8` and the step's routine
-    /// (`func_0093F0`), whose d0 is kept in `STEP_RESULT`.  Gives back
-    /// the registers the routine leaves.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_0093ba(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
+    /// (`func_0093F0`), whose d0 is kept in `STEP_RESULT`.  On the
+    /// registers the routine leaves (but d5, a0 and a5, and the flags,
+    /// as they were).
+    pub fn r_0093ba(&mut self, regs: &mut Regs) {
         if self.read8(STOPPED) != 0 || self.read8(RUNNING) == 0 {
-            return (d0, d1, d2, d3, d4, d6, d7, a1, a2, a3, a4, a6);
+            return;
         }
-        let task = (d6 & 0xFFFF_FF00) | u32::from(self.read8(STEP_TASK));
-        let (d6, a6) = self.r_0005f8(task);
-        let sprite = (d5 & 0xFFFF_FF00) | u32::from(self.read8(a6 + TASK_SPRITE));
-        let (d5, a5) = self.r_000b5a(sprite);
-        let d0 = self.r_0102e8(d0);
-        let out = self.r_0093f0(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, a6);
+        let kept = *regs;
+        let r = regs;
+        let task = (r.d6 & 0xFFFF_FF00) | u32::from(self.read8(STEP_TASK));
+        (r.d6, r.a6) = self.r_0005f8(task);
+        let sprite = (r.d5 & 0xFFFF_FF00) | u32::from(self.read8(r.a6 + TASK_SPRITE));
+        (r.d5, r.a5) = self.r_000b5a(sprite);
+        r.d0 = self.r_0102e8(r.d0);
+        self.r_0093f0(r);
+        (r.d5, r.a5) = (kept.d5, kept.a5);
         if self.restarted.is_none() {
-            self.write8(STEP_RESULT, out.0 as u8);
+            self.write8(STEP_RESULT, r.d0 as u8);
         }
-        out
     }
 
-    /// `func_0093F0`: the routine at `STEP_ROUTINE`.  Gives back the
-    /// registers it leaves.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_0093f0(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
+    /// `func_0093F0`: the routine at `STEP_ROUTINE`, on the registers it
+    /// leaves (but d5, a0 and a5, and the flags, as they were).
+    pub fn r_0093f0(&mut self, regs: &mut Regs) {
+        let kept = *regs;
         let routine = self.read32(STEP_ROUTINE);
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0: routine, a1, a2, a3, a4, a5, a6, ..Regs::default() };
-        self.call_family_24(routine, &mut r);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a6)
+        super::i_load::i_flags_back(regs, &Regs::default());
+        regs.a0 = routine;
+        self.call_family_24(routine, regs);
+        (regs.d5, regs.a0, regs.a5) = (kept.d5, kept.a0, kept.a5);
+        super::i_load::i_flags_back(regs, &kept);
     }
+
 
     /// `func_0093F6`, the step that does nothing: d0 0 (no script runs
     /// it as the step).
@@ -178,8 +182,7 @@ impl Game {
         self.write32(VIEW, 0);
         self.write16(VIEW_Y_MORE, 0);
         self.write32(LIST, FIRST_LIST);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
-            self.r_0094d8(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        self.r_0094d8(r);
         r.unwound = false;
         if self.restarted.is_some() {
             return;
@@ -188,7 +191,7 @@ impl Game {
         self.write8(CLEARED_FA, 0);
         self.write8(CLEARED_FB, 0);
         self.write8(STOPPED, 0);
-        (r.d0, r.a1) = self.r_00a63a(ON_START, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.a1) = self.r_00a63a(ON_START as u8, r.d6);
         self.write16(WAITED, 0);
         self.i_yield(r, AFTER_SET_UP, Game::r_0092be);
     }
@@ -220,7 +223,7 @@ impl Game {
             }
         }
         self.write16(WAITED, 0);
-        (r.d0, r.a1) = self.r_00a51a(ON_END, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.a1) = self.r_00a51a(ON_END as u8, r.d6);
         self.i_yield(r, AFTER_WAIT, Game::r_0092e8);
     }
 
@@ -288,29 +291,10 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x009248 => game.r_009248(regs),
         0x0092BE => game.r_0092be(regs),
         0x0092E8 => game.r_0092e8(regs),
-        0x009310 => game.r_009310(
-            regs.d2, regs.d3, regs.d4, regs.d5, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4,
-            regs.a5,
-        ),
+        0x009310 => game.r_009310(),
         0x0093B8 => game.r_0093b8(regs),
-        0x0093BA => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d6, regs.d7, regs.a1, regs.a2,
-                regs.a3, regs.a4, regs.a6,
-            ) = game.r_0093ba(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1,
-                regs.a2, regs.a3, regs.a4, regs.a6,
-            )
-        }
-        0x0093F0 => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d6, regs.d7, regs.a1, regs.a2,
-                regs.a3, regs.a4, regs.a6,
-            ) = game.r_0093f0(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1,
-                regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            )
-        }
+        0x0093BA => game.r_0093ba(regs),
+        0x0093F0 => game.r_0093f0(regs),
         0x0093F6 => game.r_0093f6(regs),
         0x0093FA => game.r_0093fa(),
         0x009800 => game.r_009800(regs),

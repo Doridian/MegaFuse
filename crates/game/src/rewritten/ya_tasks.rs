@@ -5,6 +5,7 @@
 //! (`func_011246`, `func_01127A`), and the tail shared by
 //! `func_00CFF8` and `func_00D07C` (`loc_00D074`).
 
+use super::g_objects::Slot;
 use crate::{Game, Regs};
 
 /// Counted up when the stage ends; at 5 `func_00C8C8` goes to
@@ -75,16 +76,14 @@ impl Game {
             return;
         }
         (r.d0, r.d1, r.d2, r.d3, r.a0, r.a1, r.a2) = self.r_00644a(r.d1, r.d2, r.d3);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
-            self.r_00aba6(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        self.r_00aba6(r);
         if self.restarted.is_some() {
             return;
         }
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6) =
-            self.r_00af26(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6);
+        let (sprite, task) = (Slot { index: r.d5, addr: r.a5 }, Slot { index: r.d6, addr: r.a6 });
+        self.r_00af26(r.d0, r.d1, r.d3, r.d4, sprite, task).put(r);
         self.write8(RUNNING, 1);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
-            self.r_009b0a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        self.r_009b0a(r);
         if self.restarted.is_some() {
             return;
         }

@@ -213,8 +213,8 @@ impl Game {
         self.y_start_task(r, 0x32, TASK_175A4);
         self.write8(r.a6 + TASK_ANGLE, 0x10);
         r.d0 = 4;
-        (r.d0, r.d6, r.a0, r.a1, r.a6) =
-            self.r_00a542(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a2, r.a3, r.a4, r.a5, r.a6);
+        (r.d0, r.a1) =
+            self.r_00a542(r.d0 as u8, r.d6);
         self.yb_yield(r, AFTER_FADE);
     }
 

@@ -245,7 +245,7 @@ impl Game {
             self.wb_sound(r, ON_SOUND);
             self.write32(r.a6 + TASK_NEXT, CHOICES_NEXT);
             self.r_00053e(r.d6, AFTER_FADE);
-            (r.d0, r.a1) = self.r_00a51a(FADE_SPEED, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
+            (r.d0, r.a1) = self.r_00a51a(FADE_SPEED as u8, r.d6);
             return;
         }
         if input & BACK != 0 {

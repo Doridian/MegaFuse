@@ -8,6 +8,7 @@
 //! (`func_012AF8`, `func_012B48`).  `func_012B8E`, `func_012BD8` and
 //! the task `func_012C7E` are a later state of the same object.
 
+use super::g_objects::Slot;
 use crate::{Game, Regs};
 
 /// An object's fields: its kind (byte 0), its routine and the one it
@@ -198,8 +199,7 @@ impl Game {
         }
         self.write8(BYTE_953A, kept);
         self.write32(LIST, LIST_12882);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
-            self.r_0094d8(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        self.r_0094d8(r);
         if self.restarted.is_some() {
             return;
         }
@@ -209,8 +209,7 @@ impl Game {
             return;
         }
         (r.d0, r.d1) = self.r_00abe0(r.d0, r.d1);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
-            self.r_00aba6(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        self.r_00aba6(r);
         if self.restarted.is_some() {
             return;
         }
@@ -219,13 +218,12 @@ impl Game {
         self.write8(BYTE_80DF, 1);
         (r.d0, r.d4, r.d5, r.a4, r.a5) = self.r_01288e(r.d0, r.d4, r.d5, r.a5);
         self.r_0010ec();
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
-            self.r_009b0a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        self.r_009b0a(r);
         if self.restarted.is_some() {
             return;
         }
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6) =
-            self.r_00af26(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6);
+        let (sprite, task) = (Slot { index: r.d5, addr: r.a5 }, Slot { index: r.d6, addr: r.a6 });
+        self.r_00af26(r.d0, r.d1, r.d3, r.d4, sprite, task).put(r);
         self.write8(BYTE_AC7D, 0);
         self.write8(BYTE_954F, 1);
         r.c = false;
@@ -236,7 +234,7 @@ impl Game {
         r.d0 = low_byte(r.d0, 0x10);
         self.r_0034b6(r.d0);
         r.d0 = 4;
-        (r.d0, r.a1) = self.r_00a506(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.a1) = self.r_00a506(r.d0 as u8, r.d6);
     }
 
     /// `func_01288E`: object 6 (`func_001CFA`) at (0x88, 0x78) with a
@@ -556,8 +554,7 @@ impl Game {
                 self.pass(22);
             }
             self.write32(LIST, LIST_12B5A);
-            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
-                self.r_0094d8(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+            self.r_0094d8(r);
             if self.restarted.is_some() {
                 return;
             }
