@@ -330,7 +330,7 @@ impl Game {
             if left == 0 {
                 self.write8(r.a6 + TASK_COUNT, 0x40);
                 self.write8(r.a5 + SPRITE_FLAGS, 0xC1);
-                self.t_next_task(r, PIECE_FADING);
+                self.t_next_task(PIECE_FADING);
                 self.r_015c1c(r);
                 return;
             }

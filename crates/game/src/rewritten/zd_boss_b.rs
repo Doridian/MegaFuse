@@ -177,7 +177,7 @@ impl Game {
     /// family's registers.
     fn zd_end_task(&mut self, r: &mut Regs) {
         self.r_000890();
-        r.d6 = self.r_00121a(r.d5, r.d6);
+        r.d6 = self.r_00121a(r.d6);
     }
 
     /// `func_001222` on the family's registers: a task of `routine`.
@@ -248,7 +248,7 @@ impl Game {
             self.write8(r.a5 + SPRITE_FLAGS, FLAGS);
             self.write8(r.a4 + OBJ_0F, 0x21);
             self.write8(r.a4 + OBJ_DIRECTION, 0);
-            r.a0 = self.r_00130e(r.d0, r.a4);
+            r.a0 = self.r_00130e(r.a4);
             (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, _, _) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4);
             (r.d0, r.d1) = self.r_001b32(r.d1, r.a4, r.a5);
             self.write8(r.a4 + OBJ_HITS, BOSS_HITS);
@@ -357,7 +357,7 @@ impl Game {
         r.unwound = false;
         let count = self.read8(COUNT);
         if count == COMING_END {
-            self.r_00053e(r.d6, ROUTINE_01DA48);
+            self.r_00053e(ROUTINE_01DA48);
         }
     }
 
@@ -470,7 +470,7 @@ impl Game {
             self.write8(r.a6 + TASK_STEP, 0);
             self.write8(SHOWN, 0);
             if (self.read8(STATE) as i8) < 0 {
-                self.r_00053e(r.d6, ROUTINE_01DBB0);
+                self.r_00053e(ROUTINE_01DBB0);
             }
         }
         (r.d4, r.d5, r.d6, r.a4, r.a5, r.a6) = self.r_01daae(r.d4, r.d5, r.d6);
@@ -500,7 +500,7 @@ impl Game {
     pub fn r_01dbb0(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        self.r_00053e(r.d6, ROUTINE_01DC46);
+        self.r_00053e(ROUTINE_01DC46);
         self.write8(r.a6 + TASK_COUNT, 0);
         self.write8(LEFT, 0);
         loop {

@@ -288,7 +288,7 @@ impl Game {
     }
 
     fn d_set_anim(&mut self, r: &mut Regs) {
-        r.a0 = self.r_00130e(r.d0, r.a4);
+        r.a0 = self.r_00130e(r.a4);
     }
 
     fn d_1b32(&mut self, r: &mut Regs) {
@@ -993,7 +993,7 @@ impl Game {
         r.x = borrow;
         r.c = borrow;
         if left == 0 {
-            r.d6 = self.r_00121a(r.d5, r.d6);
+            r.d6 = self.r_00121a(r.d6);
             return;
         }
         r.d5 = low_byte(r.d5, self.read8(task + TASK_COPIED));

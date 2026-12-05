@@ -133,7 +133,7 @@ impl Game {
         r.unwound = false;
         let angle = self.read8(r.a4 + OBJ_ANGLE);
         self.write8(ANGLE, angle);
-        (r.d0, r.d1, r.d5, r.a5) = self.r_0135e8(r.d0, r.d3, r.d5, r.a4, r.a5);
+        (r.d0, r.d1, r.d5, r.a5) = self.r_0135e8(r.d0, r.d5, r.a4, r.a5);
         let angle = self.read8(r.a4 + OBJ_ANGLE).wrapping_add(4);
         self.write8(r.a4 + OBJ_ANGLE, angle);
         r.d0 = low_byte(r.d0, angle & 0x3F);
@@ -160,7 +160,7 @@ impl Game {
         let angle = self.read8(r.a4 + OBJ_ANGLE).wrapping_add(self.read8(ORBIT_ANGLE));
         r.d0 = low_byte(r.d0, angle);
         self.write8(ANGLE, angle);
-        (r.d0, r.d1, r.d5, r.a5) = self.r_0135e8(r.d0, r.d3, r.d5, r.a4, r.a5);
+        (r.d0, r.d1, r.d5, r.a5) = self.r_0135e8(r.d0, r.d5, r.a4, r.a5);
         let state = self.read8(ORBIT_STATE);
         r.d0 = low_byte(r.d0, state);
         if state == self.read8(r.a4 + OBJ_NUMBER) {
@@ -200,16 +200,16 @@ impl Game {
     /// the routine's sprite record placed for it (`func_001B32`,
     /// `func_001B5C`).  Gives back d0, d1, d5 and a5 (the sprite
     /// record).
-    pub fn r_0135e8(&mut self, d0: u32, d3: u32, d5: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32) {
+    pub fn r_0135e8(&mut self, d0: u32, d5: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32) {
         self.write8(a5 + SPRITE_FRAME, 1);
         if self.read8(ANGLE) & 0x20 != 0 {
             self.write8(a5 + SPRITE_FRAME, 2);
         }
         let angle = self.read8(ANGLE);
-        let d0 = self.r_017780(low_byte(d0, angle), RADIUS, d3);
+        let d0 = self.r_017780(low_byte(d0, angle), RADIUS);
         let x = (d0 as u16).wrapping_add(self.read16(OBJECT_6_X));
         self.write16(a4 + OBJ_X, x);
-        let d0 = self.r_01777c(low_byte(low_word(d0, x), angle), RADIUS, d3);
+        let d0 = self.r_01777c(low_byte(low_word(d0, x), angle), RADIUS);
         let y = (d0 as u16).wrapping_add(self.read16(OBJECT_6_Y));
         self.write16(a4 + OBJ_Y, y);
         let d5 = low_byte(d5, self.read8(SLOT_INDEX));
@@ -315,7 +315,7 @@ impl Game {
             off = self.read8(r.a6 + TASK_Y_HIGH) != 0;
         }
         if off {
-            r.d6 = self.r_00121a(r.d5, r.d6);
+            r.d6 = self.r_00121a(r.d6);
             return;
         }
         r.d0 = self.r_001b7e(r.a5, r.a6);
@@ -347,7 +347,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x0135D0 => game.r_0135d0(regs),
         0x0135E8 => {
             (regs.d0, regs.d1, regs.d5, regs.a5) =
-                game.r_0135e8(regs.d0, regs.d3, regs.d5, regs.a4, regs.a5)
+                game.r_0135e8(regs.d0, regs.d5, regs.a4, regs.a5)
         }
         0x013638 => game.rr_013638(regs),
         0x0136F6 => game.r_0136f6(regs),

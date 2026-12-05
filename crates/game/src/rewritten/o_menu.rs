@@ -129,14 +129,14 @@ impl Game {
     /// `func_001C56`).
     /// `sprite` is d5, the running sprite record's index (by which a
     /// task ended to make room for the objects' frees its record).
-    pub fn r_01052e(&mut self, sprite: u32) -> Cleared {
+    pub fn r_01052e(&mut self) -> Cleared {
         self.write8(BYTE_A945, 0);
         self.r_0002e0();
         self.r_00b4c6(&mut Regs::default());
         self.r_008624();
         let (d0, _, d6, _) = self.r_0003da();
         let (d0, d1, a0) = self.r_000704(d0);
-        let (task_index, task) = self.r_001c56(0, sprite, d6);
+        let (task_index, task) = self.r_001c56(d6);
         Cleared { d0, d1, a0, task_index, task }
     }
 
@@ -233,7 +233,7 @@ impl Game {
         let start = place.wrapping_sub(0x1000).wrapping_mul(2);
         self.write16(START, start);
         (r.d0, r.d1, r.a0, r.a6) = self.r_0101c0(low_word(r.d0, start), r.d1, r.a0, r.a6);
-        (r.d0, r.d5, r.d6, r.a5, r.a6) = self.r_0108ca(r.d4, r.d5, r.d6, r.a5);
+        (r.d0, r.d5, r.d6, r.a5, r.a6) = self.r_0108ca(r.d5, r.d6, r.a5);
         self.write8(r.a6 + TASK_PAGE, 2);
         self.write8(LINE, 1);
         (r.d0, r.d1, r.a0) = self.r_0107b6(r.d0, r.d1, r.a0);
@@ -246,7 +246,7 @@ impl Game {
     pub fn r_0107e0(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        (r.d0, r.d5, r.d6, r.a5, r.a6) = self.r_0108ca(r.d4, r.d5, r.d6, r.a5);
+        (r.d0, r.d5, r.d6, r.a5, r.a6) = self.r_0108ca(r.d5, r.d6, r.a5);
         self.write8(r.a6 + TASK_PAGE, 3);
         self.write8(LINE, 1);
         (r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6) = self.r_011cca(r.d4, r.d5, r.d6, r.a5);
@@ -298,7 +298,7 @@ impl Game {
 
     /// `func_0108CA`: the pointer task (`POINTER`, frame 1 + 4), its
     /// sprite record's y 0x8080.
-    pub fn r_0108ca(&mut self, _d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
+    pub fn r_0108ca(&mut self, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
         let (d5, d6, a5, a6) = self.r_001222(d5, d6, a5, POINTER_DEPTH, TASK_PRIORITY, POINTER).unwrap_or_else(|left| left);
         let d0 = self.r_0108f2(1, a5, a6);
         self.write8(a5 + SPRITE_Y_HIGH, 0x80);
@@ -325,7 +325,7 @@ impl Game {
     /// `func_01091C`: the page's mark (`PAGE_MARK`, frame `PAGE` + 4)
     /// and bar (`PAGE_BAR`, frame `BAR_FRAME`, count 0), both of page
     /// `PAGE`.
-    pub fn r_01091c(&mut self, _d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32) {
+    pub fn r_01091c(&mut self, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32) {
         let (d5, d6, a5, a6) = self.r_001222(d5, d6, a5, MARK_DEPTH, TASK_PRIORITY, PAGE_MARK).unwrap_or_else(|left| left);
         let page = self.read8(PAGE);
         let d0 = u32::from(page.wrapping_add(4));
@@ -404,7 +404,7 @@ impl Game {
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
         0x01052E => {
-            let c = game.r_01052e(regs.d5);
+            let c = game.r_01052e();
             (regs.d0, regs.d1, regs.d6, regs.a0, regs.a6) = (c.d0, c.d1, c.task_index, c.a0, c.task);
         }
         0x010566 => game.r_010566(regs),
@@ -419,11 +419,11 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x010846 => game.r_010846(regs),
         0x0108AE => game.r_0108ae(regs),
         0x0108CA => {
-            (regs.d0, regs.d5, regs.d6, regs.a5, regs.a6) = game.r_0108ca(regs.d4, regs.d5, regs.d6, regs.a5)
+            (regs.d0, regs.d5, regs.d6, regs.a5, regs.a6) = game.r_0108ca(regs.d5, regs.d6, regs.a5)
         }
         0x0108F2 => regs.d0 = game.r_0108f2(regs.d0, regs.a5, regs.a6),
         0x01091C => {
-            (regs.d5, regs.d6, regs.a5, regs.a6) = game.r_01091c(regs.d4, regs.d5, regs.d6, regs.a5)
+            (regs.d5, regs.d6, regs.a5, regs.a6) = game.r_01091c(regs.d5, regs.d6, regs.a5)
         }
         0x010B38 => game.r_010b38(),
         0x010B5C => game.r_010b5c(),

@@ -33,8 +33,8 @@ impl Game {
 
     /// `func_000522` with the registers: the running task goes on at
     /// `resume` the next time it runs, and the routine returns.
-    pub(crate) fn yb_yield(&mut self, r: &mut Regs, resume: u32) {
-        self.r_000522(r.d6, resume);
+    pub(crate) fn yb_yield(&mut self, resume: u32) {
+        self.r_000522(resume);
     }
 
     /// The running task's record looked up (`yb_own`), `frames` in its
@@ -43,7 +43,7 @@ impl Game {
     pub(crate) fn yb_sleep(&mut self, r: &mut Regs, frames: u16, resume: u32) {
         self.yb_own(r);
         self.write16(r.a6 + WAIT, frames);
-        self.yb_yield(r, resume);
+        self.yb_yield(resume);
     }
 
     /// `func_001BB4` with the registers: true when it stopped the task

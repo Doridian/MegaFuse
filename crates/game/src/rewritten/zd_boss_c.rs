@@ -201,7 +201,7 @@ impl Game {
             if step == 1 {
                 r.d0 = low_byte(r.d0, SWING_SOUND);
                 self.r_0034b6(r.d0);
-                r.d0 = self.r_01dd58(r.d0, r.d1, r.d3, r.a4);
+                r.d0 = self.r_01dd58(r.d0, r.a4);
                 self.r_01de02();
                 let centre = self.read16(CENTRE_X);
                 let object_0 = self.read16(OBJECT_0_X);
@@ -221,10 +221,10 @@ impl Game {
                 self.write8(STATE, state & 0x80);
                 return;
             }
-            r.d0 = self.r_01de36(r.d0, r.d3);
+            r.d0 = self.r_01de36(r.d0);
             r.d0 = low_word(r.d0, (r.d0 as u16).wrapping_add(self.read16(CENTRE_X)));
             self.write16(POSITION_X, r.d0 as u16);
-            r.d0 = self.r_01de4e(r.d0, r.d3);
+            r.d0 = self.r_01de4e(r.d0);
             r.d0 = low_word(r.d0, (r.d0 as u16).wrapping_add(self.read16(CENTRE_Y)));
             self.write16(POSITION_Y, r.d0 as u16);
             self.r_001300(r.a4);
@@ -249,7 +249,7 @@ impl Game {
     /// radius (`func_01DD9E`), the angle the way back (`func_0041D0`
     /// negated) to `ANGLE`, the centre the object's position plus the
     /// circle's point at it.  Gives back d0.
-    pub fn r_01dd58(&mut self, d0: u32, d1: u32, d3: u32, a4: u32) -> u32 {
+    pub fn r_01dd58(&mut self, d0: u32, a4: u32) -> u32 {
         let x = self.read16(a4 + OBJ_X);
         self.write16(FROM_X, x);
         let y = self.read16(a4 + OBJ_Y);
@@ -259,13 +259,13 @@ impl Game {
         let y = self.read16(OBJECT_0_Y);
         self.write16(TO_Y, y);
         self.r_01dd9e();
-        let d0 = self.r_0041d0(d0, d1);
+        let d0 = self.r_0041d0(d0);
         let angle = (d0 as u8).wrapping_neg();
         self.write8(ANGLE, angle);
-        let d0 = self.r_01de36(low_byte(d0, angle), d3);
+        let d0 = self.r_01de36(low_byte(d0, angle));
         let centre_x = (d0 as u16).wrapping_add(self.read16(a4 + OBJ_X));
         self.write16(CENTRE_X, centre_x);
-        let d0 = self.r_01de4e(low_word(d0, centre_x), d3);
+        let d0 = self.r_01de4e(low_word(d0, centre_x));
         let centre_y = (d0 as u16).wrapping_add(self.read16(a4 + OBJ_Y));
         self.write16(CENTRE_Y, centre_y);
         low_word(d0, centre_y)
@@ -309,18 +309,18 @@ impl Game {
 
     /// `func_01DE36`: the circle's x at `ANGLE`, `RADIUS`
     /// (`func_017780`).  Gives back d0.
-    pub fn r_01de36(&mut self, d0: u32, d3: u32) -> u32 {
+    pub fn r_01de36(&mut self, d0: u32) -> u32 {
         let radius = self.read8(RADIUS);
         let angle = self.read8(ANGLE);
-        self.r_017780(low_byte(d0, angle), u32::from(radius), d3)
+        self.r_017780(low_byte(d0, angle), u32::from(radius))
     }
 
     /// `func_01DE4E`: the circle's y at `ANGLE`, `RADIUS`
     /// (`func_01777C`).  Gives back d0.
-    pub fn r_01de4e(&mut self, d0: u32, d3: u32) -> u32 {
+    pub fn r_01de4e(&mut self, d0: u32) -> u32 {
         let radius = self.read8(RADIUS);
         let angle = self.read8(ANGLE);
-        self.r_01777c(low_byte(d0, angle), u32::from(radius), d3)
+        self.r_01777c(low_byte(d0, angle), u32::from(radius))
     }
 
     /// `func_01DE66`, object 7's routine once the boss is beaten: its
@@ -399,9 +399,9 @@ impl Game {
         let phase = self.read8(r.a4 + OBJ_PHASE);
         r.d0 = low_byte(r.d0, phase);
         if phase == 0 {
-            r.d0 = self.r_01dfa4(r.d0, r.d3, r.a4);
-            r.d0 = self.r_01dfc0(r.d0, r.d3, r.a4);
-            self.r_01dfdc(r.d0, r.d1, r.a4);
+            r.d0 = self.r_01dfa4(r.d0, r.a4);
+            r.d0 = self.r_01dfc0(r.d0, r.a4);
+            self.r_01dfdc(r.d0, r.a4);
             self.r_001300(r.a4);
             (r.d0, r.d1) = self.r_001b32(r.d1, r.a4, r.a5);
             return;
@@ -428,12 +428,12 @@ impl Game {
 
     /// `func_01DFA4`: `POSITION_X` the centre's x plus the circle's x
     /// at the object's angle and radius.  Gives back d0.
-    pub fn r_01dfa4(&mut self, d0: u32, d3: u32, a4: u32) -> u32 {
+    pub fn r_01dfa4(&mut self, d0: u32, a4: u32) -> u32 {
         let angle = self.read8(a4 + OBJ_ANGLE);
         self.write8(ANGLE, angle);
         let radius = self.read8(a4 + OBJ_RADIUS);
         self.write8(RADIUS, radius);
-        let d0 = self.r_01de36(d0, d3);
+        let d0 = self.r_01de36(d0);
         let x = (d0 as u16).wrapping_add(self.read16(CENTRE_X));
         self.write16(POSITION_X, x);
         low_word(d0, x)
@@ -441,12 +441,12 @@ impl Game {
 
     /// `func_01DFC0`: `POSITION_Y` the centre's y plus the circle's y
     /// at the object's angle and radius.  Gives back d0.
-    pub fn r_01dfc0(&mut self, d0: u32, d3: u32, a4: u32) -> u32 {
+    pub fn r_01dfc0(&mut self, d0: u32, a4: u32) -> u32 {
         let angle = self.read8(a4 + OBJ_ANGLE);
         self.write8(ANGLE, angle);
         let radius = self.read8(a4 + OBJ_RADIUS);
         self.write8(RADIUS, radius);
-        let d0 = self.r_01de4e(d0, d3);
+        let d0 = self.r_01de4e(d0);
         let y = (d0 as u16).wrapping_add(self.read16(CENTRE_Y));
         self.write16(POSITION_Y, y);
         low_word(d0, y)
@@ -457,7 +457,7 @@ impl Game {
     /// 0x40), its radius byte the angle to object 0 (`func_0041D0`),
     /// `OBJ_29` 1, animation `FLY_ANIM`, and the Z80 gets
     /// `SWING_SOUND`.
-    pub fn r_01dfdc(&mut self, d0: u32, d1: u32, a4: u32) {
+    pub fn r_01dfdc(&mut self, d0: u32, a4: u32) {
         let angle = self.read8(a4 + OBJ_ANGLE).wrapping_add(2);
         self.write8(a4 + OBJ_ANGLE, angle);
         let count = self.read8(a4 + OBJ_29).wrapping_add(1);
@@ -470,7 +470,7 @@ impl Game {
         let angle = self.read8(a4 + OBJ_ANGLE).wrapping_add(0x40).wrapping_neg();
         self.write8(a4 + OBJ_ANGLE, angle);
         self.zd_toward_0();
-        let d0 = self.r_0041d0(low_byte(d0, angle), d1);
+        let d0 = self.r_0041d0(low_byte(d0, angle));
         self.write8(a4 + OBJ_RADIUS, d0 as u8);
         self.write8(a4 + OBJ_29, 1);
         self.write32(a4 + OBJ_ANIM, FLY_ANIM);
@@ -489,7 +489,7 @@ impl Game {
             d0 = low_byte(d0, count);
             self.write8(a4 + OBJ_29, count);
             self.zd_toward_0();
-            d0 = self.r_0041d0(d0, d1);
+            d0 = self.r_0041d0(d0);
             self.write8(a4 + OBJ_RADIUS, d0 as u8);
         }
         let d1 = low_byte(d1, self.read8(a4 + OBJ_ANGLE));
@@ -577,19 +577,19 @@ impl Game {
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
         0x01DC7C => game.r_01dc7c(regs),
-        0x01DD58 => regs.d0 = game.r_01dd58(regs.d0, regs.d1, regs.d3, regs.a4),
+        0x01DD58 => regs.d0 = game.r_01dd58(regs.d0, regs.a4),
         0x01DD9E => game.r_01dd9e(),
         0x01DE02 => game.r_01de02(),
         0x01DE14 => (regs.d0, regs.c) = game.r_01de14(regs.d0),
-        0x01DE36 => regs.d0 = game.r_01de36(regs.d0, regs.d3),
-        0x01DE4E => regs.d0 = game.r_01de4e(regs.d0, regs.d3),
+        0x01DE36 => regs.d0 = game.r_01de36(regs.d0),
+        0x01DE4E => regs.d0 = game.r_01de4e(regs.d0),
         0x01DE66 => game.r_01de66(regs),
         0x01DEC4 => game.r_01dec4(),
         0x01DEFC => game.r_01defc(regs),
         0x01DF1E => game.r_01df1e(regs),
-        0x01DFA4 => regs.d0 = game.r_01dfa4(regs.d0, regs.d3, regs.a4),
-        0x01DFC0 => regs.d0 = game.r_01dfc0(regs.d0, regs.d3, regs.a4),
-        0x01DFDC => game.r_01dfdc(regs.d0, regs.d1, regs.a4),
+        0x01DFA4 => regs.d0 = game.r_01dfa4(regs.d0, regs.a4),
+        0x01DFC0 => regs.d0 = game.r_01dfc0(regs.d0, regs.a4),
+        0x01DFDC => game.r_01dfdc(regs.d0, regs.a4),
         0x01E032 => {
             (regs.d0, regs.d1, regs.d2) = game.r_01e032(regs.d0, regs.d1, regs.d2, regs.a4)
         }

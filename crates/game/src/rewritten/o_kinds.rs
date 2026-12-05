@@ -444,7 +444,7 @@ impl Game {
         let ended;
         (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, ended) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
         if ended {
-            r.d6 = self.r_00121a(r.d5, r.d6);
+            r.d6 = self.r_00121a(r.d6);
             return;
         }
         (r.d1, r.d2, _) = self.r_003554(8, r.d1, r.d2, r.a6);
@@ -498,7 +498,7 @@ impl Game {
             return;
         }
         self.write8(r.a4 + OBJ_KIND, THROW_KIND);
-        r.a0 = self.r_00130e(r.d0, r.a4);
+        r.a0 = self.r_00130e(r.a4);
         self.write8(r.a4 + OBJ_STEP, 0);
         self.write8(r.a4 + OBJ_TIMER, 0);
         self.write32(r.a4 + OBJ_ROUTINE, THROWING);
@@ -597,7 +597,7 @@ impl Game {
                 2 => {
                     (r.d0, r.a0) = self.r_00168c(r.d0);
                     self.r_001278();
-                    self.r_0052f0(r.d0);
+                    self.r_0052f0();
                     r.d2 = self.r_0066fe(r.d0, r.d2);
                 }
                 5 => {
@@ -615,7 +615,7 @@ impl Game {
                 _ => {}
             }
         }
-        self.r_00053e(r.d6, LANDED);
+        self.r_00053e(LANDED);
         self.write32(r.a6 + TASK_ANIM, LANDED_ANIM);
         self.write8(r.a6 + TASK_TIMER, 0);
         self.write8(r.a6 + TASK_STEP, 0);
@@ -632,7 +632,7 @@ impl Game {
         let ended;
         (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, ended) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
         if ended {
-            r.d6 = self.r_00121a(r.d5, r.d6);
+            r.d6 = self.r_00121a(r.d6);
             return;
         }
         r.d0 = self.r_001b7e(r.a5, r.a6);
@@ -668,7 +668,7 @@ impl Game {
             return;
         }
         self.write8(r.a4 + OBJ_KIND, THROW_KIND);
-        r.a0 = self.r_00130e(r.d0, r.a4);
+        r.a0 = self.r_00130e(r.a4);
         self.write8(r.a4 + OBJ_STEP, 0);
         self.write8(r.a4 + OBJ_TIMER, 0);
         self.write32(r.a4 + OBJ_ROUTINE, DIGGING);
@@ -710,7 +710,7 @@ impl Game {
     fn o_dig(&mut self, r: &mut Regs) {
         (r.d0, r.a0) = self.r_00168c(r.d0);
         self.r_001278();
-        self.r_0052f0(r.d0);
+        self.r_0052f0();
         r.d2 = self.r_0066fe(r.d0, r.d2);
         let made = self.r_001222(r.d5, r.d6, r.a5, PUFF_DEPTH_2, PUFF_PRIORITY, PUFF);
         let failed = made.is_err();

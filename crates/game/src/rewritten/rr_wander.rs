@@ -181,10 +181,10 @@ impl Game {
             self.r_003f1a(r);
             r.unwound = false;
             self.write8(PICKED, r.d0 as u8);
-            r.d0 = self.r_003b28(r.d1, r.a4, r.a5);
+            r.d0 = self.r_003b28(r.a4);
             self.write8(r.a4 + OBJ_NEXT_DIRECTION, r.d0 as u8);
             self.write8(r.a4 + OBJ_DIRECTION, r.d0 as u8);
-            r.a0 = self.r_00130e(r.d0, r.a4);
+            r.a0 = self.r_00130e(r.a4);
             let cell = self.read16(CELL);
             r.d0 = low_word(r.d0, cell);
             if cell == self.read16(TARGET) {
@@ -351,7 +351,7 @@ impl Game {
         self.write8(r.a6 + TASK_11, y);
         (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
         if r.c {
-            r.d6 = self.r_013bc4(r.d5, r.d6);
+            r.d6 = self.r_013bc4(r.d6);
             return;
         }
         r.d0 = self.r_001b7e(r.a5, r.a6);
@@ -359,8 +359,8 @@ impl Game {
 
     /// `.L013BC4`: the running task ends (`func_00121A`).  Gives back
     /// d6.
-    pub fn r_013bc4(&mut self, d5: u32, d6: u32) -> u32 {
-        self.r_00121a(d5, d6)
+    pub fn r_013bc4(&mut self, d6: u32) -> u32 {
+        self.r_00121a(d6)
     }
 
     /// `func_013BC8`, a rising spark's routine: its animation run
@@ -371,7 +371,7 @@ impl Game {
         r.unwound = false;
         (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
         if r.c {
-            r.d6 = self.r_013bc4(r.d5, r.d6);
+            r.d6 = self.r_013bc4(r.d6);
             return;
         }
         self.write16(VELOCITY_Y, 0xFE80);
@@ -448,7 +448,7 @@ impl Game {
     pub fn r_013c4e(&mut self, d0: u32, d1: u32, sprite_index: u32, task_index: u32, sprite: u32) -> (u32, Option<Spark>) {
         let mut d0 = low_byte(d0, self.read8(FRAME) & 0x3F);
         if d0 as u8 == 0 {
-            d0 = self.r_0043a8(0x30, 0, 0, task_index);
+            d0 = self.r_0043a8(0x30, task_index);
         }
         let turn = self.read8(FRAME) & 3;
         d0 = low_byte(d0, turn);
@@ -497,7 +497,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         }
         0x013BA0 => (regs.d4, regs.d5, regs.a4, regs.a5) = game.r_013ba0(regs.d4, regs.d5),
         0x013BB2 => game.r_013bb2(regs),
-        0x013BC4 => regs.d6 = game.r_013bc4(regs.d5, regs.d6),
+        0x013BC4 => regs.d6 = game.r_013bc4(regs.d6),
         0x013BC8 => game.r_013bc8(regs),
         0x013BDC => game.rr_013bdc(regs),
         0x013C4E => game.rr_013c4e(regs),

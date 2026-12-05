@@ -212,7 +212,7 @@ impl Game {
         self.write8(r.a5 + SPRITE_FLAGS, 0x86);
         self.write8(r.a4 + OBJ_FACING, 0);
         self.write8(r.a4 + OBJ_ANIM_KIND, 0);
-        r.a0 = self.r_00130e(r.d0, r.a4);
+        r.a0 = self.r_00130e(r.a4);
         self.zc_b_animate(r);
         self.write8(r.a4 + OBJ_26, 0xFF);
         self.write8(r.a4 + OBJ_27, 0);
@@ -241,14 +241,14 @@ impl Game {
         self.zc_b_depth(r);
         r.d1 = low_byte(r.d1, self.read8(r.a4 + OBJ_26));
         r.d0 = low_byte(r.d0, self.read8(r.a4 + OBJ_27));
-        r.d0 = self.r_01776c(r.d0, r.d1, r.d3);
+        r.d0 = self.r_01776c(r.d0, r.d1);
         r.d5 = low_byte(r.d5, self.read8(r.a4 + OBJ_SPRITE));
         let y = (r.d0 as u8).wrapping_sub(0x28);
         r.d0 = low_byte(r.d0, y);
         self.write8(r.a4 + OBJ_Y_LOW, y);
         r.d1 = low_byte(r.d1, self.read8(r.a4 + OBJ_26));
         r.d0 = low_byte(r.d0, self.read8(r.a4 + OBJ_27));
-        r.d0 = self.r_017770(r.d0, r.d1, r.d3);
+        r.d0 = self.r_017770(r.d0, r.d1);
         self.zc_b_sprite(r);
         let x = (r.d0 as u8).wrapping_add(8);
         r.d0 = low_byte(r.d0, x);
@@ -262,7 +262,7 @@ impl Game {
             self.write8(r.a5 + SPRITE_FLAGS, 0x87);
             let facing = self.read8(r.a4 + OBJ_FACING).wrapping_add(1);
             self.write8(r.a4 + OBJ_FACING, facing);
-            r.a0 = self.r_00130e(r.d0, r.a4);
+            r.a0 = self.r_00130e(r.a4);
             self.write8(r.a4 + OBJ_TIMER, 0);
             self.write8(r.a4 + OBJ_STEP, 0);
             self.zc_b_animate(r);
@@ -292,7 +292,7 @@ impl Game {
         self.write32(r.a4 + OBJ_ROUTINE, WAITING);
         self.write8(r.a4 + OBJ_ANIM_KIND, 2);
         self.write8(r.a4 + OBJ_FACING, 0);
-        r.a0 = self.r_00130e(r.d0, r.a4);
+        r.a0 = self.r_00130e(r.a4);
         self.write8(r.a4 + OBJ_TIMER, 0);
         self.write8(r.a4 + OBJ_STEP, 0);
         self.write8(r.a4 + OBJ_OFFSET, LOW);
@@ -312,7 +312,7 @@ impl Game {
         self.write8(r.a5 + SPRITE_FLAGS, 0x87);
         self.write8(r.a4 + OBJ_FACING, 0);
         self.write8(r.a4 + OBJ_ANIM_KIND, 0);
-        r.a0 = self.r_00130e(r.d0, r.a4);
+        r.a0 = self.r_00130e(r.a4);
         self.write8(FLAGS, 0x80);
         let spared = self.read8(SPARED);
         self.write8(SPARED, spared & 0xFE);
@@ -526,7 +526,7 @@ impl Game {
         self.write8(r.a4 + OBJ_FACING, facing);
         self.write8(r.a4 + OBJ_TIMER, 0);
         self.write8(r.a4 + OBJ_STEP, 0);
-        r.a0 = self.r_00130e(r.d0, r.a4);
+        r.a0 = self.r_00130e(r.a4);
         self.zc_b_animate(r);
         self.write32(r.a4 + OBJ_ROUTINE, COUNTING);
     }
@@ -542,7 +542,7 @@ impl Game {
             return;
         }
         self.write32(r.a4 + OBJ_ROUTINE, WATCHING);
-        (r.d6, r.a6) = self.r_0003e8(r.d4, r.d5, r.d6, TASK_PRIORITY, TASK).unwrap_or_else(|left| left);
+        (r.d6, r.a6) = self.r_0003e8(r.d6, TASK_PRIORITY, TASK).unwrap_or_else(|left| left);
         self.write8(r.a6 + TASK_18, 0);
     }
 
@@ -566,7 +566,7 @@ impl Game {
         self.write8(r.a4 + OBJ_FACING, 0);
         self.write8(r.a4 + OBJ_TIMER, 0);
         self.write8(r.a4 + OBJ_STEP, 0);
-        r.a0 = self.r_00130e(r.d0, r.a4);
+        r.a0 = self.r_00130e(r.a4);
         self.zc_b_animate(r);
         self.write32(r.a4 + OBJ_ROUTINE, SINKING);
     }

@@ -122,9 +122,9 @@ impl Game {
     }
 
     /// `func_0094C8`: `func_00858A` unless the colours are `CHANGING`.
-    pub fn r_0094c8(&mut self, d0: u32) {
+    pub fn r_0094c8(&mut self) {
         if self.read8(CHANGING) == 0 {
-            self.r_00858a(d0);
+            self.r_00858a();
         }
     }
 }
@@ -142,7 +142,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x009490 => game.r_009490(),
         0x0094B0 => game.r_0094b0(),
         0x0094B2 => game.r_0094b2(),
-        0x0094C8 => game.r_0094c8(regs.d0),
+        0x0094C8 => game.r_0094c8(),
         _ => return false,
     }
     true

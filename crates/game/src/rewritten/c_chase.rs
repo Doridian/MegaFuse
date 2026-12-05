@@ -130,9 +130,9 @@ impl Game {
     }
 
     /// `func_003988`: `func_003928`, then `func_00398C`.
-    pub fn r_003988(&mut self, d0: u32, d1: u32, d4: u32, obj: u32, a5: u32) -> (u32, u32, u32, u32) {
+    pub fn r_003988(&mut self, d0: u32, d1: u32, d4: u32, obj: u32) -> (u32, u32, u32, u32) {
         let (d0, d4, obj) = self.r_003928(d0, d4, obj);
-        self.r_00398c(d0, d1, d4, obj, a5)
+        self.r_00398c(d0, d1, d4, obj)
     }
 
     /// `func_00398C`: the object's move.  On a cell's middle (both
@@ -143,7 +143,7 @@ impl Game {
     /// to it), a way open (`func_003B28`); then it moves
     /// (`func_0039C0`).  Gives back d0, d1, d4 and a4 (`func_003B94`
     /// sets them to the object being run).
-    pub fn r_00398c(&mut self, d0: u32, d1: u32, d4: u32, obj: u32, a5: u32) -> (u32, u32, u32, u32) {
+    pub fn r_00398c(&mut self, d0: u32, d1: u32, d4: u32, obj: u32) -> (u32, u32, u32, u32) {
         if self.read8(STOPPED) != 0 {
             return (d0, d1, d4, obj);
         }
@@ -190,7 +190,7 @@ impl Game {
                 self.write8(obj + OBJ_TIMER, timer | add);
             }
         }
-        let d0 = self.r_003b28(d1, obj, a5);
+        let d0 = self.r_003b28(obj);
         self.write8(obj + OBJ_DIRECTION, d0 as u8);
         if d0 as u8 != NO_WAY {
             self.r_006fa0(obj);
@@ -293,7 +293,7 @@ impl Game {
     /// marked first, unless the way ahead already is); `NO_WAY` where
     /// all are.  Gives back d0 (its low byte the way; the original's N
     /// when it is `NO_WAY`).
-    pub fn r_003b28(&mut self, _d1: u32, obj: u32, _a5: u32) -> u32 {
+    pub fn r_003b28(&mut self, obj: u32) -> u32 {
         let ahead = self.read8(obj + OBJ_DIRECTION) & 3;
         if self.read8(OPEN + u32::from(ahead)) == 0 {
             let back = self.read8(REVERSE + u32::from(ahead));
@@ -644,7 +644,7 @@ impl Game {
     /// kept.  What it finds isn't given back.  (No script calls it; and
     /// the bytes after its table, `move.b #1,d1; bra.s`, are another
     /// entry, for 2 steps, nothing calls.)
-    pub fn r_003ec4(&mut self, _d1: u32, obj: u32) {
+    pub fn r_003ec4(&mut self, obj: u32) {
         let cell = self.read16(CELL);
         let direction = u32::from(self.read8(obj + OBJ_DIRECTION) & 3);
         let step_x = self.read8(STEP_X + direction);
@@ -745,18 +745,18 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x003928 => (regs.d0, regs.d4, regs.a4) = game.r_003928(regs.d0, regs.d4, regs.a4),
         0x003988 => {
             (regs.d0, regs.d1, regs.d4, regs.a4) =
-                game.r_003988(regs.d0, regs.d1, regs.d4, regs.a4, regs.a5)
+                game.r_003988(regs.d0, regs.d1, regs.d4, regs.a4)
         }
         0x00398C => {
             (regs.d0, regs.d1, regs.d4, regs.a4) =
-                game.r_00398c(regs.d0, regs.d1, regs.d4, regs.a4, regs.a5)
+                game.r_00398c(regs.d0, regs.d1, regs.d4, regs.a4)
         }
         0x0039C0 => (regs.d0, regs.d1) = game.r_0039c0(regs.d0, regs.d1, regs.a4),
         0x003A04 => (regs.d0, regs.d1) = game.r_003a04(regs.d0, regs.d1, regs.a4),
         0x003AC4 => regs.c = game.r_003ac4(regs.d0, regs.a4),
         0x003AEA => game.r_003aea(regs.a4),
         0x003B28 => {
-            regs.d0 = game.r_003b28(regs.d1, regs.a4, regs.a5);
+            regs.d0 = game.r_003b28(regs.a4);
             regs.n = regs.d0 as u8 == NO_WAY;
         }
         0x003B94 => {
@@ -787,7 +787,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
             (regs.d1, regs.c) = game.r_003e90(regs.d0, regs.d1);
             regs.n = (regs.d1 as u8).wrapping_sub(regs.d0 as u8) & 0x80 != 0;
         }
-        0x003EC4 => game.r_003ec4(regs.d1, regs.a4),
+        0x003EC4 => game.r_003ec4(regs.a4),
         0x003F1A => game.r_003f1a(regs),
         0x003F70 => (regs.d0, regs.d1) = game.r_003f70(regs.d0, regs.d1, regs.a4),
         0x003FAA => (regs.d0, regs.d1) = game.r_003faa(regs.d0, regs.d1, regs.a4),

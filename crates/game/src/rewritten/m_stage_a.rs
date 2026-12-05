@@ -129,7 +129,7 @@ impl Game {
         let ended;
         (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, ended) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
         if ended {
-            r.d6 = self.r_00121a(r.d5, r.d6);
+            r.d6 = self.r_00121a(r.d6);
         } else {
             r.d0 = self.r_001b7e(r.a5, r.a6);
             r.d0 = self.r_001b5c(r.d0, r.a5);
@@ -162,7 +162,7 @@ impl Game {
         if self.read8(FLAGS) & 1 != 0 {
             return;
         }
-        (regs.d6, regs.a6) = self.r_0003e8(regs.d4, regs.d5, regs.d6, PRIORITY_42, WAIT_ROUTINE).unwrap_or_else(|left| left);
+        (regs.d6, regs.a6) = self.r_0003e8(regs.d6, PRIORITY_42, WAIT_ROUTINE).unwrap_or_else(|left| left);
         self.write8(regs.a6 + TASK_COUNT, WAIT_COUNT);
     }
 
@@ -174,7 +174,7 @@ impl Game {
     /// original returns to the address d0 was made from (pushed on the
     /// stack and left there, docs/PORT.md, "Bugs"); this returns.
     /// Reviewed by reading.
-    pub fn r_00d652(&mut self, d0: u32, _d4: u32, d5: u32, d6: u32, a5: u32, a6: u32) {
+    pub fn r_00d652(&mut self, d0: u32, d5: u32, d6: u32, a5: u32, a6: u32) {
         let d0 = low_byte(d0, (d0 as u8).wrapping_add(2)).wrapping_add(2);
         let d0 = low_byte(d0, (d0 as u8).wrapping_sub(2));
         let frames = self.read8(a6 + TASK_FRAMES).wrapping_sub(1);
@@ -223,7 +223,7 @@ impl Game {
     pub fn r_00d6dc(&mut self, regs: &mut Regs) {
         regs.unwound = false;
         if self.m_count_down(regs) {
-            regs.d6 = self.r_00121a(regs.d5, regs.d6);
+            regs.d6 = self.r_00121a(regs.d6);
             return;
         }
         let a6 = regs.a6;
@@ -342,7 +342,7 @@ impl Game {
         (r.d0, r.d1) = self.r_001aa2(r.d0, r.d1, r.a6);
         let off = (r.d0 as u16 as i16) < 0;
         if off {
-            r.d6 = self.r_00121a(r.d5, r.d6);
+            r.d6 = self.r_00121a(r.d6);
             return;
         }
         (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, _) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
@@ -375,7 +375,7 @@ impl Game {
             return;
         }
         let r = &mut *regs;
-        self.r_00053e(r.d6, SIGN_COUNTING);
+        self.r_00053e(SIGN_COUNTING);
         self.write8(r.a6 + TASK_COUNT, SIGN_COUNT);
         self.r_00153a(r.a6);
         self.write8(SPRITE_KIND, 0);
@@ -392,7 +392,7 @@ impl Game {
         regs.unwound = false;
         let r = &mut *regs;
         if self.m_count_down(r) {
-            (r.d0, r.d6, r.a0) = self.r_00c86e(r.d5, r.d6, r.a6);
+            (r.d0, r.d6, r.a0) = self.r_00c86e(r.d6, r.a6);
         } else {
             r.d0 = self.r_001b7e(r.a5, r.a6);
         }
@@ -407,7 +407,7 @@ impl Game {
     /// sprite flags 4) placed and made the routine's sprite, and run
     /// once (the task's routine, from d0, d1 and d2 as given).  d4 and
     /// `sprite` (d5, a5) go to `func_001222`, with `task_index` (d6).
-    pub fn r_00d8be(&mut self, d0: u32, d1: u32, d2: u32, _d4: u32, sprite: Slot, task_index: u32) -> Shown {
+    pub fn r_00d8be(&mut self, d0: u32, d1: u32, d2: u32, sprite: Slot, task_index: u32) -> Shown {
         let made = self.r_001222(sprite.index, task_index, sprite.addr, SHOWN_DEPTH, PRIORITY_C2, SHOWN_ROUTINE);
         let failed = made.is_err();
         let (d5, d6, a5, a6) = made.unwrap_or_else(|left| left);
@@ -438,7 +438,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
     match entry {
         0x00D61C => game.r_00d61c(regs),
         0x00D630 => game.r_00d630(regs),
-        0x00D652 => game.r_00d652(regs.d0, regs.d4, regs.d5, regs.d6, regs.a5, regs.a6),
+        0x00D652 => game.r_00d652(regs.d0, regs.d5, regs.d6, regs.a5, regs.a6),
         0x00D6DC => game.r_00d6dc(regs),
         0x00D74E => game.r_00d74e(regs),
         0x00D75C => game.r_00d75c(regs),
@@ -455,7 +455,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x00D8A6 => regs.d0 = game.r_00d8a6(regs.a5, regs.a6),
         0x00D8AA => game.r_00d8aa(regs),
         0x00D8BE => {
-            let shown = game.r_00d8be(regs.d0, regs.d1, regs.d2, regs.d4, Slot { index: regs.d5, addr: regs.a5 }, regs.d6);
+            let shown = game.r_00d8be(regs.d0, regs.d1, regs.d2, Slot { index: regs.d5, addr: regs.a5 }, regs.d6);
             (regs.d0, regs.d1, regs.d2) = (shown.d0, shown.d1, shown.d2);
             (regs.d5, regs.a5, regs.d6, regs.a6) = (shown.sprite.index, shown.sprite.addr, shown.task.index, shown.task.addr);
         }

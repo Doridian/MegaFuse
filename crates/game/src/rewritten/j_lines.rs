@@ -41,7 +41,7 @@ impl Game {
     /// entry taken: its line in `LINE`, its routine in `ROUTINE`, the
     /// counter set for it (`func_00AB78`).  If the list is empty, the
     /// interrupt is off again and `ROUTINE` is `NOTHING`.
-    pub fn r_00ab12(&mut self, d1: u32) {
+    pub fn r_00ab12(&mut self) {
         let reg0 = self.read8(REG0_LOW);
         self.write8(REG0_LOW, reg0 | HINT_ON);
         let reg0 = self.read16(REG0);
@@ -66,13 +66,13 @@ impl Game {
         self.write32(ROUTINE, routine);
         let next = self.read8(LIST_OFFSET);
         self.write8(LIST_OFFSET, next.wrapping_add(ENTRY_SIZE));
-        self.r_00ab78(d1);
+        self.r_00ab78();
     }
 
     /// `func_00AB78`: the lines to the next horizontal interrupt
     /// (register 10): `LINE`, less the line the beam is on (the H/V
     /// counter) unless the status' `STATUS_SKIP` bit is set.
-    pub fn r_00ab78(&mut self, _d1: u32) {
+    pub fn r_00ab78(&mut self) {
         let mut lines = self.read8(LINE);
         let status = self.read8(CONTROL);
         if status & STATUS_SKIP == 0 {
@@ -90,10 +90,10 @@ impl Game {
 /// registers, its results put back in the registers the original leaves
 /// them in, for the checks against the original
 /// (`Game::call_by_address`).  False when no routine here is at `entry`.
-pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
+pub(super) fn adapter(game: &mut crate::Game, entry: u32, _regs: &mut crate::Regs) -> bool {
     match entry {
-        0x00AB12 => game.r_00ab12(regs.d1),
-        0x00AB78 => game.r_00ab78(regs.d1),
+        0x00AB12 => game.r_00ab12(),
+        0x00AB78 => game.r_00ab78(),
         _ => return false,
     }
     true

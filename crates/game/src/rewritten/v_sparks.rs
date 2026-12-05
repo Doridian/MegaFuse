@@ -72,7 +72,7 @@ impl Game {
         for field in [SPRITE_X_LOW, SPRITE_Y_LOW] {
             r.d1 = low_byte(r.d1, self.read8(r.a6 + LENGTHS + which));
             r.d0 = low_byte(r.d0, self.read8(r.a6 + DIRECTIONS + which));
-            r.d0 = if field == SPRITE_X_LOW { self.r_017770(r.d0, r.d1, r.d3) } else { self.r_01776c(r.d0, r.d1, r.d3) };
+            r.d0 = if field == SPRITE_X_LOW { self.r_017770(r.d0, r.d1) } else { self.r_01776c(r.d0, r.d1) };
             self.write8(r.a5 + field, r.d0 as u8);
         }
     }
@@ -94,7 +94,7 @@ impl Game {
         self.write8(r.a6 + FRAMES, 0);
         r.a0 = ROUTINE_01768A;
         r.d0 = low_byte(r.d0, PRIORITY);
-        match self.r_000404(r.d0, r.d5, r.d6, r.a0) {
+        match self.r_000404(r.d0, r.d6, r.a0) {
             Ok(made) => (r.d6, r.a6) = made,
             Err(left) => {
                 (r.d6, r.a6) = left;
@@ -103,7 +103,7 @@ impl Game {
         }
         for field in [SPRITE, SPRITE_2] {
             if self.v_new_sprite(r) {
-                self.r_000564(r.d5, r.d6);
+                self.r_000564(r.d6);
                 return;
             }
             self.write8(r.a6 + field, r.d5 as u8);
@@ -129,7 +129,7 @@ impl Game {
         if left.wrapping_sub(2) & 0x80 == 0 {
             return;
         }
-        r.d6 = self.r_000560(r.d5, r.d6);
+        r.d6 = self.r_000560(r.d6);
     }
 
     /// `func_01768A`, a task's routine: each length grows by its speed;

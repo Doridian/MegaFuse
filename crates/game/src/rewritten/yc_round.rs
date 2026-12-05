@@ -190,7 +190,7 @@ impl Game {
             if taken {
                 self.write8(task + TASK_RADIUS, 1);
             }
-            self.r_000522(d6, AFTER_CELL_1);
+            self.r_000522(AFTER_CELL_1);
             return Cell { d0, a0, d6, task, object, yielded: true };
         }
         if cell < CELL_7 {
@@ -217,7 +217,7 @@ impl Game {
             (d6, task) = self.r_0005f8(low_byte(d6, current));
         }
         self.write32(task + TASK_ANIM, ANIM_END);
-        d0 = self.r_019c8a(d0, d6, task);
+        d0 = self.r_019c8a(d0, task);
         Cell { d0, a0, d6, task, object, yielded: false }
     }
 
@@ -251,19 +251,19 @@ impl Game {
             return;
         }
         self.write32(r.a6 + TASK_ANIM, ANIM_AFTER);
-        r.d0 = self.r_019c8a(r.d0, r.d6, r.a6);
+        r.d0 = self.r_019c8a(r.d0, r.a6);
     }
 
     /// `func_019C8A` (0x19C8A, the task's end): the animation's counters
     /// cleared, the Z80 command `END_SOUND` (`func_0034B6`) and a frame
     /// on (`func_019C9E`), for the task `task_index`, `task` (d6, a6).
     /// Gives back d0.
-    pub fn r_019c8a(&mut self, d0: u32, task_index: u32, task: u32) -> u32 {
+    pub fn r_019c8a(&mut self, d0: u32, task: u32) -> u32 {
         self.write8(task + TASK_ANIM_12, 0);
         self.write8(task + TASK_ANIM_13, 0);
         let d0 = low_byte(d0, END_SOUND);
         self.r_0034b6(d0);
-        self.r_000522(task_index, ENDING);
+        self.r_000522(ENDING);
         d0
     }
 
@@ -275,7 +275,7 @@ impl Game {
         let ended;
         (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, ended) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
         if ended {
-            r.d6 = self.r_00121a(r.d5, r.d6);
+            r.d6 = self.r_00121a(r.d6);
         }
     }
 
@@ -294,7 +294,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x019B0C => game.r_019b0c(regs),
         0x019BB4 => game.yc_cell_checks(regs),
         0x019C50 => game.r_019c50(regs),
-        0x019C8A => regs.d0 = game.r_019c8a(regs.d0, regs.d6, regs.a6),
+        0x019C8A => regs.d0 = game.r_019c8a(regs.d0, regs.a6),
         0x019C9E => game.r_019c9e(regs),
         0x019CAA => game.r_019caa(),
         _ => return false,

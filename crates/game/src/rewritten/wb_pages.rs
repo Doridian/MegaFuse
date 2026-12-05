@@ -193,7 +193,7 @@ impl Game {
         self.write8(SLIDES, 0);
         self.write8(BYTE_AD40, 1);
         self.write8(FAST_ALWAYS, 1);
-        self.r_00053e(r.d6, CHOICES_WAIT);
+        self.r_00053e(CHOICES_WAIT);
         self.r_011150(regs);
     }
 
@@ -216,7 +216,7 @@ impl Game {
             self.r_0112bc();
             self.wb_sound(r, ON_SOUND);
             self.write32(r.a6 + TASK_NEXT, CHOICES_NEXT);
-            self.r_00053e(r.d6, AFTER_FADE);
+            self.r_00053e(AFTER_FADE);
             (r.d0, r.a1) = self.r_00a51a(FADE_SPEED as u8, r.d6);
             return;
         }
@@ -264,7 +264,7 @@ impl Game {
             return;
         }
         let resume = if down { RESUME_DOWN } else { RESUME_UP };
-        let unwound = self.r_000522(r.d6, resume);
+        let unwound = self.r_000522(resume);
         if unwound {
             return;
         }

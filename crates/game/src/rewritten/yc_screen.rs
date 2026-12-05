@@ -170,7 +170,7 @@ impl Game {
     /// The yield (`func_000522`): the task goes on at `resume` next
     /// time, and the routine returns at once.
     pub(crate) fn yc_yield(&mut self, r: &mut Regs, resume: u32) {
-        self.r_000522(r.d6, resume);
+        self.r_000522(resume);
         r.unwound = false;
     }
 
@@ -208,7 +208,7 @@ impl Game {
         if self.yc_stopped(r) {
             return;
         }
-        (r.d0, r.d1, r.d6) = self.r_0179b0(r.d5);
+        (r.d0, r.d1, r.d6) = self.r_0179b0();
     }
 
     /// `func_01906E` (a task's routine, after the yield at 0x1906A):
@@ -219,7 +219,7 @@ impl Game {
         if self.yc_stopped(r) {
             return;
         }
-        (r.d0, r.a0) = self.r_01914a(r.d4, r.d5, r.d6, r.a0);
+        (r.d0, r.a0) = self.r_01914a(r.d6, r.a0);
         self.yc_wait(r, WAIT_30, AFTER_CYCLES);
     }
 
@@ -230,8 +230,8 @@ impl Game {
         if self.yc_waiting(r) {
             return;
         }
-        (r.d6, r.a6) = self.r_0003e8(r.d4, r.d5, r.d6, TASKS_PRIORITY, SOUNDS_TASK).unwrap_or_else(|left| left);
-        (r.d6, r.a6) = self.r_0003e8(r.d4, r.d5, r.d6, TASKS_PRIORITY, SQUARES_TASK).unwrap_or_else(|left| left);
+        (r.d6, r.a6) = self.r_0003e8(r.d6, TASKS_PRIORITY, SOUNDS_TASK).unwrap_or_else(|left| left);
+        (r.d6, r.a6) = self.r_0003e8(r.d6, TASKS_PRIORITY, SQUARES_TASK).unwrap_or_else(|left| left);
         self.yc_wait(r, WAIT_30, AFTER_TASKS);
     }
 
@@ -256,18 +256,18 @@ impl Game {
         let d = distance(self.read8(OBJECT_0_Y_LOW), WAIT_Y);
         r.d0 = low_byte(r.d0, d);
         if d < NEAR {
-            self.r_01910a(r.d6);
+            self.r_01910a();
         } else {
             self.write8(SIDE, SIDE_2);
-            r.d6 = self.r_019140(r.d5, r.d6);
+            r.d6 = self.r_019140(r.d6);
         }
         r.unwound = false;
     }
 
     /// `func_01910A` (0x1910A, where the task waits a frame for object
     /// 0's x): the task `task_index` (d6) yields to `func_01910E`.
-    pub fn r_01910a(&mut self, task_index: u32) {
-        self.r_000522(task_index, AT_Y);
+    pub fn r_01910a(&mut self) {
+        self.r_000522(AT_Y);
     }
 
     /// `func_01910E` (a task's routine): object 0's x off `WAIT_X` by
@@ -282,7 +282,7 @@ impl Game {
             return;
         }
         self.write8(SIDE, SIDE_8);
-        r.d6 = self.r_019140(r.d5, r.d6);
+        r.d6 = self.r_019140(r.d6);
         r.unwound = false;
     }
 
@@ -292,10 +292,10 @@ impl Game {
     pub fn r_019132(&mut self, regs: &mut Regs) {
         let r = regs;
         if self.read8(OBJECT_0_X_LOW) == WAIT_X_BACK {
-            self.r_01910a(r.d6);
+            self.r_01910a();
         } else {
             self.write8(SIDE, SIDE_4);
-            r.d6 = self.r_019140(r.d5, r.d6);
+            r.d6 = self.r_019140(r.d6);
         }
         r.unwound = false;
     }
@@ -303,12 +303,12 @@ impl Game {
     /// `func_019140` (0x19140, where the task's wait goes on): after it
     /// (`func_01793A`), `func_019200`; `sprite_index` and `task_index`
     /// (d5, d6) the running ones.  Gives back d6.
-    pub fn r_019140(&mut self, sprite_index: u32, task_index: u32) -> u32 {
+    pub fn r_019140(&mut self, task_index: u32) -> u32 {
         let (d6, _, waiting) = self.r_01793a(task_index);
         if waiting {
             return d6;
         }
-        self.r_019200(sprite_index, d6)
+        self.r_019200(d6)
     }
 
     /// `func_0191BA` (a task's routine, `func_018860`'s): the screen
@@ -354,17 +354,17 @@ impl Game {
         if self.yc_stopped(r) {
             return;
         }
-        (r.d0, r.a0) = self.r_01914a(r.d4, r.d5, r.d6, r.a0);
-        r.d6 = self.r_019200(r.d5, r.d6);
+        (r.d0, r.a0) = self.r_01914a(r.d6, r.a0);
+        r.d6 = self.r_019200(r.d6);
         r.unwound = false;
     }
 
     /// `func_019200` (0x19200): the task `EXIT_TASK` (`func_0003E8`) and
     /// a frame on (`func_019214`); `sprite_index` and `task_index` (d5,
     /// d6) the running ones.  Gives back d6 (the new task's).
-    pub fn r_019200(&mut self, sprite_index: u32, task_index: u32) -> u32 {
-        let (d6, _) = self.r_0003e8(0, sprite_index, task_index, EXIT_PRIORITY, EXIT_TASK).unwrap_or_else(|left| left);
-        self.r_000522(d6, AFTER_EXIT_TASK);
+    pub fn r_019200(&mut self, task_index: u32) -> u32 {
+        let (d6, _) = self.r_0003e8(task_index, EXIT_PRIORITY, EXIT_TASK).unwrap_or_else(|left| left);
+        self.r_000522(AFTER_EXIT_TASK);
         d6
     }
 
@@ -389,7 +389,7 @@ impl Game {
             return;
         }
         self.write8(BYTE_ADD7, 0);
-        r.d6 = self.r_000560(r.d5, r.d6);
+        r.d6 = self.r_000560(r.d6);
         let twice = self.read8(ROW).wrapping_add(self.read8(ROW));
         let offset = twice.wrapping_add(twice);
         r.d0 = low_word(r.d0, offset as i8 as i16 as u16);
@@ -493,7 +493,7 @@ impl Game {
         }
         self.write16(WORD_80C4, WORD_80C4_VALUE);
         r.d0 = 1;
-        self.r_017828(r.d0, r.d4, r.d5, r.d6);
+        self.r_017828(r.d0, r.d6);
         self.yc_wait(r, WAIT_80, AFTER_EMPTIED);
     }
 
@@ -511,7 +511,7 @@ impl Game {
         }
         self.r_0094b2();
         self.write8(BYTE_ADD7, 0);
-        (r.d6, r.a6) = self.r_0003e8(r.d4, r.d5, r.d6, EXIT_PRIORITY, EXIT_TASK).unwrap_or_else(|left| left);
+        (r.d6, r.a6) = self.r_0003e8(r.d6, EXIT_PRIORITY, EXIT_TASK).unwrap_or_else(|left| left);
         self.yc_yield(r, AFTER_SCREEN);
     }
 
@@ -524,7 +524,7 @@ impl Game {
         if self.read8(SIDE) != 0 {
             return;
         }
-        self.r_00053e(r.d6, SCREEN_AGAIN);
+        self.r_00053e(SCREEN_AGAIN);
         self.r_0099a2(r.d4);
     }
 
@@ -562,7 +562,7 @@ impl Game {
         let r = regs;
         self.write8(SIDE, 0);
         self.write8(BYTE_A93C, 0);
-        r.d6 = self.r_000560(r.d5, r.d6);
+        r.d6 = self.r_000560(r.d6);
         r.unwound = false;
     }
 }
@@ -579,13 +579,13 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x01908A => game.r_01908a(regs),
         0x0190C2 => game.r_0190c2(regs),
         0x0190EA => game.r_0190ea(regs),
-        0x01910A => game.r_01910a(regs.d6),
+        0x01910A => game.r_01910a(),
         0x01910E => game.r_01910e(regs),
         0x019132 => game.r_019132(regs),
-        0x019140 => regs.d6 = game.r_019140(regs.d5, regs.d6),
+        0x019140 => regs.d6 = game.r_019140(regs.d6),
         0x0191BA => game.r_0191ba(regs),
         0x0191F6 => game.r_0191f6(regs),
-        0x019200 => regs.d6 = game.r_019200(regs.d5, regs.d6),
+        0x019200 => regs.d6 = game.r_019200(regs.d6),
         0x019214 => game.r_019214(regs),
         0x01922E => game.r_01922e(regs),
         0x019262 => game.r_019262(regs),

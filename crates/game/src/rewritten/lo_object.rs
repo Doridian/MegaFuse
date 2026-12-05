@@ -229,7 +229,7 @@ impl Game {
         self.write32(OBJ_INIT_AT, init);
         let (d0, d5, a5, _) = self.r_0012a0(d0, d5, a4, a5);
         self.write8(a4 + OBJ_DIRECTION, 2);
-        self.r_00130e(d0, a4);
+        self.r_00130e(a4);
         self.r_001e86(a4, a5);
         let (d0, d1, _) = self.r_001ea2(d0, d4);
         let index = d4 as u8;
@@ -322,7 +322,7 @@ impl Game {
                 self.write8(r.a5 + SPR_PALETTE, r.d4 as u8);
                 self.write8(r.a4 + OBJ_DIRECTION, 0);
                 self.write8(r.a4 + OBJ_KIND, OTHER_KIND);
-                r.a0 = self.r_00130e(r.d0, r.a4);
+                r.a0 = self.r_00130e(r.a4);
                 self.write8(r.a4 + OBJ_TIMER, 0);
                 self.write8(r.a4 + OBJ_STEP, 0);
             }
@@ -395,7 +395,7 @@ impl Game {
         let Walk { d0, d1, d4, d6, a4, a6, .. } = w;
         let (mut d1, mut d2, mut d5) = (d1, d2, d5);
         if self.read8(a4 + OBJ_DIRECTION) & 0x80 == 0 {
-            self.r_00130e(d0, a4);
+            self.r_00130e(a4);
             (_, d1, d2, d5, _, _, _, _) = self.r_001336(d0, d1, d2, d5, a4);
         }
         let d5 = low_byte(d5, self.read8(SLOT_INDEX));

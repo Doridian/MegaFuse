@@ -78,7 +78,7 @@ impl Game {
         r.d3 = low_byte(r.d3, self.read8(object + OBJ_SPRITE));
         r.d0 = self.r_0015e6(object);
         if self.read8(object + OBJ_USED) == 0 {
-            r.d6 = self.r_00509e(r.d5, r.d6);
+            r.d6 = self.r_00509e(r.d6);
         } else {
             (r.d0, r.d1, r.d6, r.a0, r.a6) = self.r_005082(r.d0, r.d1, r.d2, r.d3, r.d6, r.a5);
         }
@@ -95,7 +95,7 @@ impl Game {
         r.d6 = d6;
         r.a6 = task;
         if self.read8(task + TASK_FLAGS) & TASK_FOLLOWED == 0 {
-            r.d6 = self.r_00509e(r.d5, r.d6);
+            r.d6 = self.r_00509e(r.d6);
         } else {
             r.d1 = low_byte(r.d1, self.read8(task + TASK_RATE));
             r.d2 = low_byte(r.d2, self.read8(task + TASK_OFFSET));
@@ -123,7 +123,7 @@ impl Game {
             let left = self.read8(task + COUNT).wrapping_sub(1);
             self.write8(task + COUNT, left);
             if left == 0 {
-                let d6 = self.r_00509e(0, current);
+                let d6 = self.r_00509e(current);
                 return (d0, d1, d6, 0, task);
             }
             d6 = current;
@@ -155,8 +155,8 @@ impl Game {
 
     /// `func_00509E` (`.L00509E`): the running task ends
     /// (`func_00121A`).  Gives back d6.
-    pub fn r_00509e(&mut self, d5: u32, d6: u32) -> u32 {
-        self.r_00121a(d5, d6)
+    pub fn r_00509e(&mut self, d6: u32) -> u32 {
+        self.r_00121a(d6)
     }
 
     /// `func_0054AE` (a routine of the cell kinds, for an object): unless
@@ -175,7 +175,7 @@ impl Game {
         let (d0, cell) = self.r_00168c(r.d0);
         r.a0 = cell;
         self.r_001278();
-        self.r_0052f0(d0);
+        self.r_0052f0();
         let Ok((_, _, sprite, task)) = self.r_001222(r.d5, r.d6, r.a5, CELL_TASK_DEPTH, CELL_TASK_PRIORITY, CELL_TASK) else {
             r.c = true;
             return;
@@ -197,7 +197,7 @@ impl Game {
         let done;
         (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, done) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
         if done {
-            r.d6 = self.r_00121a(r.d5, r.d6);
+            r.d6 = self.r_00121a(r.d6);
         } else {
             r.d0 = self.r_001b7e(r.a5, r.a6);
         }
@@ -218,7 +218,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
             (regs.d0, regs.d1, regs.d6, regs.a0, regs.a6) =
                 game.r_005082(regs.d0, regs.d1, regs.d2, regs.d3, regs.d6, regs.a5)
         }
-        0x00509E => regs.d6 = game.r_00509e(regs.d5, regs.d6),
+        0x00509E => regs.d6 = game.r_00509e(regs.d6),
         0x0054AE => game.r_0054ae(regs),
         0x005506 => game.r_005506(regs),
         _ => return false,

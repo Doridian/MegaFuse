@@ -191,7 +191,7 @@ impl Game {
         if adds & 0x80 != 0 {
             if adds == STEP_END {
                 self.write8(a0.wrapping_add(column), 0);
-                self.r_0052f0(d0);
+                self.r_0052f0();
                 let d4 = low_byte(d4, steps);
                 *left = Drawn { d3: low_word(d3, drawn), d4, d5 };
                 return;
@@ -205,7 +205,7 @@ impl Game {
         let d4 = low_byte(d4, next);
         self.write8(a1.wrapping_add(column), next);
         let d0 = low_word(d0, d3 as u16);
-        self.r_005294(d0, d1);
+        self.r_005294(d0);
         *left = Drawn { d3, d4, d5 };
     }
 

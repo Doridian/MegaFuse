@@ -95,7 +95,7 @@ impl Game {
         self.write8(r.a4 + OBJ_11, 6);
         self.write8(r.a4 + OBJ_26, 2);
         self.write8(HELPERS, 2);
-        self.t_next_task(r, SHADOW);
+        self.t_next_task(SHADOW);
         self.r_015144(r);
     }
 

@@ -445,7 +445,7 @@ impl Game {
         let count = self.read8(r.a6 + TASK_COUNT);
         r.d0 = low_byte(r.d0, count);
         if count == 0 {
-            r.d6 = self.r_00121a(r.d5, r.d6);
+            r.d6 = self.r_00121a(r.d6);
             return;
         }
         let mut frame = self.read8(r.a6 + TASK_FRAME);

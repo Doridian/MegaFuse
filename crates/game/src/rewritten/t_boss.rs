@@ -59,7 +59,7 @@ impl Game {
         if !falling {
             self.write8(HEIGHT, 0);
             r.d0 = 0x20;
-            r.d0 = self.r_0043a8(r.d0, r.d4, r.d5, r.d6);
+            r.d0 = self.r_0043a8(r.d0, r.d6);
             if self.t_count_down(r, r.a4 + OBJ_26) {
                 self.write32(r.a4 + OBJ_ROUTINE, LANDED);
                 self.write32(r.a4 + OBJ_ANIM, ANIM_LANDED);
@@ -235,7 +235,7 @@ impl Game {
         self.write8(r.a4 + OBJ_DIRECTION, way);
         self.write8(r.a4 + OBJ_NEXT_DIRECTION, way);
         self.write8(r.a4 + OBJ_KIND, 8);
-        r.a0 = self.r_00130e(r.d0, r.a4);
+        r.a0 = self.r_00130e(r.a4);
         self.write8(r.a4 + OBJ_TIMER, 0);
         self.write8(r.a4 + OBJ_STEP, 0);
         self.write32(r.a4 + OBJ_ROUTINE, JUMP);
@@ -341,7 +341,7 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         r.d0 = 0x40;
-        r.d0 = self.r_0043a8(r.d0, r.d4, r.d5, r.d6);
+        r.d0 = self.r_0043a8(r.d0, r.d6);
         self.write32(r.a4 + OBJ_ROUTINE, JUMP_END);
         r.c = false;
         self.r_0157ba(r);

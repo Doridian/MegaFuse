@@ -185,18 +185,17 @@ impl Game {
         (r.d0, r.d1, r.d6, r.a6) = self.r_0003da();
         self.r_0002e6();
         (r.d0, r.d1, r.a0) = self.r_000704(r.d0);
-        (r.d6, r.a6) = self.r_001c56(r.d4, r.d5, r.d6);
+        (r.d6, r.a6) = self.r_001c56(r.d6);
         self.r_00b49a(r);
         (r.d0, r.a0, r.a1) = self.r_009874(r.a1);
         r.a0 = FRAMES_E649E;
         r.d0 = 1;
         r.d0 = self.r_000776(r.d0, r.a0, r.a1);
         self.r_0002e0();
-        self.r_000e3e(r.d1, r.d5, r.d6).put(r);
+        self.r_000e3e(r.d1, r.d6).put(r);
         let kept = self.read8(BYTE_953A);
         self.write8(BYTE_953A, 0x0C);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
-            self.r_001030(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        self.r_001030(r);
         if self.restarted.is_some() {
             return;
         }
@@ -396,7 +395,7 @@ impl Game {
     /// `func_012AF8` on the registers: d0's low byte `DONE_9660`; when
     /// the count starts, d6 and a6 its task, a4 the object.
     fn q_012af8(&mut self, r: &mut Regs) {
-        let (done, started) = self.r_012af8(r.d5, r.d6, r.a5);
+        let (done, started) = self.r_012af8(r.d6, r.a5);
         r.d0 = low_byte(r.d0, done);
         if let Some((d6, a6, a4)) = started {
             (r.d6, r.a6, r.a4) = (d6, a6, a4);
@@ -421,7 +420,7 @@ impl Game {
         let (_, sprite_index, sprite) = self.r_012a8c(d0, sprite_index, object);
         let (d0, d1) = self.r_001b32(d1, object, sprite);
         let d0 = self.r_001b5c(d0, sprite);
-        let (done, counting) = self.r_012af8(sprite_index, task_index, sprite);
+        let (done, counting) = self.r_012af8(task_index, sprite);
         Placed { d0: low_byte(d0, done), d1, sprite_index, sprite, counting }
     }
 
@@ -527,14 +526,14 @@ impl Game {
     /// task is made.  Gives back `DONE_9660` (d0's low byte) and, when
     /// it was 0, d6 and a6 (the task's index and record) and a4 (the
     /// object; the original's d4 its index, which no caller reads).
-    pub fn r_012af8(&mut self, sprite_index: u32, task_index: u32, sprite: u32) -> (u8, Option<(u32, u32, u32)>) {
+    pub fn r_012af8(&mut self, task_index: u32, sprite: u32) -> (u8, Option<(u32, u32, u32)>) {
         let done = self.read8(DONE_9660);
         if done != 0 {
             return (done, None);
         }
         self.write8(sprite + SPRITE_FRAME, 0x15);
         self.write8(COUNT_AD57, 0);
-        let (d6, a6) = self.r_0003e8(0, sprite_index, task_index, 0x10, TASK_13750).unwrap_or_else(|left| left);
+        let (d6, a6) = self.r_0003e8(task_index, 0x10, TASK_13750).unwrap_or_else(|left| left);
         let a4 = self.read32(RUNNING_ADDR);
         let m = self.read8(MODE);
         self.write8(MODE, m | MODE_BIT6);
@@ -613,7 +612,7 @@ impl Game {
             let step = self.read8(r.a4 + OBJ_STEP);
             r.d0 = low_byte(r.d0, step);
             if step == 0x0A {
-                (r.d6, r.a4) = self.r_0137d6(r.d4, r.d5, r.d6);
+                (r.d6, r.a4) = self.r_0137d6(r.d6);
                 self.r_001542(r.a4);
                 let made = self.r_001222(r.d5, r.d6, r.a5, 1, 0x42, LATER_TASK);
                 r.c = made.is_err();
@@ -660,7 +659,7 @@ impl Game {
         }
         self.write8(r.a6 + TASK_COUNT, count.wrapping_sub(1));
         if count == 1 {
-            r.d6 = self.r_00121a(r.d5, r.d6);
+            r.d6 = self.r_00121a(r.d6);
         } else {
             self.write16(VELOCITY_X, 0xFF00);
             (r.d0, r.d1) = self.r_001a88(r.d0, r.d1, r.a6);

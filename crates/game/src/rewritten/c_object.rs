@@ -211,7 +211,7 @@ impl Game {
             self.write8(obj + OBJ_ANIM_DIRECTION, 0);
             self.write8(obj + OBJ_KIND, 0xC);
             // (its a0 is set again below)
-            self.r_00130e(d0, obj);
+            self.r_00130e(obj);
             self.write8(obj + OBJ_ANIM_TIMER, 0);
             self.write8(obj + OBJ_ANIM_STEP, 0);
             let flags = self.read8(obj + OBJ_FLAGS);
@@ -278,7 +278,7 @@ impl Game {
             }
             self.write8(BYTE_AC7C, 0xF0);
             self.r_006802(regs.a4);
-            (regs.d0, regs.d4, regs.d6, regs.a4, regs.a6) = self.r_011fd4(regs.d0, regs.d4, regs.d5, regs.d6, regs.a6);
+            (regs.d0, regs.d4, regs.d6, regs.a4, regs.a6) = self.r_011fd4(regs.d0, regs.d4, regs.d6, regs.a6);
         } else {
             regs.d0 = 0x10;
             self.write8(BYTE_AC7D, 0x10);
@@ -314,7 +314,7 @@ impl Game {
     /// `func_00320A`.
     pub fn r_0031f4(&mut self, regs: &mut Regs) {
         self.write8(OBJECT_0, 0);
-        (regs.d6, regs.a6) = self.r_0003e8(regs.d4, regs.d5, regs.d6, PRIORITY, ROUTINE_320A).unwrap_or_else(|left| left);
+        (regs.d6, regs.a6) = self.r_0003e8(regs.d6, PRIORITY, ROUTINE_320A).unwrap_or_else(|left| left);
     }
 
     /// `func_00320A` (a task): `func_0099A2`, bytes set, the tasks
@@ -328,9 +328,9 @@ impl Game {
         self.write8(BYTE_954E, 0xFF);
         self.write8(BYTE_A93A, 1);
         (regs.d0, regs.d1, regs.d6, regs.a6) = self.r_0003da();
-        (regs.d6, regs.a6) = self.r_001c56(regs.d4, regs.d5, regs.d6);
+        (regs.d6, regs.a6) = self.r_001c56(regs.d6);
         (regs.d0, regs.d1, regs.a0) = self.r_000704(regs.d0);
-        (regs.d6, regs.a6) = self.r_0003e8(regs.d4, regs.d5, regs.d6, PRIORITY, ROUTINE_3242).unwrap_or_else(|left| left);
+        (regs.d6, regs.a6) = self.r_0003e8(regs.d6, PRIORITY, ROUTINE_3242).unwrap_or_else(|left| left);
     }
 
     /// `func_0032AE` (an object's routine): counted in `COUNT_A93C`.

@@ -418,7 +418,7 @@ impl Game {
         }
         let frame = if (turn as i8) < 0 { SHUT_FRAME } else { OPEN_FRAME };
         self.write8(r.a4 + OBJ_FRAME, frame);
-        r.a0 = self.r_00130e(r.d0, r.a4);
+        r.a0 = self.r_00130e(r.a4);
         self.write8(r.a4 + OBJ_ANIM_STEP, 0);
         self.write8(r.a4 + OBJ_ANIM_TIMER, 0);
         self.r_001852(r.a4);
@@ -453,7 +453,7 @@ impl Game {
         self.n_animate(r);
         if r.c {
             self.write8(r.a4 + OBJ_FRAME, 0);
-            r.a0 = self.r_00130e(r.d0, r.a4);
+            r.a0 = self.r_00130e(r.a4);
             self.write32(r.a4 + OBJ_ROUTINE, TURNER);
             r.c = false;
         }
@@ -532,7 +532,7 @@ impl Game {
             self.write8(r.a4 + OBJ_16, 0);
             self.write8(r.a4 + OBJ_17, 0);
             if self.read8(r.a4 + OBJ_KIND) == KIND_1C {
-                r.a0 = self.r_00130e(r.d0, r.a4);
+                r.a0 = self.r_00130e(r.a4);
                 self.n_animate(r);
                 let object = Slot { index: r.d4, addr: r.a4 };
                 let sprite = Slot { index: r.d5, addr: r.a5 };
@@ -584,7 +584,7 @@ impl Game {
         if !r.c {
             return;
         }
-        let made = self.r_0003e8(r.d4, r.d5, r.d6, 0x42, MAKER);
+        let made = self.r_0003e8(r.d6, 0x42, MAKER);
         r.c = made.is_err();
         (r.d6, r.a6) = made.unwrap_or_else(|left| left);
         if !r.c {
@@ -639,7 +639,7 @@ impl Game {
                 break;
             }
         }
-        r.d6 = self.r_000560(r.d5, r.d6);
+        r.d6 = self.r_000560(r.d6);
     }
 
     /// `func_00EEE4`, `MADE_ROUTINE`: the default walk (`func_007174`).
@@ -767,7 +767,7 @@ impl Game {
         self.write8(r.a4 + OBJ_OFFSET_LOW, r.d0 as u8);
         self.write8(SPEED_LOW, r.d0 as u8);
         self.write8(SPEED, 0);
-        (r.d0, r.d1, r.d4, r.a4) = self.r_00398c(r.d0, r.d1, r.d4, r.a4, r.a5);
+        (r.d0, r.d1, r.d4, r.a4) = self.r_00398c(r.d0, r.d1, r.d4, r.a4);
         self.r_007178(r);
         r.unwound = false;
     }

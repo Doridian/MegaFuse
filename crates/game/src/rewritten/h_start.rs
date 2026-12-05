@@ -29,7 +29,7 @@ impl Game {
     /// The yield (`func_000522`) to `resume`; if it doesn't return
     /// from the routine (it always does), `then` runs.
     fn h_yield(&mut self, r: &mut Regs, resume: u32, then: fn(&mut Game, &mut Regs)) {
-        let unwound = self.r_000522(r.d6, resume);
+        let unwound = self.r_000522(resume);
         if !unwound {
             then(self, r);
         }
@@ -95,7 +95,7 @@ impl Game {
 
     /// `func_008278`: the task's next routine `func_009248`.
     pub fn r_008278(&mut self, regs: &mut Regs) {
-        self.r_00053e(regs.d6, NEXT);
+        self.r_00053e(NEXT);
         regs.unwound = false;
     }
 }

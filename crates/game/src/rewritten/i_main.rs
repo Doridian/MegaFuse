@@ -199,7 +199,7 @@ impl Game {
     /// The yield (`func_000522`) to `resume`; if it doesn't return
     /// from the routine (it always does), `then` runs.
     fn i_yield(&mut self, r: &mut Regs, resume: u32, then: fn(&mut Game, &mut Regs)) {
-        let unwound = self.r_000522(r.d6, resume);
+        let unwound = self.r_000522(resume);
         if !unwound {
             then(self, r);
         }
@@ -235,7 +235,7 @@ impl Game {
         (r.c, stopped) = self.r_001bb4();
         if !stopped {
             self.r_008624();
-            self.r_00053e(r.d6, LAST);
+            self.r_00053e(LAST);
         }
         r.unwound = false;
     }
@@ -246,7 +246,7 @@ impl Game {
     /// (`func_00981C`).
     pub fn r_009800(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
-        self.r_00053e(r.d6, COUNTING);
+        self.r_00053e(COUNTING);
         self.r_0002e0();
         self.r_009822();
         r.unwound = false;

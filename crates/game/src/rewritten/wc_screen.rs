@@ -77,7 +77,7 @@ impl Game {
         if stopped {
             return;
         }
-        (r.d0, r.d4, r.d6, r.a4, r.a6) = self.r_011fd4(r.d0, r.d4, r.d5, r.d6, r.a6);
+        (r.d0, r.d4, r.d6, r.a4, r.a6) = self.r_011fd4(r.d0, r.d4, r.d6, r.a6);
         let screen_6 = if self.read8(FLAGS) & BY_SIDE != 0 {
             self.write8(CLEARED_80DF, 0);
             self.write8(LAST_IN, 0);
@@ -129,7 +129,7 @@ impl Game {
     /// load if the game restarted.
     fn wc_screen_6(&mut self, r: &mut Regs) {
         self.write8(CLEARED_80DF, 0);
-        let c = self.r_01052e(r.d5);
+        let c = self.r_01052e();
         (r.d0, r.d1, r.d6, r.a0, r.a6) = (c.d0, c.d1, c.task_index, c.a0, c.task);
         self.write8(SCREEN, 6);
         if self.wc_load(r, LIST_6) {
@@ -159,7 +159,7 @@ impl Game {
         }
         (r.d0, r.d1, r.d3, r.d4, r.a0) = self.r_0116e4(r.d0, r.d1, r.d3, r.d4, r.a0, r.a6);
         self.p_picker(r);
-        let made = self.r_0003e8(r.d4, r.d5, r.d6, TASK_PRIORITY, TASK_6);
+        let made = self.r_0003e8(r.d6, TASK_PRIORITY, TASK_6);
         r.c = made.is_err();
         (r.d6, r.a6) = made.unwrap_or_else(|left| left);
         self.write8(r.a6.wrapping_add(TASK_COUNT), 0);

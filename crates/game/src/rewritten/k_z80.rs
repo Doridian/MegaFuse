@@ -23,7 +23,7 @@ impl Game {
     /// `func_00B7F4`: the Z80's program (`PROGRAM`) copied into its
     /// RAM, with the bus taken and the Z80 reset before and after.
     /// Gives back a0 and a1 (past the copies).
-    pub fn r_00b7f4(&mut self, _d0: u32) -> (u32, u32) {
+    pub fn r_00b7f4(&mut self) -> (u32, u32) {
         self.write16(BUSREQ, 0x100);
         self.r_00b832();
         while self.read8(BUSREQ) & 1 != 0 {
@@ -59,7 +59,7 @@ impl Game {
 /// (`Game::call_by_address`).  False when no routine here is at `entry`.
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
-        0x00B7F4 => (regs.a0, regs.a1) = game.r_00b7f4(regs.d0),
+        0x00B7F4 => (regs.a0, regs.a1) = game.r_00b7f4(),
         0x00B832 => game.r_00b832(),
         _ => return false,
     }

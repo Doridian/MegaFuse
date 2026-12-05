@@ -211,7 +211,7 @@ impl Game {
     /// `func_00858A`: if the palette was changed, the change cleared and
     /// the palette sent to CRAM by DMA (with interrupts masked and the
     /// Z80's bus held), then its first colour again by hand.
-    pub fn r_00858a(&mut self, _d0: u32) {
+    pub fn r_00858a(&mut self) {
         let flags = self.read8(PALETTE_FLAGS);
         self.write8(PALETTE_FLAGS, flags & !PALETTE_CHANGED);
         if flags & PALETTE_CHANGED == 0 {
@@ -323,7 +323,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x008508 => (regs.d0, regs.d2, regs.d3, regs.a6) = game.r_008508(regs.d0, regs.d1),
         0x008552 => game.r_008552(),
         0x00856A => (regs.d0, regs.a1) = game.r_00856a(regs.a1),
-        0x00858A => game.r_00858a(regs.d0),
+        0x00858A => game.r_00858a(),
         0x008604 => {
             (regs.d2, regs.d3, regs.d5, regs.d6, regs.a5, regs.a6) =
                 game.r_008604(regs.d2, regs.d5, regs.d6, regs.d7, regs.a6)

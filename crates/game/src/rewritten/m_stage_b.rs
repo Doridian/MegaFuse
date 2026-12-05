@@ -110,7 +110,7 @@ impl Game {
             return;
         }
         regs.unwound = false;
-        self.r_00053e(regs.d6, OPENING_ROUTINE);
+        self.r_00053e(OPENING_ROUTINE);
         regs.d0 = low_byte(regs.d0, 0x54);
         self.r_0034b6(regs.d0);
     }
@@ -129,7 +129,7 @@ impl Game {
             r.a0 = self.r_00167a();
             self.write8(r.a0, 4);
             self.write8(r.a0 + PLANE_2, 0);
-            self.r_00053e(r.d6, PLACED_ROUTINE);
+            self.r_00053e(PLACED_ROUTINE);
         }
         self.r_00d9f6(regs);
     }

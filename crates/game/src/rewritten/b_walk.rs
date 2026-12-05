@@ -319,7 +319,7 @@ impl Game {
                 self.write8(obj + OBJ_FACING, facing | 0x80);
                 self.write8(obj + OBJ_TIMER, 0);
                 self.write8(obj + OBJ_STEP, 0);
-                self.r_00130e(d0, obj);
+                self.r_00130e(obj);
                 (d0, d1, d2, _, a0, _, _, _) = self.r_001336(d0, d1, d2, d5, obj);
             }
         } else {

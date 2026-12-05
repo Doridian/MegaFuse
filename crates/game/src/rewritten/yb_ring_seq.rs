@@ -106,7 +106,7 @@ impl Game {
     /// `func_01859A` with the registers: the planes' scroll by the
     /// running task's angle.
     fn yb_scroll(&mut self, r: &mut Regs) {
-        (r.d0, r.d1) = self.r_01859a(r.d0, r.d1, r.d3, r.a6);
+        (r.d0, r.d1) = self.r_01859a(r.d0, r.d1, r.a6);
     }
 
     /// `func_018008` (`func_017FF6` after its yield): the scroll
@@ -153,7 +153,7 @@ impl Game {
             return;
         }
         self.y_sound(r, 0x79);
-        self.yb_yield(r, AFTER_SOUND);
+        self.yb_yield(AFTER_SOUND);
     }
 
     /// `func_01808A`, each frame: the sprite placed (`func_018564`),
@@ -180,7 +180,7 @@ impl Game {
         self.write8(CHOSEN, 5);
         self.write8(CHOICE, 0);
         self.y_fade(r, 4);
-        self.yb_yield(r, AFTER_MOVED);
+        self.yb_yield(AFTER_MOVED);
     }
 
     /// `func_0180DA`, a task: `ACTIVE` set, the screen set up
@@ -206,14 +206,14 @@ impl Game {
         self.r_008664(r);
         self.r_0002da();
         (r.d5, r.d6, r.a5, r.a6) =
-            self.r_01865e(r.d4, r.d5, r.d6, r.a5);
+            self.r_01865e(r.d5, r.d6, r.a5);
         self.write8(r.a6 + TASK_RADIUS, RADIUS_FULL);
         self.y_start_task(r, 0x32, TASK_175A4);
         self.write8(r.a6 + TASK_ANGLE, 0x10);
         r.d0 = 4;
         (r.d0, r.a1) =
             self.r_00a542(r.d0 as u8, r.d6);
-        self.yb_yield(r, AFTER_FADE);
+        self.yb_yield(AFTER_FADE);
     }
 
     /// `func_018138`: `func_001BB4` (the task may stop there),
@@ -236,7 +236,7 @@ impl Game {
         if self.yb_waiting(r) {
             return;
         }
-        self.y_next(r, RANDOM_LOOP);
+        self.y_next(RANDOM_LOOP);
         self.write8(r.a6 + TASK_TIMES, 4);
         self.r_01816c(r);
     }
@@ -258,14 +258,14 @@ impl Game {
             return;
         }
         (r.d0, r.d1, r.d5, r.d6, r.a5, r.a6) =
-            self.r_0183b8(r.d1, r.d4, r.d5, r.d6, r.a5);
+            self.r_0183b8(r.d1, r.d5, r.d6, r.a5);
         self.yb_own(r);
         let times = self.read8(r.a6 + TASK_TIMES);
         if times == 0 {
             self.yb_sleep(r, 0x80, AFTER_RANDOM);
         } else {
             self.write8(r.a6 + TASK_TIMES, times - 1);
-            self.y_next(r, RANDOM_LOOP);
+            self.y_next(RANDOM_LOOP);
         }
     }
 
@@ -334,7 +334,7 @@ impl Game {
         self.write8(r.a6 + SPIRAL_ANGLE, 0xC0);
         self.write8(r.a6 + SPIRAL_RADIUS, 0);
         self.write8(r.a6 + SPIRAL_FRACTION, 0);
-        self.yb_yield(r, SCROLLING);
+        self.yb_yield(SCROLLING);
     }
 
     /// `func_0182AE`, each frame: the scroll (`func_01859A`); while
@@ -362,7 +362,7 @@ impl Game {
             return;
         }
         self.y_fade(r, 0xA);
-        self.yb_yield(r, AFTER_FADE_OUT);
+        self.yb_yield(AFTER_FADE_OUT);
     }
 
     /// `func_0182F0`: `func_001BB4` (the task may stop there), and a
@@ -386,7 +386,7 @@ impl Game {
         let r = regs;
         r.unwound = false;
         if self.y_animate(r) {
-            self.yb_yield(r, RISE_ON);
+            self.yb_yield(RISE_ON);
             return;
         }
         let rate = self.read16(r.a6 + TASK_RATE).wrapping_add(0x20);
@@ -396,7 +396,7 @@ impl Game {
         self.write8(BYTE_9EC8, 0);
         (r.d0, r.d1) = self.r_001aa2(r.d0, r.d1, r.a6);
         if self.read8(r.a6 + TASK_Y) != 0 {
-            r.d6 = self.r_00121a(r.d5, r.d6);
+            r.d6 = self.r_00121a(r.d6);
         } else {
             r.d0 = self.r_001b7e(r.a5, r.a6);
         }
@@ -428,7 +428,7 @@ impl Game {
         }
         if self.y_animate(r) {
             self.write8(r.a6 + TASK_19, 1);
-            self.yb_yield(r, ANGLE_END);
+            self.yb_yield(ANGLE_END);
         }
     }
 }

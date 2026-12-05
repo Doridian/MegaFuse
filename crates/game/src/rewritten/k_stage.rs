@@ -107,7 +107,7 @@ impl Game {
     /// already; at 6, their tasks' sprite records' byte 0x1B set to
     /// 0x80 and they are forgotten.
     /// No script runs it (checked by reading).
-    pub fn r_00bbc0(&mut self, d4: u32, d5: u32, d6: u32, a6: u32) {
+    pub fn r_00bbc0(&mut self, d5: u32, d6: u32, a6: u32) {
         match self.read8(COUNTDOWN) {
             0xE0 => {
                 if self.read8(a6 + SHOWN_TASKS) != 0 {
@@ -119,7 +119,7 @@ impl Game {
                         let at = self.read8(PLANE_AT_LOW);
                         self.write8(PLANE_AT_LOW, at.wrapping_add(1));
                     }
-                    let (d0, _) = self.r_00aa00(d4, d5, d6, shown);
+                    let (d0, _) = self.r_00aa00(d6, shown);
                     self.write8(a6 + SHOWN_TASKS + k as u32, d0 as u8);
                 }
             }
@@ -162,7 +162,7 @@ impl Game {
         r.d4 = low_byte(r.d4, self.read8(r.a6 + TASK_OBJECT));
         (r.d4, r.a4) = self.r_001cfa(r.d4);
         if self.read8(r.a4 + OBJ_USED) == 0 {
-            r.d6 = self.r_00121a(r.d5, r.d6);
+            r.d6 = self.r_00121a(r.d6);
             return;
         }
         r.d6 = low_byte(r.d6, self.read8(r.a4 + OBJ_SPRITE));
@@ -239,11 +239,10 @@ impl Game {
         (r.d0, r.a0, r.a1) = self.r_009874(r.a1);
         self.r_0002e0();
         self.r_0002e6();
-        self.r_000e3e(r.d1, r.d5, r.d6).put(r);
+        self.r_000e3e(r.d1, r.d6).put(r);
         let number = self.read8(NUMBER);
         self.write8(NUMBER, 6);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
-            self.r_001030(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        self.r_001030(r);
         if self.restarted.is_some() {
             return;
         }
@@ -336,7 +335,7 @@ impl Game {
             (r.d5, r.d6, r.a5, r.a6) = self.r_001222(r.d5, r.d6, r.a5, 3, 0x42, ROUTINE_C054).unwrap_or_else(|left| left);
             self.r_00ca06(r.d0, r.a5, r.a6);
         } else {
-            (r.d0, r.d5, r.d6, r.a5, r.a6) = self.r_00c766(r.d0, r.d4, r.d5, r.d6, r.a5);
+            (r.d0, r.d5, r.d6, r.a5, r.a6) = self.r_00c766(r.d0, r.d5, r.d6, r.a5);
             (r.d5, r.d6, r.a5, r.a6) = self.r_001222(r.d5, r.d6, r.a5, 0x40, 0x42, ROUTINE_C028).unwrap_or_else(|left| left);
             self.r_00152a(r.a6);
             self.write8(r.a5 + SPRITE_FLAGS, 4);
@@ -365,7 +364,7 @@ impl Game {
 /// (`Game::call_by_address`).  False when no routine here is at `entry`.
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
-        0x00BBC0 => game.r_00bbc0(regs.d4, regs.d5, regs.d6, regs.a6),
+        0x00BBC0 => game.r_00bbc0(regs.d5, regs.d6, regs.a6),
         0x00BCD4 => {
             (regs.d6, regs.a6) =
                 game.r_00bcd4(regs.d4, regs.d5, regs.d6, regs.a5, regs.a6)

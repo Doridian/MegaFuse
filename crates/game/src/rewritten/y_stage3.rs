@@ -145,7 +145,7 @@ impl Game {
         let r = regs;
         r.unwound = false;
         if self.y_obj_hit(r) {
-            (r.d6, r.a6) = self.r_01a04c(r.d4, r.d5, r.d6, r.a4);
+            (r.d6, r.a6) = self.r_01a04c(r.d6, r.a4);
             return;
         }
         let count = self.read8(WAIT_ADE4);
@@ -162,14 +162,14 @@ impl Game {
     /// the timer 0x70, `func_01A082` its routine, and the task
     /// `func_01A202` (priority 0x32, `func_0003E8`).  Gives back d6 and
     /// a6.
-    pub fn r_01a04c(&mut self, d4: u32, d5: u32, d6: u32, a4: u32) -> (u32, u32) {
+    pub fn r_01a04c(&mut self, d6: u32, a4: u32) -> (u32, u32) {
         self.write8(a4 + OBJ_KIND, 1);
         self.write8(a4 + OBJ_ANIM_STEP, 0);
         self.write8(a4 + OBJ_ANIM_TIMER, 0);
         self.write32(a4 + OBJ_ANIM, ANIM_DE2F4);
         self.write8(a4 + OBJ_TIMER, 0x70);
         self.write32(a4 + OBJ_ROUTINE, FIRST_ANIM);
-        self.r_0003e8(d4, d5, d6, 0x32, TASK_1A202).unwrap_or_else(|left| left)
+        self.r_0003e8(d6, 0x32, TASK_1A202).unwrap_or_else(|left| left)
     }
 
     /// `func_01A082`: the animation on (`func_001336`); at its end
@@ -218,7 +218,7 @@ impl Game {
         (r.a0, hit) = self.r_004096(r.a4, &mut left);
         left.put(r);
         if hit {
-            (r.d0, r.d6, r.a6) = self.r_01a0fc(r.d0, r.d4, r.d5, r.d6, r.a4);
+            (r.d0, r.d6, r.a6) = self.r_01a0fc(r.d0, r.d6, r.a4);
             return;
         }
         r.d0 = 8;
@@ -240,10 +240,10 @@ impl Game {
     /// `loc_01A0FC`: `ANIM_DE306`, `func_01A126` the routine, the task
     /// `func_01A30A` (priority 0x32) and sound 0x5F.  Gives back d0,
     /// d6 and a6.
-    pub fn r_01a0fc(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a4: u32) -> (u32, u32, u32) {
+    pub fn r_01a0fc(&mut self, d0: u32, d6: u32, a4: u32) -> (u32, u32, u32) {
         self.write32(a4 + OBJ_ANIM, ANIM_DE306);
         self.write32(a4 + OBJ_ROUTINE, ENDING);
-        let (d6, a6) = self.r_0003e8(d4, d5, d6, 0x32, TASK_1A30A).unwrap_or_else(|left| left);
+        let (d6, a6) = self.r_0003e8(d6, 0x32, TASK_1A30A).unwrap_or_else(|left| left);
         let d0 = low_byte(d0, 0x5F);
         self.r_0034b6(d0);
         (d0, d6, a6)
@@ -273,7 +273,7 @@ impl Game {
         let r = regs;
         r.unwound = false;
         if self.y_obj_hit(r) {
-            (r.d0, r.d6, r.a6) = self.r_01a0fc(r.d0, r.d4, r.d5, r.d6, r.a4);
+            (r.d0, r.d6, r.a6) = self.r_01a0fc(r.d0, r.d6, r.a4);
             return;
         }
         if !self.y_obj_animate(r) {
@@ -281,7 +281,7 @@ impl Game {
         }
         r.d0 = low_byte(r.d0, 0x84);
         self.r_0034b6(r.d0);
-        r.d0 = self.r_01a18c(r.d0, r.d4, r.d5, r.d6, r.a4, r.a5);
+        r.d0 = self.r_01a18c(r.d0, r.d5, r.d6, r.a4, r.a5);
         self.write32(r.a4 + OBJ_ROUTINE, WALKING);
         self.write8(r.a4 + OBJ_TIMER, 0x70);
     }
@@ -292,7 +292,7 @@ impl Game {
     /// 0x20 apart from 0 or 0x10 by the parity of `WAIT_ADE4` (one up
     /// first), until one can't be had.  d4-d6, a4-a6 kept (movem).
     /// Gives back d0.
-    pub fn r_01a18c(&mut self, d0: u32, _d4: u32, d5: u32, d6: u32, a4: u32, a5: u32) -> u32 {
+    pub fn r_01a18c(&mut self, d0: u32, d5: u32, d6: u32, a4: u32, a5: u32) -> u32 {
         self.write8(TO_MAKE, 8);
         self.r_001a10(a4);
         self.r_001a18(a4);
@@ -371,12 +371,12 @@ impl Game {
         let angle = self.read8(r.a6 + TASK_ANGLE);
         r.d0 = low_byte(r.d0, angle);
         r.d1 = 7;
-        r.d0 = self.r_017780(r.d0, r.d1, r.d3);
+        r.d0 = self.r_017780(r.d0, r.d1);
         let x = self.read16(r.a6 + TASK_X).wrapping_add(r.d0 as u16);
         self.write16(r.a6 + TASK_X, x);
         r.d0 = low_byte(r.d0, angle);
         r.d1 = 7;
-        r.d0 = self.r_01777c(r.d0, r.d1, r.d3);
+        r.d0 = self.r_01777c(r.d0, r.d1);
         let y = self.read16(r.a6 + TASK_Y).wrapping_add(r.d0 as u16);
         self.write16(r.a6 + TASK_Y, y);
         let kind = self.read8(r.a6 + TASK_KIND);
@@ -394,7 +394,7 @@ impl Game {
         r.d0 = self.r_001aca(r.d0, r.a6);
         r.d0 = self.r_001b94(r.a5, r.a6);
         if self.read8(r.a6 + TASK_20) & 0x80 == 0 {
-            r.d6 = self.r_00121a(r.d5, r.d6);
+            r.d6 = self.r_00121a(r.d6);
         }
     }
 
@@ -452,12 +452,12 @@ impl Game {
         let count = self.read8(r.a6 + TASK_COUNT);
         r.d0 = low_byte(r.d0, angle);
         r.d1 = low_byte(r.d1, count);
-        r.d0 = self.r_017780(r.d0, r.d1, r.d3);
+        r.d0 = self.r_017780(r.d0, r.d1);
         let x = self.read16(r.a6 + TASK_X).wrapping_add(r.d0 as u16);
         self.write16(r.a6 + TASK_X, x);
         r.d1 = low_byte(r.d1, count >> 1);
         r.d0 = low_byte(r.d0, angle);
-        r.d0 = self.r_01777c(r.d0, r.d1, r.d3);
+        r.d0 = self.r_01777c(r.d0, r.d1);
         let y = self.read16(r.a6 + TASK_Y).wrapping_add(r.d0 as u16);
         self.write16(r.a6 + TASK_Y, y);
         let next = count.wrapping_sub(1);
@@ -469,7 +469,7 @@ impl Game {
         r.a5 = self.read32(SLOT_ADDR);
         r.d0 = self.r_001b7e(r.a5, r.a6);
         if self.read8(r.a6 + TASK_Y_HIGH) != 0 {
-            r.d6 = self.r_00121a(r.d5, r.d6);
+            r.d6 = self.r_00121a(r.d6);
         }
     }
 }
@@ -483,7 +483,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
     match entry {
         0x01A022 => game.r_01a022(regs),
         0x01A04C => {
-            (regs.d6, regs.a6) = game.r_01a04c(regs.d4, regs.d5, regs.d6, regs.a4)
+            (regs.d6, regs.a6) = game.r_01a04c(regs.d6, regs.a4)
         }
         0x01A082 => game.r_01a082(regs),
         0x01A09A => game.r_01a09a(regs),
@@ -491,12 +491,12 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x01A0FA => game.r_01a0fa(),
         0x01A0FC => {
             (regs.d0, regs.d6, regs.a6) =
-                game.r_01a0fc(regs.d0, regs.d4, regs.d5, regs.d6, regs.a4)
+                game.r_01a0fc(regs.d0, regs.d6, regs.a4)
         }
         0x01A126 => game.r_01a126(regs),
         0x01A15C => game.r_01a15c(regs),
         0x01A18C => {
-            regs.d0 = game.r_01a18c(regs.d0, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5)
+            regs.d0 = game.r_01a18c(regs.d0, regs.d5, regs.d6, regs.a4, regs.a5)
         }
         0x01A228 => game.r_01a228(regs),
         0x01A29E => game.r_01a29e(regs),

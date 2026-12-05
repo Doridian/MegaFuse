@@ -192,12 +192,12 @@ impl Game {
         let r = &mut *regs;
         r.d0 = low_byte(r.d0, self.read8(task + SPIRAL_ANGLE));
         r.d1 = low_byte(r.d1, self.read8(task + SPIRAL_RADIUS));
-        r.d0 = self.r_017780(r.d0, r.d1, r.d3);
+        r.d0 = self.r_017780(r.d0, r.d1);
         let x = self.read16(task + TASK_X).wrapping_add(r.d0 as u16);
         self.write16(task + TASK_X, x);
         r.d0 = low_byte(r.d0, self.read8(task + SPIRAL_ANGLE));
         r.d1 = low_byte(r.d1, self.read8(task + SPIRAL_RADIUS));
-        r.d0 = self.r_01777c(r.d0, r.d1, r.d3);
+        r.d0 = self.r_01777c(r.d0, r.d1);
         let y = self.read16(task + TASK_Y).wrapping_add(r.d0 as u16);
         self.write16(task + TASK_Y, y);
         let (fraction, carry) = self.read8(task + SPIRAL_FRACTION).overflowing_add(0x38);
@@ -215,7 +215,7 @@ impl Game {
         (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, ended) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, task);
         if ended {
             self.write8(ACTIVE, 0);
-            r.d6 = self.r_000560(r.d5, r.d6);
+            r.d6 = self.r_000560(r.d6);
         }
     }
 
@@ -227,7 +227,7 @@ impl Game {
         regs.unwound = false;
         let r = &mut *regs;
         if self.read8(ACTIVE) == 0 {
-            r.d6 = self.r_000560(r.d5, r.d6);
+            r.d6 = self.r_000560(r.d6);
             return;
         }
         let ended;
@@ -236,8 +236,8 @@ impl Game {
             self.r_018418();
             return;
         }
-        r.d6 = self.r_00121a(r.d5, r.d6);
-        (r.d0, r.d1, r.d5, r.d6, r.a5, r.a6) = self.r_0183b8(r.d1, r.d4, r.d5, r.d6, r.a5);
+        r.d6 = self.r_00121a(r.d6);
+        (r.d0, r.d1, r.d5, r.d6, r.a5, r.a6) = self.r_0183b8(r.d1, r.d5, r.d6, r.a5);
     }
 
     /// `func_0183B8`: a task running `RANDOM_TASK` (priority 0xB4,
@@ -245,7 +245,7 @@ impl Game {
     /// random place: across 0x100 + 0-0x3F + `H_OFFSET_LOW`, down 0xD0 +
     /// 0-0x1F - `V_OFFSET_LOW` (`func_001BE2`; the high bytes by the
     /// borrows).  Gives back d0, d1, d5, d6, a5 and a6.
-    pub fn r_0183b8(&mut self, d1: u32, _d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32) {
+    pub fn r_0183b8(&mut self, d1: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32) {
         let (d5, d6, sprite, task) = self.r_001222(d5, d6, a5, 0x32, 0xB4, RANDOM_TASK).unwrap_or_else(|left| left);
         self.write32(task + TASK_ANIM, ANIM_DE228);
         self.write8(sprite + SPRITE_FLAGS, SHOWN);
@@ -276,12 +276,11 @@ impl Game {
     /// frame 0x35 or 0x36 by bit 4 of `TASK_TICKS` (counted up); the
     /// task ends when `ACTIVE` is 0.
     /// Nothing in the code calls it: reviewed by reading.
-    pub fn r_01841a(&mut self, d0: u32, d3: u32, d5: u32, d6: u32) {
+    pub fn r_01841a(&mut self, d0: u32, d6: u32) {
         self.write8(SEARCH_PRIORITY, 0x64);
         let (_, d6, found) = self.r_0184a8(low_byte(d0, 0), d6);
         let d6 = low_byte(d6, self.read8(found + TASK_SLOT));
         let (d6, other) = self.r_000b48(d6);
-        let d5 = low_byte(d5, self.read8(SLOT_INDEX));
         let sprite = self.read32(SLOT_ADDR);
         let x = self.read8(other + SPRITE_X_LOW);
         self.write8(sprite + SPRITE_X_LOW, x);
@@ -293,10 +292,10 @@ impl Game {
         let (d6, task) = self.r_0005f8(d6);
         let angle = self.read8(task + TASK_ANGLE);
         let radius = u32::from(self.read8(task + TASK_RADIUS));
-        let d0 = self.r_017780(u32::from(angle), radius, d3);
+        let d0 = self.r_017780(u32::from(angle), radius);
         let x = self.read16(sprite + SPRITE_X).wrapping_add(d0 as u16);
         self.write16(sprite + SPRITE_X, x);
-        let d0 = self.r_01777c(low_byte(d0, angle), radius, d3);
+        let d0 = self.r_01777c(low_byte(d0, angle), radius);
         let y = self.read16(sprite + SPRITE_Y).wrapping_add(d0 as u16);
         self.write16(sprite + SPRITE_Y, y);
         let index = self.read8(task + TASK_INDEX);
@@ -305,7 +304,7 @@ impl Game {
         self.write8(task + TASK_TICKS, ticks);
         self.write8(sprite + SPRITE_FRAME, ((ticks >> 4) & 1) + 0x35);
         if self.read8(ACTIVE) == 0 {
-            self.r_000560(d5, d6);
+            self.r_000560(d6);
         }
     }
 
@@ -371,7 +370,7 @@ impl Game {
         let r = &mut *regs;
         r.d0 = low_byte(r.d0, self.read8(task + TASK_ANGLE));
         r.d1 = low_byte(r.d1, self.read8(task + TASK_RADIUS));
-        r.d0 = self.r_017770(r.d0, r.d1, r.d3);
+        r.d0 = self.r_017770(r.d0, r.d1);
         r.d5 = low_byte(r.d5, self.read8(SLOT_INDEX));
         r.a5 = self.read32(SLOT_ADDR);
         self.write8(r.a5 + SPRITE_X_LOW, r.d0 as u8);
@@ -379,7 +378,7 @@ impl Game {
         self.write8(r.a5 + SPRITE_Y, 0);
         r.d0 = low_byte(r.d0, self.read8(task + TASK_ANGLE));
         r.d1 = low_byte(r.d1, self.read8(task + TASK_RADIUS));
-        r.d0 = self.r_01776c(r.d0, r.d1, r.d3);
+        r.d0 = self.r_01776c(r.d0, r.d1);
         self.write8(r.a5 + SPRITE_Y_LOW, r.d0 as u8);
     }
 
@@ -388,15 +387,15 @@ impl Game {
     /// 0-0xFF), `V_OFFSET_LOW` the one down (`func_01776C`); then the
     /// scroll tables' first words (`func_008664`); `task` is a6.  Gives
     /// back d0 and d1.
-    pub fn r_01859a(&mut self, d0: u32, d1: u32, d3: u32, task: u32) -> (u32, u32) {
+    pub fn r_01859a(&mut self, d0: u32, d1: u32, task: u32) -> (u32, u32) {
         let angle = self.read8(task + TASK_ANGLE);
         let radius = self.read8(task + TASK_RADIUS);
         let d1 = low_byte(d1, radius);
-        let d0 = self.r_017770(low_byte(d0, angle), d1, d3);
+        let d0 = self.r_017770(low_byte(d0, angle), d1);
         let across = (d0 as u16 & 0xFF).wrapping_neg();
         let d0 = low_word(d0, across);
         self.write16(H_OFFSET, across);
-        let d0 = self.r_01776c(low_byte(d0, angle), d1, d3);
+        let d0 = self.r_01776c(low_byte(d0, angle), d1);
         self.write8(V_OFFSET_LOW, d0 as u8);
         let mut scroll = Regs { d0, ..Regs::default() };
         self.r_008664(&mut scroll);
@@ -450,7 +449,7 @@ impl Game {
     /// `func_01865E`: a task running `PLACED` (priority 0x64, sprite
     /// depth 0x64) at angle 0x4D, radius 0; its sprite's frame 0x10.
     /// Gives back d5, d6, a5 and a6.
-    pub fn r_01865e(&mut self, _d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32) {
+    pub fn r_01865e(&mut self, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32) {
         let (d5, d6, sprite, task) = self.r_001222(d5, d6, a5, 0x64, 0x64, PLACED).unwrap_or_else(|left| left);
         self.write8(task + TASK_ANGLE, 0x4D);
         self.write8(task + TASK_RADIUS, 0);
@@ -527,7 +526,7 @@ impl Game {
     /// animation in `ANIM_80C8`, the index, and its angle from
     /// `ANGLES_1882A` by it (5 on for the `CHOSEN` one).
     /// Nothing in the code calls it: reviewed by reading.
-    pub fn r_018712(&mut self, d0: u32, _d4: u32, d5: u32, d6: u32, a5: u32) {
+    pub fn r_018712(&mut self, d0: u32, d5: u32, d6: u32, a5: u32) {
         let (mut d0, mut d5, mut d6, mut a5) = (d0, d5, d6, a5);
         while (d0 as u8) < 1 {
             let task;
@@ -595,18 +594,18 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x0183B8 => {
             (
                 regs.d0, regs.d1, regs.d5, regs.d6, regs.a5, regs.a6,
-            ) = game.r_0183b8(regs.d1, regs.d4, regs.d5, regs.d6, regs.a5)
+            ) = game.r_0183b8(regs.d1, regs.d5, regs.d6, regs.a5)
         }
         0x018418 => game.r_018418(),
-        0x01841A => game.r_01841a(regs.d0, regs.d3, regs.d5, regs.d6),
+        0x01841A => game.r_01841a(regs.d0, regs.d6),
         0x0184A8 => (regs.d0, regs.d6, regs.a6) = game.r_0184a8(regs.d0, regs.d6),
         0x0184DA => game.r_0184da(regs),
         0x018564 => game.r_018564(regs),
-        0x01859A => (regs.d0, regs.d1) = game.r_01859a(regs.d0, regs.d1, regs.d3, regs.a6),
+        0x01859A => (regs.d0, regs.d1) = game.r_01859a(regs.d0, regs.d1, regs.a6),
         0x0185CC => game.r_0185cc(),
         0x0185EC => game.w_ring_tasks(regs),
         0x01865E => {
-            (regs.d5, regs.d6, regs.a5, regs.a6) = game.r_01865e(regs.d4, regs.d5, regs.d6, regs.a5)
+            (regs.d5, regs.d6, regs.a5, regs.a6) = game.r_01865e(regs.d5, regs.d6, regs.a5)
         }
         0x01868A => game.r_01868a(regs),
         0x0186B2 => {
@@ -614,7 +613,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
                 game.r_0186b2(regs.d5, regs.d6, regs.a5)
         }
         0x0186E8 => game.w_ring_radius(regs),
-        0x018712 => game.r_018712(regs.d0, regs.d4, regs.d5, regs.d6, regs.a5),
+        0x018712 => game.r_018712(regs.d0, regs.d5, regs.d6, regs.a5),
         0x018772 => game.r_018772(regs),
         _ => return false,
     }

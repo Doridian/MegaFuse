@@ -129,7 +129,7 @@ impl Game {
     /// `func_001C56`: the objects cleared (their first `CLEARED` bytes),
     /// none running, and the task that runs them (`func_001C96`) made.
     /// Gives back d6 and a6 (the task's index and record).
-    pub fn r_001c56(&mut self, d4: u32, d5: u32, d6: u32) -> (u32, u32) {
+    pub fn r_001c56(&mut self, d6: u32) -> (u32, u32) {
         self.write16(RUNNING, 0);
         for index in 0..u32::from(COUNT) {
             let object = OBJECTS + OBJECT_SIZE * index;
@@ -137,7 +137,7 @@ impl Game {
                 self.write8(object + offset, 0);
             }
         }
-        let (d6, a6) = self.r_0003e8(d4, d5, d6, OBJECT_TASK_PRIORITY, OBJECT_TASK).unwrap_or_else(|left| left);
+        let (d6, a6) = self.r_0003e8(d6, OBJECT_TASK_PRIORITY, OBJECT_TASK).unwrap_or_else(|left| left);
         (d6, a6)
     }
 
@@ -215,7 +215,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x00191C => found(regs, game.r_00191c(regs.a6)),
         0x00192A => found(regs, game.r_00192a(regs.d0)),
         0x001BB4 => (regs.c, regs.unwound) = game.r_001bb4(),
-        0x001C56 => (regs.d6, regs.a6) = game.r_001c56(regs.d4, regs.d5, regs.d6),
+        0x001C56 => (regs.d6, regs.a6) = game.r_001c56(regs.d6),
         0x001C96 => game.r_001c96(regs),
         0x001CA0 => game.r_001ca0(regs),
         _ => return false,

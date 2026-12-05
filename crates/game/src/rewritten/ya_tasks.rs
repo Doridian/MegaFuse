@@ -64,12 +64,12 @@ impl Game {
         self.r_0099a2(r.d4);
         (r.d0, r.d1, r.d6, r.a6) = self.r_0003da();
         (r.d0, r.d1, r.a0) = self.r_000704(r.d0);
-        (r.d6, r.a6) = self.r_001c56(r.d4, r.d5, r.d6);
+        (r.d6, r.a6) = self.r_001c56(r.d6);
         self.r_0002e6();
         let stage = self.read8(STAGE);
         self.write8(STAGE, stage.wrapping_add(1));
         (r.d0, r.d1) = self.r_009966(r.d0, r.d1);
-        self.r_000e3e(r.d1, r.d5, r.d6).put(r);
+        self.r_000e3e(r.d1, r.d6).put(r);
         self.r_000e9e(r);
         if self.restarted.is_some() {
             return;
@@ -89,7 +89,7 @@ impl Game {
         self.write8(BYTE_A94C, 0);
         let flags = self.read8(FLAGS);
         self.write8(FLAGS, flags & 0xD7);
-        (r.d6, r.a6) = self.r_009aca(r.d4, r.d5, r.d6);
+        (r.d6, r.a6) = self.r_009aca(r.d6);
     }
 
     /// `loc_00D074`: the sprite at a5 placed for the task at a6
@@ -107,13 +107,13 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         if self.read8(FLAGS) & 1 == 0 {
-            self.r_00053e(r.d6, BLINK);
+            self.r_00053e(BLINK);
             self.ya_call(r, Game::r_00e2b4);
             return;
         }
         self.write8(r.a5 + SPRITE_FRAME, 0);
         r.d0 = self.r_00e2f2(r.a5, r.a6);
-        self.ya_yield(r, AFTER_E29E);
+        self.ya_yield(AFTER_E29E);
     }
 
     /// `func_011246`, the second of two yields in a row (`func_011150`
@@ -121,7 +121,7 @@ impl Game {
     pub fn r_011246(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        self.ya_yield(r, AFTER_011246);
+        self.ya_yield(AFTER_011246);
     }
 
     /// `func_01127A`, the second of two yields in a row (`func_011150`
@@ -129,7 +129,7 @@ impl Game {
     pub fn r_01127a(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        self.ya_yield(r, AFTER_01127A);
+        self.ya_yield(AFTER_01127A);
     }
 
     /// `func_0118B4`, a task's routine: the sprite at a5 moved up 0x20
@@ -141,7 +141,7 @@ impl Game {
         r.d0 = (r.d0 & 0xFFFF_0000) | u32::from(step);
         let y = self.read16(r.a5 + SPRITE_Y);
         self.write16(r.a5 + SPRITE_Y, y.wrapping_add(step));
-        self.ya_yield(r, AFTER_0118B4);
+        self.ya_yield(AFTER_0118B4);
     }
 
     /// `func_01748E`, a task's routine in the ending: when the pad's
@@ -155,7 +155,7 @@ impl Game {
         }
         self.ya_command_fe(r, 0x40);
         self.ya_fade(r, 4);
-        self.ya_yield(r, AFTER_01748E);
+        self.ya_yield(AFTER_01748E);
     }
 }
 

@@ -139,7 +139,7 @@ impl Game {
         self.r_0013c0(r.d0, r.a5);
         self.write8(r.a6 + TASK_COUNT_2, 1);
         self.write8(r.a6 + TASK_1A, 3);
-        self.r_00053e(r.d6, ROUTINE_CB7E);
+        self.r_00053e(ROUTINE_CB7E);
         self.r_00cb7e(r);
     }
 
@@ -157,7 +157,7 @@ impl Game {
         self.write8(r.a6 + TASK_COUNT_2, 6);
         if self.l_take_one(r.a6 + TASK_1A) == 1 {
             self.write16(r.a6 + TASK_COUNT, 0x0400);
-            self.r_00053e(r.d6, ROUTINE_CB4A);
+            self.r_00053e(ROUTINE_CB4A);
         }
         let direction = self.read8(r.a6 + TASK_1B);
         self.write8(HANDED, direction);
@@ -203,7 +203,7 @@ impl Game {
         if was != 1 {
             return self.r_00cc5e(r);
         }
-        self.r_00053e(r.d6, ROUTINE_CC20);
+        self.r_00053e(ROUTINE_CC20);
         self.write8(r.a6 + TASK_COUNT, 0x20);
         r.c = false;
         self.r_00cc20(r);
@@ -217,7 +217,7 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         if self.l_take_one(r.a6 + TASK_COUNT) == 1 {
-            self.r_00053e(r.d6, ROUTINE_CC5E);
+            self.r_00053e(ROUTINE_CC5E);
         }
         self.write8(VELOCITY_X_FRACTION, 0);
         self.write8(VELOCITY_Y_FRACTION, 0);
@@ -248,7 +248,7 @@ impl Game {
         r.d0 = self.r_001aca(r.d0, r.a6);
         let up = (r.d0 as u8 as i8) < 0;
         if !up {
-            r.d6 = self.r_00121a(r.d5, r.d6);
+            r.d6 = self.r_00121a(r.d6);
             return;
         }
         let frame = if self.read8(BYTE_80D8) & 0x04 != 0 { 0x3F } else { 0x3E };
@@ -288,7 +288,7 @@ impl Game {
         }
         self.write8(r.a6 + TASK_COUNT, 0x20);
         self.write8(r.a6 + TASK_COUNT_2, 3);
-        self.r_00053e(r.d6, ROUTINE_CD18);
+        self.r_00053e(ROUTINE_CD18);
         r.d0 = self.r_001b7e(r.a5, r.a6);
         r.d0 = low_byte(r.d0, 0x4B);
         self.r_0013c0(r.d0, r.a5);
@@ -308,7 +308,7 @@ impl Game {
             let left = self.read8(r.a6 + TASK_COUNT_2);
             self.write8(HANDED, left);
             if left == 0 {
-                self.r_00053e(r.d6, ROUTINE_CDB2);
+                self.r_00053e(ROUTINE_CDB2);
             }
             self.l_take_one(r.a6 + TASK_COUNT_2);
             self.r_00153a(r.a6);
@@ -347,7 +347,7 @@ impl Game {
         if r.c {
             self.write8(r.a6 + TASK_COUNT, 0);
             self.write8(r.a5 + SPRITE_FRAME, 0);
-            self.r_00053e(r.d6, ROUTINE_CCEA);
+            self.r_00053e(ROUTINE_CCEA);
         }
     }
 
@@ -367,7 +367,7 @@ impl Game {
             return;
         }
         self.write8(r.a6 + TASK_COUNT, 0x40);
-        self.r_00053e(r.d6, ROUTINE_CE58);
+        self.r_00053e(ROUTINE_CE58);
         (r.d0, r.d1, r.a0) = self.r_00ced8(r.d1);
         r.d0 = self.r_001550(r.d0, r.a6);
         r.d0 = self.r_001b7e(r.a5, r.a6);
@@ -398,12 +398,12 @@ impl Game {
         if self.l_take_one(r.a6 + TASK_COUNT) == 1 {
             r.d0 = low_byte(r.d0, 0x4D);
             self.r_0013c0(r.d0, r.a5);
-            self.r_00053e(r.d6, ROUTINE_CE9C);
+            self.r_00053e(ROUTINE_CE9C);
             self.write32(r.a6 + TASK_ANIM, LANDED_ANIM);
             self.write8(r.a6 + TASK_TIMER, 0);
             self.write8(r.a6 + TASK_STEP, 0);
             let (sprite, task) = (Slot { index: r.d5, addr: r.a5 }, Slot { index: r.d6, addr: r.a6 });
-            (r.d0, r.d2) = self.r_00cf42(r.d1, r.d2, r.d4, sprite, task);
+            (r.d0, r.d2) = self.r_00cf42(r.d2, r.d4, sprite, task);
         }
         self.write16(VELOCITY_Y, 0x0400);
         (r.d0, r.d1) = self.r_001aa2(r.d0, r.d1, r.a6);
@@ -418,7 +418,7 @@ impl Game {
         r.unwound = false;
         (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
         if r.c {
-            r.d6 = self.r_00121a(r.d5, r.d6);
+            r.d6 = self.r_00121a(r.d6);
         } else {
             r.d0 = self.r_001b7e(r.a5, r.a6);
         }
@@ -432,7 +432,7 @@ impl Game {
         r.unwound = false;
         let was = self.l_take_one(r.a6 + TASK_COUNT);
         if was == 1 {
-            r.d6 = self.r_00121a(r.d5, r.d6);
+            r.d6 = self.r_00121a(r.d6);
             return;
         }
         let left = was.wrapping_sub(1);
@@ -500,7 +500,7 @@ impl Game {
     /// The task is `task` (d6, a6); d1, d2 and d4 and the sprite record
     /// (d5, a5) go on to the record's and the object's routines.  Gives
     /// back d0 and d2 as it leaves them.
-    pub fn r_00cf42(&mut self, _d1: u32, d2: u32, d4: u32, sprite: Slot, task: Slot) -> (u32, u32) {
+    pub fn r_00cf42(&mut self, d2: u32, d4: u32, sprite: Slot, task: Slot) -> (u32, u32) {
         let d0 = self.r_0015f8(task.addr);
         let mut a0 = self.r_00167a();
         let byte = self.read8(a0);
@@ -512,7 +512,7 @@ impl Game {
         if byte == 2 {
             (d0, a0) = self.r_00168c(d0);
             self.r_001278();
-            self.r_0052f0(d0);
+            self.r_0052f0();
         }
         let d2 = self.r_0066fe(d0, d2);
         let object = self.r_00191c(task.addr);
@@ -551,7 +551,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x00CED8 => (regs.d0, regs.d1, regs.a0) = game.r_00ced8(regs.d1),
         0x00CF42 => {
             let (sprite, task) = (Slot { index: regs.d5, addr: regs.a5 }, Slot { index: regs.d6, addr: regs.a6 });
-            (regs.d0, regs.d2) = game.r_00cf42(regs.d1, regs.d2, regs.d4, sprite, task)
+            (regs.d0, regs.d2) = game.r_00cf42(regs.d2, regs.d4, sprite, task)
         }
         _ => return false,
     }

@@ -178,7 +178,7 @@ impl Game {
         self.write8(task + TIMER, 1);
         self.write8(task + CELL_ROW, 1);
         self.write8(task + CELLS_LEFT, 1);
-        self.r_00053e(regs.d6, WALK);
+        self.r_00053e(WALK);
         self.r_00b21a(regs);
     }
 
@@ -213,7 +213,7 @@ impl Game {
             let way = self.read8(word_at(PATH, regs.d0));
             regs.d1 = low_byte(regs.d1, way);
             if (way as i8) < 0 {
-                regs.d6 = self.r_000560(regs.d5, regs.d6);
+                regs.d6 = self.r_000560(regs.d6);
                 return;
             }
             self.write8(task + WAY, way);
@@ -226,7 +226,7 @@ impl Game {
         let cell = self.read16(task + CELL);
         self.write16(CELL_X, cell);
         let r = &mut *regs;
-        (r.d0, r.d5, r.d6, r.a0, r.a5, r.a6) = self.r_00b3bc(r.d0, r.d4, r.d5, r.d6, r.a5, r.a6);
+        (r.d0, r.d5, r.d6, r.a0, r.a5, r.a6) = self.r_00b3bc(r.d0, r.d5, r.d6, r.a5, r.a6);
         let task = regs.a6;
         let way = self.read8(task + WAY);
         regs.d0 = low_word(regs.d0, way as i8 as u16);
@@ -280,7 +280,7 @@ impl Game {
         regs.d0 = low_byte(regs.d0, 0x29);
         self.r_0034b6(regs.d0);
         self.write8(task + TIMER, 0x80);
-        self.r_00053e(regs.d6, FALLEN);
+        self.r_00053e(FALLEN);
         self.r_00b300(regs);
     }
 
@@ -312,7 +312,7 @@ impl Game {
     /// `MODE_ENDED` is set, `func_00A51A` with 4, and 0xFE to the Z80
     /// (d1 0x10).  Gives back d0, d1 and a1.
     pub fn r_00b312(&mut self, d6: u32) -> (u32, u32, u32) {
-        self.r_00053e(d6, LAST);
+        self.r_00053e(LAST);
         let mode = self.read8(MODE);
         self.write8(MODE, mode | MODE_ENDED);
         let (d0, a1) = self.r_00a51a(4, d6);
@@ -359,7 +359,7 @@ impl Game {
         regs.d0 = low_byte(regs.d0, 0x29);
         self.r_0034b6(regs.d0);
         self.write8(task + TIMER, 0x80);
-        self.r_00053e(regs.d6, DROPPED);
+        self.r_00053e(DROPPED);
         let (stopped, carry) = self.read8(STOPPED).overflowing_add(1);
         self.write8(STOPPED, stopped);
         regs.x = carry;
@@ -382,7 +382,7 @@ impl Game {
     /// caller's task (a6) has 1 frame left.  Gives back d0, d5, d6,
     /// a0 (the cell's address), a5, a6.
     /// No script runs it (checked by reading).
-    pub fn r_00b3bc(&mut self, d0: u32, _d4: u32, d5: u32, d6: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32) {
+    pub fn r_00b3bc(&mut self, d0: u32, d5: u32, d6: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32) {
         let cell_at = self.r_00167a();
         let cell = self.read8(cell_at);
         let d0 = low_byte(d0, cell);
@@ -428,7 +428,7 @@ impl Game {
         regs.d0 = low_byte(regs.d0, 0x2D);
         self.r_0034b6(regs.d0);
         // the borrow of the count (none) goes in as X
-        regs.d6 = self.r_00121a(regs.d5, regs.d6);
+        regs.d6 = self.r_00121a(regs.d6);
         self.r_00167a();
         let r = &mut *regs;
         r.d2 = self.r_0066fe(r.d0, r.d2);
@@ -449,7 +449,7 @@ impl Game {
         (r.d0, r.d1, r.a0, r.a6) = self.r_0101c0(low_word(r.d0, at), r.d1, other, task);
         self.write16(ROW, row);
         self.write8(COLUMN, column);
-        self.r_0052f0(regs.d0);
+        self.r_0052f0();
     }
 }
 
@@ -483,7 +483,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x00B39E => game.r_00b39e(regs),
         0x00B3BC => {
             (regs.d0, regs.d5, regs.d6, regs.a0, regs.a5, regs.a6) =
-                game.r_00b3bc(regs.d0, regs.d4, regs.d5, regs.d6, regs.a5, regs.a6)
+                game.r_00b3bc(regs.d0, regs.d5, regs.d6, regs.a5, regs.a6)
         }
         0x00B414 => game.r_00b414(regs),
         _ => return false,

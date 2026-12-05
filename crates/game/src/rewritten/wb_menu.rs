@@ -107,7 +107,7 @@ impl Game {
         self.write16(POSITION_Y, FIRST_Y);
         self.write16(V_VALUE, FIRST_Y);
         r.d0 = self.wb_scroll(r.d0);
-        let c = self.r_01052e(r.d5);
+        let c = self.r_01052e();
         (r.d0, r.d1, r.d6, r.a0, r.a6) = (c.d0, c.d1, c.task_index, c.a0, c.task);
         self.r_0104ae(PAGE_0_TASK, r);
     }
@@ -123,7 +123,7 @@ impl Game {
     pub fn r_0104ae(&mut self, routine: u32, r: &mut Regs) {
         r.d0 = PAGE_TASK_PRIORITY;
         r.a0 = routine;
-        (r.d6, r.a6) = self.r_000404(r.d0, r.d5, r.d6, r.a0).unwrap_or_else(|left| left);
+        (r.d6, r.a6) = self.r_000404(r.d0, r.d6, r.a0).unwrap_or_else(|left| left);
         self.write8(BYTE_AD40, 0);
         self.write8(DIRECTION, NO_SLIDE);
         self.write16(POSITION_X, 0);
@@ -139,7 +139,7 @@ impl Game {
         }
         r.d0 = low_byte(r.d0, MENU_SOUND);
         self.r_0034b6(r.d0);
-        (r.d6, r.a6) = self.r_0003e8(r.d4, r.d5, r.d6, SCROLL_TASK_PRIORITY, SCROLL_TASK).unwrap_or_else(|left| left);
+        (r.d6, r.a6) = self.r_0003e8(r.d6, SCROLL_TASK_PRIORITY, SCROLL_TASK).unwrap_or_else(|left| left);
         self.write8(FAST_ALWAYS, 0);
         self.write8(CHANGING, 0);
         self.r_011a82();
@@ -148,7 +148,7 @@ impl Game {
             return;
         }
         self.p_row_up(r);
-        (r.d5, r.d6, r.a5, r.a6) = self.r_01091c(r.d4, r.d5, r.d6, r.a5);
+        (r.d5, r.d6, r.a5, r.a6) = self.r_01091c(r.d5, r.d6, r.a5);
         (r.d0, r.a1) = self.r_00a506(FADE_SPEED, r.d6);
     }
 
@@ -162,7 +162,7 @@ impl Game {
         r.unwound = false;
         let settings = self.read8(SETTINGS);
         self.write8(SETTINGS, settings & BY_SIDE);
-        let c = self.r_01052e(r.d5);
+        let c = self.r_01052e();
         (r.d0, r.d1, r.d6, r.a0, r.a6) = (c.d0, c.d1, c.task_index, c.a0, c.task);
         self.r_010b74();
         self.write8(SLIDES, 1);
@@ -217,7 +217,7 @@ impl Game {
     /// registers.
     pub fn r_011a9c(&mut self, direction: u8, r: &mut Regs) {
         r.d0 = low_byte(r.d0, direction);
-        self.r_011aa4(r.d0, r.d6, r.a6);
+        self.r_011aa4(r.d0, r.a6);
         self.r_010578(r);
     }
 }

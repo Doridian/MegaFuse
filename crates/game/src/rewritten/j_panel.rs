@@ -384,7 +384,7 @@ impl Game {
         if self.read8(MODE) & MODE_0 == 0 {
             if self.read8(CLOCK_MINUTES) == 0 {
                 let (sprite, task) = (left.sprite, left.task);
-                let (d0, d5, d6, a5, a6) = self.r_00adf2(left.d0, d4, sprite.index, task.index, sprite.addr, task.addr);
+                let (d0, d5, d6, a5, a6) = self.r_00adf2(left.d0, sprite.index, task.index, sprite.addr, task.addr);
                 (left.d0, left.sprite, left.task) = (d0, Slot { index: d5, addr: a5 }, Slot { index: d6, addr: a6 });
             }
         } else if self.read8(CLOCK_TENTHS) == 0 && self.read8(CLOCK_SECONDS) == 1 && self.read8(CLOCK_MINUTES) == 1 {
@@ -479,7 +479,7 @@ impl Game {
     /// `LARGE_X`, `LARGE_Y`; at 59 seconds a sound first
     /// (`LAST_MINUTE_SOUND`).  Gives back d0, d5, a5 (the last record's
     /// index and address), d6 and a6 (the task's).
-    pub fn r_00adf2(&mut self, d0: u32, _d4: u32, d5: u32, d6: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32) {
+    pub fn r_00adf2(&mut self, d0: u32, d5: u32, d6: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32) {
         if self.read8(LARGE_CLOCK_MADE) != 0 || self.read8(MODE) & MODE_7 != 0 {
             return (d0, d5, d6, a5, a6);
         }
@@ -565,7 +565,7 @@ impl Game {
         if self.read8(MODE) & MODE_0 != 0 {
             return self.j_marks(d0, d1, d4, sprite, task.addr);
         }
-        let (d5, d6, a6) = (sprite.index, task.index, task.addr);
+        let (d6, a6) = (task.index, task.addr);
         self.write16(DRAW_AT, STEP_COUNT_AT);
         let count = self.read8(STEP_COUNT).min(STEP_COUNT_TOP);
         let mut d0 = self.r_00adc0(low_byte(d0, count));
@@ -633,7 +633,7 @@ impl Game {
         if self.read8(MARKS_OTHER) == 0 {
             self.write8(MARKS_OTHER, 0xFF);
             if self.read8(MODE) & MODE_7 == 0 {
-                let (index, task) = self.r_0003e8(d4, d5, d6, AF26_TASK_PRIORITY, AF26_TASK).unwrap_or_else(|left| left);
+                let (index, task) = self.r_0003e8(d6, AF26_TASK_PRIORITY, AF26_TASK).unwrap_or_else(|left| left);
                 (d6, a6) = (index, task);
                 self.write8(a6 + AF26_TASK_FIELD, AF26_TASK_VALUE);
             }
@@ -748,7 +748,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x00ADCA => game.r_00adca(regs.d0),
         0x00ADF2 => {
             (regs.d0, regs.d5, regs.d6, regs.a5, regs.a6) =
-                game.r_00adf2(regs.d0, regs.d4, regs.d5, regs.d6, regs.a5, regs.a6)
+                game.r_00adf2(regs.d0, regs.d5, regs.d6, regs.a5, regs.a6)
         }
         0x00AE6E => game.r_00ae6e(regs),
         0x00AEFA => {

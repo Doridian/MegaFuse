@@ -225,7 +225,7 @@ impl Game {
         let lift = self.read8(regs.a6 + FADE_LIFT);
         let lift = self.j_count_down(regs.a6 + FADE_LIFT, lift);
         if lift & 0x80 != 0 {
-            self.j_fade_end(regs);
+            self.j_fade_end();
         }
     }
 
@@ -238,7 +238,7 @@ impl Game {
         }
         let at = regs.a6 + FADE_LIFT;
         if self.j_count_up(at) >= LIFT_STEPS {
-            self.j_fade_end(regs);
+            self.j_fade_end();
         }
     }
 
@@ -266,7 +266,7 @@ impl Game {
         self.r_0002da();
         let at = regs.a6 + FADE_LEVEL;
         if self.j_count_up(at) > FULL {
-            self.j_fade_end(regs);
+            self.j_fade_end();
         }
     }
 
@@ -291,7 +291,7 @@ impl Game {
         let level = self.j_count_down(regs.a6 + FADE_LEVEL, level);
         if level & 0x80 != 0 {
             self.r_0002e0();
-            self.j_fade_end(regs);
+            self.j_fade_end();
         }
     }
 
@@ -306,7 +306,7 @@ impl Game {
         self.write8(LINES_LEFT, speed);
         let d0 = u32::from(FADE_PRIORITY);
         // func_000404 reads neither d4 nor d5
-        let (d6, task) = self.r_000404(d0, 0, d6, routine).unwrap_or_else(|left| left);
+        let (d6, task) = self.r_000404(d0, d6, routine).unwrap_or_else(|left| left);
         self.r_00aae2(COLOURS, SAVED);
         let speed = self.read8(LINES_LEFT);
         self.write8(task + FADE_SPEED, speed);
@@ -346,8 +346,8 @@ impl Game {
     /// `func_00A738` (where a fade ends; the end of a task's routine):
     /// the task (index `d6`) yields (`func_000522`) and goes on in
     /// `func_00A73C`.
-    pub fn r_00a738(&mut self, d6: u32) {
-        self.r_000522(d6, FADE_END_1);
+    pub fn r_00a738(&mut self) {
+        self.r_000522(FADE_END_1);
     }
 
     /// `func_00A73C` (a task's routine, a fade's end, the frame after):
@@ -355,7 +355,7 @@ impl Game {
     /// in `func_00A744`.
     pub fn r_00a73c(&mut self, regs: &mut Regs) {
         self.write8(regs.a6 + TASK_FLAG, 0);
-        self.r_000522(regs.d6, FADE_END_2);
+        self.r_000522(FADE_END_2);
     }
 
     /// `func_00A744` (a task's routine, a fade's end, the frame after
@@ -367,7 +367,7 @@ impl Game {
         regs.a1 = COLOURS;
         self.r_00aae2(SAVED, COLOURS);
         self.write8(OBJECTS_STOPPED, 0);
-        regs.d6 = self.r_000560(regs.d5, regs.d6);
+        regs.d6 = self.r_000560(regs.d6);
     }
 
     /// `func_00A75C`: `func_00A784` on the lines of fade task `task`.
@@ -473,7 +473,7 @@ impl Game {
                 return;
             }
         }
-        self.r_000522(regs.d6, STEP_END);
+        self.r_000522(STEP_END);
     }
 
     /// `func_00A904`: each line of fade task `task` (`FADE_LINES`) of
@@ -535,12 +535,12 @@ impl Game {
     /// `list` (`func_00AA52`), from its start, next frame.  d6 and a6
     /// are kept.  Gives back d0 (the task's index), a0 (the colour's
     /// address).
-    pub fn r_00aa00(&mut self, d4: u32, d5: u32, d6: u32, list: u32) -> (u32, u32) {
+    pub fn r_00aa00(&mut self, d6: u32, list: u32) -> (u32, u32) {
         self.write32(CYCLE_LIST, list);
         let colour = self.read8(CYCLE_COLOUR);
         self.write8(CYCLE_INDEX_LOW, colour);
         self.write8(CYCLE_INDEX, 0);
-        let (index, task) = self.r_0003e8(d4, d5, d6, FADE_PRIORITY, CYCLE_TASK).unwrap_or_else(|left| left);
+        let (index, task) = self.r_0003e8(d6, FADE_PRIORITY, CYCLE_TASK).unwrap_or_else(|left| left);
         let list = self.read32(CYCLE_LIST);
         self.write32(task + CYCLE_TASK_LIST, list);
         self.write8(task + CYCLE_TASK_AT, 0);
@@ -600,13 +600,13 @@ impl Game {
             }
         }
         self.write8(task + TASK_FLAG, 0);
-        self.r_000522(regs.d6, CYCLE_END_TASK);
+        self.r_000522(CYCLE_END_TASK);
     }
 
     /// `func_00AAC0` (a task's routine): the task ends (`func_000560`).
     /// Gives back d6, X and C.
     pub fn r_00aac0(&mut self, regs: &mut Regs) {
-        regs.d6 = self.r_000560(regs.d5, regs.d6);
+        regs.d6 = self.r_000560(regs.d6);
     }
 
     /// `func_00AAC4`: fade task a6's lines are `LINES_DEFAULT`.  Gives
@@ -680,9 +680,8 @@ impl Game {
     }
 
     /// A fade ends (`func_00A738`, the end of the task's routine).
-    fn j_fade_end(&mut self, regs: &mut Regs) {
-        let r = &mut *regs;
-        self.r_00a738(r.d6);
+    fn j_fade_end(&mut self) {
+        self.r_00a738();
     }
 }
 
@@ -733,7 +732,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
             }
         }
         0x00A738 => {
-            game.r_00a738(regs.d6)
+            game.r_00a738()
         }
         0x00A73C => game.r_00a73c(regs),
         0x00A744 => game.r_00a744(regs),
@@ -746,7 +745,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x00A904 => game.r_00a904(regs.a6),
         0x00A952 => (regs.a0, regs.a1) = game.r_00a952(regs.a0, regs.a1),
         0x00AA00 => {
-            (regs.d0, regs.a0) = game.r_00aa00(regs.d4, regs.d5, regs.d6, regs.a0)
+            (regs.d0, regs.a0) = game.r_00aa00(regs.d6, regs.a0)
         }
         0x00AA52 => game.r_00aa52(regs),
         0x00AAC0 => game.r_00aac0(regs),

@@ -171,19 +171,19 @@ impl Game {
     }
 
     /// `func_00053E`: `routine` the running task's routine.
-    fn z_next(&mut self, r: &mut Regs, routine: u32) {
-        self.r_00053e(r.d6, routine);
+    fn z_next(&mut self, routine: u32) {
+        self.r_00053e(routine);
     }
 
     /// `func_01A8CA`: the running task's sprite record freed and the
     /// task ended.
     fn z_end(&mut self, r: &mut Regs) {
-        r.d6 = self.r_01a8ca(r.d5, r.d6);
+        r.d6 = self.r_01a8ca(r.d6);
     }
 
     /// `func_000560`: the running task ends.
     fn z_end_task(&mut self, r: &mut Regs) {
-        r.d6 = self.r_000560(r.d5, r.d6);
+        r.d6 = self.r_000560(r.d6);
     }
 
     /// `func_008664` with the registers: d0's low word from it.
@@ -200,7 +200,7 @@ impl Game {
 
     /// `func_0003E8`: a task running `routine`.
     fn z_task(&mut self, r: &mut Regs, priority: u8, routine: u32) {
-        (r.d6, r.a6) = self.r_0003e8(r.d4, r.d5, r.d6, priority, routine).unwrap_or_else(|left| left);
+        (r.d6, r.a6) = self.r_0003e8(r.d6, priority, routine).unwrap_or_else(|left| left);
     }
 
     /// The new sprite-task placed (`func_01B684`) at `x`, `y`, with
@@ -237,12 +237,12 @@ impl Game {
     /// A point on the swing: d1 the radius of step `step` (the step
     /// sign-extended in d1's low word first), d0 `angle`, then `sine`
     /// (`func_017770` or `func_01776C`).  Gives back d0's low byte.
-    fn z_swing(&mut self, r: &mut Regs, angle: u8, step: u8, sine: fn(&mut Self, u32, u32, u32) -> u32) -> u8 {
+    fn z_swing(&mut self, r: &mut Regs, angle: u8, step: u8, sine: fn(&mut Self, u32, u32) -> u32) -> u8 {
         r.d1 = ext(r.d1, step);
         let radius = self.read8(RADII.wrapping_add(step as i8 as u32));
         r.d1 = low_byte(r.d1, radius);
         r.d0 = low_byte(r.d0, angle);
-        r.d0 = sine(self, r.d0, r.d1, r.d3);
+        r.d0 = sine(self, r.d0, r.d1);
         r.d0 as u8
     }
 
@@ -277,7 +277,7 @@ impl Game {
             return;
         }
         self.r_000890();
-        self.z_next(r, R_01B122);
+        self.z_next(R_01B122);
         if self.z_load(r, LIST_1B714) {
             return;
         }
@@ -321,7 +321,7 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         self.z_animate(r);
-        for (field, sine, offset) in [(SPRITE_X_LOW, Self::r_017770 as fn(&mut Self, u32, u32, u32) -> u32, 0u8), (SPRITE_Y_LOW, Self::r_01776c, 0x30)] {
+        for (field, sine, offset) in [(SPRITE_X_LOW, Self::r_017770 as fn(&mut Self, u32, u32) -> u32, 0u8), (SPRITE_Y_LOW, Self::r_01776c, 0x30)] {
             let index = self.read8(r.a6 + TASK_COUNT);
             r.d1 = ext(r.d1, index);
             let angle = self.read8(ANGLES.wrapping_add(index as i8 as u32));
@@ -355,7 +355,7 @@ impl Game {
         r.d0 = 6;
         (r.d0, r.a1) =
             self.r_00a52e(r.d0 as u8, r.d6);
-        self.z_next(r, R_01B1F2);
+        self.z_next(R_01B1F2);
     }
 
     /// `func_01B1F2`, a task's routine: once the fade is over (`STOPPED`
@@ -405,7 +405,7 @@ impl Game {
         if self.read8(r.a6 + FADE_RUNNING) != 0 {
             return;
         }
-        self.z_next(r, R_01B294);
+        self.z_next(R_01B294);
         self.write8(r.a6 + TASK_COUNT, 0);
     }
 
@@ -419,7 +419,7 @@ impl Game {
         if !self.z_count(r, TASK_COUNT, 0x3C) {
             return;
         }
-        self.z_next(r, R_01B2C2);
+        self.z_next(R_01B2C2);
         self.write32(r.a6 + TASK_ANIM, ANIM_DC2D8);
         self.write8(r.a6 + TASK_TIMER, 0);
         self.write8(r.a6 + TASK_STEP, 0);
@@ -441,7 +441,7 @@ impl Game {
             return;
         }
         self.write8(ONCE_AECF, 1);
-        self.z_next(r, R_01B318);
+        self.z_next(R_01B318);
         self.write8(r.a6 + TASK_COUNT, 0);
         if self.z_load(r, LIST_1B73C) {
             return;
@@ -496,7 +496,7 @@ impl Game {
             return;
         }
         self.r_000890();
-        self.z_next(r, R_01B3CC);
+        self.z_next(R_01B3CC);
         self.write8(r.a6 + TASK_COUNT, 0);
     }
 
@@ -514,7 +514,7 @@ impl Game {
         }
         self.r_0094b2();
         self.r_01b6b4();
-        (r.d6, r.a6) = self.r_01b6b6(r.d4, r.d5, r.d6);
+        (r.d6, r.a6) = self.r_01b6b6(r.d6);
     }
 
     /// `func_01B3FE`, a task's routine: its animation only.
@@ -544,7 +544,7 @@ impl Game {
             self.write8(BYTE_AE6A, b);
             return;
         }
-        self.z_next(r, R_01B43C);
+        self.z_next(R_01B43C);
         self.write8(BYTE_AEC9, 0);
     }
 
@@ -592,7 +592,7 @@ impl Game {
         let y = self.read8(r.a5 + SPRITE_Y_LOW);
         r.d0 = low_byte(r.d0, y);
         if y == 0x7C {
-            self.z_next(r, R_01B4E0);
+            self.z_next(R_01B4E0);
         }
     }
 
@@ -605,7 +605,7 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         self.z_animate(r);
-        self.z_next(r, R_01B3FE);
+        self.z_next(R_01B3FE);
         self.write8(WATCH_AECB, 0);
         self.write8(INDEX_AECC, 0);
         loop {
@@ -663,7 +663,7 @@ impl Game {
         if index != chosen {
             return;
         }
-        self.z_next(r, R_01B5F8);
+        self.z_next(R_01B5F8);
         self.write8(r.a6 + TASK_COUNT, 0);
     }
 
@@ -714,7 +714,7 @@ impl Game {
         }
         self.z_end_task(r);
         self.r_01b6b4();
-        (r.d6, r.a6) = self.r_01b6b6(r.d4, r.d5, r.d6);
+        (r.d6, r.a6) = self.r_01b6b6(r.d6);
         self.write8(BYTE_AEC8, 0);
     }
 
@@ -744,8 +744,8 @@ impl Game {
 
     /// `func_01B6B6`: a task `func_01B404`, `BYTE_AECA` 2 and
     /// `BYTE_AEC9` 0x31.  Gives back d6 and a6 (the task's).
-    pub fn r_01b6b6(&mut self, d4: u32, d5: u32, d6: u32) -> (u32, u32) {
-        let (d6, a6) = self.r_0003e8(d4, d5, d6, 0x32, R_01B404).unwrap_or_else(|left| left);
+    pub fn r_01b6b6(&mut self, d6: u32) -> (u32, u32) {
+        let (d6, a6) = self.r_0003e8(d6, 0x32, R_01B404).unwrap_or_else(|left| left);
         self.write8(BYTE_AECA, 2);
         self.write8(BYTE_AEC9, 0x31);
         (d6, a6)
@@ -785,7 +785,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x01B664 => game.r_01b664(regs),
         0x01B684 => regs.d0 = game.r_01b684(regs.a5, regs.a6),
         0x01B6B4 => game.r_01b6b4(),
-        0x01B6B6 => (regs.d6, regs.a6) = game.r_01b6b6(regs.d4, regs.d5, regs.d6),
+        0x01B6B6 => (regs.d6, regs.a6) = game.r_01b6b6(regs.d6),
         _ => return false,
     }
     true

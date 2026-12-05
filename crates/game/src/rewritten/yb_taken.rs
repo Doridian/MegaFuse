@@ -126,7 +126,7 @@ impl Game {
         self.y_start_task(r, 0x28, TASK_1966A);
         let all;
         (r.d0, all) = self.r_017952(r.d0);
-        self.yb_yield(r, if all { ALL_SET } else { AFTER_LOAD });
+        self.yb_yield(if all { ALL_SET } else { AFTER_LOAD });
     }
 
     /// `func_018DCE`: `func_001BB4` (the task may stop there); unless
@@ -204,7 +204,7 @@ impl Game {
         self.write16(r.a6 + WAIT, 0x20);
         r.d0 = low_byte(r.d0, 0x32);
         self.r_0007d2(r.d0);
-        self.yb_yield(r, AFTER_RISE);
+        self.yb_yield(AFTER_RISE);
     }
 
     /// `func_018E9E`, each frame of the wait: the sprite's frame 0;
@@ -216,7 +216,7 @@ impl Game {
         if self.yb_waiting(r) {
             return;
         }
-        self.yb_yield(r, AFTER_PAUSE);
+        self.yb_yield(AFTER_PAUSE);
     }
 
     /// `func_018EAE`, each frame: the sprite up by `STEPS` / 8 (one
@@ -245,7 +245,7 @@ impl Game {
     /// `func_01900E` with the registers (`x_tasks.rs`): a task left
     /// where the running one is, every fifth call.
     fn yb_trail(&mut self, r: &mut Regs) {
-        (r.d5, r.d6, r.a5, r.a6) = self.r_01900e(r.d4, r.d5, r.d6, r.a5, r.a6);
+        (r.d5, r.d6, r.a5, r.a6) = self.r_01900e(r.d5, r.d6, r.a5, r.a6);
     }
 
     /// `func_018EEE`, each frame of the wait: the sprite's frame 0;
@@ -258,7 +258,7 @@ impl Game {
             return;
         }
         self.y_sound(r, 0x74);
-        self.yb_yield(r, TURNING);
+        self.yb_yield(TURNING);
     }
 
     /// `func_018F06`, each frame: `RISE` up (to 0xFF), the angle back
@@ -297,14 +297,14 @@ impl Game {
         self.yb_trail(r);
         r.d0 = low_byte(r.d0, self.read8(r.a6 + TASK_ANGLE));
         r.d1 = low_byte(r.d1, self.read8(r.a6 + TASK_RADIUS));
-        r.d0 = self.r_017770(r.d0, r.d1, r.d3);
+        r.d0 = self.r_017770(r.d0, r.d1);
         self.write8(r.a6 + TASK_X, r.d0 as u8);
         r.d5 = low_byte(r.d5, self.read8(SLOT_INDEX));
         r.a5 = self.read32(SLOT_ADDR);
         self.write8(r.a5 + SPRITE_X_LOW, r.d0 as u8);
         r.d0 = low_byte(r.d0, self.read8(r.a6 + TASK_ANGLE));
         r.d1 = low_byte(r.d1, self.read8(r.a6 + TASK_RADIUS));
-        r.d0 = self.r_01776c(r.d0, r.d1, r.d3);
+        r.d0 = self.r_01776c(r.d0, r.d1);
         let y = (r.d0 as u8).wrapping_add(8);
         r.d0 = low_byte(r.d0, y);
         self.write8(r.a6 + TASK_Y, y);
@@ -357,7 +357,7 @@ impl Game {
         let limit = self.read8(LIMIT);
         self.write8(LIMIT, limit.wrapping_add(1));
         self.y_fade(r, 4);
-        self.yb_yield(r, AFTER_FADE);
+        self.yb_yield(AFTER_FADE);
     }
 }
 

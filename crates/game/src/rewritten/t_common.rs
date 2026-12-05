@@ -152,14 +152,14 @@ impl Game {
     /// `func_0003E8`: a task running `routine`, no sprite (d6, a6 then
     /// its; C: none).
     pub(super) fn t_make_bare_task(&mut self, r: &mut Regs, priority: u8, routine: u32) {
-        let made = self.r_0003e8(r.d4, r.d5, r.d6, priority, routine);
+        let made = self.r_0003e8(r.d6, priority, routine);
         r.c = made.is_err();
         (r.d6, r.a6) = made.unwrap_or_else(|left| left);
     }
 
     /// `func_00053E`: the running task's routine from now on.
-    pub(super) fn t_next_task(&mut self, r: &mut Regs, routine: u32) {
-        self.r_00053e(r.d6, routine);
+    pub(super) fn t_next_task(&mut self, routine: u32) {
+        self.r_00053e(routine);
     }
 
     /// d4, a4 back to the object running.
@@ -204,12 +204,12 @@ impl Game {
 
     /// `func_00121A`: the task ends, its sprite record freed.
     pub(super) fn t_task_end(&mut self, r: &mut Regs) {
-        r.d6 = self.r_00121a(r.d5, r.d6);
+        r.d6 = self.r_00121a(r.d6);
     }
 
     /// `func_000560`: the task ends.
     pub(super) fn t_task_end_bare(&mut self, r: &mut Regs) {
-        r.d6 = self.r_000560(r.d5, r.d6);
+        r.d6 = self.r_000560(r.d6);
     }
 
     /// `func_001A88`: the task moved by the velocity's x.

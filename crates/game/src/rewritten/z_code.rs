@@ -251,7 +251,7 @@ impl Game {
         } else if pressed & 0x10 != 0 {
             r.d0 = 4;
             (r.d0, r.a1) = self.r_00a51a(r.d0 as u8, r.d6);
-            self.r_00053e(r.d6, R_01C016);
+            self.r_00053e(R_01C016);
         } else if pressed & 0xE0 != 0 {
             self.z_check(r);
         }
@@ -289,13 +289,13 @@ impl Game {
             self.write8(RESULT_956C, 1);
             self.write8(RETRY, 0);
             self.write8(RESULT_956D, 0);
-            self.r_00053e(r.d6, R_01C0D8);
+            self.r_00053e(R_01C0D8);
             self.r_000890();
             return;
         }
         r.d0 = low_byte(r.d0, SOUND_REFUSED);
         self.r_0034b6(r.d0);
-        self.r_00053e(r.d6, R_01BFC2);
+        self.r_00053e(R_01BFC2);
         self.r_000890();
         self.write8(RESULT_956C, 0);
         self.write8(RETRY, 0);
@@ -365,7 +365,7 @@ impl Game {
         if self.read8(RETRY) == 0 {
             return;
         }
-        self.r_00053e(r.d6, R_01BD36);
+        self.r_00053e(R_01BD36);
         r.d0 = u32::from(CURSOR_DEPTH);
         (r.d5, r.a5) = self.r_000796(r.d0).unwrap_or((r.d5, r.a5));
         self.write8(r.a6 + TASK_SPRITE, r.d5 as u8);

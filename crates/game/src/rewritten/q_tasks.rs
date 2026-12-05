@@ -111,7 +111,7 @@ impl Game {
         if self.read8(START_9663) != 0 {
             (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
             if r.c {
-                r.d6 = self.r_00121a(r.d5, r.d6);
+                r.d6 = self.r_00121a(r.d6);
                 self.write8(FRAME_AC90, 0x2D);
                 self.write16(POSITION_X, 0x88);
                 self.write16(POSITION_Y, 0x28);
@@ -141,7 +141,7 @@ impl Game {
             }
             if self.read8(r.a6 + TASK_TIMER) == 0 {
                 r.d0 = 0x20;
-                r.d0 = self.r_0043a8(r.d0, r.d4, r.d5, r.d6);
+                r.d0 = self.r_0043a8(r.d0, r.d6);
                 if self.read8(r.a6 + TASK_STEP) == 6 {
                     r.d0 = low_byte(r.d0, 0x5F);
                     self.r_0034b6(r.d0);
@@ -202,7 +202,7 @@ impl Game {
             } else {
                 self.write8(r.a6 + TASK_COUNT, 0x40);
                 self.write8(r.a5 + SPRITE_FLAGS, 0x41);
-                self.r_00053e(r.d6, LEADER_END);
+                self.r_00053e(LEADER_END);
             }
         }
         r.d0 = self.r_012776(r.a5, r.a6);
@@ -229,7 +229,7 @@ impl Game {
         } else {
             let n = self.read8(ENDED_AD57);
             self.write8(ENDED_AD57, n.wrapping_add(1));
-            r.d6 = self.r_00121a(r.d5, r.d6);
+            r.d6 = self.r_00121a(r.d6);
         }
         r.unwound = false;
     }
@@ -254,7 +254,7 @@ impl Game {
         if offset == 0 {
             r.d0 = low_byte(r.d0, rate);
             if rate & 0x80 == 0 {
-                r.d6 = self.r_00121a(r.d5, r.d6);
+                r.d6 = self.r_00121a(r.d6);
                 return;
             }
         }

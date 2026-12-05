@@ -61,7 +61,7 @@ impl Game {
     /// `func_015F62`); gives it back.
     fn u_word(&mut self, r: &mut Regs) -> u16 {
         (r.d0, r.a0) = self.r_015f54(r.d0);
-        (r.d0, r.a0) = self.r_015f62(r.d0, r.d1);
+        (r.d0, r.a0) = self.r_015f62(r.d0);
         r.d0 as u16
     }
 
@@ -175,7 +175,7 @@ impl Game {
         (r.d0, r.a0) = self.r_015f54(r.d0);
         let current = self.read8(CURRENT_TASK);
         (r.d6, r.a6) = self.r_0005f8(low_byte(r.d6, current));
-        (r.d0, r.a0) = self.r_015f80(r.d0, r.d1);
+        (r.d0, r.a0) = self.r_015f80(r.d0);
         self.write32(r.a6 + TASK_ROUTINE, r.d0);
     }
 
@@ -185,7 +185,7 @@ impl Game {
     pub fn r_01611e(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         (r.d0, r.a0) = self.r_015f54(r.d0);
-        (r.d0, r.a0) = self.r_015f80(r.d0, r.d1);
+        (r.d0, r.a0) = self.r_015f80(r.d0);
         r.a0 = r.d0;
         self.call_family_10(r.a0, r);
         r.unwound = false;
@@ -202,19 +202,19 @@ impl Game {
     /// `func_016EFE`: the place's x read (a word: `POSITION_X`), then
     /// `func_016F08`.
     /// No script calls it (`func_016F74` does): reviewed by reading.
-    pub fn r_016efe(&mut self, d0: u32, d1: u32) {
-        let (d0, _) = self.r_015f62(d0, d1);
+    pub fn r_016efe(&mut self, d0: u32) {
+        let (d0, _) = self.r_015f62(d0);
         self.write16(POSITION_X, d0 as u16);
-        self.r_016f08(d0, d1)
+        self.r_016f08(d0)
     }
 
     /// `func_016F08`: the place's y and the speed read (words:
     /// `POSITION_Y`, `SPEED`), then `CHOICE` (a byte) and a byte passed
     /// over.
-    pub fn r_016f08(&mut self, d0: u32, d1: u32) {
-        let (d0, _) = self.r_015f62(d0, d1);
+    pub fn r_016f08(&mut self, d0: u32) {
+        let (d0, _) = self.r_015f62(d0);
         self.write16(POSITION_Y, d0 as u16);
-        let (d0, _) = self.r_015f62(d0, d1);
+        let (d0, _) = self.r_015f62(d0);
         self.write16(SPEED, d0 as u16);
         let (d0, _) = self.r_015f54(d0);
         self.write8(CHOICE, d0 as u8);
@@ -245,8 +245,8 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x016104 => game.r_016104(regs),
         0x01611E => game.r_01611e(regs),
         0x016130 => game.r_016130(regs),
-        0x016EFE => game.r_016efe(regs.d0, regs.d1),
-        0x016F08 => game.r_016f08(regs.d0, regs.d1),
+        0x016EFE => game.r_016efe(regs.d0),
+        0x016F08 => game.r_016f08(regs.d0),
         _ => return false,
     }
     true

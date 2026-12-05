@@ -47,15 +47,15 @@ impl Game {
     /// ([`Hit`]); gives back a0 and whether the hit was its last
     /// (`func_006E7C`'s).
     pub fn r_004096(&mut self, a4: u32, left: &mut Hit) -> (u32, bool) {
-        let Hit { d0, d1, d2, d4, d5, a5 } = *left;
-        let (d0, d1, d4, obj) = self.r_00398c(d0, d1, d4, a4, a5);
+        let Hit { d0, d1, d2, d4, d5, a5: _ } = *left;
+        let (d0, d1, d4, obj) = self.r_00398c(d0, d1, d4, a4);
         let next = self.read8(obj + OBJ_NEXT_DIRECTION);
         let d0 = (d0 & 0xFFFF_FF00) | u32::from(next);
         if next & 0x80 == 0 {
             let kept = self.read8(obj + OBJ_DIRECTION) & KEPT_BITS;
             self.write8(obj + OBJ_DIRECTION, kept | next);
         }
-        self.r_00130e(d0, obj);
+        self.r_00130e(obj);
         let (_, d1, d2, d5, a0, a5, _, _) = self.r_001336(d0, d1, d2, d5, obj);
         let (d0, d1) = self.r_001b32(d1, obj, a5);
         self.r_001b50(d0, obj, a5);
@@ -87,7 +87,7 @@ impl Game {
         let b = self.read8(TABLE_9C70.wrapping_add(index));
         self.write8(BYTE_AC8B, b);
         let d1 = regs.d1;
-        let d0 = self.r_003b28(d1, a4, a5);
+        let d0 = self.r_003b28(a4);
         (d0, d1, true)
     }
 }

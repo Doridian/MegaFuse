@@ -19,10 +19,10 @@ impl Game {
     /// so the vertical blank's handler runs some 74 times in the
     /// pause: it passes turn by turn, an instruction at a time
     /// ([`Game::tick`]).  Gives back a1, past the program's copy.
-    pub fn r_003486(&mut self, d0: u32) -> u32 {
+    pub fn r_003486(&mut self) -> u32 {
         // the jsr
         self.tick(20);
-        let (_, a1) = self.r_00b7f4(d0);
+        let (_, a1) = self.r_00b7f4();
         // the move.w of the count
         self.tick(8);
         for turn in (0..PAUSE_TURNS).rev() {
@@ -45,7 +45,7 @@ impl Game {
 /// (`Game::call_by_address`).  False when no routine here is at `entry`.
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
-        0x003486 => regs.a1 = game.r_003486(regs.d0),
+        0x003486 => regs.a1 = game.r_003486(),
         _ => return false,
     }
     true

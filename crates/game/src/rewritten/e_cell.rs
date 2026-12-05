@@ -149,7 +149,7 @@ impl Game {
     /// `func_005294`: the cell at `COLUMN`, `ROW` drawn with the tiles
     /// from `d0` (its low word): that one and the next on the top line,
     /// the two after on the bottom one.  d0 and d1 are kept.
-    pub fn r_005294(&mut self, d0: u32, _d1: u32) {
+    pub fn r_005294(&mut self, d0: u32) {
         let tile = d0 as u16;
         let top = u32::from(tile) << 16 | u32::from(tile & 0xFF00 | u16::from((tile as u8).wrapping_add(1)));
         let command = self.e_cell_command();
@@ -158,7 +158,7 @@ impl Game {
 
     /// `func_0052F0`: the cell at `COLUMN`, `ROW` cleared (tile 0 in
     /// all four).  d0 is kept.
-    pub fn r_0052f0(&mut self, _d0: u32) {
+    pub fn r_0052f0(&mut self) {
         let command = self.e_cell_command();
         self.e_cell_tiles(command, 0, 0);
     }
@@ -283,7 +283,7 @@ impl Game {
     /// becomes 6 (its second byte 0x60), and `func_0101C0` is run for it
     /// (`OBJ_INIT_2` 0x21F8, `OBJ_INIT_AT` from `COLUMN`, `ROW`).  The
     /// registers are kept but a6.  Gives back a6.
-    pub fn r_0053ec(&mut self, d0: u32, d4: u32, _a4: u32, a6: u32) -> u32 {
+    pub fn r_0053ec(&mut self, d0: u32, d4: u32, a6: u32) -> u32 {
         let reach_reg = d0;
         let reach = d0 as u8;
         let (_, first) = self.r_001cfa(d4 & 0xFFFF_0000);
@@ -370,10 +370,10 @@ impl Game {
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
         0x005252 => (regs.d0, regs.d4, regs.a4, regs.c) = game.r_005252(regs.d0),
-        0x005294 => game.r_005294(regs.d0, regs.d1),
+        0x005294 => game.r_005294(regs.d0),
         0x0052E6 => game.r_0052e6(regs),
         0x0052EA => game.r_0052ea(regs),
-        0x0052F0 => game.r_0052f0(regs.d0),
+        0x0052F0 => game.r_0052f0(),
         0x005336 => regs.c = game.r_005336(regs),
         0x005356 => game.r_005356(regs),
         0x005378 => {
@@ -381,7 +381,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
                 game.r_005378(regs.d0, regs.d1, regs.d6, regs.a6)
         }
         0x0053A6 => game.r_0053a6(regs),
-        0x0053EC => regs.a6 = game.r_0053ec(regs.d0, regs.d4, regs.a4, regs.a6),
+        0x0053EC => regs.a6 = game.r_0053ec(regs.d0, regs.d4, regs.a6),
         0x005516 => regs.c = game.r_005516(),
         _ => return false,
     }

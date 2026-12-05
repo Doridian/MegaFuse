@@ -3,7 +3,30 @@
 //! cells met marked through `func_00625C` (`f_cell_timers.rs`) and
 //! handed on by what is in them (`func_0060CC`, `func_006112`).
 
+use super::g_objects::Slot;
 use crate::{Game, Regs};
+
+/// What `func_006112` leaves that `func_0060CC` hands to the next
+/// walk: d0, d1 and d2 as left, the sprite record (d5, a5) and the
+/// task (d6, a6).
+#[derive(Clone, Copy)]
+pub struct Walked {
+    pub d0: u32,
+    pub d1: u32,
+    pub d2: u32,
+    pub sprite: Slot,
+    pub task: Slot,
+}
+
+/// What `func_0060CC` leaves that its callers read: d0, d1 and d2 as
+/// the walks leave them, and the task's index (d6).
+#[derive(Clone, Copy)]
+pub struct Spread {
+    pub d0: u32,
+    pub d1: u32,
+    pub d2: u32,
+    pub task_index: u32,
+}
 
 /// Flags: while bit 3 is set, `func_0060CC` does nothing.
 const FLAGS: u32 = 0xFF9540;
@@ -47,11 +70,11 @@ impl Game {
     /// `func_0060CC`: unless `FLAGS` says not to, the cell at `CELL_AT`
     /// marked with 6 (8 put in it first, if it wasn't empty), the Z80
     /// sent `WALK_COMMAND`, and the walk made in each direction
-    /// (`func_006112`).  Gives back the registers the walks leave.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_0060cc(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32) {
+    /// (`func_006112`), from `sprite` (d5, a5) and `task` (d6, a6).
+    /// Gives back what the walks leave ([`Spread`]).
+    pub fn r_0060cc(&mut self, d0: u32, d1: u32, d2: u32, sprite: Slot, task: Slot) -> Spread {
         if self.read8(FLAGS) & FLAGS_NO_WALK != 0 {
-            return (d0, d1, d2, d5, d6, a0, a5, a6);
+            return Spread { d0, d1, d2, task_index: task.index };
         }
         let mut d0 = d0;
         let cell = self.read32(CELL_AT);
@@ -64,13 +87,14 @@ impl Game {
         }
         d0 = low_byte(d0, WALK_COMMAND);
         self.r_0034b6(d0);
-        let (mut d1, mut d2, mut d5, mut d6, mut a0, mut a5, mut a6) = (d1, d2, d5, d6, a0, a5, a6);
+        let mut walked = Walked { d0, d1, d2, sprite, task };
         self.write8(DIRECTION, 0);
         for direction in 1..=4u8 {
-            (d0, d1, d2, d5, d6, a0, a5, a6) = self.r_006112(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, a6);
+            let Walked { d0, d1, d2, sprite, task } = walked;
+            walked = self.r_006112(d0, d1, d2, sprite, task);
             self.write8(DIRECTION, direction);
         }
-        (d0, d1, d2, d5, d6, a0, a5, a6)
+        Spread { d0: walked.d0, d1: walked.d1, d2: walked.d2, task_index: walked.task.index }
     }
 
     /// `func_006112`: the walk in direction `DIRECTION` from `CELL_X`,
@@ -80,19 +104,20 @@ impl Game {
     /// last.  It stops at a cell holding 0, 4 or 8; one holding 1 goes
     /// to `func_005E0E`, 2 to `func_0065B6` (and is marked with 3 in
     /// it, unless that says not to), 5 to `func_0066FE`.  A last cell
-    /// holding 7 has the next one looked at too.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_006112(&mut self, d0: u32, d1: u32, d2: u32, _d3: u32, d4: u32, d5: u32, d6: u32, _d7: u32, _a1: u32, _a2: u32, _a3: u32, _a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32) {
-        let (mut d0, mut d1, mut d2, mut d5, mut d6, mut a5, mut a6) = (d0, d1, d2, d5, d6, a5, a6);
-        let mut a0;
+    /// holding 7 has the next one looked at too.  From d0, d1, d2,
+    /// `sprite` (d5, a5) and `task` (d6, a6); gives back what it leaves
+    /// of them ([`Walked`]).
+    pub fn r_006112(&mut self, d0: u32, d1: u32, d2: u32, sprite: Slot, task: Slot) -> Walked {
+        let (mut d0, mut d1, mut d2) = (d0, d1, d2);
+        let (mut d5, mut a5, mut d6, mut a6) = (sprite.index, sprite.addr, task.index, task.addr);
         let value = self.read8(REACH);
         self.write8(TO_GO, value);
         let start = self.read16(CELL_X);
         loop {
             (d0, d1) = self.r_0061f6(d0, d1);
             self.r_00167a();
-            a0 = self.read32(CELL_AT);
-            let held = self.read8(a0);
+            let cell = self.read32(CELL_AT);
+            let held = self.read8(cell);
             d0 = low_byte(d0, held);
             match held {
                 0 | 4 | 8 => break,
@@ -110,12 +135,12 @@ impl Game {
                         }
                     }
                     if !stop {
-                        a0 = self.r_001998();
+                        self.r_001998();
                         d0 = low_byte(d0, 7);
                         self.r_00625c(d0);
                         if self.read8(MODE) == 2 {
-                            let sprite = super::g_objects::Slot { index: d5, addr: a5 };
-                            let shown = self.r_00d8be(d0, d1, d2, d4, sprite, d6);
+                            let sprite = Slot { index: d5, addr: a5 };
+                            let shown = self.r_00d8be(d0, d1, d2, sprite, d6);
                             (d0, d1, d2) = (shown.d0, shown.d1, shown.d2);
                             (d5, a5, d6, a6) = (shown.sprite.index, shown.sprite.addr, shown.task.index, shown.task.addr);
                         }
@@ -138,29 +163,29 @@ impl Game {
                 continue;
             }
             // the last cell
-            a0 = self.read32(CELL_AT);
-            let held = self.read8(a0);
+            let cell = self.read32(CELL_AT);
+            let held = self.read8(cell);
             d0 = low_byte(d0, held);
             if held == 7 {
                 d0 = self.r_006216(d0);
-                a0 = self.read32(CELL_AT);
-                let next = self.read8(a0);
+                let cell = self.read32(CELL_AT);
+                let next = self.read8(cell);
                 d0 = low_byte(d0, next);
                 if next >= 7 {
-                    a0 = self.r_00198e();
+                    self.r_00198e();
                     d0 = low_byte(d0, along);
                     self.r_00625c(d0);
                     break;
                 }
             } else {
-                a0 = self.r_00198e();
+                self.r_00198e();
             }
             d0 = low_byte(d0, self.read8(DIRECTION));
             self.r_00625c(d0);
             break;
         }
         self.write16(CELL_X, start);
-        (d0, d1, d2, d5, d6, a0, a5, a6)
+        Walked { d0, d1, d2, sprite: Slot { index: d5, addr: a5 }, task: Slot { index: d6, addr: a6 } }
     }
 
     /// `func_0061F6`: `CELL_X`, `CELL_Y` a step in direction
@@ -233,20 +258,17 @@ impl Game {
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
         0x0060CC => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d5, regs.d6, regs.a0, regs.a5, regs.a6,
-            ) = game.r_0060cc(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            )
+            let sprite = Slot { index: regs.d5, addr: regs.a5 };
+            let task = Slot { index: regs.d6, addr: regs.a6 };
+            let spread = game.r_0060cc(regs.d0, regs.d1, regs.d2, sprite, task);
+            (regs.d0, regs.d1, regs.d2, regs.d6) = (spread.d0, spread.d1, spread.d2, spread.task_index);
         }
         0x006112 => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d5, regs.d6, regs.a0, regs.a5, regs.a6,
-            ) = game.r_006112(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1,
-                regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            )
+            let sprite = Slot { index: regs.d5, addr: regs.a5 };
+            let task = Slot { index: regs.d6, addr: regs.a6 };
+            let walked = game.r_006112(regs.d0, regs.d1, regs.d2, sprite, task);
+            (regs.d0, regs.d1, regs.d2) = (walked.d0, walked.d1, walked.d2);
+            (regs.d5, regs.a5, regs.d6, regs.a6) = (walked.sprite.index, walked.sprite.addr, walked.task.index, walked.task.addr);
         }
         0x0061F6 => (regs.d0, regs.d1) = game.r_0061f6(regs.d0, regs.d1),
         0x006216 => regs.d0 = game.r_006216(regs.d0),

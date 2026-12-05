@@ -123,7 +123,7 @@ impl Game {
 
     /// `func_0003E8` with the registers: a task.
     pub(crate) fn y_start_task(&mut self, r: &mut Regs, priority: u8, routine: u32) {
-        (r.d6, r.a6) = self.r_0003e8(r.d4, r.d5, r.d6, priority, routine).unwrap_or_else(|left| left);
+        (r.d6, r.a6) = self.r_0003e8(r.d6, priority, routine).unwrap_or_else(|left| left);
     }
 
     /// `func_01B684` with `PLACE_*` set: the task placed.
@@ -137,12 +137,12 @@ impl Game {
 
     /// `func_000560` with the registers: the running task ends.
     pub(crate) fn y_end(&mut self, r: &mut Regs) {
-        r.d6 = self.r_000560(r.d5, r.d6);
+        r.d6 = self.r_000560(r.d6);
     }
 
     /// `func_00053E` with the registers.
-    pub(crate) fn y_next(&mut self, r: &mut Regs, routine: u32) {
-        self.r_00053e(r.d6, routine);
+    pub(crate) fn y_next(&mut self, routine: u32) {
+        self.r_00053e(routine);
     }
 
     /// `func_0013D6` with the registers: the task's animation a frame
@@ -251,7 +251,7 @@ impl Game {
         self.write16(IDLE_COUNT, count);
         if count == IDLE_LIMIT {
             self.y_fade(r, 4);
-            self.y_next(r, GAVE_UP);
+            self.y_next(GAVE_UP);
             return;
         }
         let choice = self.read8(CHOICE) as i8;
@@ -272,7 +272,7 @@ impl Game {
             self.y_sound(r, 0x21);
             self.write8(BYTE_AECB, 1);
             self.y_fade(r, 4);
-            self.y_next(r, TAKEN);
+            self.y_next(TAKEN);
         }
     }
 
@@ -298,7 +298,7 @@ impl Game {
             self.r_01c258();
             self.write8(UPTO, 0);
             self.write8(BYTE_953D, 0);
-            (r.d0, r.d1, r.d6) = self.r_0179b0(r.d5);
+            (r.d0, r.d1, r.d6) = self.r_0179b0();
         } else {
             self.y_bbe0(r);
         }
@@ -324,7 +324,7 @@ impl Game {
         }
         r.a0 = ROUTINE_1BD36;
         r.d0 = 0x1E;
-        (r.d6, r.a6) = self.r_000404(r.d0, r.d5, r.d6, r.a0).unwrap_or_else(|left| left);
+        (r.d6, r.a6) = self.r_000404(r.d0, r.d6, r.a0).unwrap_or_else(|left| left);
         r.d0 = 0xA;
         (r.d5, r.a5) = self.r_000796(r.d0).unwrap_or((r.d5, r.a5));
         self.write8(r.a6 + TASK_SPRITE, r.d5 as u8);
@@ -337,7 +337,7 @@ impl Game {
         for i in 0..4u8 {
             r.a0 = ROUTINE_1C06A;
             r.d0 = 0x28;
-            (r.d6, r.a6) = self.r_000404(r.d0, r.d5, r.d6, r.a0).unwrap_or_else(|left| left);
+            (r.d6, r.a6) = self.r_000404(r.d0, r.d6, r.a0).unwrap_or_else(|left| left);
             self.write8(r.a6 + TASK_18, i);
             r.d0 = 0x14;
             (r.d5, r.a5) = self.r_000796(r.d0).unwrap_or((r.d5, r.a5));
@@ -403,7 +403,7 @@ impl Game {
         if !pressed {
             return;
         }
-        self.y_next(r, WATCHING_2);
+        self.y_next(WATCHING_2);
         self.y_fade(r, 5);
         self.write8(SKIPPED, 1);
         r.d1 = 0x40;
@@ -416,7 +416,7 @@ impl Game {
     pub fn r_01a7bc(&mut self, regs: &mut Regs) {
         regs.unwound = false;
         if self.read8(OBJECTS_STOPPED) & 0x01 == 0 {
-            self.y_next(regs, AFTER_SKIP);
+            self.y_next(AFTER_SKIP);
         }
     }
 

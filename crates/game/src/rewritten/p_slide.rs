@@ -53,7 +53,7 @@ impl Game {
     /// `DIRECTION` and the task (a6), the position moved by its step
     /// (across when the direction is odd, else down), and the task's
     /// routine `func_011AD8` from now on.
-    pub fn r_011aa4(&mut self, d0: u32, d6: u32, a6: u32) {
+    pub fn r_011aa4(&mut self, d0: u32, a6: u32) {
         let direction = d0 as u8;
         self.write8(DIRECTION, direction);
         self.write8(a6 + TASK_DIRECTION, direction);
@@ -64,7 +64,7 @@ impl Game {
             let y = self.read16(POSITION_Y).wrapping_add(self.read16(STEP_Y));
             self.write16(POSITION_Y, y);
         }
-        self.r_00053e(d6, SLIDING);
+        self.r_00053e(SLIDING);
     }
 
     /// `func_011AD8`, a task's routine: while its count lasts (taken
@@ -134,7 +134,7 @@ impl Game {
 /// (`Game::call_by_address`).  False when no routine here is at `entry`.
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
-        0x011AA4 => game.r_011aa4(regs.d0, regs.d6, regs.a6),
+        0x011AA4 => game.r_011aa4(regs.d0, regs.a6),
         0x011AD8 => game.r_011ad8(regs),
         _ => return false,
     }

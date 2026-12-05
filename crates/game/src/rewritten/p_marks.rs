@@ -264,7 +264,7 @@ impl Game {
             r.d0 = low_byte(r.d0, screen);
             if screen < SCREEN_MARKED {
                 (r.d5, r.d6, r.a5, r.a6) =
-                    self.r_011f64(r.d4, r.d5, r.d6, r.a5);
+                    self.r_011f64(r.d5, r.d6, r.a5);
                 task = Some(r.a6);
             }
             r.d4 = low_byte(kept, (kept as u8).wrapping_add(1));
@@ -307,7 +307,7 @@ impl Game {
             self.write8(r.a4 + OBJ_KIND, KIND_STILL);
             r.d0 = low_word(r.d0, 0);
             let other = if self.read8(FLAGS) & BY_SIDE != 0 {
-                self.r_011f1c(r.d0, r.d1, r.d4);
+                self.r_011f1c(r.d1);
                 r.a0 = STILL_FIRST;
                 // d0's word: the count unsigned
                 let count = self.read8(STEPS);
@@ -370,7 +370,7 @@ impl Game {
         r.unwound = false;
         (r.d0, r.d1) = self.r_001b32(r.d1, r.a4, r.a5);
         r.d0 = self.r_001b5c(r.d0, r.a5);
-        r.a0 = self.r_00130e(r.d0, r.a4);
+        r.a0 = self.r_00130e(r.a4);
         (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.z, _) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4);
     }
 
@@ -425,7 +425,7 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         let unwound;
-        (r.d0, r.d6, unwound) = self.r_0109fa(r.d0, r.d5, r.d6, r.a6, 0x011D52);
+        (r.d0, r.d6, unwound) = self.r_0109fa(r.d0, r.d6, r.a6, 0x011D52);
         if unwound {
             return;
         }
@@ -472,7 +472,7 @@ impl Game {
             let flags = self.read8(r.a5 + SPRITE_FLAGS) | CHANGED;
             self.write8(r.a5 + SPRITE_FLAGS, flags);
         }
-        r.a0 = self.r_00130e(r.d0, r.a4);
+        r.a0 = self.r_00130e(r.a4);
         (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.z, r.c) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4);
         let last;
         (last, r.x) = self.read8(OBJECTS).overflowing_sub(1);
@@ -565,7 +565,7 @@ impl Game {
     /// the sprite moved (`func_001B5C`).
     fn p_by_side(&mut self, r: &mut Regs) {
         r.d4 = low_byte(r.d4, self.read8(OBJ_INDEX));
-        self.r_011f1c(r.d0, r.d1, r.d4);
+        self.r_011f1c(r.d1);
         let count = self.read8(STEPS);
         let place = self.read8(at(SIDE_FIRST, count)).wrapping_add(self.read8(STEP));
         r.d0 = low_word(r.d0, place as i8 as u16);
@@ -589,7 +589,7 @@ impl Game {
     /// `func_011F64`: a mark: a task with a sprite (`func_011F86`'s),
     /// the sprite's flags 0x84, the task's object `SETTING_UP`.  Gives
     /// back d5, d6, a5 and a6 (the sprite's and the task's).
-    pub fn r_011f64(&mut self, _d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32) {
+    pub fn r_011f64(&mut self, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32) {
         let (routine, priority, depth) = MARK;
         let (d5, d6, a5, a6) = self.r_001222(d5, d6, a5, depth, priority, routine).unwrap_or_else(|left| left);
         self.write8(a5 + SPRITE_FLAGS, 0x84);
@@ -742,7 +742,7 @@ impl Game {
         self.write8(r.a5 + SPRITE_FLAGS, 0x85);
         r.d0 = self.r_001b7e(r.a5, r.a6);
         self.write8(RUNNING, 0);
-        r.d6 = self.r_000560(r.d5, r.d6);
+        r.d6 = self.r_000560(r.d6);
     }
 
     /// `func_0118C0`, `func_0118B4`'s routine after its yield: its
@@ -776,7 +776,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x011D8E => game.r_011d8e(regs.a0, regs.a5),
         0x011D98 => game.r_011d98(regs),
         0x011F64 => {
-            (regs.d5, regs.d6, regs.a5, regs.a6) = game.r_011f64(regs.d4, regs.d5, regs.d6, regs.a5)
+            (regs.d5, regs.d6, regs.a5, regs.a6) = game.r_011f64(regs.d5, regs.d6, regs.a5)
         }
         0x011F86 => game.r_011f86(regs),
         _ => return false,

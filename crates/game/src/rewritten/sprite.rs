@@ -313,7 +313,7 @@ impl Game {
 
     /// `func_000870`: record `d0` (its low byte) freed: it becomes the
     /// current one (`CURRENT`) and `func_000890` frees it.
-    pub fn r_000870(&mut self, index: u32, _d5: u32) {
+    pub fn r_000870(&mut self, index: u32) {
         let record = self.sprite(index);
         self.write8(CURRENT, index as u8);
         self.write32(CURRENT_ADDR, record);
@@ -549,7 +549,7 @@ impl Game {
     }
 
     /// `func_000B6C`: a4 = record `d4`, which no caller reads.
-    pub fn r_000b6c(&mut self, _d4: u32) {}
+    pub fn r_000b6c(&mut self) {}
 
     /// `func_000C86`: a0 = set `d0` (its low word, not masked); d0 is
     /// left x 4, which no caller reads.
@@ -593,7 +593,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
                 game.r_000810(regs.d4, regs.d5, regs.d6, regs.a5, regs.a6)
         }
         0x00084E => game.r_00084e(regs.a5),
-        0x000870 => game.r_000870(regs.d0, regs.d5),
+        0x000870 => game.r_000870(regs.d0),
         0x000890 => game.r_000890(),
         0x0008B2 => {
             let mut left = Left::of(regs);
@@ -612,7 +612,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         }
         0x000B48 => (regs.d6, regs.a6) = game.r_000b48(regs.d6),
         0x000B5A => (regs.d5, regs.a5) = game.r_000b5a(regs.d5),
-        0x000B6C => game.r_000b6c(regs.d4),
+        0x000B6C => game.r_000b6c(),
         0x000C86 => regs.a0 = game.r_000c86(regs.d0),
         0x000C90 => (regs.d6, regs.a6) = game.r_000c90(regs.d6),
         _ => return false,

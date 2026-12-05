@@ -23,7 +23,7 @@ impl Game {
         let r = regs;
         r.unwound = false;
         self.write8(r.a6 + TASK_COUNT, 0x20);
-        self.yb_yield(r, COUNTING_A);
+        self.yb_yield(COUNTING_A);
     }
 
     /// `func_01A20C`, each frame: `TASK_COUNT` down; at 0, 0x12 again,
@@ -39,7 +39,7 @@ impl Game {
         self.write8(r.a6 + TASK_COUNT, 0x12);
         r.d0 = low_byte(r.d0, 0x5F);
         self.r_0034b6(r.d0);
-        self.yb_yield(r, MAKING_A);
+        self.yb_yield(MAKING_A);
     }
 
     /// `func_01A30A`, a task: `TASK_COUNT` 0x38 and a yield to
@@ -48,7 +48,7 @@ impl Game {
         let r = regs;
         r.unwound = false;
         self.write8(r.a6 + TASK_COUNT, 0x38);
-        self.yb_yield(r, COUNTING_B);
+        self.yb_yield(COUNTING_B);
     }
 
     /// `func_01A314`, each frame: `TASK_COUNT` down; at 0, 0x10 again
@@ -62,7 +62,7 @@ impl Game {
             return;
         }
         self.write8(r.a6 + TASK_COUNT, 0x10);
-        self.yb_yield(r, MAKING_B);
+        self.yb_yield(MAKING_B);
     }
 }
 

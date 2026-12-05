@@ -72,7 +72,7 @@ impl Game {
         self.write16(r.a6 + TASK_RATE, 0xFF00);
         self.write8(r.a6 + TASK_18, 0xFF);
         r.d0 = self.r_004ff4(r.d0, r.d5, r.d6, r.a5);
-        self.t_next_task(r, BOUNCED);
+        self.t_next_task(BOUNCED);
         self.r_015216(r);
     }
 
@@ -90,7 +90,7 @@ impl Game {
             return;
         }
         self.write8(r.a6 + TASK_COUNT, 0x20);
-        self.t_next_task(r, WAITED);
+        self.t_next_task(WAITED);
         self.r_01523e(r);
     }
 
@@ -103,7 +103,7 @@ impl Game {
             return;
         }
         self.write8(r.a6 + TASK_COUNT, 0x14);
-        self.t_next_task(r, GOING);
+        self.t_next_task(GOING);
         self.r_01525a(r);
     }
 
@@ -123,7 +123,7 @@ impl Game {
             return;
         }
         self.write8(HELPERS, 0);
-        self.t_next_task(r, DONE);
+        self.t_next_task(DONE);
         self.t_sound(r, 0x66);
         self.write8(r.a6 + TASK_18, 0);
     }
@@ -183,7 +183,7 @@ impl Game {
         if self.read8(r.a6 + TASK_RATE) == 0 {
             self.write8(HELPERS, 0);
             self.t_sound(r, 0x66);
-            self.t_next_task(r, DONE);
+            self.t_next_task(DONE);
         }
         let rate = self.read16(r.a6 + TASK_RATE);
         self.write16(VELOCITY_Y, rate);
@@ -247,7 +247,7 @@ impl Game {
         self.t_task_place(r);
         self.write8(r.a6 + TASK_COUNT, 0x40);
         self.write32(r.a6 + TASK_ANIM, ANIM_SHOT_LANDED);
-        self.t_next_task(r, SHOT_LANDED);
+        self.t_next_task(SHOT_LANDED);
         self.t_sound(r, 0x4C);
         self.t_make_task(r, 0xFE, 0x42, FLASH);
         if !r.c {
@@ -290,7 +290,7 @@ impl Game {
         self.write8(r.a6 + TASK_12, 0);
         self.write8(r.a6 + TASK_13, 0);
         self.write32(r.a6 + TASK_ANIM, ANIM_PIECE);
-        self.t_next_task(r, RUNNER_PIECE);
+        self.t_next_task(RUNNER_PIECE);
         let mut way: u8 = 0;
         r.d1 = low_byte(r.d1, way);
         loop {

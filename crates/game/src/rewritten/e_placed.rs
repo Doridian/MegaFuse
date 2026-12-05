@@ -418,7 +418,7 @@ impl Game {
     /// `func_005A4E`: the running task (a6) taken out of its owner's
     /// count and entries (`func_005A0C` packs them), and ended
     /// (`func_00121A`).  Gives back d0, d4, d6, a0 and a4.
-    pub fn r_005a4e(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a6: u32) -> (u32, u32, u32, u32, u32) {
+    pub fn r_005a4e(&mut self, d0: u32, d4: u32, d6: u32, a6: u32) -> (u32, u32, u32, u32, u32) {
         let owner = self.read8(a6 + TASK_OWNER);
         let d4 = low_byte(d4, owner);
         let (d4, object) = self.r_001cfa(d4);
@@ -427,7 +427,7 @@ impl Game {
         let (offset, table) = self.r_0059f6(low_word(d0, d4 as u16), d6);
         self.write8(table.wrapping_add(offset as u16 as i16 as u32), 0);
         self.r_005a0c(d4);
-        let d6 = self.r_00121a(d5, d6);
+        let d6 = self.r_00121a(d6);
         (d4, d4, d6, table, object)
     }
 
@@ -563,7 +563,7 @@ impl Game {
         let d0 = self.r_0015f8(a6);
         self.r_00167a();
         let (d0, a0) = self.r_00168c(d0);
-        self.r_00053e(d6, THROWN);
+        self.r_00053e(THROWN);
         let d0 = self.r_004ff4(d0, d5, d6, a5);
         (d0, a0)
     }
@@ -583,7 +583,7 @@ impl Game {
         self.write8(a6 + TASK_FLAGS, 0);
         let current = self.read8(CURRENT_TASK);
         self.write8(CURRENT_TASK, d6 as u8);
-        self.r_00053e(d6, STOPPED);
+        self.r_00053e(STOPPED);
         self.write8(CURRENT_TASK, current);
     }
 }
@@ -614,7 +614,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x005A0C => game.r_005a0c(regs.d0),
         0x005A4E => {
             (regs.d0, regs.d4, regs.d6, regs.a0, regs.a4) =
-                game.r_005a4e(regs.d0, regs.d4, regs.d5, regs.d6, regs.a6)
+                game.r_005a4e(regs.d0, regs.d4, regs.d6, regs.a6)
         }
         0x005A76 => {
             (regs.d6, regs.a6, regs.c) = game.r_005a76(regs.d6, regs.a6);

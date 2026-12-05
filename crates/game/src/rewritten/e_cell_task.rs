@@ -170,7 +170,7 @@ impl Game {
                     self.write8(r.a6 + TASK_COUNT, left);
                     if left == 0 {
                         self.r_001278();
-                        self.r_0052f0(r.d0);
+                        self.r_0052f0();
                     }
                 }
                 r.a0 = self.r_0019ac();
@@ -200,7 +200,7 @@ impl Game {
 
     /// The task ends (`func_00121A`) on the family's registers.
     fn e_cell_task_ends(&mut self, r: &mut Regs) {
-        r.d6 = self.r_00121a(r.d5, r.d6);
+        r.d6 = self.r_00121a(r.d6);
     }
 
     /// `func_00560A` when the task can't move: stuck for `STUCK_FRAMES`
@@ -215,7 +215,7 @@ impl Game {
         r.a0 = self.r_00167a();
         r.a0 = self.r_0019ac();
         self.write8(r.a6 + TASK_COUNT, STUCK_FRAMES);
-        self.r_00053e(r.d6, STUCK);
+        self.r_00053e(STUCK);
         self.r_0056ec(r);
     }
 
@@ -257,7 +257,7 @@ impl Game {
         }
         self.r_001278();
         r.d0 = low_word(r.d0, REST_TILES);
-        self.r_005294(r.d0, r.d1);
+        self.r_005294(r.d0);
         let direction = self.read8(r.a6 + TASK_DIRECTION);
         self.write8(DIRECTION, direction);
         r.d0 = low_word(r.d0, direction as i8 as i16 as u16);

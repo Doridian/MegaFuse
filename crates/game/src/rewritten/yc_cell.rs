@@ -75,7 +75,7 @@ impl Game {
         (r.d0, r.d1) = self.r_001aa2(r.d0, r.d1, r.a6);
         r.d0 = self.r_019fb6(r.d0, r.d5, r.a6);
         if self.read8(OBJECT_6_STATE) == GONE {
-            self.r_019f90(r.d6);
+            self.r_019f90();
             return;
         }
         r.d5 = low_byte(r.d5, self.read8(SLOT_INDEX));
@@ -116,13 +116,13 @@ impl Game {
         let cell = self.read8(r.a0);
         r.d0 = low_byte(r.d0, cell);
         if cell != CELL_1 {
-            self.r_019f2a(r.d6);
+            self.r_019f2a();
             return;
         }
         let taken;
         (r.d6, r.a6, taken) = self.r_005a76(r.d6, r.a6);
         if !taken {
-            self.r_019f2a(r.d6);
+            self.r_019f2a();
             return;
         }
         let (d5, a5) = (r.d5, r.a5);
@@ -132,10 +132,10 @@ impl Game {
         self.write32(SLOT_ADDR, sprite);
         (r.d5, r.a5) = (d5, a5);
         self.write8(CURRENT_TASK, r.d6 as u8);
-        (r.d0, r.d4, r.d6, r.a0, r.a4) = self.r_005a4e(r.d0, r.d4, r.d5, r.d6, r.a6);
+        (r.d0, r.d4, r.d6, r.a0, r.a4) = self.r_005a4e(r.d0, r.d4, r.d6, r.a6);
         (r.d0, r.a0) = self.r_00168c(r.d0);
         self.r_001278();
-        self.r_0052f0(r.d0);
+        self.r_0052f0();
         let kept = self.read8(KEPT_TASK);
         self.write8(CURRENT_TASK, kept);
         r.d0 = low_byte(r.d0, TAKEN_SOUND);
@@ -151,21 +151,21 @@ impl Game {
         let r = regs;
         r.unwound = false;
         if self.read8(OBJECT_6_STATE) == GONE {
-            self.r_019f90(r.d6);
+            self.r_019f90();
             return;
         }
         r.d5 = low_byte(r.d5, self.read8(SLOT_INDEX));
         let ended;
         (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, ended) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
         if ended {
-            self.r_019f2a(r.d6);
+            self.r_019f2a();
         }
     }
 
     /// `func_019F2A` (0x19F2A): a frame on, to go to the target
     /// (`func_019F2E`), for the task `task_index` (d6).
-    pub fn r_019f2a(&mut self, task_index: u32) {
-        self.r_000522(task_index, TO_TARGET);
+    pub fn r_019f2a(&mut self) {
+        self.r_000522(TO_TARGET);
     }
 
     /// `func_019F2E` (a task's routine): at the target (its low bytes),
@@ -180,7 +180,7 @@ impl Game {
             r.d0 = low_byte(r.d0, y_low);
             let target = self.read8(TARGET_Y_LOW);
             if y_low == target {
-                self.r_019f90(r.d6);
+                self.r_019f90();
                 return;
             }
         }
@@ -191,9 +191,9 @@ impl Game {
 
     /// `func_019F90` (0x19F90): `OBJECT_6_STATE` set to `GONE` and a
     /// frame on (`func_019F9A`), for the task `task_index` (d6).
-    pub fn r_019f90(&mut self, task_index: u32) {
+    pub fn r_019f90(&mut self) {
         self.write8(OBJECT_6_STATE, GONE);
-        self.r_000522(task_index, ENDING);
+        self.r_000522(ENDING);
     }
 
     /// `func_019F9A` (a task's routine): its second sprite freed
@@ -205,10 +205,10 @@ impl Game {
         let index = self.read8(SLOT_INDEX);
         let addr = self.read32(SLOT_ADDR);
         r.d0 = low_byte(r.d0, self.read8(r.a6 + TASK_SPRITE_2));
-        self.r_000870(r.d0, r.d5);
+        self.r_000870(r.d0);
         self.write32(SLOT_ADDR, addr);
         self.write8(SLOT_INDEX, index);
-        r.d6 = self.r_00121a(r.d5, r.d6);
+        r.d6 = self.r_00121a(r.d6);
     }
 }
 
@@ -221,9 +221,9 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
     match entry {
         0x019E46 => game.r_019e46(regs),
         0x019F0E => game.r_019f0e(regs),
-        0x019F2A => game.r_019f2a(regs.d6),
+        0x019F2A => game.r_019f2a(),
         0x019F2E => game.r_019f2e(regs),
-        0x019F90 => game.r_019f90(regs.d6),
+        0x019F90 => game.r_019f90(),
         0x019F9A => game.r_019f9a(regs),
         _ => return false,
     }

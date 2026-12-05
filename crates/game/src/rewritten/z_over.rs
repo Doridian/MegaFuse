@@ -116,7 +116,7 @@ impl Game {
         self.write8(CLEARED_80DF, 0);
         self.z_over_no_window(r);
         self.r_008624();
-        (r.d6, r.a6) = self.r_001c56(r.d4, r.d5, r.d6);
+        (r.d6, r.a6) = self.r_001c56(r.d6);
         (r.d0, r.d1, r.d6, r.a6) = self.r_0003da();
         (r.d0, r.d1, r.a0) = self.r_000704(r.d0);
         self.z_over_no_window(r);
@@ -128,7 +128,7 @@ impl Game {
         self.r_0094d8(r);
         if self.restarted.is_none() {
             self.zc_set_up(r);
-            (r.d6, r.a6) = self.r_0003e8(r.d4, r.d5, r.d6, 0x32, R_01B89A).unwrap_or_else(|left| left);
+            (r.d6, r.a6) = self.r_0003e8(r.d6, 0x32, R_01B89A).unwrap_or_else(|left| left);
             r.d0 = low_byte(r.d0, SOUND_SCREEN);
             self.r_0034b6(r.d0);
         }
@@ -140,7 +140,7 @@ impl Game {
     pub fn r_01b89a(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        r.d6 = self.r_000560(r.d5, r.d6);
+        r.d6 = self.r_000560(r.d6);
         self.z_over_sprite_task(r, 0x14, 0x32, R_01B90E, (0x58, 0xB8, 0x80), ANIM_DC32A);
         self.z_over_sprite_task(r, 0x0A, 0x28, R_01B964, (0x48, 0x48, 0x80), ANIM_DC344);
         (r.d0, r.d3, r.d5, r.a0, r.a5) =
@@ -159,22 +159,22 @@ impl Game {
             return;
         }
         if self.read8(ROW) != 0 {
-            self.z_over_next(r, R_01BA36);
+            self.z_over_next(R_01BA36);
             self.z_over_fade_out(r);
             r.d1 = STOP_ARG;
             r.d0 = low_byte(r.d0, SOUND_STOP);
             self.r_00349e(r.d0);
             return;
         }
-        self.z_over_next(r, R_01B9C4);
+        self.z_over_next(R_01B9C4);
         self.write32(r.a6 + TASK_ANIM, ANIM_DC330);
         self.write8(r.a6 + TASK_TIMER, 0);
         self.write8(r.a6 + TASK_STEP, 0);
     }
 
     /// `func_00053E`: `routine` the running task's routine.
-    fn z_over_next(&mut self, r: &mut Regs, routine: u32) {
-        self.r_00053e(r.d6, routine);
+    fn z_over_next(&mut self, routine: u32) {
+        self.r_00053e(routine);
     }
 
     /// `func_01B962`: an `rts` (the end of `func_01B90E`).
@@ -221,7 +221,7 @@ impl Game {
         if !self.z_over_animate(r) {
             return;
         }
-        self.z_over_next(r, R_01B9E2);
+        self.z_over_next(R_01B9E2);
         self.z_over_fade_out(r);
     }
 
@@ -239,14 +239,14 @@ impl Game {
             return;
         }
         if self.read8(ROW) != 0 {
-            (r.d0, r.d1, r.d6) = self.r_01ba12(r.d5);
+            (r.d0, r.d1, r.d6) = self.r_01ba12();
             return;
         }
         self.z_over_no_window(r);
         self.write32(LONG_A40A, LONG_A40A_VALUE);
         (r.d0, r.d1, r.d6, r.a6) = self.r_0003da();
         self.r_01c258();
-        (r.d0, r.d1, r.d6) = self.r_01797a(r.d5);
+        (r.d0, r.d1, r.d6) = self.r_01797a();
     }
 
     /// `func_01BA10`: an `rts` (`loc_01B9E2` jumps past it).
@@ -257,11 +257,11 @@ impl Game {
     /// `LONG_A40A`, the tasks cleared (`func_0003DA`), and a task
     /// `func_01A598` (the title); `sprite_index` (d5) the running one.
     /// Gives back d0, d1 and d6 (the task).
-    pub fn r_01ba12(&mut self, sprite_index: u32) -> (u32, u32, u32) {
+    pub fn r_01ba12(&mut self) -> (u32, u32, u32) {
         self.z_over_no_window(&Regs::default());
         self.write32(LONG_A40A, LONG_A40A_VALUE);
         let (d0, d1, d6, _) = self.r_0003da();
-        let (d6, _) = self.r_0003e8(0, sprite_index, d6, 0x1E, TITLE).unwrap_or_else(|left| left);
+        let (d6, _) = self.r_0003e8(d6, 0x1E, TITLE).unwrap_or_else(|left| left);
         (d0, d1, d6)
     }
 
@@ -289,7 +289,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x01B9E0 => game.r_01b9e0(),
         0x01B9E2 => game.r_01b9e2(regs),
         0x01BA10 => game.r_01ba10(),
-        0x01BA12 => (regs.d0, regs.d1, regs.d6) = game.r_01ba12(regs.d5),
+        0x01BA12 => (regs.d0, regs.d1, regs.d6) = game.r_01ba12(),
         0x01BA36 => game.r_01ba36(regs),
         _ => return false,
     }

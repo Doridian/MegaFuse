@@ -79,8 +79,8 @@ impl Game {
     /// data `D_013838`, words 0x4000 and 0x9F, bytes 0x14-0x18 0, 1, 0,
     /// 4, 1.  Gives back d6 (the task's index) and a4 (the running
     /// object).
-    pub fn r_0137d6(&mut self, d4: u32, d5: u32, d6: u32) -> (u32, u32) {
-        let (d6, a6) = self.r_0003e8(d4, d5, d6, TASK_PRIORITY, ROUTINE_01381E).unwrap_or_else(|left| left);
+    pub fn r_0137d6(&mut self, d6: u32) -> (u32, u32) {
+        let (d6, a6) = self.r_0003e8(d6, TASK_PRIORITY, ROUTINE_01381E).unwrap_or_else(|left| left);
         self.write16(a6 + TASK_10, 0x4000);
         self.write16(a6 + TASK_12, 0x9F);
         self.write32(a6 + TASK_DATA, DATA_013838);
@@ -101,7 +101,7 @@ impl Game {
         r.d0 = low_byte(r.d0, step);
         r.c = step < COPY_DONE;
         if step == COPY_DONE {
-            r.d6 = self.r_000560(r.d5, r.d6);
+            r.d6 = self.r_000560(r.d6);
         } else {
             self.r_00b8c0(r);
         }
@@ -193,7 +193,7 @@ impl Game {
                 (r.n, r.z) = (negative, !negative);
                 return;
             }
-            (r.d0, r.d1, r.d5, r.a5) = self.r_013988(r.d0, r.d1, r.d3, r.d5, r.a2, r.a5);
+            (r.d0, r.d1, r.d5, r.a5) = self.r_013988(r.d0, r.d1, r.d5, r.a2, r.a5);
         }
     }
 
@@ -203,7 +203,7 @@ impl Game {
     /// 0xDD.  Gives back d0, d1, d5 and a5 (the routine's sprite
     /// record).
     /// No script calls it: reviewed by reading.
-    pub fn r_013988(&mut self, d0: u32, d1: u32, d3: u32, d5: u32, a2: u32, a5: u32) -> (u32, u32, u32, u32) {
+    pub fn r_013988(&mut self, d0: u32, d1: u32, d5: u32, a2: u32, a5: u32) -> (u32, u32, u32, u32) {
         self.write8(a5 + SPRITE_FRAME, 0xDD);
         let growth = self.read16(a2 + RECORD_GROWTH);
         let d0 = low_word(d0, growth);
@@ -211,7 +211,7 @@ impl Game {
         self.write16(a2 + RECORD_RADIUS, radius);
         let d1 = low_byte(d1, self.read8(a2 + RECORD_RADIUS));
         let angle = self.read8(ANGLE);
-        let d0 = self.r_017780(low_byte(d0, angle), d1, d3);
+        let d0 = self.r_017780(low_byte(d0, angle), d1);
         let d5 = low_byte(d5, self.read8(SLOT_INDEX));
         let a5 = self.read32(SLOT_ADDR);
         let center_x = self.read8(CENTER_X);
@@ -221,7 +221,7 @@ impl Game {
         self.write16(a5 + SPRITE_X, x);
         let d1 = low_byte(d1, self.read8(a2 + RECORD_RADIUS));
         let angle = self.read8(ANGLE);
-        let d0 = self.r_01777c(low_byte(d0, angle), d1, d3);
+        let d0 = self.r_01777c(low_byte(d0, angle), d1);
         let center_y = self.read8(CENTER_Y);
         let d1 = low_word(d1, u16::from(center_y));
         let y = (d0 as u16).wrapping_add(u16::from(center_y));
@@ -237,14 +237,14 @@ impl Game {
 /// (`Game::call_by_address`).  False when no routine here is at `entry`.
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
-        0x0137D6 => (regs.d6, regs.a4) = game.r_0137d6(regs.d4, regs.d5, regs.d6),
+        0x0137D6 => (regs.d6, regs.a4) = game.r_0137d6(regs.d6),
         0x01381E => game.r_01381e(regs),
         0x0138DE => game.r_0138de(regs),
         0x0138F8 => (regs.d5, regs.a2, regs.a5, regs.c) = game.r_0138f8(regs.d1, regs.d5, regs.a2, regs.a5),
         0x01393C => game.r_01393c(regs),
         0x013988 => {
             (regs.d0, regs.d1, regs.d5, regs.a5) =
-                game.r_013988(regs.d0, regs.d1, regs.d3, regs.d5, regs.a2, regs.a5)
+                game.r_013988(regs.d0, regs.d1, regs.d5, regs.a2, regs.a5)
         }
         _ => return false,
     }

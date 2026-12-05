@@ -99,7 +99,7 @@ impl Game {
     /// quarter the signs say.  Keeps the signs in `DX_HIGH`, `DY_HIGH`
     /// and the sizes in `DX_SIZE`, `DY_SIZE`.  d0's high word is kept
     /// but where the result is a `moveq` (0x40, 0xC0, 0x20).
-    pub fn r_0041d0(&mut self, d0: u32, _d1: u32) -> u32 {
+    pub fn r_0041d0(&mut self, d0: u32) -> u32 {
         let high = d0 & 0xFFFF_0000;
         let (dx_high, dx_size) = self.d_size(A_X, B_X);
         self.write8(DX_HIGH, dx_high);
@@ -235,7 +235,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         }
         0x004132 => regs.d0 = game.r_004132(regs.d0, regs.d1),
         0x00414A => (regs.d0, regs.d1) = game.r_00414a(regs.d0, regs.d1),
-        0x0041D0 => regs.d0 = game.r_0041d0(regs.d0, regs.d1),
+        0x0041D0 => regs.d0 = game.r_0041d0(regs.d0),
         0x0042EC => regs.d0 = game.r_0042ec(regs.d0, regs.d1),
         0x0042FE => regs.d0 = game.r_0042fe(regs.d0, regs.d1, regs.d2),
         0x004348 => (regs.d0, regs.c) = game.r_004348(regs.d0),

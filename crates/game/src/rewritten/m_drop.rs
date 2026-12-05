@@ -139,7 +139,7 @@ impl Game {
         if stopped {
             return;
         }
-        self.r_00053e(r.d6, MARKER_NEXT);
+        self.r_00053e(MARKER_NEXT);
     }
 
     /// `func_00DDE0` (unless stopped): the cell below the task's kept
@@ -151,7 +151,7 @@ impl Game {
         if stopped {
             return;
         }
-        self.r_00053e(regs.d6, MARKER_LOOKING);
+        self.r_00053e(MARKER_LOOKING);
         let a6 = regs.a6;
         regs.d0 = self.r_0015f8(a6);
         let row = self.read8(CELL_Y).wrapping_add(1);
@@ -194,7 +194,7 @@ impl Game {
                 regs.d5 = low_byte(d5, self.read8(SLOT_INDEX));
                 regs.a5 = self.read32(SLOT_ADDR);
                 self.write32(a6 + TASK_ANIM, MARKER_DONE_ANIM);
-                self.r_00053e(regs.d6, MARKER_DONE);
+                self.r_00053e(MARKER_DONE);
             }
         }
         let r = &mut *regs;
@@ -226,7 +226,7 @@ impl Game {
             return;
         }
         self.write8(regs.a6 + TASK_COUNT, 0x80);
-        self.r_00053e(regs.d6, FALLING_ROUTINE);
+        self.r_00053e(FALLING_ROUTINE);
         self.r_00debe(regs);
     }
 
@@ -243,7 +243,7 @@ impl Game {
         regs.x = borrow;
         regs.c = borrow;
         if count == 0 {
-            regs.d6 = self.r_00121a(regs.d5, regs.d6);
+            regs.d6 = self.r_00121a(regs.d6);
             return;
         }
         let frame = ((count >> 2) & 1).wrapping_add(0x95);
@@ -357,23 +357,19 @@ impl Game {
         regs.unwound = false;
         let a4 = regs.a4;
         let d0 = self.r_0015e6(a4);
-        let (d0, d5, a5) = self.r_00dfc2(d0, regs.d5, a4);
+        let (_, d5, a5) = self.r_00dfc2(d0, regs.d5, a4);
         regs.d5 = d5;
         regs.a5 = a5;
         let count = self.read8(a4 + OBJ_COUNT);
-        let mut d0 = low_byte(d0, count);
-        if count < 0x3C {
-            d0 = low_byte(d0, count & 2);
-            if count & 2 != 0 {
-                self.write8(a5 + SPRITE_FRAME, 0);
-            }
+        if count < 0x3C && count & 2 != 0 {
+            self.write8(a5 + SPRITE_FRAME, 0);
         }
         let ends = if self.read8(a4 + OBJ_KIND) != 1 {
             regs.a0 = self.r_00167a();
             let value = self.read8(regs.a0);
             value == 3 || value >= 7
         } else {
-            self.r_001486(d0, regs.d1, regs.a0)
+            self.r_001486(regs.d1)
         };
         let ends = ends || {
             let count = self.read8(a4 + OBJ_COUNT).wrapping_sub(1);
@@ -388,6 +384,7 @@ impl Game {
             self.write8(a4 + OBJ_KEPT, 0);
             self.write8(a4 + OBJ_KEPT + 1, 0);
         }
+        let d0;
         (d0, regs.d1) = self.r_001b32(regs.d1, a4, a5);
         regs.d0 = low_byte(d0, 0xFE);
         let r = &mut *regs;

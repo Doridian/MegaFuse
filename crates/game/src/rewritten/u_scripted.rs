@@ -62,7 +62,7 @@ impl Game {
         self.write32(r.a6 + TASK_ANIM, ANIM_OPEN);
         self.write8(r.a6 + TASK_STEP, 0);
         self.write8(r.a6 + TASK_TIMER, 0);
-        self.r_00053e(r.d6, ROUTINE_16D00);
+        self.r_00053e(ROUTINE_16D00);
         self.r_016d00(r);
     }
     /// `func_016D00`, a task's routine: `func_015EB4` and its animation
@@ -80,7 +80,7 @@ impl Game {
         }
         self.write8(r.a5 + SPRITE_FRAME, 0x48);
         self.write8(r.a6 + TASK_COUNT, 0x30);
-        self.r_00053e(r.d6, ROUTINE_16D2A);
+        self.r_00053e(ROUTINE_16D2A);
     }
 
     /// `func_016D2A`, a task's routine: `func_015EB4`, the sprite's
@@ -99,7 +99,7 @@ impl Game {
             return;
         }
         self.write32(r.a6 + TASK_ANIM, ANIM_CLOSE);
-        self.r_00053e(r.d6, ROUTINE_16D56);
+        self.r_00053e(ROUTINE_16D56);
     }
 
     /// `func_016D56`, a task's routine: `func_015EB4` and its animation
@@ -115,7 +115,7 @@ impl Game {
             return;
         }
         self.write8(FRAME_A, 0);
-        self.r_00053e(r.d6, ROUTINE_15EB4);
+        self.r_00053e(ROUTINE_15EB4);
     }
 }
 

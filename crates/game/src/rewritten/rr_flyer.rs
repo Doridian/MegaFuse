@@ -196,7 +196,7 @@ impl Game {
         }
         self.write8(COUNT_AD57, 0);
         self.write32(r.a4 + OBJ_ROUTINE, ROUTINE_013466);
-        (r.d6, r.a6) = self.r_0003e8(r.d4, r.d5, r.d6, TASK_PRIORITY, TASK_0134E6).unwrap_or_else(|left| left);
+        (r.d6, r.a6) = self.r_0003e8(r.d6, TASK_PRIORITY, TASK_0134E6).unwrap_or_else(|left| left);
         r.d4 = low_byte(r.d4, self.read8(RUNNING));
         r.a4 = self.read32(RUNNING_ADDR);
         r.c = false;
@@ -280,7 +280,7 @@ impl Game {
         self.write8(COUNT_AD57, count);
         let count = self.read8(COUNT_9663).wrapping_add(1);
         self.write8(COUNT_9663, count);
-        r.d6 = self.r_000560(r.d5, r.d6);
+        r.d6 = self.r_000560(r.d6);
     }
 
     /// `func_013750`, a task's routine: `func_013756` with the point's
@@ -289,7 +289,7 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         self.write16(TO_Y, WAIT_Y);
-        (r.d0, r.d4, r.a0, r.a4) = self.r_013756(r.d4, r.d6, r.a0, r.a4);
+        (r.d0, r.d4, r.a0, r.a4) = self.r_013756(r.d4, r.a0, r.a4);
     }
 
     /// `.L013756`: if object 0 is within `REACH` of the point
@@ -298,7 +298,7 @@ impl Game {
     /// on (`WAY`), the first way whose next cell from object 0's
     /// (`func_00173E`) is not empty: `BYTE_954F` its bit.  Gives back
     /// d0, d4, a0 and a4 (object 0).
-    pub fn r_013756(&mut self, d4: u32, d6: u32, a0: u32, a4: u32) -> (u32, u32, u32, u32) {
+    pub fn r_013756(&mut self, d4: u32, a0: u32, a4: u32) -> (u32, u32, u32, u32) {
         self.write8(TO_X_LOW, WAIT_X);
         let from_x = self.read16(OBJECT_0_X);
         self.write16(FROM_X, from_x);
@@ -307,7 +307,7 @@ impl Game {
         let (mut d0, there) = self.r_004348(REACH);
         if there {
             self.write8(BYTE_954F, 1);
-            self.r_00053e(d6, ROUTINE_0137CA);
+            self.r_00053e(ROUTINE_0137CA);
             return (d0, d4, a0, a4);
         }
         loop {
@@ -339,7 +339,7 @@ impl Game {
         self.write8(BYTE_954F, 0);
         let count = self.read8(COUNT_AD57).wrapping_add(1);
         self.write8(COUNT_AD57, count);
-        r.d6 = self.r_000560(r.d5, r.d6);
+        r.d6 = self.r_000560(r.d6);
     }
 }
 
@@ -363,7 +363,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x0134E6 => game.r_0134e6(regs),
         0x013750 => game.r_013750(regs),
         0x013756 => {
-            (regs.d0, regs.d4, regs.a0, regs.a4) = game.r_013756(regs.d4, regs.d6, regs.a0, regs.a4)
+            (regs.d0, regs.d4, regs.a0, regs.a4) = game.r_013756(regs.d4, regs.a0, regs.a4)
         }
         0x0137CA => game.r_0137ca(regs),
         _ => return false,

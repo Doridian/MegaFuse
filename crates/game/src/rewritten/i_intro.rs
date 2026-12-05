@@ -87,7 +87,7 @@ impl Game {
     /// frame), the second (`SECOND`) at (0x180, 0x80), frame 0x16; both
     /// with 0x40 frames to count.  Gives back d0, d5, d6, a5 and a6 (the
     /// second task's).
-    pub fn r_009c7a(&mut self, _d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
+    pub fn r_009c7a(&mut self, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
         let kind = self.read8(KIND);
         let sound = self.read8(SOUNDS + u32::from(kind));
         let d0 = u32::from(sound);
@@ -142,8 +142,8 @@ impl Game {
         (r.d0, r.d5, r.a5) = self.r_009fc6(r.d5, r.a5, r.a6);
         if self.i_count_down(r) {
             self.write8(r.a6 + TASK_COUNT, 0x3C);
-            self.r_00053e(r.d6, FIRST_TURN);
-            (r.d6, r.a6) = self.r_009aca(r.d4, r.d5, r.d6);
+            self.r_00053e(FIRST_TURN);
+            (r.d6, r.a6) = self.r_009aca(r.d6);
         }
         r.unwound = false;
     }
@@ -170,7 +170,7 @@ impl Game {
         if r.unwound {
             return;
         }
-        self.r_00053e(r.d6, FIRST_WAIT);
+        self.r_00053e(FIRST_WAIT);
         self.write8(r.a6 + TASK_COUNT, 0x80);
         (r.d0, r.d1, r.d5, r.d6, r.a0, r.a5, r.a6) = self.r_009dd8(r.d0, r.d1, r.d5, r.d6, r.a5);
     }
@@ -217,7 +217,7 @@ impl Game {
 
     /// `func_009DBE`, the first task: `FIRST_LEAVE` from the next frame.
     pub fn r_009dbe(&mut self, regs: &mut Regs) {
-        self.r_00053e(regs.d6, FIRST_LEAVE);
+        self.r_00053e(FIRST_LEAVE);
         regs.unwound = false;
     }
 
@@ -226,7 +226,7 @@ impl Game {
     pub fn r_009dcc(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         if self.i_count_down(r) {
-            r.d6 = self.r_00121a(r.d5, r.d6);
+            r.d6 = self.r_00121a(r.d6);
         } else {
             (r.d0, r.d1, r.d5, r.d6, r.a0, r.a5, r.a6) = self.r_009dd8(r.d0, r.d1, r.d5, r.d6, r.a5);
         }
@@ -362,7 +362,7 @@ impl Game {
         self.i_move_x(r, 0xFC00);
         r.d0 = self.r_00a030(0, r.a5, r.a6);
         if self.i_count_down(r) {
-            self.r_00053e(r.d6, SECOND_TURN);
+            self.r_00053e(SECOND_TURN);
             self.write8(r.a6 + TASK_COUNT, 0x3C);
             r.c = false;
         }
@@ -381,7 +381,7 @@ impl Game {
             return;
         }
         self.write8(r.a6 + TASK_COUNT, 0x80);
-        self.r_00053e(r.d6, SECOND_LEAVE);
+        self.r_00053e(SECOND_LEAVE);
         let offset = self.i_by_kind(r);
         let routine = self.read32(SECOND_MOVES + offset);
         r.a0 = routine;
@@ -397,7 +397,7 @@ impl Game {
     pub fn r_009f30(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         if self.i_count_down(r) {
-            r.d6 = self.r_00121a(r.d5, r.d6);
+            r.d6 = self.r_00121a(r.d6);
             r.unwound = false;
             return;
         }
@@ -478,9 +478,9 @@ impl Game {
     /// `func_009ACA`: the countdown's task made (`func_0003E8`), 1
     /// frame to count; `STOPPED` set, `CLEARED_ON_COUNTDOWN` cleared.
     /// Gives back d6 and a6 (the task's).
-    pub fn r_009aca(&mut self, d4: u32, d5: u32, d6: u32) -> (u32, u32) {
+    pub fn r_009aca(&mut self, d6: u32) -> (u32, u32) {
         self.write8(CLEARED_ON_COUNTDOWN, 0);
-        let (d6, a6) = self.r_0003e8(d4, d5, d6, COUNTDOWN_PRIORITY, COUNTDOWN).unwrap_or_else(|left| left);
+        let (d6, a6) = self.r_0003e8(d6, COUNTDOWN_PRIORITY, COUNTDOWN).unwrap_or_else(|left| left);
         self.write8(a6 + TASK_COUNT, 1);
         self.write8(STOPPED, 1);
         (d6, a6)
@@ -491,7 +491,7 @@ impl Game {
     pub fn r_009aec(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         if self.i_count_down(r) {
-            r.d6 = self.r_000560(r.d5, r.d6);
+            r.d6 = self.r_000560(r.d6);
             self.write16(ENDED, 0xFFFF);
             r.d0 = ON_END;
             (r.d0, r.a1) = self.r_00a63a(r.d0 as u8, r.d6);
@@ -507,11 +507,11 @@ impl Game {
 /// (`Game::call_by_address`).  False when no routine here is at `entry`.
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
-        0x009ACA => (regs.d6, regs.a6) = game.r_009aca(regs.d4, regs.d5, regs.d6),
+        0x009ACA => (regs.d6, regs.a6) = game.r_009aca(regs.d6),
         0x009AEC => game.r_009aec(regs),
         0x009C7A => {
             (regs.d0, regs.d5, regs.d6, regs.a5, regs.a6) =
-                game.r_009c7a(regs.d4, regs.d5, regs.d6, regs.a5)
+                game.r_009c7a(regs.d5, regs.d6, regs.a5)
         }
         0x009D02 => game.r_009d02(regs),
         0x009D32 => game.r_009d32(),

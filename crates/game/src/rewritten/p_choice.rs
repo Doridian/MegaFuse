@@ -148,7 +148,7 @@ impl Game {
     /// (`PLACE`; d1's low byte as it came if it isn't one of them).
     /// The registers are kept but d0 (which no caller reads).
     /// No script calls it: reviewed by reading.
-    pub fn r_011f1c(&mut self, _d0: u32, d1: u32, _d4: u32) {
+    pub fn r_011f1c(&mut self, d1: u32) {
         let record = self.read32(RECORD_ADDR);
         let side = self.read8(record + REC_FLAGS);
         let mut place = d1 as u8;
@@ -178,7 +178,7 @@ impl Game {
     /// yet, it starts: `STARTED` set, the sound sent, a task made with
     /// its count and kept routine.  Gives back d0, d4, d6, a4 (the last
     /// record looked up) and a6.
-    pub fn r_011fd4(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a6: u32) -> (u32, u32, u32, u32, u32) {
+    pub fn r_011fd4(&mut self, d0: u32, d4: u32, d6: u32, a6: u32) -> (u32, u32, u32, u32, u32) {
         let records = |game: &mut Self| game.read8(RECORDS);
         let mut d0 = d0;
         let mut d4 = low_word(d4, 0);
@@ -238,7 +238,7 @@ impl Game {
         d0 = low_byte(d0, START_SOUND);
         self.r_0034b6(d0);
         self.write8(CLEARED_80DF, 0);
-        let (d6, a6) = self.r_0003e8(d4, d5, d6, START_PRIORITY, START_ROUTINE).unwrap_or_else(|left| left);
+        let (d6, a6) = self.r_0003e8(d6, START_PRIORITY, START_ROUTINE).unwrap_or_else(|left| left);
         self.write8(a6 + TASK_COUNT, 0x80);
         self.write32(a6 + TASK_KEPT, START_NEXT);
         (d0, d4, d6, a4, a6)
@@ -262,9 +262,9 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x011A6E => regs.d0 = game.r_011a6e(regs.d0),
         0x011A72 => regs.d0 = game.r_011a72(regs.d0),
         0x011A82 => game.r_011a82(),
-        0x011F1C => game.r_011f1c(regs.d0, regs.d1, regs.d4),
+        0x011F1C => game.r_011f1c(regs.d1),
         0x011FD4 => {
-            (regs.d0, regs.d4, regs.d6, regs.a4, regs.a6) = game.r_011fd4(regs.d0, regs.d4, regs.d5, regs.d6, regs.a6)
+            (regs.d0, regs.d4, regs.d6, regs.a4, regs.a6) = game.r_011fd4(regs.d0, regs.d4, regs.d6, regs.a6)
         }
         _ => return false,
     }

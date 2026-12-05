@@ -81,8 +81,8 @@ impl Game {
     /// task's flags set while the sprite's frame isn't 0; moved (`func_001B7E`),
     /// its frame the next of `FRAMES` (`func_006074`), and placed at
     /// depth 0xF8, or by its y when `BY_Y` says so (`func_0007D2`).
-    /// Gives back d0, d5, a0 and a5.
-    pub fn r_00601e(&mut self, d5: u32, a6: u32) -> (u32, u32, u32, u32) {
+    /// Gives back d0, d5 and a5.
+    pub fn r_00601e(&mut self, d5: u32, a6: u32) -> (u32, u32, u32) {
         let d5 = low_byte(d5, self.read8(SLOT_INDEX));
         let a5 = self.read32(SLOT_ADDR);
         if self.read8(a5 + SPRITE_FRAME) != 0 {
@@ -102,7 +102,7 @@ impl Game {
         }
         let d0 = low_byte(d0, depth);
         self.r_0007d2(d0);
-        (d0, d5, FRAMES, a5)
+        (d0, d5, a5)
     }
 
     /// `func_006072`: nothing.
@@ -155,7 +155,7 @@ impl Game {
         }
         self.write8(a4 + OBJ_DIRECTION, 0);
         self.write8(a4 + OBJ_KIND, 4);
-        let a0 = self.r_00130e(d0, a4);
+        let a0 = self.r_00130e(a4);
         self.write8(a4 + OBJ_ANIM_TIMER, 0);
         self.write8(a4 + OBJ_ANIM_STEP, 0);
         self.write8(a4 + OBJ_TIMER, 1);
@@ -342,7 +342,7 @@ impl Game {
         regs.d0 = low_byte(regs.d0, 0x46);
         self.r_0034b6(regs.d0);
         self.write8(regs.a6 + TASK_COUNT, 0x20);
-        self.r_00053e(regs.d6, LAST_ROUTINE);
+        self.r_00053e(LAST_ROUTINE);
     }
 
     /// `func_006FEE`: nothing.
@@ -361,7 +361,7 @@ impl Game {
         }
         let value = self.read8(FLAGS) | (1 << 5);
         self.write8(FLAGS, value);
-        regs.d6 = self.r_000560(regs.d5, regs.d6);
+        regs.d6 = self.r_000560(regs.d6);
     }
 }
 
@@ -373,7 +373,7 @@ impl Game {
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
         0x00601E => {
-            (regs.d0, regs.d5, regs.a0, regs.a5) = game.r_00601e(regs.d5, regs.a6)
+            (regs.d0, regs.d5, regs.a5) = game.r_00601e(regs.d5, regs.a6)
         }
         0x006072 => game.r_006072(),
         0x006074 => regs.d0 = game.r_006074(regs.d0, regs.a6),

@@ -201,7 +201,7 @@ impl Game {
     /// (`func_00130E`), the timer and step cleared, its first frame
     /// (`func_001336`).
     fn zd_restart(&mut self, r: &mut Regs) {
-        r.a0 = self.r_00130e(r.d0, r.a4);
+        r.a0 = self.r_00130e(r.a4);
         self.write8(r.a4 + OBJ_TIMER, 0);
         self.write8(r.a4 + OBJ_STEP, 0);
         self.zd_animate(r);
@@ -249,7 +249,7 @@ impl Game {
         if count != 0x17 {
             return;
         }
-        r.d6 = self.r_000560(r.d5, r.d6);
+        r.d6 = self.r_000560(r.d6);
         r.d0 = low_byte(r.d0, THROW_SOUND);
         self.r_0034b6(r.d0);
         let sides = self.read8(SIDES);
@@ -336,7 +336,7 @@ impl Game {
         }
         self.write8(object + OBJ_ANGLE, angle);
         self.write8(object + OBJ_27, 0);
-        let _ = self.r_00130e(d0, object);
+        let _ = self.r_00130e(object);
         self.write8(object + OBJ_TIMER, 0);
         self.write8(object + OBJ_STEP, 0);
         let (d0, d1, d2, _, a0, ..) = self.r_001336(d0, d1, d2, d5, object);
@@ -466,7 +466,7 @@ impl Game {
         self.write16(TO_X, x);
         let y = self.read16(OBJECT_0_Y);
         self.write16(TO_Y, y);
-        r.d0 = self.r_0041d0(r.d0, r.d1);
+        r.d0 = self.r_0041d0(r.d0);
         self.write8(TURN_ANGLE, r.d0 as u8);
         let quarter = match r.d0 as u8 {
             0x00..=0x20 | 0xE1..=0xFF => 0,
@@ -584,7 +584,7 @@ impl Game {
     fn zd_chase(&mut self, r: &mut Regs) {
         r.d0 = self.r_003e44();
         self.write16(WORD_A960, 0x66);
-        (r.d0, r.d1, r.d4, r.a4) = self.r_00398c(r.d0, r.d1, r.d4, r.a4, r.a5);
+        (r.d0, r.d1, r.d4, r.a4) = self.r_00398c(r.d0, r.d1, r.d4, r.a4);
         (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, _) = self.r_01c558(r.d0, r.d1, r.d2, r.d5, r.a4);
         r.d0 = self.r_0015e6(r.a4);
     }
@@ -800,7 +800,7 @@ impl Game {
         }
         self.r_000890();
         self.write8(r.a4 + OBJ_ID, 0);
-        (r.d6, r.a6) = self.r_0003e8(r.d4, r.d5, r.d6, END_PRIORITY, ROUTINE_019262).unwrap_or_else(|left| left);
+        (r.d6, r.a6) = self.r_0003e8(r.d6, END_PRIORITY, ROUTINE_019262).unwrap_or_else(|left| left);
     }
 }
 

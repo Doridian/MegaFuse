@@ -114,7 +114,7 @@ impl Game {
         }
         regs.a1 = LIST_A97A + 4 * LIST_LEN;
         regs.a2 = LIST_A996 + 4 * LIST_LEN;
-        (regs.d6, regs.a6) = self.r_0003e8(regs.d4, regs.d5, regs.d6, PRIORITY, STEPS_ROUTINE).unwrap_or_else(|left| left);
+        (regs.d6, regs.a6) = self.r_0003e8(regs.d6, PRIORITY, STEPS_ROUTINE).unwrap_or_else(|left| left);
         let d0 = low_word(kept, index(place) as u16);
         self.write8(regs.a6 + TASK_PLACE, place);
         self.write8(regs.a6 + TASK_STEP, 0);
@@ -182,13 +182,13 @@ impl Game {
         let kept = regs.d0;
         regs.d6 = low_byte(regs.d6, self.read8(CURRENT_TASK));
         (regs.d6, regs.a6) = self.r_0005f8(regs.d6);
-        self.r_00053e(regs.d6, GOING_ROUTINE);
+        self.r_00053e(GOING_ROUTINE);
         let a6 = regs.a6;
         let flags = self.read8(a6 + TASK_FLAGS) | 0x20;
         self.write8(a6 + TASK_FLAGS, flags);
         self.write8(a6 + TASK_FACING, kept as u8);
         let r = &mut *regs;
-        r.d0 = self.r_00dd4a(kept, r.d4, r.d5, r.d6, r.a5);
+        r.d0 = self.r_00dd4a(kept, r.d5, r.d6, r.a5);
         r.d0 = low_byte(r.d0, 0x37);
         r.c = false;
         self.r_0034b6(r.d0);
@@ -203,7 +203,7 @@ impl Game {
         (regs.d0, regs.a0) = self.r_00168c(regs.d0);
         self.write8(regs.a5 + SPRITE_FRAME, 0);
         self.write8(regs.a6 + TASK_COUNT, 0x30);
-        self.r_00053e(regs.d6, WAITING_ROUTINE);
+        self.r_00053e(WAITING_ROUTINE);
     }
 
     /// `func_00DB3E`: when its count runs out, the task put at its
@@ -239,7 +239,7 @@ impl Game {
         self.write8(a6 + TASK_FLAGS, flags);
         self.write16(a6 + TASK_ANIM, 0);
         self.write16(a6 + TASK_RATE, 0xFC00);
-        self.r_00053e(regs.d6, FLYING_ROUTINE);
+        self.r_00053e(FLYING_ROUTINE);
         let d0 = low_byte(d0, 0x37);
         self.r_0034b6(d0);
         let r = &mut *regs;
@@ -283,7 +283,7 @@ impl Game {
         let place = self.read8(PLACE);
         self.write8(regs.a4 + OBJ_PLACE, place);
         let r = &mut *regs;
-        r.d0 = self.r_00dd4a(low_byte(r.d0, place), r.d4, r.d5, r.d6, r.a5);
+        r.d0 = self.r_00dd4a(low_byte(r.d0, place), r.d5, r.d6, r.a5);
         let a4 = self.read32(RUNNING_ADDR);
         self.write8(a4 + OBJ_COUNT, 0x30);
         let routine = self.read32(a4 + OBJ_ROUTINE);
@@ -384,27 +384,27 @@ impl Game {
             r.d0 = low_byte(d0, 0x37);
             self.r_0034b6(r.d0);
         }
-        (r.d0, r.d1, r.a0) = self.r_00dd6c(r.d0, r.d1, r.d4, r.d5, r.d6, r.a5);
+        (r.d0, r.d1, r.a0) = self.r_00dd6c(r.d0, r.d1, r.d5, r.d6, r.a5);
     }
 
     /// `func_00DD4A`: the mark of place d0 less 1 set, and a task made
     /// there (`func_00D5E0`, `MARK_ANIM`).  d5, a0 and a5 are kept.
     /// Gives back d0.
-    pub fn r_00dd4a(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> u32 {
+    pub fn r_00dd4a(&mut self, d0: u32, d5: u32, d6: u32, a5: u32) -> u32 {
         let place = index(d0 as u8);
         let d0 = low_word(d0, place as u16);
         self.write8(MARKS.wrapping_sub(1).wrapping_add(place), 1);
-        let (d0, _) = self.r_00d5e0(d0, d4, d5, d6, MARK_ANIM, a5);
+        let (d0, _) = self.r_00d5e0(d0, d5, d6, MARK_ANIM, a5);
         d0
     }
 
     /// `func_00DD6C`: the mark of place d1 set, and a task made there
     /// (`func_00D5E0`, `MARK_AGAIN_ANIM`).  Gives back d0, d1 and a0.
-    pub fn r_00dd6c(&mut self, d0: u32, d1: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32) {
+    pub fn r_00dd6c(&mut self, d0: u32, d1: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32) {
         let place = index(d1 as u8);
         let d1 = low_word(d1, place as u16);
         self.write8(MARKS.wrapping_add(place), 1);
-        let (d0, a0) = self.r_00d5e0(d0, d4, d5, d6, MARK_AGAIN_ANIM, a5);
+        let (d0, a0) = self.r_00d5e0(d0, d5, d6, MARK_AGAIN_ANIM, a5);
         (d0, d1, a0)
     }
 }
@@ -423,9 +423,9 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x00DB3E => game.r_00db3e(regs),
         0x00DBBA => game.r_00dbba(regs),
         0x00DC5E => game.r_00dc5e(regs),
-        0x00DD4A => regs.d0 = game.r_00dd4a(regs.d0, regs.d4, regs.d5, regs.d6, regs.a5),
+        0x00DD4A => regs.d0 = game.r_00dd4a(regs.d0, regs.d5, regs.d6, regs.a5),
         0x00DD6C => {
-            (regs.d0, regs.d1, regs.a0) = game.r_00dd6c(regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a5)
+            (regs.d0, regs.d1, regs.a0) = game.r_00dd6c(regs.d0, regs.d1, regs.d5, regs.d6, regs.a5)
         }
         _ => return false,
     }

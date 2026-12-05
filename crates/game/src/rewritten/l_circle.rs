@@ -149,7 +149,7 @@ impl Game {
         }
         let low = self.read8(r.a6 + TASK_X_LOW);
         self.write8(r.a6 + TASK_X_LOW, low & 0xF0);
-        self.r_00053e(r.d6, ROUTINE_C2F2);
+        self.r_00053e(ROUTINE_C2F2);
         self.write8(STAGE, 2);
         r.c = false;
         self.r_00c2f2(r);
@@ -179,7 +179,7 @@ impl Game {
         self.write8(r.a6 + TASK_COUNT, 0x30);
         self.write16(r.a6 + TASK_RATE, 0);
         self.write8(r.a6 + TASK_OFFSET, 0);
-        self.r_00053e(r.d6, ROUTINE_C380);
+        self.r_00053e(ROUTINE_C380);
         r.a0 = SPRITES;
         r.a1 = ANGLES;
         self.write8(LEFT, COUNT);
@@ -227,7 +227,7 @@ impl Game {
         self.write8(r.a6 + TASK_COUNT, left);
         if left == 0 {
             self.write8(r.a6 + TASK_COUNT, 0x30);
-            self.r_00053e(r.d6, ROUTINE_C3B6);
+            self.r_00053e(ROUTINE_C3B6);
         }
         r.d0 = 0x10;
         self.r_00c742(r.d0, r.a6);
@@ -256,7 +256,7 @@ impl Game {
         self.write8(r.a6 + TASK_COUNT, left);
         if left == 0 {
             self.write8(r.a6 + TASK_COUNT, 0x20);
-            self.r_00053e(r.d6, ROUTINE_C3E4);
+            self.r_00053e(ROUTINE_C3E4);
         }
         let offset = self.read8(r.a6 + TASK_OFFSET).wrapping_sub(1);
         self.write8(r.a6 + TASK_OFFSET, offset);
@@ -282,7 +282,7 @@ impl Game {
         self.write8(r.a6 + TASK_OFFSET, offset);
         if offset >= was {
             r.d0 = low_byte(r.d0, offset >> 5);
-            r.a6 = self.r_0053ec(r.d0, r.d4, r.a4, r.a6);
+            r.a6 = self.r_0053ec(r.d0, r.d4, r.a6);
             let offset = self.read8(r.a6 + TASK_OFFSET);
             self.write8(RADIUS, offset);
             self.write8(TURN, 0);
@@ -296,7 +296,7 @@ impl Game {
             let sprite = self.read8(SPRITES.wrapping_add(r.d2 as u16 as i16 as u32));
             r.d0 = low_byte(r.d0, sprite);
             if (sprite as i8) >= 0 {
-                self.r_000870(r.d0, r.d5);
+                self.r_000870(r.d0);
             }
             r.d2 = low_word(r.d2, (r.d2 as u16).wrapping_add(1));
             if r.d2 as u8 == COUNT {
@@ -305,18 +305,18 @@ impl Game {
         }
         (r.d0, r.d4, r.d5, r.a4, r.a5) = self.r_00c496(r.d0, r.d5);
         r.d0 = low_byte(r.d0, 0x20);
-        r.a6 = self.r_0053ec(r.d0, r.d4, r.a4, r.a6);
+        r.a6 = self.r_0053ec(r.d0, r.d4, r.a6);
         self.write8(BYTE_A429, 0);
         self.write8(BYTE_A428, 0x0F);
         self.write8(BYTE_A427, 0);
         self.write8(BYTE_A426, 0x50);
-        (r.d0, r.d5, r.d6, r.a5, r.a6) = self.r_00adf2(r.d0, r.d4, r.d5, r.d6, r.a5, r.a6);
+        (r.d0, r.d5, r.d6, r.a5, r.a6) = self.r_00adf2(r.d0, r.d5, r.d6, r.a5, r.a6);
         let current = self.read8(CURRENT_TASK);
         (r.d6, r.a6) = self.r_0005f8(low_byte(r.d6, current));
         let sprite = self.read8(r.a6 + TASK_SPRITE);
         r.d0 = low_byte(r.d0, sprite);
-        self.r_000870(r.d0, r.d5);
-        self.r_00053e(r.d6, ROUTINE_C4DA);
+        self.r_000870(r.d0);
+        self.r_00053e(ROUTINE_C4DA);
         self.write8(CELL_Y, 0);
         self.write8(CELL_X, 0);
         r.a0 = self.r_00167a();
@@ -399,12 +399,12 @@ impl Game {
                 }
                 let kept = d0;
                 d1 = low_byte(d1, self.read8(RADIUS));
-                d0 = self.r_01777c(d0, d1, d3);
+                d0 = self.r_01777c(d0, d1);
                 (d4, a4, d5, a5) = self.l_sprites(d4, d5);
                 self.r_00c66c(d0, a4, a5);
                 d0 = kept;
                 d1 = low_byte(d1, self.read8(RADIUS));
-                d0 = self.r_017780(d0, d1, d3);
+                d0 = self.r_017780(d0, d1);
                 (d4, a4, _, a5) = self.l_sprites(d4, d5);
                 let x = (d0 as u16).wrapping_add(self.read16(a5 + SPRITE_X));
                 d0 = low_word(d0, x);

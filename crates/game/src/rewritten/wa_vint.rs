@@ -97,7 +97,6 @@ impl Game {
         }
         let busy = self.read8(BUSY);
         self.write8(BUSY, busy.wrapping_add(1));
-        let mut d0 = 0;
         if self.read8(READY) == 0 {
             self.spend(NOT_READY);
         } else {
@@ -105,9 +104,9 @@ impl Game {
             for dma in [SPRITES, SCROLL, VSCROLL] {
                 let _ = self.wa_dma(&dma);
             }
-            d0 = self.r_007e1e(0, 0);
+            self.r_007e1e(0, 0);
         }
-        self.r_0094c8(d0);
+        self.r_0094c8();
         if self.read8(READY) != 0 {
             self.r_0097ce();
         }

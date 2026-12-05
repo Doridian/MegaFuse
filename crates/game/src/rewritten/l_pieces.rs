@@ -107,7 +107,7 @@ impl Game {
         }
         self.write8(r.a5 + SPRITE_FLAGS, 0x44);
         self.write8(r.a6 + TASK_COUNT, 0x40);
-        self.r_00053e(r.d6, ROUTINE_C72E);
+        self.r_00053e(ROUTINE_C72E);
     }
 
     /// `func_00C73A` on the family's registers.
@@ -127,7 +127,7 @@ impl Game {
             self.l_shown(r);
             return;
         }
-        r.d6 = self.r_00121a(r.d5, r.d6);
+        r.d6 = self.r_00121a(r.d6);
     }
 
     /// `func_00C73A` (`.L00C73A`): the sprite placed up by the task's
@@ -152,7 +152,7 @@ impl Game {
     /// `func_00C766`: a task of `ROUTINE_C78E` made where the position
     /// is (`func_00CA06`), in the middle of its cell, with animation
     /// `C766_ANIM`.  Gives back d0, d5, d6, a5 and a6.
-    pub fn r_00c766(&mut self, d0: u32, _d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
+    pub fn r_00c766(&mut self, d0: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
         let (d5, d6, a5, a6) = self.r_001222(d5, d6, a5, C766_DEPTH, C766_PRIORITY, ROUTINE_C78E).unwrap_or_else(|left| left);
         let d0 = self.r_00ca06(d0, a5, a6);
         self.r_00187c(a6);
@@ -182,7 +182,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x00C73A => regs.d0 = game.r_00c73a(regs.a5, regs.a6),
         0x00C742 => game.r_00c742(regs.d0, regs.a6),
         0x00C766 => {
-            (regs.d0, regs.d5, regs.d6, regs.a5, regs.a6) = game.r_00c766(regs.d0, regs.d4, regs.d5, regs.d6, regs.a5)
+            (regs.d0, regs.d5, regs.d6, regs.a5, regs.a6) = game.r_00c766(regs.d0, regs.d5, regs.d6, regs.a5)
         }
         0x00C78E => game.r_00c78e(regs),
         _ => return false,

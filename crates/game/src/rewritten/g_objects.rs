@@ -270,7 +270,7 @@ impl Game {
 
     /// `func_00130E`: the object's animation by its direction and kind.
     fn g_set_anim(&mut self, r: &mut Regs) {
-        r.a0 = self.r_00130e(r.d0, r.a4);
+        r.a0 = self.r_00130e(r.a4);
     }
 
     /// `func_001336`: the object's animation a frame on (C: it ended).
@@ -290,7 +290,7 @@ impl Game {
 
     /// `func_00121A`: the task ends.
     fn g_task_end(&mut self, r: &mut Regs) {
-        r.d6 = self.r_00121a(r.d5, r.d6);
+        r.d6 = self.r_00121a(r.d6);
     }
 
     /// `func_001A88`, `func_001AA2`: the task moved by the velocity.
@@ -301,7 +301,7 @@ impl Game {
 
     /// `func_003988`.
     fn g_3988(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.d4, r.a4) = self.r_003988(r.d0, r.d1, r.d4, r.a4, r.a5);
+        (r.d0, r.d1, r.d4, r.a4) = self.r_003988(r.d0, r.d1, r.d4, r.a4);
     }
 
     /// `func_006E28`.
@@ -443,7 +443,7 @@ impl Game {
         let go = if v == 0 {
             true
         } else {
-            r.c = self.r_001486(r.d0, r.d1, r.a0);
+            r.c = self.r_001486(r.d1);
             r.c
         };
         if go {
@@ -456,7 +456,7 @@ impl Game {
             (r.d0, r.a0) = self.r_00168c(r.d0);
             self.r_001278();
             self.r_0010d6(r.d0);
-            self.r_0052f0(r.d0);
+            self.r_0052f0();
             let n = self.read8(ENDED);
             self.write8(ENDED, n.wrapping_add(1));
             (r.d0, r.d1) = self.r_006f1a(r.d0, r.d1, r.a4, r.a5);
@@ -657,7 +657,7 @@ impl Game {
         self.g_place(r);
         self.g_depth(r);
         self.g_cell(r);
-        r.c = self.r_001486(r.d0, r.d1, r.a0);
+        r.c = self.r_001486(r.d1);
         if r.c {
             r.a0 = self.r_00167a();
             (r.d0, r.a0) = self.r_00168c(r.d0);

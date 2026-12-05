@@ -177,7 +177,7 @@ impl Game {
     /// `func_006A84`: a task running `func_006DF2` with a count of 4,
     /// `SIGNAL` 0x40.
     pub fn r_006a84(&mut self, regs: &mut Regs) {
-        let made = self.r_0003e8(regs.d4, regs.d5, regs.d6, TASK_PRIORITY, SIGNAL_TASK);
+        let made = self.r_0003e8(regs.d6, TASK_PRIORITY, SIGNAL_TASK);
         (regs.d6, regs.a6) = made.unwrap_or_else(|left| left);
         if made.is_ok() {
             self.write8(regs.a6 + TASK_COUNT, 4);
@@ -307,10 +307,10 @@ impl Game {
         d0 = low_byte(d0, flags);
         let mut d1 = low_byte(regs.d1, flags_5 & 0x80);
         let mut d2 = regs.d2;
-        self.r_00130e(d0, a4);
+        self.r_00130e(a4);
         (d0, d1, d2) = self.r_006cd2(d0, d1, d2);
         self.r_001542(a4);
-        self.r_00130e(d0, a5);
+        self.r_00130e(a5);
         (_, d1, d2) = self.r_006cd2(d0, d1, d2);
         regs.d4 = low_byte(d5, self.read8(RUNNING));
         let running = self.read32(RUNNING_ADDR);
@@ -333,7 +333,7 @@ impl Game {
 
     /// `func_006D10`: a task running `func_006DD4` for 600 frames.
     pub fn r_006d10(&mut self, regs: &mut Regs) {
-        let made = self.r_0003e8(regs.d4, regs.d5, regs.d6, TASK_PRIORITY, MOVING_TASK);
+        let made = self.r_0003e8(regs.d6, TASK_PRIORITY, MOVING_TASK);
         (regs.d6, regs.a6) = made.unwrap_or_else(|left| left);
         if made.is_ok() {
             self.write16(regs.a6 + TASK_WORD, 600);
@@ -384,7 +384,7 @@ impl Game {
         let a4 = self.read32(RUNNING_ADDR);
         self.or8(a4 + OBJ_FLAGS, 0x80);
         self.write8(a4 + OBJ_KIND, 8);
-        self.r_00130e(regs.d0, a4);
+        self.r_00130e(a4);
         self.write8(a4 + OBJ_TIMER, 0);
         self.write8(a4 + OBJ_STEP, 2);
         let r = &mut *regs;
@@ -407,7 +407,7 @@ impl Game {
         let done = (r.d0 as u16 as i16) < 0;
         if done {
             self.write8(MOVING, 0);
-            r.d6 = self.r_000560(r.d5, r.d6);
+            r.d6 = self.r_000560(r.d6);
         }
         r.unwound = false;
     }
@@ -428,7 +428,7 @@ impl Game {
         regs.x = count == 0;
         regs.c = regs.x;
         if count == 1 {
-            regs.d6 = self.r_000560(regs.d5, regs.d6);
+            regs.d6 = self.r_000560(regs.d6);
         }
     }
 }

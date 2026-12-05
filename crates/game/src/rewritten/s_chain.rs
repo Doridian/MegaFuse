@@ -359,7 +359,7 @@ impl Game {
 
     /// `func_0147B4`: a task of `func_0147DC` (`func_001222`) for
     /// object 7 with frame `SHOW_1_FRAME`.  Gives back d5, d6 and a5.
-    pub fn r_0147b4(&mut self, _d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32) {
+    pub fn r_0147b4(&mut self, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32) {
         let (d5, d6, a5, a6) = self.r_001222(d5, d6, a5, SHOW_DEPTH, SHOW_PRIORITY, ROUTINE_147DC).unwrap_or_else(|left| left);
         self.write8(a5 + SPRITE_FLAGS, SHOW_1_FLAGS);
         self.write8(a6 + TASK_SHOWN, SHOW_1_FRAME);
@@ -385,7 +385,7 @@ impl Game {
         let offset = self.read8(r.a4 + OBJ_OFFSET);
         r.d0 = low_byte(r.d0, offset);
         if offset == 0 {
-            r.d6 = self.r_00121a(r.d5, r.d6);
+            r.d6 = self.r_00121a(r.d6);
             return;
         }
         r.d6 = low_byte(r.d6, self.read8(CURRENT_TASK));
@@ -411,15 +411,15 @@ impl Game {
         r.d0 = low_byte(r.d0, count);
         self.write8(COUNT_9EB9, count);
         if count == COUNT_9EB9_END {
-            r.d6 = self.r_000560(r.d5, r.d6);
+            r.d6 = self.r_000560(r.d6);
         }
     }
 
     /// `func_014842`: a task of `func_00B8C0` (`func_0003E8`) with the
     /// words 0x4100, 0x3F, the list `B8C0_LIST`, bytes 0x15 1, 0x17 3,
     /// 0x14, 0x16 and 0x18 0.  Gives back d6.
-    pub fn r_014842(&mut self, d4: u32, d5: u32, d6: u32) -> u32 {
-        let (d6, a6) = self.r_0003e8(d4, d5, d6, B8C0_PRIORITY, ROUTINE_B8C0).unwrap_or_else(|left| left);
+    pub fn r_014842(&mut self, d6: u32) -> u32 {
+        let (d6, a6) = self.r_0003e8(d6, B8C0_PRIORITY, ROUTINE_B8C0).unwrap_or_else(|left| left);
         self.write16(a6 + TASK_10, B8C0_10);
         self.write16(a6 + TASK_12, B8C0_12);
         self.write32(a6 + TASK_0C, B8C0_LIST);
@@ -860,7 +860,7 @@ impl Game {
         r.unwound = false;
         (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
         if r.c {
-            r.d6 = self.r_00121a(r.d5, r.d6);
+            r.d6 = self.r_00121a(r.d6);
             return;
         }
         let v = self.read8(r.a6 + TASK_VELOCITY_X_FRACTION);
@@ -895,7 +895,7 @@ impl Game {
         let stopped = self.read8(STOPPED);
         r.d0 = low_byte(r.d0, stopped);
         if stopped == 0 {
-            r.d6 = self.r_00121a(r.d5, r.d6);
+            r.d6 = self.r_00121a(r.d6);
             return;
         }
         r.d5 = low_byte(r.d5, self.read8(LEADER));
@@ -1107,9 +1107,9 @@ impl Game {
                 self.r_001542(link);
                 self.write8(link + OBJ_TIMER, SEVEN_TIMER);
                 self.write8(link + OBJ_HITS, SEVEN_COUNT);
-                (d4, link) = self.r_001cfa(low_byte(d4, OBJECT_2));
+                (_, link) = self.r_001cfa(low_byte(d4, OBJECT_2));
                 self.r_001300(link);
-                lost = Some(self.r_0003e8(d4, 0, d6, LOST_PRIORITY, ROUTINE_14FE6).unwrap_or_else(|left| left));
+                lost = Some(self.r_0003e8(d6, LOST_PRIORITY, ROUTINE_14FE6).unwrap_or_else(|left| left));
             }
         }
         Hit { d0, d1, d2, a0, object: self.read32(RUNNING_ADDR), lost }
@@ -1121,7 +1121,7 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         self.write16(WORD_9EE8, 0xD8);
-        (r.d0, r.d4, r.a0, r.a4) = self.r_013756(r.d4, r.d6, r.a0, r.a4);
+        (r.d0, r.d4, r.a0, r.a4) = self.r_013756(r.d4, r.a0, r.a4);
     }
 }
 
@@ -1132,10 +1132,10 @@ impl Game {
 /// (`Game::call_by_address`).  False when no routine here is at `entry`.
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
-        0x0147B4 => (regs.d5, regs.d6, regs.a5) = game.r_0147b4(regs.d4, regs.d5, regs.d6, regs.a5),
+        0x0147B4 => (regs.d5, regs.d6, regs.a5) = game.r_0147b4(regs.d5, regs.d6, regs.a5),
         0x0147DC => game.r_0147dc(regs),
         0x01481A => game.r_01481a(regs),
-        0x014842 => regs.d6 = game.r_014842(regs.d4, regs.d5, regs.d6),
+        0x014842 => regs.d6 = game.r_014842(regs.d6),
         0x014886 => {
             (regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a0, regs.a6) = game.r_014886(regs.d1, regs.d4, regs.d5, regs.d6, regs.a5)
         }

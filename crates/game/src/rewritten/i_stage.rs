@@ -166,7 +166,7 @@ impl Game {
         let r = regs;
         let (d0, _, d6, _) = self.r_0003da();
         (r.d0, r.d1, r.a0) = self.r_000704(d0);
-        (r.d6, r.a6) = self.r_001c56(r.d4, r.d5, d6);
+        (r.d6, r.a6) = self.r_001c56(d6);
         self.write8(MODE, 0);
         (r.d0, r.d1) = self.r_009966(r.d0, r.d1);
         self.r_0099e6(r);
@@ -226,9 +226,8 @@ impl Game {
         self.r_0002e6();
         self.r_00b49a(r);
         self.r_0103d4();
-        self.r_000e3e(r.d1, r.d5, r.d6).put(r);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
-            self.r_001030(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        self.r_000e3e(r.d1, r.d6).put(r);
+        self.r_001030(r);
         if self.restarted.is_some() {
             return;
         }
@@ -285,7 +284,7 @@ impl Game {
         self.write8(CLEARED_2, 0);
         if self.read8(MODE) & MODE_OTHER == 0 {
             (r.d0, r.d5, r.d6, r.a5, r.a6) =
-                self.r_009c7a(r.d4, r.d5, r.d6, r.a5);
+                self.r_009c7a(r.d5, r.d6, r.a5);
             self.write8(STOPPED, 1);
             self.write8(CLEARED_3, 0);
         } else {

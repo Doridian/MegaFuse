@@ -198,11 +198,11 @@ impl Game {
     /// (`func_000E6C`, priority 0x30) made; then it goes on into that
     /// task's routine (a task's, on `Regs`: of them it reads d0).  d1
     /// is cleared by the clearing, d5 and d6 go to `func_0003E8`.
-    pub fn r_000e3e(&mut self, d1: u32, d5: u32, d6: u32) -> ScrollMade {
+    pub fn r_000e3e(&mut self, d1: u32, d6: u32) -> ScrollMade {
         let (_, d1, _) = self.r_0011d2(CLEARED_9E88_BYTES, d1, CLEARED_9E88);
         let (d0, d1, _) = self.r_0011d2(MAP_BYTES, d1, MAP);
         self.write8(SET_9EBD, 8);
-        let made = self.r_0003e8(0, d5, d6, SCROLL_TASK_PRIORITY, SCROLL_TASK);
+        let made = self.r_0003e8(d6, SCROLL_TASK_PRIORITY, SCROLL_TASK);
         let (d6, a6) = made.unwrap_or_else(|left| left);
         let mut r = Regs { d0, ..Regs::default() };
         self.r_000e6c(&mut r);
@@ -340,14 +340,14 @@ impl Game {
 
     /// `func_001030`: entry `INDEX` of `ENTRIES`: its four longs to
     /// `ENTRY_LONGS`, its list (after them) loaded (`LOAD_LIST`,
-    /// `func_0094D8`); then `PICKED_WORD` the index's word of `WORDS`,
-    /// and `PICKED_BYTE` 0xDE if that is 0x6000, else 0xDF.  Gives back
-    /// d0 (the word), a0 (`WORDS`), the other registers as the load
-    /// leaves them.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_001030(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
+    /// `func_0094D8`, which hands the registers to the list's commands,
+    /// their flags clear); then `PICKED_WORD` the index's word of
+    /// `WORDS`, and `PICKED_BYTE` 0xDE if that is 0x6000, else 0xDF.
+    /// Leaves d0 (the word), a0 (`WORDS`), the other registers as the
+    /// load leaves them; the flags kept.
+    pub fn r_001030(&mut self, regs: &mut Regs) {
         let index = u16::from(self.read8(INDEX));
-        let saved = low_word(d0, index);
+        let saved = low_word(regs.d0, index);
         let by_two = index.wrapping_add(index);
         let by_long = by_two.wrapping_add(by_two);
         let mut at = self.read32(ENTRIES.wrapping_add(by_long as i16 as u32));
@@ -358,11 +358,13 @@ impl Game {
         }
         self.write32(LOAD_LIST, at);
         // (X: the carry of the index x 4, a word)
-        let mut regs_0094d8 = Regs { d0: low_word(d0, by_long), d1, d2, d3, d4, d5, d6, d7, a0: at, a1, a2, a3, a4, a5, a6, ..Regs::default() };
-        self.r_0094d8(&mut regs_0094d8);
-        let Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, .. } = regs_0094d8;
+        let mut r = regs.bare();
+        r.d0 = low_word(r.d0, by_long);
+        r.a0 = at;
+        self.r_0094d8(&mut r);
+        regs.set_registers(&r);
         if self.restarted.is_some() {
-            return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+            return;
         }
         self.write8(PICKED_BYTE, 0xDE);
         let by_word = (saved as u16).wrapping_add(saved as u16);
@@ -371,7 +373,8 @@ impl Game {
         if word != 0x6000 {
             self.write8(PICKED_BYTE, 0xDF);
         }
-        (low_word(saved, word), d1, d2, d3, d4, d5, d6, d7, WORDS, a1, a2, a3, a4, a5, a6)
+        regs.d0 = low_word(saved, word);
+        regs.a0 = WORDS;
     }
 
     /// `func_00108C`: the cells' bytes unpacked (`CELL_BYTES_SOURCE` to
@@ -399,7 +402,7 @@ impl Game {
                 break;
             }
         }
-        let made = self.r_0003e8(r.d4, r.d5, r.d6, START_TASK_PRIORITY, START_TASK);
+        let made = self.r_0003e8(r.d6, START_TASK_PRIORITY, START_TASK);
         r.c = made.is_err();
         (r.d6, r.a6) = made.unwrap_or_else(|left| left);
         (r.d5, r.a5) = self.r_00355e(r.d1, r.d4, r.d5, r.a4, r.a5);
@@ -493,7 +496,7 @@ impl Game {
                         (r.d0, r.d4, r.a4, c) = self.r_005252(r.d0);
                         if !c {
                             r.d0 = low_word(r.d0, MARK_TILES);
-                            self.r_005294(r.d0, r.d1);
+                            self.r_005294(r.d0);
                             r.a0 = self.read32(CELL_AT);
                             self.write8(r.a0, MARK);
                             let marked = self.read8(MARKED);
@@ -552,7 +555,7 @@ impl Game {
         if stopped {
             return;
         }
-        r.d6 = self.r_000560(r.d5, r.d6);
+        r.d6 = self.r_000560(r.d6);
         (r.d0, r.d1, _) = self.r_0011d2(CLEARED_FF0000_BYTES, r.d1, CLEARED_FF0000);
         self.write32(CLEARED_FF0000 + CLEARED_FF0000_BYTES, 0);
         for k in 0..CLEARED_AAC0_LONGS {
@@ -565,7 +568,7 @@ impl Game {
             r.d0 = low_byte(r.d0, START_COMMAND);
             self.r_0034b6(r.d0);
         }
-        (r.d6, r.a6) = self.r_0003e8(r.d4, r.d5, r.d6, NEXT_TASK_PRIORITY, NEXT_TASK).unwrap_or_else(|left| left);
+        (r.d6, r.a6) = self.r_0003e8(r.d6, NEXT_TASK_PRIORITY, NEXT_TASK).unwrap_or_else(|left| left);
         self.write8(CLEARED_AC7C, 0);
     }
 }
@@ -577,16 +580,11 @@ impl Game {
 /// (`Game::call_by_address`).  False when no routine here is at `entry`.
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
-        0x000E3E => game.r_000e3e(regs.d1, regs.d5, regs.d6).put(regs),
+        0x000E3E => game.r_000e3e(regs.d1, regs.d6).put(regs),
         0x000E6C => game.r_000e6c(regs),
         0x000E98 => game.r_000e98(regs),
         0x000E9E => game.r_000e9e(regs),
-        0x001030 => {
-            (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6) = game.r_001030(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1,
-                regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            )
-        }
+        0x001030 => game.r_001030(regs),
         0x00108C => game.r_00108c(regs),
         0x0010C8 => game.r_0010c8(regs),
         _ => return false,

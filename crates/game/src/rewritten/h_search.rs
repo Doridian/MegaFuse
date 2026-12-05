@@ -203,7 +203,7 @@ impl Game {
                 let searched = self.read8(SEARCHED);
                 self.write8(SEARCHED, searched | 1);
                 if searched & 1 == 0 {
-                    (d4, d7) = self.search(d0, d1, d2, d4, d7, obj);
+                    (d4, d7) = self.search(d1, d2, d4, d7, obj);
                     self.write16(CELL_X, cell);
                     return (d4, d7);
                 }
@@ -216,7 +216,7 @@ impl Game {
     }
 
     /// `func_0087F6`'s search, for the object at `obj`.
-    fn search(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d7: u32, obj: u32) -> (u32, u32) {
+    fn search(&mut self, d1: u32, d2: u32, d4: u32, d7: u32, obj: u32) -> (u32, u32) {
         self.write8(obj + OBJ_KEEP, 8);
         let x = self.read8(obj + OBJ_X);
         self.write8(obj + OBJ_SEARCH_X, x);
@@ -236,8 +236,7 @@ impl Game {
         let y = self.read8(current + OBJ_Y) & 0xF0;
         let here = self.read16(HERE);
         self.write16(HERE, here | u16::from(y));
-        let d0 = low_word(d0, u16::from(y));
-        let (d4, d7) = self.r_00890c(d0, d1, d2, d4, d7);
+        let (d4, d7) = self.r_00890c(d1, d2, d4, d7);
         let walker = self.read8(WALKER);
         let (d4, obj) = self.r_001cfa(low_byte(d4, walker));
         let request = self.read8(REQUEST);
@@ -254,7 +253,7 @@ impl Game {
     /// way to the nearest other object (`nearest`).  Else the best
     /// way's request (or, if it is 0 and the level is 0, its default).
     /// Gives back d4 and d7.
-    pub fn r_00890c(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d7: u32) -> (u32, u32) {
+    pub fn r_00890c(&mut self, d1: u32, d2: u32, d4: u32, d7: u32) -> (u32, u32) {
         self.write8(FOUND_DEPTH, 8);
         self.write16(FOUND_WAY, 0xFFFF);
         self.write8(FOUND_KIND, 0);
@@ -262,13 +261,12 @@ impl Game {
         let here = self.read16(HERE);
         let d1 = low_word(d1, here);
         let level = self.read8(at(GRID, d1)) & LEVEL;
-        let d0 = low_byte(d0, level);
         self.write8(HERE_LEVEL, level);
         if level == 0 {
             let r2 = self.read8(REQUEST_2);
             self.write8(REQUEST_2, r2 | 0x10);
         }
-        let (d1, d7) = self.r_008c6a(d0, d1, d7);
+        let (d1, d7) = self.r_008c6a(d1, d7);
         let (d2, d4) = self.r_008b62(d1, d2, d4);
         if self.read8(HERE_LEVEL) != 0xF0 {
             if d2 & 0x8000 == 0 {
@@ -510,7 +508,7 @@ impl Game {
     /// found at depth 1) and 4-6 searched on (`func_008DE2`); others a
     /// level 0 at the most and 0xF0 at the least, and a closed way of
     /// no request.  Gives back d1 and d7.
-    pub fn r_008c6a(&mut self, _d0: u32, d1: u32, d7: u32) -> (u32, u32) {
+    pub fn r_008c6a(&mut self, d1: u32, d7: u32) -> (u32, u32) {
         let mut d7 = d7;
         for way in 0..WAYS {
             self.write8(DEPTH, 1);
@@ -830,7 +828,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x0087F6 => {
             (regs.d4, regs.d7) = game.r_0087f6(regs.d0, regs.d1, regs.d2, regs.d4, regs.d7)
         }
-        0x00890C => (regs.d4, regs.d7) = game.r_00890c(regs.d0, regs.d1, regs.d2, regs.d4, regs.d7),
+        0x00890C => (regs.d4, regs.d7) = game.r_00890c(regs.d1, regs.d2, regs.d4, regs.d7),
         0x00895E => game.r_00895e(regs.d2),
         0x008980 => game.r_008980(regs.d0),
         0x008984 => game.r_008984(),
@@ -838,7 +836,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x00899E => game.r_00899e(regs.d0),
         0x008B62 => (regs.d2, regs.d4) = game.r_008b62(regs.d1, regs.d2, regs.d4),
         0x008C3A => (regs.d1, regs.d2, regs.a2) = game.r_008c3a(regs.d1, regs.d2),
-        0x008C6A => (regs.d1, regs.d7) = game.r_008c6a(regs.d0, regs.d1, regs.d7),
+        0x008C6A => (regs.d1, regs.d7) = game.r_008c6a(regs.d1, regs.d7),
         0x008D4E => game.r_008d4e(regs.a2),
         0x008DE2 => regs.d7 = game.r_008de2(regs.d1, regs.d2, regs.d3, regs.d7, regs.a1),
         0x008E9E => game.r_008e9e(regs.d0),

@@ -126,7 +126,7 @@ impl Game {
 
     /// `func_00130E`: the object's animation by its direction and kind
     /// (`func_00132A`).  Gives back a0 (its table of animations).
-    pub fn r_00130e(&mut self, _d0: u32, obj: u32) -> u32 {
+    pub fn r_00130e(&mut self, obj: u32) -> u32 {
         let direction = self.read8(obj + OBJ_DIRECTION) & 3;
         let which = direction.wrapping_add(self.read8(obj + OBJ_KIND));
         self.r_00132a(u32::from(which) * 4, obj)
@@ -276,7 +276,7 @@ impl Game {
     /// or of kind 4 or 6 above or below it (bit 7 aside; the right one
     /// compared as a word, d1's bits 8-15 in it).  Nothing while
     /// `STOPPED`.  The original gives it back in C.
-    pub fn r_001486(&mut self, _d0: u32, d1: u32, _a0: u32) -> bool {
+    pub fn r_001486(&mut self, d1: u32) -> bool {
         if self.read8(STOPPED) != 0 {
             return false;
         }
@@ -358,7 +358,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         }
         0x0012B6 => regs.x = game.r_0012b6(regs.a4),
         0x001300 => game.r_001300(regs.a4),
-        0x00130E => regs.a0 = game.r_00130e(regs.d0, regs.a4),
+        0x00130E => regs.a0 = game.r_00130e(regs.a4),
         0x00132A => regs.a0 = game.r_00132a(regs.d0, regs.a4),
         0x001334 => game.r_001334(),
         0x001336 => {
@@ -373,7 +373,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
             regs.c = free.is_none();
             regs.d0 = free.unwrap_or(regs.d0);
         }
-        0x001486 => regs.c = game.r_001486(regs.d0, regs.d1, regs.a0),
+        0x001486 => regs.c = game.r_001486(regs.d1),
         0x00152A => game.r_00152a(regs.a6),
         0x00153A => game.r_00153a(regs.a6),
         0x001542 => game.r_001542(regs.a4),

@@ -131,7 +131,7 @@ impl Game {
         r.d0 = low_word(r.d0, 0);
         r.d0 = self.r_000776(r.d0, r.a0, r.a1);
         self.r_00b4e4();
-        self.r_000e3e(r.d1, r.d5, r.d6).put(r);
+        self.r_000e3e(r.d1, r.d6).put(r);
         self.write8(MODE, MODE_START);
         self.write8(OFFSET_Y_LOW, 0x80);
         self.write16(WORD_ADC4, 0);
@@ -148,7 +148,7 @@ impl Game {
         self.write8(copy + COPY_STEP, 0);
         self.write8(copy + COPY_WAIT, 0);
         self.write8(copy + COPY_TURN, 0);
-        (r.d0, r.d1, r.d5, r.d6, r.a0, r.a5) = self.r_016726(r.d1, r.d4, r.d5, r.d6, r.a5);
+        (r.d0, r.d1, r.d5, r.d6, r.a0, r.a5) = self.r_016726(r.d1, r.d5, r.d6, r.a5);
         self.t_make_bare_task(r, 0x40, TASK_161C0);
         self.t_make_task(r, 0x80, 0x40, FLYER);
         self.write8(FLYER_INDEX, r.d6 as u8);
@@ -204,7 +204,7 @@ impl Game {
     pub fn r_015e6e(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        self.t_next_task(r, FADED);
+        self.t_next_task(FADED);
         self.write8(STOPPED, 1);
         self.write8(FADE_LINES, 0xFF);
         r.d0 = FADE_KIND;
@@ -222,7 +222,7 @@ impl Game {
         if stopped {
             return;
         }
-        self.t_next_task(r, AFTER_FADE);
+        self.t_next_task(AFTER_FADE);
         self.write8(BYTE_AD7B, 0x20);
         self.write32(r.a6 + TASK_ANIM, ANIM_FADED);
         r.c = false;
@@ -305,7 +305,7 @@ impl Game {
 
     /// `func_015F62`: the script's next word (two bytes, high first)
     /// into d0's low word; d1 is kept.  Gives back d0 and a0.
-    pub fn r_015f62(&mut self, d0: u32, _d1: u32) -> (u32, u32) {
+    pub fn r_015f62(&mut self, d0: u32) -> (u32, u32) {
         let (d0, _) = self.r_015f54(d0);
         let high = d0 as u8;
         let (d0, a0) = self.r_015f54(d0);
@@ -315,10 +315,10 @@ impl Game {
 
     /// `func_015F80`: the script's next long (two words, high first)
     /// into d0; d1 is kept.  Gives back d0 and a0.
-    pub fn r_015f80(&mut self, d0: u32, d1: u32) -> (u32, u32) {
-        let (d0, _) = self.r_015f62(d0, d1);
+    pub fn r_015f80(&mut self, d0: u32) -> (u32, u32) {
+        let (d0, _) = self.r_015f62(d0);
         let high = d0 & 0xFFFF;
-        let (d0, a0) = self.r_015f62(d0, d1);
+        let (d0, a0) = self.r_015f62(d0);
         (high << 16 | (d0 & 0xFFFF), a0)
     }
 
@@ -352,10 +352,10 @@ impl Game {
                 let loops = self.read8(SCRIPT_LOOPS);
                 if r.d0 as u8 == loops {
                     self.write8(SCRIPT_LOOPS, 0);
-                    (r.d0, r.a0) = self.r_015f80(r.d0, r.d1);
+                    (r.d0, r.a0) = self.r_015f80(r.d0);
                 } else {
                     self.write8(SCRIPT_LOOPS, loops.wrapping_add(1));
-                    (r.d0, r.a0) = self.r_015f80(r.d0, r.d1);
+                    (r.d0, r.a0) = self.r_015f80(r.d0);
                     self.write32(SCRIPT, r.d0);
                 }
                 break;
@@ -395,8 +395,8 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
             (regs.d0, regs.a0) = game.r_015f54(regs.d0);
             (regs.n, regs.z) = ((regs.d0 as u8 as i8) < 0, regs.d0 as u8 == 0);
         }
-        0x015F62 => (regs.d0, regs.a0) = game.r_015f62(regs.d0, regs.d1),
-        0x015F80 => (regs.d0, regs.a0) = game.r_015f80(regs.d0, regs.d1),
+        0x015F62 => (regs.d0, regs.a0) = game.r_015f62(regs.d0),
+        0x015F80 => (regs.d0, regs.a0) = game.r_015f80(regs.d0),
         0x015FAE => game.r_015fae(regs),
         _ => return false,
     }

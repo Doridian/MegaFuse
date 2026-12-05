@@ -116,7 +116,7 @@ impl Game {
 
     /// `func_0003E8` on the family's registers: a task of `routine`.
     fn u_task(&mut self, r: &mut Regs, priority: u8, routine: u32) {
-        (r.d6, r.a6) = self.r_0003e8(r.d4, r.d5, r.d6, priority, routine).unwrap_or_else(|left| left);
+        (r.d6, r.a6) = self.r_0003e8(r.d6, priority, routine).unwrap_or_else(|left| left);
     }
 
     /// The task `d6` (its index's low byte) into a6 (`func_0005F8`).
@@ -126,12 +126,12 @@ impl Game {
 
     /// `func_000560`: the running task ends.
     fn u_end(&mut self, r: &mut Regs) {
-        r.d6 = self.r_000560(r.d5, r.d6);
+        r.d6 = self.r_000560(r.d6);
     }
 
     /// `func_00121A`: the running task ends with its sprite record.
     fn u_end_sprite(&mut self, r: &mut Regs) {
-        r.d6 = self.r_00121a(r.d5, r.d6);
+        r.d6 = self.r_00121a(r.d6);
     }
 
     /// `func_0013D6`: the task's animation a frame on; true when the
@@ -300,7 +300,7 @@ impl Game {
         let stop = self.read8(STOP);
         r.d0 = low_byte(r.d0, stop);
         if stop != 0 {
-            self.r_00053e(r.d6, ROUTINE_1643E);
+            self.r_00053e(ROUTINE_1643E);
             self.r_01643e(r);
             return;
         }
@@ -363,7 +363,7 @@ impl Game {
         let count = self.read8(r.a6 + TASK_COUNT);
         r.d0 = low_byte(r.d0, count);
         if count == 0 {
-            self.r_00053e(r.d6, ROUTINE_164F0);
+            self.r_00053e(ROUTINE_164F0);
             return;
         }
         self.write8(r.a6 + TASK_COUNT, count - 1);
@@ -412,7 +412,7 @@ impl Game {
             return;
         }
         self.u_rise(r);
-        self.r_00053e(r.d6, ROUTINE_1651A);
+        self.r_00053e(ROUTINE_1651A);
     }
 
     /// `func_01651A`, a task's routine: once the scripted task's y (its
@@ -496,14 +496,14 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         if self.u_animate(r) {
-            r.d6 = self.r_0165ba(r.d5, r.d6);
+            r.d6 = self.r_0165ba(r.d6);
         }
     }
 
     /// `.L0165BA`: the task ends with its sprite record
     /// (`func_00121A`).  Gives back d6.
-    pub fn r_0165ba(&mut self, d5: u32, d6: u32) -> u32 {
-        self.r_00121a(d5, d6)
+    pub fn r_0165ba(&mut self, d6: u32) -> u32 {
+        self.r_00121a(d6)
     }
 
     /// `func_0165BE`, a task's routine: its animation a frame on (at its
@@ -514,7 +514,7 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         if self.u_animate(r) {
-            r.d6 = self.r_0165ba(r.d5, r.d6);
+            r.d6 = self.r_0165ba(r.d6);
             return;
         }
         self.u_velocity_from_task(r.a6);
@@ -534,7 +534,7 @@ impl Game {
         let y = self.read8(r.a6 + TASK_Y_LOW);
         r.d0 = low_byte(r.d0, y);
         if y >= 0x40 {
-            r.d6 = self.r_0165ba(r.d5, r.d6);
+            r.d6 = self.r_0165ba(r.d6);
             return;
         }
         self.write8(r.a5 + SPRITE_FRAME, 6);
@@ -689,7 +689,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x01651A => game.r_01651a(regs),
         0x01653C => game.u_rise(regs),
         0x0165B0 => game.r_0165b0(regs),
-        0x0165BA => regs.d6 = game.r_0165ba(regs.d5, regs.d6),
+        0x0165BA => regs.d6 = game.r_0165ba(regs.d6),
         0x0165BE => game.r_0165be(regs),
         0x0165EA => game.r_0165ea(regs),
         0x01661E => game.r_01661e(regs),

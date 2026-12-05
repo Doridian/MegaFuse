@@ -239,7 +239,7 @@ impl Game {
     /// The running task ends (`func_000890`, `func_00121A`).
     fn zd_task_ends(&mut self, r: &mut Regs) {
         self.r_000890();
-        r.d6 = self.r_00121a(r.d5, r.d6);
+        r.d6 = self.r_00121a(r.d6);
     }
 
     /// `func_01E12A`, the boss's routine as it comes in (`SET_80DF`
@@ -546,16 +546,16 @@ impl Game {
             self.write8(HURT, count);
             self.write8(a4 + OBJ_DIRECTION, 1);
         }
-        self.r_01e478(d0, a4);
+        self.r_01e478(a4);
         (d0, d1, d2)
     }
 
     /// `func_01E478`: the object's animation by its direction
     /// (`func_00130E`), its timer and step cleared.  Gives back a0.
-    pub fn r_01e478(&mut self, d0: u32, a4: u32) -> u32 {
+    pub fn r_01e478(&mut self, a4: u32) -> u32 {
         self.write8(a4 + OBJ_STEP, 0);
         self.write8(a4 + OBJ_TIMER, 0);
-        self.r_00130e(d0, a4)
+        self.r_00130e(a4)
     }
 
     /// `.L01E484`: an `rts`.
@@ -580,8 +580,8 @@ impl Game {
         self.write32(r.a4 + OBJ_ROUTINE, ROUTINE_01E4F4);
         self.write8(COUNT, 0);
         self.r_01e596(r.a4);
-        (r.d0, r.d1, r.d5, r.d6, r.a5) = self.r_01e5c2(r.d1, r.d4, r.d5, r.d6, r.a5);
-        (r.d5, r.d6, r.a5, r.a6) = self.r_01e66e(r.d4, r.d5, r.d6, r.a5);
+        (r.d0, r.d1, r.d5, r.d6, r.a5) = self.r_01e5c2(r.d1, r.d5, r.d6, r.a5);
+        (r.d5, r.d6, r.a5, r.a6) = self.r_01e66e(r.d5, r.d6, r.a5);
     }
 
     /// `func_01E4F4`, the beaten boss's routine: animated, placed,
@@ -601,14 +601,14 @@ impl Game {
                 let step = count & 0x1F;
                 r.d0 = low_byte(r.d0, step);
                 if step == 0 {
-                    (r.d5, r.d6, r.a5, r.a6) = self.r_01e66e(r.d4, r.d5, r.d6, r.a5);
+                    (r.d5, r.d6, r.a5, r.a6) = self.r_01e66e(r.d5, r.d6, r.a5);
                 }
             }
             return;
         }
         self.write32(r.a4 + OBJ_ROUTINE, ROUTINE_01E556);
         self.write8(r.a4 + OBJ_DIRECTION, END_DIRECTION);
-        r.a0 = self.r_01e478(r.d0, r.a4);
+        r.a0 = self.r_01e478(r.a4);
         self.r_001542(r.a4);
         let y = self.read16(POSITION_Y);
         self.write16(POSITION_Y, y.wrapping_sub(ABOVE));
@@ -644,7 +644,7 @@ impl Game {
         if ran == 0 {
             self.r_000890();
             self.write8(r.a4 + OBJ_ID, 0);
-            (r.d6, r.a6) = self.r_0003e8(r.d4, r.d5, r.d6, END_PRIORITY, ROUTINE_019262).unwrap_or_else(|left| left);
+            (r.d6, r.a6) = self.r_0003e8(r.d6, END_PRIORITY, ROUTINE_019262).unwrap_or_else(|left| left);
         }
         self.write8(TASKS_RAN, 0);
     }
@@ -663,7 +663,7 @@ impl Game {
     /// `func_01E5C2`: `PIECES` tasks of `func_01E60A` (`func_001222`) at
     /// random places (`func_01E648`), animation `PIECE_ANIM`, flags
     /// 0x81, count 0x14.  Gives back d0, d1, d5, d6 and a5.
-    pub fn r_01e5c2(&mut self, d1: u32, _d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
+    pub fn r_01e5c2(&mut self, d1: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
         let mut d0;
         let (mut d1, mut d5, mut d6, mut a5) = (d1, d5, d6, a5);
         self.write8(LEFT, PIECES);
@@ -728,7 +728,7 @@ impl Game {
     /// `func_01E66E`: a ring: `RING` tasks of `func_01E6CC`
     /// (`func_001222`) at the angles of `func_01E6AC`, animation
     /// `RING_ANIM`, flags 0x81.  Gives back d5, d6, a5 and a6.
-    pub fn r_01e66e(&mut self, _d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32) {
+    pub fn r_01e66e(&mut self, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32) {
         let (mut d5, mut d6, mut a5) = (d5, d6, a5);
         self.write8(LEFT, RING);
         loop {
@@ -766,7 +766,7 @@ impl Game {
         r.unwound = false;
         self.write8(TASKS_RAN, 1);
         let passed;
-        (r.d0, passed) = self.r_01e716(r.d0, r.d3, r.a6);
+        (r.d0, passed) = self.r_01e716(r.d0, r.a6);
         if passed {
             self.zd_task_ends(r);
             return;
@@ -790,7 +790,7 @@ impl Game {
     /// the radius passed 0xFF, `POSITION` the circle's point
     /// (`func_01DE36`, `func_01DE4E`) from `RING_X`, `RING_Y`.  Gives
     /// back d0 and whether the radius passed 0xFF (C).
-    pub fn r_01e716(&mut self, d0: u32, d3: u32, a6: u32) -> (u32, bool) {
+    pub fn r_01e716(&mut self, d0: u32, a6: u32) -> (u32, bool) {
         let angle = self.read8(a6 + TASK_ANGLE).wrapping_add(8);
         self.write8(a6 + TASK_ANGLE, angle);
         let was = self.read8(a6 + TASK_RADIUS);
@@ -801,10 +801,10 @@ impl Game {
         }
         self.write8(ANGLE, angle);
         self.write8(RADIUS, radius);
-        let d0 = self.r_01de36(d0, d3);
+        let d0 = self.r_01de36(d0);
         let x = (d0 as u16).wrapping_add(self.read16(RING_X));
         self.write16(POSITION_X, x);
-        let d0 = self.r_01de4e(low_word(d0, x), d3);
+        let d0 = self.r_01de4e(low_word(d0, x));
         let y = (d0 as u16).wrapping_add(self.read16(RING_Y));
         self.write16(POSITION_Y, y);
         (low_word(d0, y), false)
@@ -832,7 +832,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
             (regs.d0, regs.d1, regs.d2) =
                 game.r_01e428(regs.d1, regs.d2, regs.a0, regs.a4, regs.a5)
         }
-        0x01E478 => regs.a0 = game.r_01e478(regs.d0, regs.a4),
+        0x01E478 => regs.a0 = game.r_01e478(regs.a4),
         0x01E484 => game.r_01e484(),
         0x01E4B0 => game.r_01e4b0(regs),
         0x01E4F4 => game.r_01e4f4(regs),
@@ -841,17 +841,17 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x01E596 => game.r_01e596(regs.a4),
         0x01E5C2 => {
             (regs.d0, regs.d1, regs.d5, regs.d6, regs.a5) =
-                game.r_01e5c2(regs.d1, regs.d4, regs.d5, regs.d6, regs.a5)
+                game.r_01e5c2(regs.d1, regs.d5, regs.d6, regs.a5)
         }
         0x01E60A => game.r_01e60a(regs),
         0x01E648 => (regs.d0, regs.d1) = game.r_01e648(regs.d1),
         0x01E66E => {
             (regs.d5, regs.d6, regs.a5, regs.a6) =
-                game.r_01e66e(regs.d4, regs.d5, regs.d6, regs.a5)
+                game.r_01e66e(regs.d5, regs.d6, regs.a5)
         }
         0x01E6AC => game.r_01e6ac(regs.a6),
         0x01E6CC => game.r_01e6cc(regs),
-        0x01E716 => (regs.d0, regs.c) = game.r_01e716(regs.d0, regs.d3, regs.a6),
+        0x01E716 => (regs.d0, regs.c) = game.r_01e716(regs.d0, regs.a6),
         _ => return false,
     }
     true

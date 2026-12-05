@@ -35,7 +35,7 @@ impl Game {
         } else if self.read8(NUMBER) == NUMBER_5 {
             self.r_0127c2(r);
         } else {
-            (r.d0, r.d1, r.d6) = self.r_018860(r.d5);
+            (r.d0, r.d1, r.d6) = self.r_018860();
         }
     }
 }

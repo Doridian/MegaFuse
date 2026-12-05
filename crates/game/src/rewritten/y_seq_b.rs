@@ -98,14 +98,14 @@ impl Game {
     fn y_1776c(&mut self, r: &mut Regs, angle: u8, distance: u8) {
         r.d1 = low_byte(r.d1, distance);
         r.d0 = low_byte(r.d0, angle);
-        r.d0 = self.r_01776c(r.d0, r.d1, r.d3);
+        r.d0 = self.r_01776c(r.d0, r.d1);
     }
 
     /// `func_017770` on (d0's low byte `angle`, d1's `distance`).
     fn y_17770(&mut self, r: &mut Regs, angle: u8, distance: u8) {
         r.d1 = low_byte(r.d1, distance);
         r.d0 = low_byte(r.d0, angle);
-        r.d0 = self.r_017770(r.d0, r.d1, r.d3);
+        r.d0 = self.r_017770(r.d0, r.d1);
     }
 
     /// `func_01AAE6`, a task: `SEQ_STATE` 0, `func_01AB52` next with
@@ -118,7 +118,7 @@ impl Game {
         let r = regs;
         r.unwound = false;
         self.write8(SEQ_STATE, 0);
-        self.y_next(r, COUNTING);
+        self.y_next(COUNTING);
         self.write8(r.a6 + TASK_ANGLE, 0);
         self.write8(r.a6 + TASK_DISTANCE, 0);
         self.y_make_task(r, 0x1E, 0x7D, WAITING_AD56);
@@ -140,7 +140,7 @@ impl Game {
         if !self.y_count_to(r, 0xA) {
             return;
         }
-        self.y_next(r, MAKING);
+        self.y_next(MAKING);
         self.write8(r.a6 + TASK_ANGLE, 0);
         self.write8(MADE, 0);
         self.write8(BYTE_AECB, 0);
@@ -162,7 +162,7 @@ impl Game {
         let made = self.read8(MADE);
         r.d1 = low_byte(r.d1, made);
         if made == MAKE_COUNT {
-            r.d6 = self.r_01a85e(r.d5, r.d6);
+            r.d6 = self.r_01a85e(r.d6);
             return;
         }
         r.d0 = low_byte(r.d0, count);
@@ -183,7 +183,7 @@ impl Game {
         r.d2 = low_byte(r.d2, (r.d0 as u8).wrapping_sub(8));
         let y = r.d2;
         r.d0 = d0_kept;
-        r.d0 = self.r_017770(r.d0, r.d1, r.d3);
+        r.d0 = self.r_017770(r.d0, r.d1);
         let x = r.d0;
         self.y_make_task(r, 0xA, 0x1E, TURNING_IN);
         let angle = self.read8(BYTE_AECB);
@@ -225,11 +225,11 @@ impl Game {
         if self.y_animate(r) {
             let angle = self.read8(r.a6 + TASK_ANGLE);
             if angle != 0xCC {
-                r.d6 = self.r_01a8ca(r.d5, r.d6);
+                r.d6 = self.r_01a8ca(r.d6);
                 return;
             }
             self.r_000890();
-            self.y_next(r, AFTER_IN);
+            self.y_next(AFTER_IN);
             self.write8(r.a6 + TASK_ANGLE, 0);
             return;
         }
@@ -295,7 +295,7 @@ impl Game {
         regs.unwound = false;
         self.y_animate(regs);
         if self.read8(SEQ_STATE) & 0x01 != 0 {
-            regs.d6 = self.r_01a8ca(regs.d5, regs.d6);
+            regs.d6 = self.r_01a8ca(regs.d6);
         }
     }
 
@@ -312,7 +312,7 @@ impl Game {
         r.unwound = false;
         loop {
             if self.read8(SKIPPED) != 0 {
-                r.d6 = self.r_01a8ca(r.d5, r.d6);
+                r.d6 = self.r_01a8ca(r.d6);
                 return;
             }
             let hv = self.read16(HV_COUNTER);
@@ -328,7 +328,7 @@ impl Game {
         self.write8(BYTE_AEC8, 1);
         self.y_animate(r);
         if self.read8(SEQ_STATE) & 0x01 == 0 {
-            r.d6 = self.r_01a8ca(r.d5, r.d6);
+            r.d6 = self.r_01a8ca(r.d6);
         }
     }
 
@@ -356,7 +356,7 @@ impl Game {
         self.write32(r.a6 + TASK_ANIM, ANIM_DC296);
         self.write8(r.a6 + TASK_ANIM_STEP, 0);
         self.write8(r.a6 + TASK_ANIM_TIMER, 0);
-        self.y_next(r, LAST);
+        self.y_next(LAST);
         self.y_sound(r, 0x7D);
     }
 
@@ -379,7 +379,7 @@ impl Game {
         r.d0 = low_byte(r.d0, y.wrapping_sub(8));
         self.write8(r.a5 + SPRITE_Y_LOW, r.d0 as u8);
         if distance == 0 {
-            self.y_next(r, AFTER_OUT);
+            self.y_next(AFTER_OUT);
             self.write8(STATE_AECE, 1);
         }
     }
@@ -393,7 +393,7 @@ impl Game {
         self.y_animate(r);
         let state = self.read8(STATE_AECE);
         if state == 0xFF {
-            r.d6 = self.r_01a8ca(r.d5, r.d6);
+            r.d6 = self.r_01a8ca(r.d6);
         }
     }
 
@@ -410,7 +410,7 @@ impl Game {
         if !self.y_animate(r) {
             return;
         }
-        r.d6 = self.r_01a8ca(r.d5, r.d6);
+        r.d6 = self.r_01a8ca(r.d6);
         self.write8(STATE_AECE, 0);
         loop {
             self.y_start_task(r, 0x64, FOLLOWING);

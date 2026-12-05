@@ -149,7 +149,7 @@ impl Game {
         let flags = self.read8(FLAGS);
         self.write8(FLAGS, flags | UNDER_SET);
         self.write8(BYTE_954F, 0);
-        r.d0 = self.r_00c4fc(r.d0, r.d6, r.a6);
+        r.d0 = self.r_00c4fc(r.d0, r.a6);
     }
 
     /// `func_00C054`, a task's routine: it bobs (its offset from `BOB`
@@ -178,7 +178,7 @@ impl Game {
             return;
         }
         self.write32(r.a6 + TASK_ANIM, ANIM_C054);
-        self.r_00053e(r.d6, ROUTINE_C0D6);
+        self.r_00053e(ROUTINE_C0D6);
         self.r_00153a(r.a6);
         self.write8(MADE_FRAME, 0xF3);
         let made = self.r_001222(r.d5, r.d6, r.a5, MADE_DEPTH, MADE_PRIORITY, ROUTINE_C15A);
@@ -199,7 +199,7 @@ impl Game {
         if r.c {
             self.write8(r.a6 + TASK_COUNT, 0x40);
             self.write8(r.a5 + SPRITE_FLAGS, 0x44);
-            self.r_00053e(r.d6, ROUTINE_C100);
+            self.r_00053e(ROUTINE_C100);
         }
     }
 
@@ -217,8 +217,8 @@ impl Game {
         if left != 0 {
             return;
         }
-        r.d6 = self.r_00121a(r.d5, r.d6);
-        let made = self.r_0003e8(r.d4, r.d5, r.d6, B8C0_PRIORITY, ROUTINE_B8C0);
+        r.d6 = self.r_00121a(r.d6);
+        let made = self.r_0003e8(r.d6, B8C0_PRIORITY, ROUTINE_B8C0);
         (r.d6, r.a6) = made.unwrap_or_else(|left| left);
         let task = r.a6;
         self.write16(task + NEW_10, 0x2F80);
@@ -249,7 +249,7 @@ impl Game {
         self.write8(r.a6 + TASK_OFFSET, 0);
         self.write8(r.a6 + TASK_TIMER, 1);
         self.write8(r.a6 + TASK_COUNT_2, 0x40);
-        self.r_00053e(r.d6, ROUTINE_C1F6);
+        self.r_00053e(ROUTINE_C1F6);
         r.d0 = low_byte(r.d0, 0x47);
         self.r_0034b6(r.d0);
         self.r_00153a(r.a6);
@@ -272,7 +272,7 @@ impl Game {
                 break;
             }
         }
-        (r.d0, r.d5, r.d6, r.a5, r.a6) = self.r_00c766(r.d0, r.d4, r.d5, r.d6, r.a5);
+        (r.d0, r.d5, r.d6, r.a5, r.a6) = self.r_00c766(r.d0, r.d5, r.d6, r.a5);
     }
 
     /// A piece's fields as `func_00C15A` makes it: where the position
@@ -315,7 +315,7 @@ impl Game {
             self.write8(BYTE_954F, 0);
             let count = self.read8(COUNT_A957);
             self.write8(COUNT_A957, count.wrapping_add(1));
-            self.r_00053e(r.d6, ROUTINE_C292);
+            self.r_00053e(ROUTINE_C292);
             r.d1 = low_byte(r.d1, 0x20);
             r.d0 = low_byte(r.d0, 0xFE);
             self.r_00349e(r.d0);
@@ -353,7 +353,7 @@ impl Game {
             r.a0 = r.a0.wrapping_add(1);
             self.write32(LOOK_AT, r.a0);
         }
-        r.d0 = self.r_00c4fc(r.d0, r.d6, r.a6);
+        r.d0 = self.r_00c4fc(r.d0, r.a6);
     }
 
     /// `func_00C4FC` (`.L00C4FC`): unless `OBJECT_0_11` is 0,
@@ -362,7 +362,7 @@ impl Game {
     /// the next frame; the Z80 gets 0x7F unless its byte
     /// (`func_0034CE`) is not 0.  Gives back d0.
     /// No script calls it: reviewed by reading.
-    pub fn r_00c4fc(&mut self, d0: u32, d6: u32, a6: u32) -> u32 {
+    pub fn r_00c4fc(&mut self, d0: u32, a6: u32) -> u32 {
         if self.read8(OBJECT_0_11) == 0 {
             return d0;
         }
@@ -373,7 +373,7 @@ impl Game {
         let spared = self.read8(SPARED);
         self.write8(SPARED, spared | 0x01);
         self.write8(a6 + TASK_COUNT, 0x80);
-        self.r_00053e(d6, ROUTINE_C544);
+        self.r_00053e(ROUTINE_C544);
         let mut d0 = self.r_0034ce(d0);
         if d0 as u8 == 0 {
             d0 = low_byte(d0, 0x7F);
@@ -393,7 +393,7 @@ impl Game {
         if left != 0 {
             return;
         }
-        self.r_00053e(r.d6, ROUTINE_C568);
+        self.r_00053e(ROUTINE_C568);
         let flags = self.read8(FLAGS);
         self.write8(FLAGS, flags | 0x08);
         (r.d0, r.a1) = self.r_00a51a(4, r.d6);
@@ -426,7 +426,7 @@ impl Game {
             self.write8(BITS, bits);
         }
         self.r_0099a2(r.d4);
-        (r.d0, r.d1, r.d6) = self.r_01884a(r.d5);
+        (r.d0, r.d1, r.d6) = self.r_01884a();
     }
 }
 
@@ -445,7 +445,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x00C15A => game.r_00c15a(regs),
         0x00C1F6 => game.r_00c1f6(regs),
         0x00C4DA => game.r_00c4da(regs),
-        0x00C4FC => regs.d0 = game.r_00c4fc(regs.d0, regs.d6, regs.a6),
+        0x00C4FC => regs.d0 = game.r_00c4fc(regs.d0, regs.a6),
         0x00C544 => game.r_00c544(regs),
         0x00C568 => game.r_00c568(regs),
         _ => return false,

@@ -136,7 +136,7 @@ impl Game {
         }
         r.d0 = low_byte(r.d0, SOUND);
         self.r_0034b6(r.d0);
-        r.d6 = self.r_000560(r.d5, r.d6);
+        r.d6 = self.r_000560(r.d6);
     }
 
     /// `func_0193BA` (a task's routine): the row cleared, and on
@@ -169,7 +169,7 @@ impl Game {
         let cell_y = row.wrapping_add(row).wrapping_add(2);
         r.d0 = low_byte(r.d0, cell_y);
         self.write8(CELL_Y, cell_y);
-        (r.d6, r.a6) = self.r_0003e8(r.d4, r.d5, r.d6, SQUARE_PRIORITY, SQUARE_TASK).unwrap_or_else(|left| left);
+        (r.d6, r.a6) = self.r_0003e8(r.d6, SQUARE_PRIORITY, SQUARE_TASK).unwrap_or_else(|left| left);
         // the first sprite's depth: !(y + CELL_TOP) & 0xFE | 2
         let y = (self.read8(CELL_Y) << 4).wrapping_add(CELL_TOP);
         r.d0 = low_byte(r.d0, (!y & 0xFE) | 2);
@@ -211,13 +211,13 @@ impl Game {
         if self.yc_waiting(r) {
             return;
         }
-        self.r_00053e(r.d6, ROW_START);
+        self.r_00053e(ROW_START);
         let row = self.read8(r.a6 + TASK_ROW).wrapping_add(1);
         self.write8(r.a6 + TASK_ROW, row);
         if row != ROWS {
             return;
         }
-        r.d6 = self.r_000560(r.d5, r.d6);
+        r.d6 = self.r_000560(r.d6);
     }
 
     /// `func_01954E` (a task's routine): while `TASK_DROP` isn't 0 it
@@ -289,12 +289,12 @@ impl Game {
         self.write8(CELL_Y, cell_y);
         (r.d0, r.a0) = self.r_0195fc();
         r.d0 = low_byte(r.d0, self.read8(r.a6 + TASK_SPRITE_2));
-        self.r_000870(r.d0, r.d5);
+        self.r_000870(r.d0);
         r.d5 = low_byte(r.d5, self.read8(r.a6 + TASK_SPRITE));
         (r.d5, r.a5) = self.r_000b5a(r.d5);
         self.write8(SLOT_INDEX, r.d5 as u8);
         self.write32(SLOT_ADDR, r.a5);
-        r.d6 = self.r_00121a(r.d5, r.d6);
+        r.d6 = self.r_00121a(r.d6);
         r.unwound = false;
     }
 }

@@ -95,8 +95,8 @@ fn low_byte(reg: u32, b: u8) -> u32 {
 
 impl Game {
     /// The yield (`func_000522`) to `resume`; the routine returns.
-    pub(super) fn ya_yield(&mut self, r: &mut Regs, resume: u32) {
-        self.r_000522(r.d6, resume);
+    pub(super) fn ya_yield(&mut self, resume: u32) {
+        self.r_000522(resume);
     }
 
     /// `func_001BB4` on the family's registers: true if the objects
@@ -158,7 +158,7 @@ impl Game {
 
     /// A task of the sparks (`func_0175A4`, its count `SPARKS`).
     fn ya_sparks(&mut self, r: &mut Regs) {
-        (r.d6, r.a6) = self.r_0003e8(r.d4, r.d5, r.d6, PRIORITY_32, ROUTINE_0175A4).unwrap_or_else(|left| left);
+        (r.d6, r.a6) = self.r_0003e8(r.d6, PRIORITY_32, ROUTINE_0175A4).unwrap_or_else(|left| left);
         self.write8(r.a6 + TASK_0C, SPARKS);
     }
 
@@ -203,7 +203,7 @@ impl Game {
     /// `func_01865E` on the registers.
     fn ya_01865e(&mut self, r: &mut Regs) {
         (r.d5, r.d6, r.a5, r.a6) =
-            self.r_01865e(r.d4, r.d5, r.d6, r.a5);
+            self.r_01865e(r.d5, r.d6, r.a5);
     }
 
     /// `func_0179EA`, the screen of choices' task: `func_018772`, the
@@ -236,7 +236,7 @@ impl Game {
             return;
         }
         self.ya_sparks(r);
-        self.ya_yield(r, AFTER_0179EA);
+        self.ya_yield(AFTER_0179EA);
     }
 
     /// `func_017C2A`, the last screen's task: `BYTE_954E` 0xFF, `CHOICE`
@@ -268,7 +268,7 @@ impl Game {
         self.write8(r.a6 + TASK_0D, 0x64);
         self.ya_turning(r);
         self.ya_sparks(r);
-        self.ya_yield(r, AFTER_017C2A);
+        self.ya_yield(AFTER_017C2A);
     }
 
     /// `func_017CD6`, the last screen's task, the frame after: unless
@@ -281,7 +281,7 @@ impl Game {
             return;
         }
         self.ya_sound(r, 3);
-        self.ya_yield(r, AFTER_017CD6);
+        self.ya_yield(AFTER_017CD6);
     }
 
     /// `func_017CE6`, the last screen's task each frame: until the pad
@@ -300,7 +300,7 @@ impl Game {
         self.ya_sound(r, 0x21);
         self.ya_command_fe(r, 0x20);
         self.ya_fade(r, 4);
-        self.ya_yield(r, AFTER_TAKEN);
+        self.ya_yield(AFTER_TAKEN);
     }
 
     /// `loc_017D20`, where a choice taken goes on: the Z80's command
@@ -318,7 +318,7 @@ impl Game {
             resume = AFTER_LAST;
         }
         let faded = self.r_00a51a(4, d6);
-        self.r_000522(d6, resume);
+        self.r_000522(resume);
         faded
     }
 
@@ -336,8 +336,8 @@ impl Game {
         r.unwound = false;
         self.write8(CHOICE, 0);
         self.write8(BITS, 0);
-        (r.d6, r.a6) = self.r_0003e8(r.d4, r.d5, r.d6, SCREEN_PRIORITY, ROUTINE_0179EA).unwrap_or_else(|left| left);
-        self.ya_yield(r, AFTER_017D6C);
+        (r.d6, r.a6) = self.r_0003e8(r.d6, SCREEN_PRIORITY, ROUTINE_0179EA).unwrap_or_else(|left| left);
+        self.ya_yield(AFTER_017D6C);
     }
 
     /// `func_017D88`, the frame after: the task `func_0184A8` gives
@@ -358,7 +358,7 @@ impl Game {
         }
         self.r_017b50(r.a6);
         self.ya_sound(r, 0x79);
-        self.ya_yield(r, AFTER_017D88);
+        self.ya_yield(AFTER_017D88);
     }
 
     /// `func_017E58` (`D_0179CE`'s second to fifth): the screen for the
@@ -371,7 +371,7 @@ impl Game {
             return;
         }
         self.ya_wait(r, 0x80);
-        self.ya_yield(r, AFTER_017E58);
+        self.ya_yield(AFTER_017E58);
     }
 
     /// `func_017E70`, each frame: `func_0186E8`; unless the objects are
@@ -385,7 +385,7 @@ impl Game {
             return;
         }
         self.ya_sound(r, 0x75);
-        self.ya_yield(r, AFTER_017E70);
+        self.ya_yield(AFTER_017E70);
     }
 
     /// `func_017E8C`, each frame: the task `func_0184A8` gives
@@ -406,7 +406,7 @@ impl Game {
         }
         self.ya_sound(r, 0x76);
         self.ya_wait(r, 0x80);
-        self.ya_yield(r, AFTER_017E8C);
+        self.ya_yield(AFTER_017E8C);
     }
 
     /// `func_017EC8`, each frame: once the task has waited
@@ -419,7 +419,7 @@ impl Game {
             return;
         }
         self.ya_fade(r, 4);
-        self.ya_yield(r, AFTER_017EC8);
+        self.ya_yield(AFTER_017EC8);
     }
 
     /// `func_017EE4` (`D_0179CE`'s sixth): the screen for the last
@@ -433,7 +433,7 @@ impl Game {
         }
         self.ya_turning(r);
         self.ya_wait(r, 0x80);
-        self.ya_yield(r, AFTER_017EE4);
+        self.ya_yield(AFTER_017EE4);
     }
 
     /// `func_017F1E`, each frame: `func_0186E8`; unless the objects are
@@ -447,7 +447,7 @@ impl Game {
             return;
         }
         self.ya_sound(r, 0x75);
-        self.ya_yield(r, AFTER_017F1E);
+        self.ya_yield(AFTER_017F1E);
     }
 
     /// `func_017F3A`, each frame: the task `func_0184A8` gives
@@ -470,7 +470,7 @@ impl Game {
         r.d0 = 3;
         (r.d0, r.a1) =
             self.r_00a52e(r.d0 as u8, r.d6);
-        self.ya_yield(r, AFTER_017F3A);
+        self.ya_yield(AFTER_017F3A);
     }
 
     /// `func_017F70`, the frame after: unless the objects are stopped,
@@ -497,8 +497,8 @@ impl Game {
             let which = r.d2 as u8;
             self.ya_task_of(r, 0x64, which);
             r.d0 = low_byte(r.d0, self.read8(r.a6 + TASK_SPRITE));
-            self.r_000870(r.d0, r.d5);
-            self.r_000564(r.d5, r.d6);
+            self.r_000870(r.d0);
+            self.r_000564(r.d6);
             let next = (r.d2 as u8).wrapping_add(1);
             r.d2 = low_byte(r.d2, next);
             if next >= 5 {
@@ -514,7 +514,7 @@ impl Game {
         (r.d6, r.a6) = self.r_0005f8(r.d6);
         self.write8(r.a6 + TASK_0C, 0x4D);
         self.write8(r.a6 + TASK_0D, 0xFF);
-        self.ya_yield(r, AFTER_017F70);
+        self.ya_yield(AFTER_017F70);
     }
 
     /// `func_017FE0`, the frame after: unless the objects are stopped,
@@ -526,7 +526,7 @@ impl Game {
             return;
         }
         self.ya_wait(r, 0x80);
-        self.ya_yield(r, AFTER_017FE0);
+        self.ya_yield(AFTER_017FE0);
     }
 
     /// `func_017FF6`, each frame: once the task has waited
@@ -539,7 +539,7 @@ impl Game {
             return;
         }
         self.ya_sound(r, 0x7A);
-        self.ya_yield(r, AFTER_017FF6);
+        self.ya_yield(AFTER_017FF6);
     }
 }
 

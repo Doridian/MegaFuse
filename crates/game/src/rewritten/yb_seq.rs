@@ -56,7 +56,7 @@ impl Game {
         let r = regs;
         r.unwound = false;
         self.write16(r.a6 + TASK_FRAMES, 0);
-        self.y_next(r, COUNTING);
+        self.y_next(COUNTING);
         self.r_01ad76(r);
     }
 
@@ -72,7 +72,7 @@ impl Game {
         if frames != FRAMES_BEFORE {
             return;
         }
-        self.yb_yield(r, MOVING);
+        self.yb_yield(MOVING);
     }
 
     /// `func_01AD90`, each frame: its animation on (`func_0013D6`), its
@@ -125,13 +125,13 @@ impl Game {
         self.write16(SCROLL_D402, 0);
         self.r_008664(r);
         self.r_0094b2();
-        self.yb_yield(r, LAST_FRAME);
+        self.yb_yield(LAST_FRAME);
     }
 
     /// `func_01AEE0` (the frame after): a yield to `func_01AEE4`.
     pub fn r_01aee0(&mut self, regs: &mut Regs) {
         regs.unwound = false;
-        self.yb_yield(regs, ENDING);
+        self.yb_yield(ENDING);
     }
 }
 

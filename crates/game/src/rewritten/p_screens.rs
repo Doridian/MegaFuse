@@ -158,7 +158,7 @@ impl Game {
 
     /// `func_01052E` on all the registers.
     fn p_clear(&mut self, r: &mut Regs) {
-        let c = self.r_01052e(r.d5);
+        let c = self.r_01052e();
         (r.d0, r.d1, r.d6, r.a0, r.a6) = (c.d0, c.d1, c.task_index, c.a0, c.task);
     }
 
@@ -181,7 +181,7 @@ impl Game {
     /// `func_00A51A` (d0 2).  d1 is left 0x20.
     fn p_leave(&mut self, r: &mut Regs, next: u32) {
         self.write32(r.a6 + TASK_KEPT, next);
-        self.r_00053e(r.d6, WAIT);
+        self.r_00053e(WAIT);
         r.d1 = STOP_ARG;
         r.d0 = low_byte(r.d0, SOUND_STOP);
         self.r_00349e(r.d0);
@@ -206,8 +206,8 @@ impl Game {
     /// `func_0112E0` (unless `func_0109FA` ends the task): `func_010E64`,
     /// then the sprite (a5) at x 0x80, y's low byte 0xA0.
     /// No script calls it: reviewed by reading.
-    pub fn r_0112e0(&mut self, d0: u32, d5: u32, d6: u32, a5: u32, a6: u32) {
-        let (d0, _, unwound) = self.r_0109fa(d0, d5, d6, a6, 0x0112E6);
+    pub fn r_0112e0(&mut self, d0: u32, d6: u32, a5: u32, a6: u32) {
+        let (d0, _, unwound) = self.r_0109fa(d0, d6, a6, 0x0112E6);
         if unwound {
             return;
         }
@@ -225,7 +225,7 @@ impl Game {
         if self.restarted.is_some() {
             return;
         }
-        self.r_00053e(r.d6, MENU);
+        self.r_00053e(MENU);
     }
 
     /// `func_01124A`: `p_back_to_menu`.
@@ -252,7 +252,7 @@ impl Game {
         }
         r.a0 = SCREEN_5_TASK;
         r.d0 = u32::from(TASK_PRIORITY);
-        let made = self.r_000404(r.d0, r.d5, r.d6, r.a0);
+        let made = self.r_000404(r.d0, r.d6, r.a0);
         (r.d6, r.a6) = made.unwrap_or_else(|left| left);
         self.write8(r.a6 + TASK_COUNT, 0);
         self.write16(TILE, 0xA050);
@@ -399,7 +399,7 @@ impl Game {
         self.write8(GAME_9548, 0);
         (r.d0, r.d1, r.d6, r.a6) = self.r_0003da();
         (r.d0, r.d1, r.a0) = self.r_000704(r.d0);
-        (r.d6, r.a6) = self.r_001c56(r.d4, r.d5, r.d6);
+        (r.d6, r.a6) = self.r_001c56(r.d6);
         self.r_0099e6(r);
     }
 
@@ -419,7 +419,7 @@ impl Game {
         }
         r.a0 = SCREEN_7_TASK;
         r.d0 = u32::from(TASK_PRIORITY);
-        let made = self.r_000404(r.d0, r.d5, r.d6, r.a0);
+        let made = self.r_000404(r.d0, r.d6, r.a0);
         r.c = made.is_err();
         (r.d6, r.a6) = made.unwrap_or_else(|left| left);
         self.write16(r.a6 + TASK_WORD, 0x2D0);
@@ -475,14 +475,14 @@ impl Game {
             let d4 = low_byte(d4, self.read8(SORTED));
             let (_, a4) = self.r_001cfa(d4);
             self.write16(AT, 0xE48E);
-            let (d0, d1, _, a6) = self.r_01174c(d0, d1, d3, a0, a4, a6);
+            let (d0, d1, _, a6) = self.r_01174c(d0, d1, a0, a4, a6);
             self.write16(AT, 0xE88E);
             let objects = self.read8(OBJECTS);
             let d0 = low_word(d0, objects as i8 as u16);
             let offset = (i32::from(objects as i8) - 1) as u32;
             let d4 = low_byte(d4, self.read8(SORTED.wrapping_add(offset)));
             let (_, a4) = self.r_001cfa(d4);
-            let (d0, d1, a0, _) = self.r_01174c(d0, d1, d3, SORTED, a4, a6);
+            let (d0, d1, a0, _) = self.r_01174c(d0, d1, SORTED, a4, a6);
             return (d0, d1, d3, d4, a0);
         }
         let (mut d0, mut d1, mut d3, mut d4, mut a0, mut a6) = (d0, d1, d3, d4, a0, a6);
@@ -491,7 +491,7 @@ impl Game {
         loop {
             d4 = low_word(d4, d3 as u16);
             let (_, a4) = self.r_001cfa(d4);
-            (d0, d1, a0, a6) = self.r_01174c(d0, d1, d3, a0, a4, a6);
+            (d0, d1, a0, a6) = self.r_01174c(d0, d1, a0, a4, a6);
             self.write8(AT_LOW, 0x0E);
             let at = self.read8(AT).wrapping_add(2);
             self.write8(AT, at);
@@ -507,7 +507,7 @@ impl Game {
     /// the object's (a4) flags' bits 0-2 say, 8 columns apart from
     /// `AT_LOW`, their tiles from 0x5E (0x3A by side).  Gives back d0,
     /// d1, a0 and a6.
-    pub fn r_01174c(&mut self, d0: u32, d1: u32, _d3: u32, a0: u32, a4: u32, a6: u32) -> (u32, u32, u32, u32) {
+    pub fn r_01174c(&mut self, d0: u32, d1: u32, a0: u32, a4: u32, a6: u32) -> (u32, u32, u32, u32) {
         let marks = u16::from(self.read8(a4 + OBJ_FLAGS)) & 7;
         let (mut d0, mut d1, mut a0, mut a6) = (low_word(d0, marks), d1, a0, a6);
         for _ in 0..marks {
@@ -573,7 +573,7 @@ impl Game {
         if self.p_load(r, LIST_8) {
             return;
         }
-        let made = self.r_0003e8(r.d4, r.d5, r.d6, TASK_PRIORITY, SCREEN_8_TASK);
+        let made = self.r_0003e8(r.d6, TASK_PRIORITY, SCREEN_8_TASK);
         r.c = made.is_err();
         (r.d6, r.a6) = made.unwrap_or_else(|left| left);
         self.p_show(r);
@@ -582,7 +582,7 @@ impl Game {
         for (text, at) in TEXTS {
             self.write32(TEXT, text);
             self.write16(AT, at);
-            (r.d0, r.a0) = self.r_00aa00(r.d4, r.d5, r.d6, r.a0);
+            (r.d0, r.a0) = self.r_00aa00(r.d6, r.a0);
         }
     }
 
@@ -601,7 +601,7 @@ impl Game {
             return;
         }
         self.write32(r.a6 + TASK_KEPT, SCREEN_8_DONE);
-        self.r_00053e(r.d6, WAIT);
+        self.r_00053e(WAIT);
         r.d0 = 4;
         (r.d0, r.a1) = self.r_00a51a(r.d0 as u8, r.d6);
         r.d1 = STOP_ARG;
@@ -620,7 +620,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x0110C8 => game.r_0110c8(),
         0x01124A => game.r_01124a(regs),
         0x01127E => game.r_01127e(regs),
-        0x0112E0 => game.r_0112e0(regs.d0, regs.d5, regs.d6, regs.a5, regs.a6),
+        0x0112E0 => game.r_0112e0(regs.d0, regs.d6, regs.a5, regs.a6),
         0x011312 => game.r_011312(regs),
         0x011360 => game.p_row_shown(regs),
         0x0113A2 => {
@@ -638,7 +638,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         }
         0x01174C => {
             (regs.d0, regs.d1, regs.a0, regs.a6) =
-                game.r_01174c(regs.d0, regs.d1, regs.d3, regs.a0, regs.a4, regs.a6)
+                game.r_01174c(regs.d0, regs.d1, regs.a0, regs.a4, regs.a6)
         }
         0x0118C4 => game.r_0118c4(regs),
         0x011920 => game.r_011920(regs),

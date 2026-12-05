@@ -106,7 +106,7 @@ impl Game {
         d0 = self.r_00be40(d0);
         self.write8(STAYS, d0 as u8);
         d0 = self.r_0168ba(task);
-        let (d6, made) = self.r_0003e8(0, 0, d6, 0x40, ROUTINE_16A16).unwrap_or_else(|left| left);
+        let (d6, made) = self.r_0003e8(d6, 0x40, ROUTINE_16A16).unwrap_or_else(|left| left);
         let flags = self.read8(FLAGS);
         self.write8(made + TASK_FLAGS, flags);
         let stays = self.read8(STAYS);
@@ -237,7 +237,7 @@ impl Game {
             return;
         }
         self.write8(r.a6 + TASK_COUNT, 0x40);
-        self.r_00053e(r.d6, ROUTINE_16A68);
+        self.r_00053e(ROUTINE_16A68);
         self.write16(ARG_80C4, 0x7000);
         let flags = self.read8(r.a6 + TASK_FLAGS);
         if flags & 2 != 0 {
@@ -245,7 +245,7 @@ impl Game {
         }
         if flags & 4 == 0 {
             r.d0 = 0x0E;
-            self.r_017828(r.d0, r.d4, r.d5, r.d6);
+            self.r_017828(r.d0, r.d6);
         }
     }
 
@@ -272,7 +272,7 @@ impl Game {
         r.d0 = low_byte(r.d0, flags);
         let gone = self.read8(GONE);
         self.write8(GONE, gone | flags);
-        r.d6 = self.r_000560(r.d5, r.d6);
+        r.d6 = self.r_000560(r.d6);
     }
 }
 

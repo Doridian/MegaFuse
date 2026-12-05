@@ -14,6 +14,7 @@
 //! The routines keep every register the original leaves, which their
 //! callers (the families' generated code) may read.
 
+use super::g_objects::Slot;
 use crate::{Game, Regs};
 
 /// An object's fields: its routine (a long), byte 0x12, its
@@ -139,7 +140,7 @@ impl Game {
             }
             self.write8(ORBIT_ANGLE, 0);
             self.write8(ORBIT_STATE, 0xFF);
-            r.d6 = self.r_000560(r.d5, r.d6);
+            r.d6 = self.r_000560(r.d6);
             return;
         }
         self.write8(TURN_ASKED, 0x7F);
@@ -301,7 +302,7 @@ impl Game {
         if state == 0 {
             return;
         }
-        self.r_00053e(r.d6, ROUTINE_01323E);
+        self.r_00053e(ROUTINE_01323E);
         self.write8(r.a5 + SPRITE_FLAGS, 0x81);
         self.write8(r.a6 + TASK_18, 0x10);
         let (frame, carry) = self.read8(r.a6 + TASK_DIRECTION).overflowing_add(0xA1);
@@ -324,7 +325,7 @@ impl Game {
         self.write8(a5 + SPRITE_FRAME, 0xEA);
         self.write8(a6 + TASK_OFFSET, 0);
         self.write8(a6 + TASK_18, 0x10);
-        self.r_00053e(d6, ROUTINE_PUT);
+        self.r_00053e(ROUTINE_PUT);
         self.write8(a6 + TASK_18, 0x10);
         self.r_0130ae(d6, a6)
     }
@@ -351,8 +352,10 @@ impl Game {
             r.d0 = self.r_0015f8(r.a6);
             r.a0 = self.r_00167a();
             self.write8(BYTE_AABE, 8);
-            r.d6 = self.r_00121a(r.d5, r.d6);
-            (r.d0, r.d1, r.d2, r.d5, r.d6, r.a0, r.a5, r.a6) = self.r_0060cc(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+            r.d6 = self.r_00121a(r.d6);
+            let (sprite, task) = (Slot { index: r.d5, addr: r.a5 }, Slot { index: r.d6, addr: r.a6 });
+            let spread = self.r_0060cc(r.d0, r.d1, r.d2, sprite, task);
+            (r.d0, r.d1, r.d2, r.d6) = (spread.d0, spread.d1, spread.d2, spread.task_index);
             return;
         }
         r.d0 = low_byte(r.d0, self.read8(r.a6 + TASK_DIRECTION));
@@ -455,7 +458,7 @@ impl Game {
         if count != 0 {
             r.d0 = self.r_001b74(r.d0, r.a5, r.a6);
         } else {
-            r.d6 = self.r_00121a(r.d5, r.d6);
+            r.d6 = self.r_00121a(r.d6);
         }
     }
 }

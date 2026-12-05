@@ -5,7 +5,28 @@
 //! (`func_005E0E`); a count of frames (`TASK_TIMER`) runs down to its
 //! end (`func_005DC8`).
 
+use super::g_objects::Slot;
 use crate::{Game, Regs};
+
+/// What `func_005D7C` and `func_005DC8` leave that their callers read:
+/// d0, d1 and d2 as left, the owner object (d4, a4) and the task's
+/// index (d6).
+#[derive(Clone, Copy)]
+pub struct Counted {
+    pub d0: u32,
+    pub d1: u32,
+    pub d2: u32,
+    pub object: Slot,
+    pub task_index: u32,
+}
+
+impl Counted {
+    /// Into the family's registers.
+    fn put(self, r: &mut Regs) {
+        (r.d0, r.d1, r.d2, r.d6) = (self.d0, self.d1, self.d2, self.task_index);
+        (r.d4, r.a4) = (self.object.index, self.object.addr);
+    }
+}
 
 /// A put task's fields (see `e_placed.rs`): its position (words, x
 /// then y; the high byte of x at `TASK_X_HIGH`), the object that moved
@@ -103,11 +124,11 @@ impl Game {
     pub fn r_005c10(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         if self.read8(r.a6 + TASK_FLAGS) & SHOWN != 0 {
-            self.r_00053e(r.d6, FLYING);
+            self.r_00053e(FLYING);
         }
         let d0 = self.r_0015f8(r.a6);
         self.r_001652();
-        (r.d0, r.d5, r.a0, r.a5) = self.r_005fc4(d0, r.d1, r.d5, r.a0, r.a5, r.a6);
+        (r.d0, r.d5, r.a5) = self.r_005fc4(d0, r.d5, r.a5, r.a6);
         r.unwound = false;
     }
 
@@ -134,7 +155,7 @@ impl Game {
             self.write16(r.a6 + TASK_CELL, BOUNCE_RATE);
         }
         r.d5 = low_byte(r.d5, self.read8(SLOT_INDEX));
-        (r.d0, r.d5, r.a0, r.a5) = self.r_00601e(r.d5, r.a6);
+        (r.d0, r.d5, r.a5) = self.r_00601e(r.d5, r.a6);
         r.d0 = self.r_001b94(r.a5, r.a6);
         r.d0 = self.r_001b74(r.d0, r.a5, r.a6);
     }
@@ -175,7 +196,7 @@ impl Game {
         self.write16(r.a6 + TASK_CELL, cell);
         self.r_00167a();
         (r.d0, r.a0) = self.r_00168c(r.d0);
-        self.r_00053e(r.d6, PUT);
+        self.r_00053e(PUT);
         true
     }
 
@@ -248,7 +269,7 @@ impl Game {
             }
             self.r_00187c(r.a6);
             self.write8(r.a6 + TASK_FLAGS, 0);
-            self.r_00053e(r.d6, STOPPED);
+            self.r_00053e(STOPPED);
             return;
         }
         if byte == 0 {
@@ -260,12 +281,15 @@ impl Game {
 
     /// `func_005DC8` on the family's registers.
     fn e_gone(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6) = self.r_005dc8(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a5, r.a6);
+        let (sprite, task) = (Slot { index: r.d5, addr: r.a5 }, Slot { index: r.d6, addr: r.a6 });
+        self.r_005dc8(r.d0, r.d1, r.d2, r.d4, sprite, task).put(r);
     }
 
     /// `func_005D7C` on the family's registers.
     fn e_counted(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6) = self.r_005d7c(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        let object = Slot { index: r.d4, addr: r.a4 };
+        let (sprite, task) = (Slot { index: r.d5, addr: r.a5 }, Slot { index: r.d6, addr: r.a6 });
+        self.r_005d7c(r.d0, r.d1, r.d2, object, sprite, task).put(r);
     }
 
     /// `func_005D7C` (`.L005D7C`): the task's cell kept, it is drawn
@@ -273,45 +297,48 @@ impl Game {
     /// (`TIMER_OUT` = `TASK_17`, `func_005DC8`).  The count stops at 1
     /// when `SETTINGS` bits 2-3 are set (it goes on from 1 only), and
     /// at 4 when `BITS_A442` bit 2 is set, `SETTINGS` bit 6 clear and
-    /// the owner is object 0.  Gives back d0, d1, d2, d4, d5, d6, a0,
-    /// a4, a5 and a6.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_005d7c(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
+    /// the owner is object 0.  From d0, d1, d2, the owner `object` (d4,
+    /// a4), `sprite` (d5, a5) and `task` (d6, a6); gives back what its
+    /// callers read ([`Counted`]).
+    pub fn r_005d7c(&mut self, d0: u32, d1: u32, d2: u32, object: Slot, sprite: Slot, task: Slot) -> Counted {
+        let a6 = task.addr;
         let cell = self.read16(CELL);
         self.write16(a6 + TASK_CELL, cell);
-        let (d0, d5, a0, a5) = self.r_005fc4(d0, d1, d5, a0, a5, a6);
+        let (d0, d5, a5) = self.r_005fc4(d0, sprite.index, sprite.addr, a6);
         let bits = self.read8(SETTINGS) & 0x0C;
         let d0 = low_byte(d0, bits);
+        let kept = Counted { d0, d1, d2, object, task_index: task.index };
         let timer = self.read8(a6 + TASK_TIMER);
         if bits != 0 {
             if timer != 1 {
-                return (d0, d1, d2, d4, d5, d6, a0, a4, a5, a6);
+                return kept;
             }
         } else if self.read8(BITS_A442) & 0x04 != 0
             && self.read8(SETTINGS) & 0x40 == 0
             && self.read8(a6 + TASK_OWNER) == 0
             && timer >= 4
         {
-            return (d0, d1, d2, d4, d5, d6, a0, a4, a5, a6);
+            return kept;
         }
         let left = timer.wrapping_sub(1);
         self.write8(a6 + TASK_TIMER, left);
         if left != 0 {
-            return (d0, d1, d2, d4, d5, d6, a0, a4, a5, a6);
+            return kept;
         }
         let t17 = self.read8(a6 + TASK_17);
         self.write8(TIMER_OUT, t17);
-        self.r_005dc8(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a5, a6)
+        self.r_005dc8(d0, d1, d2, object.index, Slot { index: d5, addr: a5 }, task)
     }
 
     /// `func_005DC8` (`.L005DC8`): the task taken out and ended
-    /// (`func_005A4E`), then `func_0060CC`.  Gives back d0, d1, d2, d4,
-    /// d5, d6, a0, a4, a5 and a6.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_005dc8(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
-        let (d0, d4, d6, a0, a4) = self.r_005a4e(d0, d4, d5, d6, a6);
-        let (d0, d1, d2, d5, d6, a0, a5, a6) = self.r_0060cc(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
-        (d0, d1, d2, d4, d5, d6, a0, a4, a5, a6)
+    /// (`func_005A4E`; d4 the owner's index, its other bytes kept),
+    /// then `func_0060CC` from `sprite` (d5, a5) and `task` (d6, a6).
+    /// Gives back what its callers read ([`Counted`]).
+    pub fn r_005dc8(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, sprite: Slot, task: Slot) -> Counted {
+        let (d0, d4, d6, _, a4) = self.r_005a4e(d0, d4, task.index, task.addr);
+        let spread = self.r_0060cc(d0, d1, d2, sprite, Slot { index: d6, addr: task.addr });
+        let object = Slot { index: d4, addr: a4 };
+        Counted { d0: spread.d0, d1: spread.d1, d2: spread.d2, object, task_index: spread.task_index }
     }
 
     /// `func_005E02`, a stopped task's routine: its count runs
@@ -505,18 +532,18 @@ impl Game {
     /// cell the sprite is drawn (`func_00601E`), else the sprite is
     /// hidden (frame 0) and the cell drawn with the tiles for
     /// `func_006074`'s frame (`TILES`, `func_005294`).  Gives back d0,
-    /// d5, a0 and a5.
-    pub fn r_005fc4(&mut self, d0: u32, d1: u32, d5: u32, a0: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32) {
+    /// d5 and a5.
+    pub fn r_005fc4(&mut self, d0: u32, d5: u32, a5: u32, a6: u32) -> (u32, u32, u32) {
         let (_, stop) = self.r_001bb4();
         if stop {
-            return (d0, d5, a0, a5);
+            return (d0, d5, a5);
         }
         self.r_001278();
         let slot = self.read8(SLOT_INDEX);
         let d5 = low_byte(d5, slot);
         let a5 = self.read32(SLOT_ADDR);
         if self.read8(a5 + SPRITE_FRAME) != 0 && self.read8(a6 + TASK_FLAGS) & SHOWN != 0 {
-            self.r_0052f0(d0);
+            self.r_0052f0();
         }
         let moving = self.read8(a6 + TASK_FLAGS) & NOT_STILL;
         let d0 = low_byte(d0, moving);
@@ -533,8 +560,8 @@ impl Game {
         let offset = frame as i8 as i16 as u16;
         let tiles = self.read16(TILES.wrapping_add(offset as i16 as u32));
         let d0 = low_word(d0, tiles);
-        self.r_005294(d0, d1);
-        (d0, d5, TILES, a5)
+        self.r_005294(d0);
+        (d0, d5, a5)
     }
 }
 
@@ -550,22 +577,15 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x005CD0 => (regs.d1, regs.d2) = game.r_005cd0(regs.d0, regs.d1, regs.d2, regs.a6),
         0x005D46 => game.r_005d46(regs),
         0x005D7C => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5,
-                regs.a6,
-            ) = game.r_005d7c(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            )
+            let object = Slot { index: regs.d4, addr: regs.a4 };
+            let sprite = Slot { index: regs.d5, addr: regs.a5 };
+            let task = Slot { index: regs.d6, addr: regs.a6 };
+            game.r_005d7c(regs.d0, regs.d1, regs.d2, object, sprite, task).put(regs);
         }
         0x005DC8 => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5,
-                regs.a6,
-            ) = game.r_005dc8(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1,
-                regs.a2, regs.a3, regs.a5, regs.a6,
-            )
+            let sprite = Slot { index: regs.d5, addr: regs.a5 };
+            let task = Slot { index: regs.d6, addr: regs.a6 };
+            game.r_005dc8(regs.d0, regs.d1, regs.d2, regs.d4, sprite, task).put(regs);
         }
         0x005E02 => game.r_005e02(regs),
         0x005E50 => {
@@ -587,8 +607,8 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         }
         0x005FAC => regs.d1 = game.r_005fac(regs.d0, regs.d1, regs.a2, regs.a6),
         0x005FC4 => {
-            (regs.d0, regs.d5, regs.a0, regs.a5) =
-                game.r_005fc4(regs.d0, regs.d1, regs.d5, regs.a0, regs.a5, regs.a6)
+            (regs.d0, regs.d5, regs.a5) =
+                game.r_005fc4(regs.d0, regs.d5, regs.a5, regs.a6)
         }
         _ => return false,
     }

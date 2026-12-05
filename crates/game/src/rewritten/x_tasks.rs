@@ -108,7 +108,7 @@ impl Game {
     /// `MADE_ANIM`, the sprite's flags `MADE_FLAGS` and its x and y
     /// (words) the current task's `TASK_X_BYTE`, `TASK_Y_BYTE`.  Gives
     /// back d5, d6, a5 and a6 (the current task).
-    pub fn r_01900e(&mut self, _d4: u32, d5: u32, d6: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32) {
+    pub fn r_01900e(&mut self, d5: u32, d6: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32) {
         let calls = self.read8(CALLS).wrapping_add(1);
         self.write8(CALLS, calls);
         if calls < EVERY {
@@ -137,7 +137,7 @@ impl Game {
         let ended;
         (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, ended) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
         if ended {
-            r.d6 = self.r_00121a(r.d5, r.d6);
+            r.d6 = self.r_00121a(r.d6);
         }
         r.unwound = false;
     }
@@ -148,7 +148,7 @@ impl Game {
         let r = regs;
         r.d0 = self.read32(LONG_ADC6) | self.read32(LONG_ADCA);
         if r.d0 == 0 {
-            r.d6 = self.r_00121a(r.d5, r.d6);
+            r.d6 = self.r_00121a(r.d6);
         }
         r.unwound = false;
     }
@@ -160,7 +160,7 @@ impl Game {
         let count = self.read8(COUNT_ADE4);
         r.d0 = low_byte(r.d0, count);
         if count == 0 {
-            r.d6 = self.r_00121a(r.d5, r.d6);
+            r.d6 = self.r_00121a(r.d6);
         }
         r.unwound = false;
     }
@@ -173,7 +173,7 @@ impl Game {
     /// through is a0: the caller's first, then the address the last
     /// cycle gave back (the original never sets it from
     /// `POINTER_80D0`).  Gives back d0 and a0 (the last cycle's).
-    pub fn r_01914a(&mut self, d4: u32, d5: u32, d6: u32, a0: u32) -> (u32, u32) {
+    pub fn r_01914a(&mut self, d6: u32, a0: u32) -> (u32, u32) {
         let mut d0 = 0;
         let mut a0 = a0;
         for start in [CYCLE_FIRST, CYCLE_SECOND] {
@@ -185,7 +185,7 @@ impl Game {
                     let high = self.read8(CYCLE_WORD);
                     self.write8(CYCLE_WORD, high.wrapping_add(1));
                 }
-                (d0, a0) = self.r_00aa00(d4, d5, d6, a0);
+                (d0, a0) = self.r_00aa00(d6, a0);
             }
         }
         (d0, a0)
@@ -280,11 +280,11 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
     match entry {
         0x01900E => {
             (regs.d5, regs.d6, regs.a5, regs.a6) =
-                game.r_01900e(regs.d4, regs.d5, regs.d6, regs.a5, regs.a6)
+                game.r_01900e(regs.d5, regs.d6, regs.a5, regs.a6)
         }
         0x01905E => game.r_01905e(),
         0x019060 => game.r_019060(regs),
-        0x01914A => (regs.d0, regs.a0) = game.r_01914a(regs.d4, regs.d5, regs.d6, regs.a0),
+        0x01914A => (regs.d0, regs.a0) = game.r_01914a(regs.d6, regs.a0),
         0x01924C => game.r_01924c(),
         0x0193AA => game.r_0193aa(),
         0x0193AC => game.r_0193ac(regs),

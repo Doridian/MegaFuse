@@ -29,27 +29,27 @@ fn low_word(reg: u32, w: u16) -> u32 {
 impl Game {
     /// `func_01776C`: `func_017770` a quarter of a turn on (d0's low
     /// byte plus `QUARTER`).  Gives back d0.
-    pub fn r_01776c(&mut self, d0: u32, d1: u32, d3: u32) -> u32 {
+    pub fn r_01776c(&mut self, d0: u32, d1: u32) -> u32 {
         let d0 = low_byte(d0, (d0 as u8).wrapping_add(QUARTER));
-        self.r_017770(d0, d1, d3)
+        self.r_017770(d0, d1)
     }
 
     /// `func_017770`: `func_01778A` plus `MIDDLE`.  Gives back d0.
-    pub fn r_017770(&mut self, d0: u32, d1: u32, d3: u32) -> u32 {
-        let d0 = self.r_01778a(d0, d1, d3);
+    pub fn r_017770(&mut self, d0: u32, d1: u32) -> u32 {
+        let d0 = self.r_01778a(d0, d1);
         low_byte(d0, (d0 as u8).wrapping_add(MIDDLE))
     }
 
     /// `func_01777C`: `func_017780` a quarter of a turn on.  Gives back
     /// d0.
-    pub fn r_01777c(&mut self, d0: u32, d1: u32, d3: u32) -> u32 {
+    pub fn r_01777c(&mut self, d0: u32, d1: u32) -> u32 {
         let d0 = low_byte(d0, (d0 as u8).wrapping_add(QUARTER));
-        self.r_017780(d0, d1, d3)
+        self.r_017780(d0, d1)
     }
 
     /// `func_017780`: `func_01778A` as a signed word.  Gives back d0.
-    pub fn r_017780(&mut self, d0: u32, d1: u32, d3: u32) -> u32 {
-        let d0 = self.r_01778a(d0, d1, d3);
+    pub fn r_017780(&mut self, d0: u32, d1: u32) -> u32 {
+        let d0 = self.r_01778a(d0, d1);
         low_word(d0, (d0 as u8) as i8 as i16 as u16)
     }
 
@@ -60,7 +60,7 @@ impl Game {
     /// shift-and-add loop of the original); negated unless the
     /// direction's bit 7 is set.  d1-d4 are kept.  Gives back d0 (the
     /// byte, the rest of it 0).
-    pub fn r_01778a(&mut self, d0: u32, d1: u32, _d3: u32) -> u32 {
+    pub fn r_01778a(&mut self, d0: u32, d1: u32) -> u32 {
         let direction = d0 as u8;
         self.write8(DIRECTION, direction);
         let index = if direction & 0x40 != 0 { !direction } else { direction } & 0x3F;
@@ -82,11 +82,11 @@ impl Game {
 /// (`Game::call_by_address`).  False when no routine here is at `entry`.
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
-        0x01776C => regs.d0 = game.r_01776c(regs.d0, regs.d1, regs.d3),
-        0x017770 => regs.d0 = game.r_017770(regs.d0, regs.d1, regs.d3),
-        0x01777C => regs.d0 = game.r_01777c(regs.d0, regs.d1, regs.d3),
-        0x017780 => regs.d0 = game.r_017780(regs.d0, regs.d1, regs.d3),
-        0x01778A => regs.d0 = game.r_01778a(regs.d0, regs.d1, regs.d3),
+        0x01776C => regs.d0 = game.r_01776c(regs.d0, regs.d1),
+        0x017770 => regs.d0 = game.r_017770(regs.d0, regs.d1),
+        0x01777C => regs.d0 = game.r_01777c(regs.d0, regs.d1),
+        0x017780 => regs.d0 = game.r_017780(regs.d0, regs.d1),
+        0x01778A => regs.d0 = game.r_01778a(regs.d0, regs.d1),
         _ => return false,
     }
     true

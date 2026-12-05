@@ -142,7 +142,7 @@ impl Game {
     /// `func_0109FA` on the routines' registers: true if the task ended.
     fn o_leaves(&mut self, r: &mut Regs, ret: u32) -> bool {
         let ended;
-        (r.d0, r.d6, ended) = self.r_0109fa(r.d0, r.d5, r.d6, r.a6, ret);
+        (r.d0, r.d6, ended) = self.r_0109fa(r.d0, r.d6, r.a6, ret);
         ended
     }
 
@@ -216,7 +216,7 @@ impl Game {
     /// `func_0109FA`: while `LEAVING`, a task whose page isn't `PAGE`
     /// ends (`func_00121A`), and its caller with it: d0 the caller's
     /// return address `ret`, and true.
-    pub fn r_0109fa(&mut self, d0: u32, d5: u32, d6: u32, a6: u32, ret: u32) -> (u32, u32, bool) {
+    pub fn r_0109fa(&mut self, d0: u32, d6: u32, a6: u32, ret: u32) -> (u32, u32, bool) {
         let leaving = self.read8(LEAVING);
         let d0 = low_byte(d0, leaving);
         if leaving == 0 {
@@ -228,7 +228,7 @@ impl Game {
         if page == own {
             return (d0, d6, false);
         }
-        let d6 = self.r_00121a(d5, d6);
+        let d6 = self.r_00121a(d6);
         (ret, d6, true)
     }
 
@@ -273,7 +273,7 @@ impl Game {
         }
         self.write32(r.a6 + TASK_NEXT, next);
         self.write8(r.a6 + TASK_COUNT, WAIT_FRAMES);
-        self.r_00053e(r.d6, WAIT);
+        self.r_00053e(WAIT);
         let (changing, carry) = self.read8(CHANGING).overflowing_add(1);
         self.write8(CHANGING, changing);
         (r.x, r.c) = (carry, carry);
@@ -479,7 +479,7 @@ impl Game {
         self.o_line_object(r, line);
         let cell = self.read8(r.a4.wrapping_add(BEFORE_CELL));
         self.write8(CELL, cell);
-        self.r_00053e(r.d6, CHOOSER);
+        self.r_00053e(CHOOSER);
         self.o_sound(r, ON_SOUND);
         let made = self.r_001222(r.d5, r.d6, r.a5, CELL_MARK_DEPTH, CELL_MARK_PRIORITY, CELL_MARK);
         r.c = made.is_err();
@@ -588,10 +588,10 @@ impl Game {
             let changing = self.read8(CHANGING).wrapping_add(1);
             self.write8(CHANGING, changing);
             self.o_sound(r, BACK_SOUND);
-            self.r_00053e(r.d6, PAGE_2);
+            self.r_00053e(PAGE_2);
             return;
         }
-        self.r_00053e(r.d6, PAGE_2);
+        self.r_00053e(PAGE_2);
         let changing = self.read8(CHANGING).wrapping_add(1);
         self.write8(CHANGING, changing);
         self.o_sound(r, ON_SOUND);
@@ -605,7 +605,7 @@ impl Game {
         self.write32(r.a4 + OBJ_ANIMS, anims);
         r.d5 = low_byte(r.d5, self.read8(r.a4 + OBJ_SPRITE));
         r.a5 = self.read32(r.a4 + OBJ_SPRITE_ADDR);
-        r.a0 = self.r_00130e(r.d0, r.a4);
+        r.a0 = self.r_00130e(r.a4);
         self.r_001e86(r.a4, r.a5);
         let flags = self.read8(r.a5 + SPRITE_FLAGS) | 0x10;
         self.write8(r.a5 + SPRITE_FLAGS, flags);
@@ -620,7 +620,7 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         if self.read8(CHANGING) != 0 {
-            r.d6 = self.r_00121a(r.d5, r.d6);
+            r.d6 = self.r_00121a(r.d6);
             return;
         }
         self.write8(r.a5 + SPRITE_Y_HIGH, 0);

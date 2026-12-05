@@ -143,7 +143,7 @@ impl Game {
             if self.y_load(r, LIST_196F6) {
                 return;
             }
-            self.yb_yield(r, SLIDING);
+            self.yb_yield(SLIDING);
             return;
         }
         r.d1 = low_word(r.d1, 0);
@@ -194,7 +194,7 @@ impl Game {
             }
         }
         self.write8(CHOICE, r.d1 as u8);
-        self.y_next(r, SLIDING);
+        self.y_next(SLIDING);
     }
 
     /// `func_0189DC`, each frame: the task's sprite frame 0x39, placed
@@ -217,7 +217,7 @@ impl Game {
             let across = self.read8(ACROSS);
             if across == 0 {
                 self.r_018b82();
-                self.yb_yield(r, CHOOSING);
+                self.yb_yield(CHOOSING);
                 return;
             }
             self.write8(ACROSS, across.wrapping_sub(2));
@@ -289,7 +289,7 @@ impl Game {
             self.write8(COUNT_A93C, count.wrapping_add(1));
             self.yb_sleep(r, 0x30, AFTER_LAST);
         } else {
-            self.y_next(r, AFTER_TAKEN);
+            self.y_next(AFTER_TAKEN);
             self.w_fade_out(r);
         }
     }

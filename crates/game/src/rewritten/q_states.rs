@@ -126,7 +126,7 @@ impl Game {
         let r = regs;
         let mode = self.read8(MODE);
         self.write8(MODE, mode | MODE_BIT3);
-        self.r_00053e(r.d6, TASK_0120B4);
+        self.r_00053e(TASK_0120B4);
         r.d0 = 4;
         (r.d0, r.a1) = self.r_00a51a(r.d0 as u8, r.d6);
         r.d1 = 0x10;
@@ -322,7 +322,7 @@ impl Game {
     pub fn r_0122fa(&mut self, regs: &mut Regs) {
         let r = regs;
         if self.q_task_moved(r, 0xF800) {
-            self.r_000564(r.d5, r.d6);
+            self.r_000564(r.d6);
             (r.d5, r.a5) = self.r_000b5a(r.d5);
             self.write8(SLOT_INDEX, r.d5 as u8);
             self.write32(SLOT_ADDR, r.a5);

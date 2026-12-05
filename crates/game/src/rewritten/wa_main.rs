@@ -135,7 +135,7 @@ impl Game {
         (r.d1, r.d2, r.d3, r.a6) = self.r_00846c();
         self.wa_checksum(r);
         let _ = self.read8(DATA_3);
-        r.a1 = self.r_003486(r.d0);
+        r.a1 = self.r_003486();
         for k in 0..WORK_LONGS {
             self.write32(WORK + 4 * k, 0);
             self.spend(CLEAR_LONG);

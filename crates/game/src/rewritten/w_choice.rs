@@ -113,18 +113,18 @@ impl Game {
     /// `func_01884A`: the tasks ended (`func_0003DA`) and one running
     /// `TASK_18D80` at priority 0x32; `sprite_index` (d5) is the running
     /// one's.  Gives back d0, d1 and d6 (the task).
-    pub fn r_01884a(&mut self, sprite_index: u32) -> (u32, u32, u32) {
+    pub fn r_01884a(&mut self) -> (u32, u32, u32) {
         let (d0, d1, d6, _) = self.r_0003da();
-        let (d6, _) = self.r_0003e8(0, sprite_index, d6, 0x32, TASK_18D80).unwrap_or_else(|left| left);
+        let (d6, _) = self.r_0003e8(d6, 0x32, TASK_18D80).unwrap_or_else(|left| left);
         (d0, d1, d6)
     }
 
     /// `func_018860`: the tasks ended (`func_0003DA`) and one running
     /// `TASK_191BA` at priority 0x32; `sprite_index` (d5) is the running
     /// one's.  Gives back d0, d1 and d6 (the task).
-    pub fn r_018860(&mut self, sprite_index: u32) -> (u32, u32, u32) {
+    pub fn r_018860(&mut self) -> (u32, u32, u32) {
         let (d0, d1, d6, _) = self.r_0003da();
-        let (d6, _) = self.r_0003e8(0, sprite_index, d6, 0x32, TASK_191BA).unwrap_or_else(|left| left);
+        let (d6, _) = self.r_0003e8(d6, 0x32, TASK_191BA).unwrap_or_else(|left| left);
         (d0, d1, d6)
     }
 
@@ -151,7 +151,7 @@ impl Game {
         if waiting {
             return;
         }
-        self.r_00053e(r.d6, AFTER_18B24);
+        self.r_00053e(AFTER_18B24);
         self.w_fade_out(r);
     }
 
@@ -181,7 +181,7 @@ impl Game {
         if stopped {
             return;
         }
-        (r.d0, r.d1, r.d6) = self.r_01797a(r.d5);
+        (r.d0, r.d1, r.d6) = self.r_01797a();
     }
 
     /// `func_018B2C`: `func_001BB4` (the task may stop there), then
@@ -419,7 +419,7 @@ impl Game {
     pub fn r_018d22(&mut self, r: &mut Regs) {
         self.r_008624();
         (_, r.d1, _) = self.r_000704(r.d0);
-        (r.d6, _) = self.r_001c56(r.d4, r.d5, r.d6);
+        (r.d6, _) = self.r_001c56(r.d6);
         self.write16(WORD_954A, 0x88);
         self.write16(WORD_954C, 0xA8);
         self.write8(MODE, 0xC0);
@@ -453,8 +453,8 @@ impl Game {
 /// (`Game::call_by_address`).  False when no routine here is at `entry`.
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
-        0x01884A => (regs.d0, regs.d1, regs.d6) = game.r_01884a(regs.d5),
-        0x018860 => (regs.d0, regs.d1, regs.d6) = game.r_018860(regs.d5),
+        0x01884A => (regs.d0, regs.d1, regs.d6) = game.r_01884a(),
+        0x018860 => (regs.d0, regs.d1, regs.d6) = game.r_018860(),
         0x018A0A => regs.d0 = game.r_018a0a(regs.d0, regs.a5),
         0x018AFA => game.r_018afa(regs),
         0x018B0C => game.w_fade_out(regs),

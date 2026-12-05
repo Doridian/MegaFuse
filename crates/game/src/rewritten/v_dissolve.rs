@@ -49,10 +49,10 @@ impl Game {
     /// `func_017828`: `LAST_FRAME` and `LONG_ADCA` -1, and a task of
     /// `func_017870` (`func_0003E8`) for `d0` (its low byte) tiles from
     /// the tile `START`.  d0, d1, d6, a0 and a6 are kept.
-    pub fn r_017828(&mut self, d0: u32, d4: u32, d5: u32, d6: u32) {
+    pub fn r_017828(&mut self, d0: u32, d6: u32) {
         self.write32(LAST_FRAME, 0xFFFF_FFFF);
         self.write32(LONG_ADCA, 0xFFFF_FFFF);
-        let (_, task) = self.r_0003e8(d4, d5, d6, PRIORITY, ROUTINE_017870).unwrap_or_else(|left| left);
+        let (_, task) = self.r_0003e8(d6, PRIORITY, ROUTINE_017870).unwrap_or_else(|left| left);
         self.write8(task + LEFT, FRAMES);
         let start = self.read16(START).wrapping_sub(START_LESS);
         self.write16(task + FIRST, start.wrapping_add(start));
@@ -69,7 +69,7 @@ impl Game {
         let left = self.read8(r.a6 + LEFT);
         r.d0 = low_byte(r.d0, left);
         if left & 0x80 != 0 {
-            r.d6 = self.r_000560(r.d5, r.d6);
+            r.d6 = self.r_000560(r.d6);
             return;
         }
         (r.d0, r.d1) = self.r_0178ce(r.d0, r.d1);
@@ -122,7 +122,7 @@ impl Game {
 /// (`Game::call_by_address`).  False when no routine here is at `entry`.
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
-        0x017828 => game.r_017828(regs.d0, regs.d4, regs.d5, regs.d6),
+        0x017828 => game.r_017828(regs.d0, regs.d6),
         0x017870 => game.r_017870(regs),
         0x0178CE => (regs.d0, regs.d1) = game.r_0178ce(regs.d0, regs.d1),
         _ => return false,

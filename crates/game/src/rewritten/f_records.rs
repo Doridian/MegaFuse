@@ -299,7 +299,7 @@ impl Game {
         }
         let a0 = self.r_0019a2();
         self.r_001278();
-        self.r_0052f0(d0);
+        self.r_0052f0();
         // whether a task could be had isn't looked at
         let (d5, d6, a5, a6) = self.r_001222(d5, d6, a5, 0x80, 0x3F, WITH_TASK_ROUTINE).unwrap_or_else(|left| left);
         let d0 = self.r_001550(d0, a6);
@@ -326,7 +326,7 @@ impl Game {
         let ended;
         (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, ended) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
         if ended {
-            r.d6 = self.r_00121a(r.d5, r.d6);
+            r.d6 = self.r_00121a(r.d6);
         } else {
             r.d0 = self.r_001b7e(r.a5, r.a6);
             let (depth, borrow) = depth_from_y(self.read8(r.a5 + SPRITE_Y_LOW), 0x11);
@@ -347,7 +347,7 @@ impl Game {
         let high = self.read8(KIND_DRAWN + u32::from(kind));
         let d0 = low_word(d0, u16::from_be_bytes([high, low]));
         self.r_001278();
-        self.r_005294(d0, d1);
+        self.r_005294(d0);
         (d0, d1, a0)
     }
 
@@ -394,15 +394,15 @@ impl Game {
                 d0 = low_byte(d0, self.read8(a6 + TASK_SPRITE));
                 let slot_index = self.read8(SLOT_INDEX);
                 let slot_addr = self.read32(SLOT_ADDR);
-                self.r_000870(d0, 0);
+                self.r_000870(d0);
                 self.write32(SLOT_ADDR, slot_addr);
                 self.write8(SLOT_INDEX, slot_index);
-                self.r_000564(0, index);
+                self.r_000564(index);
             }
         }
         let (d0, _) = self.r_00168c(d0);
         self.r_001278();
-        self.r_0052f0(d0);
+        self.r_0052f0();
         let (_, _, d2) = self.r_006766(d0, offset, d2);
         d2
     }
@@ -435,7 +435,7 @@ impl Game {
         let ended;
         (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, ended) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
         if ended {
-            r.d6 = self.r_00121a(r.d5, r.d6);
+            r.d6 = self.r_00121a(r.d6);
         } else {
             r.d0 = self.r_001b7e(r.a5, r.a6);
             r.d0 = self.r_001b5c(r.d0, r.a5);
@@ -458,7 +458,7 @@ impl Game {
         self.write8(at, 0);
         let (d0, _) = self.r_00168c(d0);
         self.r_001278();
-        self.r_0052f0(d0);
+        self.r_0052f0();
         (d0, false)
     }
 
@@ -563,7 +563,7 @@ impl Game {
         (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, ended) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
         r.c = ended;
         if ended {
-            r.d6 = self.r_00121a(r.d5, r.d6);
+            r.d6 = self.r_00121a(r.d6);
         }
         r.unwound = false;
     }
@@ -592,7 +592,7 @@ impl Game {
         if self.read8(at) != WITH_TASK || self.read8(RUNNING) < RUNNING_LIMIT {
             let (d0, _) = self.r_00168c(r.d0);
             self.r_001278();
-            self.r_0052f0(d0);
+            self.r_0052f0();
             let kind = self.read8(at);
             self.write8(at, 0);
             let index = kind.wrapping_mul(4) as i8 as i16;
