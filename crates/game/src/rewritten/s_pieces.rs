@@ -439,7 +439,8 @@ impl Game {
     /// with that index, rate `FALL_RATE`, frame 0x51-0x59 at random and
     /// the Z80's `THROW_SOUND` (if either task can't be had, the rest
     /// isn't done).  The running object and sprite record are put
-    /// back.  Gives back d0, d1, d4, d5, d6, a0, a4, a5, a6 and C.
+    /// back.  Gives back d0, d1, d4, d5, d6, a0, a4, a5, a6 and whether
+    /// the timer ran out (C).
     #[allow(clippy::too_many_arguments)]
     pub fn r_014528(&mut self, d0: u32, d1: u32, d4: u32, d5: u32, d6: u32, a0: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, bool) {
         if !self.s_count_down(a4 + OBJ_TIMER) {

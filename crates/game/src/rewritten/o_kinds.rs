@@ -419,12 +419,13 @@ impl Game {
         self.o_walk(regs);
     }
 
-    /// `func_00F1D0`: with C, a puff task (`PUFF`, depth `PUFF_DEPTH`)
-    /// with `PUFF_ANIM` and `PUFF_COUNT`, the object's sprite record
-    /// hidden first (`func_001542`).  Gives back d5, d6, a5 and a6.
+    /// `func_00F1D0`: when the object falls (C, as `func_006E28` sets
+    /// it up to), a puff task (`PUFF`, depth `PUFF_DEPTH`) with
+    /// `PUFF_ANIM` and `PUFF_COUNT`, the object's sprite record hidden
+    /// first (`func_001542`).  Gives back d5, d6, a5 and a6.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_00f1d0(&mut self, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32, a6: u32, c: bool) -> (u32, u32, u32, u32) {
-        if !c {
+    pub fn r_00f1d0(&mut self, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32, a6: u32, falls: bool) -> (u32, u32, u32, u32) {
+        if !falls {
             return (d5, d6, a5, a6);
         }
         self.r_001542(a4);
@@ -692,8 +693,8 @@ impl Game {
     /// `func_00F4AE`: as `func_00F1D0` with depth `PUFF_DEPTH_2` and
     /// `PUFF_ANIM_2`.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_00f4ae(&mut self, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32, a6: u32, c: bool) -> (u32, u32, u32, u32) {
-        if !c {
+    pub fn r_00f4ae(&mut self, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32, a6: u32, falls: bool) -> (u32, u32, u32, u32) {
+        if !falls {
             return (d5, d6, a5, a6);
         }
         self.r_001542(a4);

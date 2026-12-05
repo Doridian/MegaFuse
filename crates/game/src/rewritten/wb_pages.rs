@@ -71,12 +71,12 @@ const FADE_SPEED: u32 = 4;
 const RESUME_DOWN: u32 = 0x011246;
 const RESUME_UP: u32 = 0x01127A;
 
-/// The sound commands: on, back, a step; and one for a choice
-/// `func_0112BC` refuses (it never does: its C is clear).
+/// The sound commands: on, back, a step.  (The original has one more,
+/// 0x31, for a choice `func_0112BC` refuses, which it never does: its C
+/// is clear.)
 const ON_SOUND: u8 = 0x21;
 const BACK_SOUND: u8 = 0x22;
 const STEP_SOUND: u8 = 0x24;
-const REFUSED_SOUND: u8 = 0x31;
 
 type Out = (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32);
 
@@ -241,12 +241,7 @@ impl Game {
         let input = self.read8(INPUT);
         r.d0 = low_byte(r.d0, input & ON);
         if input & ON != 0 {
-            r.c = self.r_0112bc();
-            if r.c {
-                r.c = false;
-                self.wb_sound(r, REFUSED_SOUND);
-                return;
-            }
+            self.r_0112bc();
             self.wb_sound(r, ON_SOUND);
             self.write32(r.a6 + TASK_NEXT, CHOICES_NEXT);
             self.r_00053e(r.d6, AFTER_FADE);

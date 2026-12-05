@@ -268,9 +268,9 @@ impl Game {
     }
 
     /// `func_014932` on the family's registers, with the turn in d0
-    /// (Z: it is 0).
-    fn s_turn(&mut self, r: &mut Regs, z: bool) {
-        (r.d1, r.d2, r.d4, r.d5, r.a0, r.a4, r.a5) = self.r_014932(r.d0, r.d1, r.d2, r.d4, r.d5, r.a0, r.a4, r.a5, z);
+    /// (`stays`: the callers' Z).
+    fn s_turn(&mut self, r: &mut Regs, stays: bool) {
+        (r.d1, r.d2, r.d4, r.d5, r.a0, r.a4, r.a5) = self.r_014932(r.d0, r.d1, r.d2, r.d4, r.d5, r.a0, r.a4, r.a5, stays);
     }
 
     /// The turn (`OBJ_TURN`) into d0 and `func_014932` with it.
@@ -430,9 +430,9 @@ impl Game {
         (d0, d5, a5)
     }
 
-    /// `func_014932`: the chain turned by `d0`'s low byte, unless Z is
-    /// set (the callers' flags: of the turn's byte, but `func_014B80`'s
-    /// come from its btst).  The running link's angle goes by it (kept
+    /// `func_014932`: the chain turned by `d0`'s low byte, unless it
+    /// `stays` (the original's Z, the callers' flags: of the turn's
+    /// byte, but `func_014B80`'s come from its btst).  The running link's angle goes by it (kept
     /// to 0x6B-0x95), what it really went is put in the ring at
     /// `RING_AT`, and each link after it goes by the ring's entry at
     /// (`RING_AT` + 4 * `LINKS`) & 7, `LINKS` counting 7 down; `RING_AT`
@@ -440,8 +440,8 @@ impl Game {
     /// running object and sprite record are put back.  Gives back d1,
     /// d2, d4, d5, a0 (`RING`), a4 and a5.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_014932(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, a0: u32, a4: u32, a5: u32, z: bool) -> (u32, u32, u32, u32, u32, u32, u32) {
-        if z {
+    pub fn r_014932(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, a0: u32, a4: u32, a5: u32, stays: bool) -> (u32, u32, u32, u32, u32, u32, u32) {
+        if stays {
             return (d1, d2, d4, d5, a0, a4, a5);
         }
         let angle = self.read8(a4 + OBJ_ANGLE);
@@ -633,11 +633,11 @@ impl Game {
             self.write8(r.a4 + OBJ_TURN, 1);
         }
         r.d0 = 1;
-        let bit_clear = self.read8(FRAME) & 0x20 == 0;
-        if !bit_clear {
+        let stays = self.read8(FRAME) & 0x20 == 0;
+        if !stays {
             r.d0 = low_byte(r.d0, 0xFF);
         }
-        self.s_turn(r, bit_clear);
+        self.s_turn(r, stays);
         self.s_links(r);
         self.write8(r.a5 + SPRITE_FRAME, TURN_FRAME);
     }

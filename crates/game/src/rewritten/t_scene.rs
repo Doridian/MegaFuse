@@ -298,22 +298,22 @@ impl Game {
     }
 
     /// `func_015F54`: the script's next byte (into d0's low byte),
-    /// `SCRIPT` past it.  Gives back d0, a0 (`SCRIPT`), N and Z (the
-    /// byte's).
-    pub fn r_015f54(&mut self, d0: u32) -> (u32, u32, bool, bool) {
+    /// `SCRIPT` past it.  Gives back d0 and a0 (`SCRIPT`); N and Z are
+    /// the byte's, which the adapter puts back.
+    pub fn r_015f54(&mut self, d0: u32) -> (u32, u32) {
         let at = self.read32(SCRIPT);
         let byte = self.read8(at);
         let a0 = at.wrapping_add(1);
         self.write32(SCRIPT, a0);
-        (low_byte(d0, byte), a0, (byte as i8) < 0, byte == 0)
+        (low_byte(d0, byte), a0)
     }
 
     /// `func_015F62`: the script's next word (two bytes, high first)
     /// into d0's low word; d1 is kept.  Gives back d0 and a0.
     pub fn r_015f62(&mut self, d0: u32, _d1: u32) -> (u32, u32) {
-        let (d0, _, _, _) = self.r_015f54(d0);
+        let (d0, _) = self.r_015f54(d0);
         let high = d0 as u8;
-        let (d0, a0, _, _) = self.r_015f54(d0);
+        let (d0, a0) = self.r_015f54(d0);
         let word = u16::from(high) << 8 | u16::from(d0 as u8);
         (low_word(d0, word), a0)
     }
@@ -342,19 +342,19 @@ impl Game {
         }
         let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, a0, a5, a6, ..Regs::default() };
         loop {
-            let (negative, zero);
-            (r.d0, r.a0, negative, zero) = self.r_015f54(r.d0);
-            if zero {
+            (r.d0, r.a0) = self.r_015f54(r.d0);
+            let byte = r.d0 as u8;
+            if byte == 0 {
                 let at = self.read32(SCRIPT).wrapping_add(1);
                 self.write32(SCRIPT, at);
                 break;
             }
-            if negative {
+            if (byte as i8) < 0 {
                 break;
             }
             let command = r.d0 as u8;
             if command == LOOP {
-                (r.d0, r.a0, _, _) = self.r_015f54(r.d0);
+                (r.d0, r.a0) = self.r_015f54(r.d0);
                 let loops = self.read8(SCRIPT_LOOPS);
                 if r.d0 as u8 == loops {
                     self.write8(SCRIPT_LOOPS, 0);
@@ -402,7 +402,10 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
             (regs.d0, regs.d1, regs.d2) = game.r_015ed0(regs.d0, regs.d1, regs.d2, regs.a5, regs.a6)
         }
         0x015F46 => game.r_015f46(regs.a5, regs.a6),
-        0x015F54 => (regs.d0, regs.a0, regs.n, regs.z) = game.r_015f54(regs.d0),
+        0x015F54 => {
+            (regs.d0, regs.a0) = game.r_015f54(regs.d0);
+            (regs.n, regs.z) = ((regs.d0 as u8 as i8) < 0, regs.d0 as u8 == 0);
+        }
         0x015F62 => (regs.d0, regs.a0) = game.r_015f62(regs.d0, regs.d1),
         0x015F80 => (regs.d0, regs.a0) = game.r_015f80(regs.d0, regs.d1),
         0x015FAE => {

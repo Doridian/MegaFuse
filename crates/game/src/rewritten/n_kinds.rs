@@ -402,7 +402,7 @@ impl Game {
         }
         r.unwound = false;
         if r.c {
-            (r.d5, r.d6, r.a5, r.a6) = self.r_00ed86(r.d4, r.d5, r.d6, r.a4, r.a5, r.a6, r.c);
+            (r.d5, r.d6, r.a5, r.a6) = self.r_00ed86(r.d4, r.d5, r.d6, r.a4, r.a5, r.a6, true);
             return;
         }
         let direction = self.read8(r.a4 + OBJ_DIRECTION);
@@ -470,8 +470,8 @@ impl Game {
 
     /// `loc_00ED86`: `loc_00EE12`.  Gives back d5, d6, a5 and a6.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_00ed86(&mut self, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32, a6: u32, c: bool) -> (u32, u32, u32, u32) {
-        self.r_00ee12(d4, d5, d6, a4, a5, a6, c)
+    pub fn r_00ed86(&mut self, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32, a6: u32, falls: bool) -> (u32, u32, u32, u32) {
+        self.r_00ee12(d4, d5, d6, a4, a5, a6, falls)
     }
 
     /// `func_00ED9A`: the byte `BEFORE` bytes before the object set from
@@ -535,13 +535,13 @@ impl Game {
         (r.d5, r.d6, r.a5, r.a6) = self.r_00ee12(r.d4, r.d5, r.d6, r.a4, r.a5, r.a6, r.c);
     }
 
-    /// `loc_00EE12`: with C set, the object's position (`func_001542`)
-    /// gets a task `LEFT_TASK` (`func_001222`; animation `LEFT_ANIM`,
-    /// sprite flags 1, count `LEFT_COUNT`).  Gives back d5, d6, a5 and
-    /// a6.
+    /// `loc_00EE12`: when the object falls (C, as `func_006E28` sets
+    /// it up to), its position (`func_001542`) gets a task `LEFT_TASK`
+    /// (`func_001222`; animation `LEFT_ANIM`, sprite flags 1, count
+    /// `LEFT_COUNT`).  Gives back d5, d6, a5 and a6.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_00ee12(&mut self, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32, a6: u32, c: bool) -> (u32, u32, u32, u32) {
-        if !c {
+    pub fn r_00ee12(&mut self, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32, a6: u32, falls: bool) -> (u32, u32, u32, u32) {
+        if !falls {
             return (d5, d6, a5, a6);
         }
         self.r_001542(a4);

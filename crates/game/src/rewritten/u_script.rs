@@ -60,14 +60,14 @@ impl Game {
     /// A byte passed over and a word read (`func_015F54`,
     /// `func_015F62`); gives it back.
     fn u_word(&mut self, r: &mut Regs) -> u16 {
-        (r.d0, r.a0, _, _) = self.r_015f54(r.d0);
+        (r.d0, r.a0) = self.r_015f54(r.d0);
         (r.d0, r.a0) = self.r_015f62(r.d0, r.d1);
         r.d0 as u16
     }
 
     /// The next byte read (`func_015F54`); gives it back.
     fn u_byte(&mut self, r: &mut Regs) -> u8 {
-        (r.d0, r.a0, _, _) = self.r_015f54(r.d0);
+        (r.d0, r.a0) = self.r_015f54(r.d0);
         r.d0 as u8
     }
 
@@ -172,7 +172,7 @@ impl Game {
     pub fn r_016104(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        (r.d0, r.a0, _, _) = self.r_015f54(r.d0);
+        (r.d0, r.a0) = self.r_015f54(r.d0);
         let current = self.read8(CURRENT_TASK);
         (r.d6, r.a6) = self.r_0005f8(low_byte(r.d6, current));
         (r.d0, r.a0) = self.r_015f80(r.d0, r.d1);
@@ -184,7 +184,7 @@ impl Game {
     /// others of its family), with a0 the routine.
     pub fn r_01611e(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
-        (r.d0, r.a0, _, _) = self.r_015f54(r.d0);
+        (r.d0, r.a0) = self.r_015f54(r.d0);
         (r.d0, r.a0) = self.r_015f80(r.d0, r.d1);
         r.a0 = r.d0;
         self.call_family_10(r.a0, r);
@@ -216,7 +216,7 @@ impl Game {
         self.write16(POSITION_Y, d0 as u16);
         let (d0, _) = self.r_015f62(d0, d1);
         self.write16(SPEED, d0 as u16);
-        let (d0, _, _, _) = self.r_015f54(d0);
+        let (d0, _) = self.r_015f54(d0);
         self.write8(CHOICE, d0 as u8);
         self.r_015f54(d0);
     }

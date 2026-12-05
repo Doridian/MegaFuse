@@ -68,9 +68,9 @@ fn low_word(reg: u32, w: u16) -> u32 {
 }
 
 impl Game {
-    /// `func_0110CA`: C set when every record from the first to the
-    /// one before the last (`RECORDS` - 1 of them, at least one) is on
-    /// the same side as the next one, else clear.  Gives back C.
+    /// `func_0110CA`: whether every record from the first to the one
+    /// before the last (`RECORDS` - 1 of them, at least one) is on the
+    /// same side as the next one: all on one side (the original's C).
     pub fn r_0110ca(&mut self, d4: u32) -> bool {
         let last = self.read8(RECORDS).wrapping_sub(1);
         let mut d4 = low_word(d4, 0);
@@ -108,14 +108,13 @@ impl Game {
     }
 
     /// `func_0112BC`: `CHOICE_CODE` and `CHOICE_PICK` by the choice.
-    /// Gives back C (clear).
-    pub fn r_0112bc(&mut self) -> bool {
+    /// (C clear, which the adapter puts back.)
+    pub fn r_0112bc(&mut self) {
         let choice = self.read8(CHOICE);
         let code = choice.wrapping_add(0x31);
         self.write8(CHOICE_CODE, code);
         let pick = self.read8(PICKS.wrapping_add(choice as i8 as u32));
         self.write8(CHOICE_PICK, pick);
-        false
     }
 
     /// `func_011A6E`: `func_011A72` by the number of records.
@@ -256,7 +255,10 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x0110CA => regs.c = game.r_0110ca(regs.d4),
         0x011294 => regs.d0 = game.r_011294(regs.d0),
         0x0112AA => regs.d0 = game.r_0112aa(regs.d0),
-        0x0112BC => regs.c = game.r_0112bc(),
+        0x0112BC => {
+            game.r_0112bc();
+            regs.c = false;
+        }
         0x011A6E => regs.d0 = game.r_011a6e(regs.d0),
         0x011A72 => regs.d0 = game.r_011a72(regs.d0),
         0x011A82 => game.r_011a82(),

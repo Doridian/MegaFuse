@@ -248,7 +248,7 @@ impl Game {
     /// (`func_003E44`, `func_0015E6`, `func_003F1A`) into `TURN_AABD`,
     /// the cell that way (`func_00173E`); C when it is `CELL_OPEN` or
     /// more.  Gives back d0 (its low byte the cell), d1, a0 (the
-    /// cell's address) and C.
+    /// cell's address) and C (turned, for `func_012D4A`).
     pub fn r_012d76(&mut self, d1: u32, a4: u32) -> (u32, u32, u32, bool) {
         self.r_003e44();
         let d0 = self.r_0015e6(a4);

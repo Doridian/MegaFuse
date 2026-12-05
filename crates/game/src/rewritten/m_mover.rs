@@ -227,19 +227,19 @@ impl Game {
         if unwound {
             return;
         }
-        let (d4, a4, near) = self.r_00d57c(regs.d4, regs.a6);
-        (regs.d4, regs.a4) = (d4, a4);
-        if near {
-            self.write8(a4 + OBJ_11, 0);
+        let near = self.r_00d57c(regs.d4, regs.a6);
+        (regs.d4, regs.a4) = near.unwrap_or_else(|left| left);
+        if near.is_ok() {
+            self.write8(regs.a4 + OBJ_11, 0);
         }
         regs.d6 = low_byte(regs.d6, self.read8(CURRENT_TASK));
         (regs.d6, regs.a6) = self.r_0005f8(regs.d6);
         let a6 = regs.a6;
         if self.m_add8(a6 + TASK_COUNT, 0xFF) == 0 {
             self.write8(a6 + TASK_COUNT, 8);
-            let stuck;
-            (regs.d0, regs.d1, regs.a0, stuck) = self.r_00d390(regs.d1, regs.a0, a6);
-            if stuck {
+            let direction;
+            (regs.d0, regs.d1, regs.a0, direction) = self.r_00d390(regs.d1, regs.a0, a6);
+            if direction.is_none() {
                 self.m_stuck(regs);
                 return;
             }
@@ -442,9 +442,10 @@ impl Game {
     /// `func_00D390`: the first direction (0-3) but `NOT_DIRECTION`
     /// whose next cell (`STEP_X`, `STEP_Y`) holds 1-0x2F in its second
     /// plane: the task's direction (and its facing, twice it, when
-    /// there was none not to take); C clear.  None, C set.  Gives back
-    /// d0, d1, a0 (the last cell looked at) and C.
-    pub fn r_00d390(&mut self, d1: u32, a0: u32, a6: u32) -> (u32, u32, u32, bool) {
+    /// there was none not to take).  Gives back d0, d1, a0 (the last
+    /// cell looked at) and the direction taken (None: there is none,
+    /// the original's C).
+    pub fn r_00d390(&mut self, d1: u32, a0: u32, a6: u32) -> (u32, u32, u32, Option<u8>) {
         let direction = self.read8(a6 + TASK_DIRECTION);
         let not = self.read8(NOT_BY_DIRECTION.wrapping_add(index(direction)));
         self.write8(NOT_DIRECTION, not);
@@ -475,13 +476,13 @@ impl Game {
                     }
                     let looked = self.read8(LOOKED_AT);
                     self.write8(a6 + TASK_DIRECTION, looked);
-                    return (d0, d1, a0, false);
+                    return (d0, d1, a0, Some(looked));
                 }
             }
             let next = self.read8(LOOKED_AT).wrapping_add(1);
             d0 = low_byte(d0, next);
             if next == 4 {
-                return (d0, d1, a0, true);
+                return (d0, d1, a0, None);
             }
         }
     }
@@ -602,8 +603,10 @@ impl Game {
 
     /// `func_00D57C`: the first object from `NEAR_FIRST` (before
     /// `NEAR_END`) in use, not bit 7 of its flags, within `NEAR` of the
-    /// task's position both ways: C set, d4 and a4 it.  None, C clear.
-    pub fn r_00d57c(&mut self, d4: u32, a6: u32) -> (u32, u32, bool) {
+    /// task's position both ways: its index and address (d4, a4).  Err
+    /// (the original's C clear) with the last looked at when there is
+    /// none, which callers go on with.
+    pub fn r_00d57c(&mut self, d4: u32, a6: u32) -> Result<(u32, u32), (u32, u32)> {
         let x = self.read16(a6 + TASK_X);
         self.write16(NEAR_X, x);
         let y = self.read16(a6 + TASK_Y);
@@ -617,12 +620,12 @@ impl Game {
                 && distance(self.read16(a4 + OBJ_X), self.read16(NEAR_X)) < NEAR
                 && distance(self.read16(a4 + OBJ_Y), self.read16(NEAR_Y)) < NEAR
             {
-                return (d4, a4, true);
+                return Ok((d4, a4));
             }
             let next = (d4 as u8).wrapping_add(1);
             d4 = low_byte(d4, next);
             if next == NEAR_END {
-                return (d4, a4, false);
+                return Err((d4, a4));
             }
         }
     }
@@ -654,7 +657,11 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x00D28C => game.r_00d28c(regs),
         0x00D2DE => (regs.d1, regs.d5, regs.a5) = game.r_00d2de(regs.d0, regs.d1, regs.d5, regs.a6),
         0x00D314 => (regs.d1, regs.d5, regs.a5) = game.r_00d314(regs.d1, regs.d5, regs.a5, regs.a6),
-        0x00D390 => (regs.d0, regs.d1, regs.a0, regs.c) = game.r_00d390(regs.d1, regs.a0, regs.a6),
+        0x00D390 => {
+            let direction;
+            (regs.d0, regs.d1, regs.a0, direction) = game.r_00d390(regs.d1, regs.a0, regs.a6);
+            regs.c = direction.is_none();
+        }
         0x00D418 => {
             (regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a0, regs.a1, regs.a4, regs.a5, regs.a6) = game.r_00d418(
                 regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a1, regs.a5, regs.a6,
@@ -666,7 +673,11 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x00D564 => {
             (regs.d0, regs.d6, regs.a0, regs.a6) = game.r_00d564(regs.d4, regs.d5, regs.d6, regs.a5)
         }
-        0x00D57C => (regs.d4, regs.a4, regs.c) = game.r_00d57c(regs.d4, regs.a6),
+        0x00D57C => {
+            let near = game.r_00d57c(regs.d4, regs.a6);
+            regs.c = near.is_ok();
+            (regs.d4, regs.a4) = near.unwrap_or_else(|left| left);
+        }
         0x00D5E0 => {
             (regs.d0, regs.a0) = game.r_00d5e0(regs.d0, regs.d4, regs.d5, regs.d6, regs.a0, regs.a5)
         }
