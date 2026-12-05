@@ -771,7 +771,7 @@ impl Game {
         self.write8(SPEED, 0);
         r.c = false;
         (r.d0, r.d1, r.d4, r.a4) = self.r_00398c(r.d0, r.d1, r.d4, r.a4, r.a5);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) = self.r_007178(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a6);
+        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.c) = self.r_007178(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a6);
         r.unwound = false;
     }
 
