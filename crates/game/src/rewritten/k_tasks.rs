@@ -109,7 +109,6 @@ impl Game {
     #[allow(clippy::too_many_arguments)]
     pub fn r_00b1a2(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32) {
         let (d5, d6, sprite, task) = self.r_001222(d4, d5, d6, a5, 4, 0x40, FLY_IN).unwrap_or_else(|left| left);
-        let x = false;
         self.write8(task + TIMER, 0x60);
         self.write16(task + TASK_X, 0x120);
         self.write16(task + TASK_Y, 0x60);
@@ -117,7 +116,7 @@ impl Game {
         self.write8(sprite + SPRITE_FLAGS, 0xC4);
         let d0 = low_byte(d0, 0x28);
         self.r_0034b6(d0);
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5: sprite, a6: task, x, ..Regs::default() };
+        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5: sprite, a6: task, ..Regs::default() };
         self.r_00b1dc(&mut r);
         (r.d0, r.d1, r.d5, r.d6, r.a0, r.a5, r.a6)
     }
@@ -217,13 +216,12 @@ impl Game {
             return (d0, d1, d5, d6, a1, a5, a6);
         }
         let (d5, d6, sprite, task) = self.r_001222(d4, d5, d6, a5, 4, 0x30, FALL).unwrap_or_else(|left| left);
-        let x = false;
         self.write16(task + TASK_X, 0x80);
         self.write16(task + TASK_Y, 0xFF80);
         self.write8(sprite + SPRITE_FLAGS, 0x84);
         self.write8(sprite + SPRITE_FRAME, 0x17);
         self.write8(task + TIMER, 0x25);
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5: sprite, a6: task, x, ..Regs::default() };
+        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5: sprite, a6: task, ..Regs::default() };
         self.r_00b2de(&mut r);
         (r.d0, r.d1, r.d5, r.d6, r.a1, r.a5, r.a6)
     }
@@ -293,13 +291,12 @@ impl Game {
     #[allow(clippy::too_many_arguments)]
     pub fn r_00b346(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32) {
         let (d5, d6, sprite, task) = self.r_001222(d4, d5, d6, a5, 1, 0x30, DROP).unwrap_or_else(|left| left);
-        let x = false;
         self.write16(sprite + SPRITE_X, 0x80);
         self.write16(sprite + SPRITE_Y, 0xFFA0);
         self.write8(sprite + SPRITE_FLAGS, 0x83);
         self.write8(sprite + SPRITE_FRAME, 0x17);
         self.write8(task + TIMER, 0x25);
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5: sprite, a6: task, x, ..Regs::default() };
+        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5: sprite, a6: task, ..Regs::default() };
         self.r_00b378(&mut r);
         (r.d0, r.d1, r.d5, r.d6, r.a1, r.a5, r.a6)
     }

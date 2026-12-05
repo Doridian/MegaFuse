@@ -478,10 +478,6 @@ impl Game {
             }
         }
         self.r_000522(regs.d6, STEP_END);
-        let x = false;
-        let c = false;
-        regs.x = x;
-        regs.c = c;
     }
 
     /// `func_00A904`: each line of fade task `task` (`FADE_LINES`) of
@@ -609,10 +605,6 @@ impl Game {
         }
         self.write8(task + TASK_FLAG, 0);
         self.r_000522(regs.d6, CYCLE_END_TASK);
-        let x = false;
-        let c = false;
-        regs.x = x;
-        regs.c = c;
     }
 
     /// `func_00AAC0` (a task's routine): the task ends (`func_000560`).

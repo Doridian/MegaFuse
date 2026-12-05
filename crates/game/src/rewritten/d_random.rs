@@ -31,12 +31,10 @@ impl Game {
     /// d0's low byte (d0's low word: the bits, sign-extended).
     fn d_pick(&mut self, regs: &mut Regs, picks: u32) {
         let (d0, d1) = self.r_001be2(regs.d1);
-        let x = false;
         let bits = d0 & 7;
         let pick = self.read8(picks + bits);
         regs.d0 = (d0 & 0xFFFF_0000) | u32::from(pick);
         regs.d1 = d1;
-        regs.x = x;
         (regs.n, regs.z, regs.v, regs.c) = (pick & 0x80 != 0, pick == 0, false, false);
     }
 
@@ -110,12 +108,10 @@ impl Game {
         let (b, _) = (d0 as u8 & 3).overflowing_add(6);
         self.write8(BYTE_9EBD, b);
         let (d0, d1) = self.r_001be2(d1);
-        let x = false;
         let b = d0 as u8 & 3;
         self.write8(BYTE_9EBF, b);
         regs.d0 = (d0 & 0xFFFF_FF00) | u32::from(b);
         regs.d1 = d1;
-        regs.x = x;
         regs.c = false;
     }
 }

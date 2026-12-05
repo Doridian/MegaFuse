@@ -102,7 +102,7 @@ source with `.if`s, using us's names (docs/LAYOUT.md, "US and EU").
 - No asm in the port: the 68000 code is all translated, and so is the
   Z80 sound driver (done: tools/zrecomp.py).
 
-### Next: interfaces (under way: step 1 done)
+### Next: interfaces (under way: steps 1 and 2 done)
 
 The rewrite is done (docs/PORT.md, "Rewriting"): every routine is
 readable Rust and nothing stays translated.  But each still has the
@@ -178,6 +178,25 @@ merging):
    drop a flag its callers don't read and stay checked (X is compared
    for none but the 21 members no traced site reaches; C for the pads,
    steps, slides and the cell routines).
+   (Done, in four batches by address: below 0x1E00, to 0xBFFF, to
+   0x15FFF, the rest.)  637 flag results and 101 flag arguments
+   dropped; d2 went from 19 routines that only passed it to
+   0x5A76's dead X.  What is left means something and says so: an
+   `Option` (`func_000796`, `func_001456`, `func_007438`,
+   `func_00D390`), a `Result` (`func_000404`, `func_0003E8`,
+   `func_001222`, the `func_00192A` family, `func_00D57C`), an
+   `Ordering` (`func_00182E`, `func_001840`), the value its readers
+   test in place of an N or a Z (`func_004424`, `func_00BE40`,
+   `func_016312`, `func_015F54`), or a named bool (blocked, falls,
+   ended, near, timed_out, ...).  The two flags that crossed routines
+   are values now: 0x12B6's wrap (above) and 0xBFE4's `left_out`,
+   kept by 0x355E in `LEAVE_OUT`.  The adapters put back the C, Z and
+   N the original leaves.  Still written into `Regs`: the count-down
+   helpers' X and C (q_, t_ and m_count_down, read by some callers),
+   members that pass `Regs` on to a routine that may read them
+   (0x12CBC, s_throw), and 0x197DC (no traced call); they go with
+   the families (step 4).  Left: 208 `too_many_arguments` and 59
+   `type_complexity` allows, and 1001 routines on `Regs`.
 3. Leaves to roots over the call graph: a routine's arguments and
    results named for what they are (a cell, an object, a task, a
    direction), registers it only passes through dropped, its callers

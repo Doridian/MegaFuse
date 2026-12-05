@@ -957,8 +957,6 @@ impl Game {
         }
         r.d5 = low_byte(r.d5, self.read8(task + TASK_COPIED));
         let (d5, copied) = self.r_000b5a(r.d5);
-        let x = false;
-        r.x = x;
         let own = self.read32(SPRITE_ADDR);
         self.write8(own + SPRITE_FRAME, 0);
         if self.read8(copied + SPRITE_FLAGS) & BUDGETED == 0 {
@@ -997,8 +995,7 @@ impl Game {
             r.d0 = self.r_001af6(r.a4);
             let d0 = self.r_001abc(r.d0, r.a4);
             let negative = (d0 as u8 as i8) < 0;
-            let x = false;
-            (r.d0, r.x) = (d0, x);
+            r.d0 = d0;
             if !negative && self.read8(r.a4 + OBJ_RISE) & 0x80 == 0 {
                 self.write8(r.a4 + OBJ_HEIGHT, 0);
                 self.write8(r.a4 + OBJ_TIMER, 0);
@@ -1062,8 +1059,7 @@ impl Game {
         r.d0 = self.r_001af6(r.a4);
         let d0 = self.r_001abc(r.d0, r.a4);
         let negative = (d0 as u8 as i8) < 0;
-        let x = false;
-        (r.d0, r.x) = (d0, x);
+        r.d0 = d0;
         let obj = r.a4;
         if !negative {
             self.write8(obj + OBJ_HEIGHT, 0);

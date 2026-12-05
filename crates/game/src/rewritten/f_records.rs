@@ -517,9 +517,7 @@ impl Game {
         self.write8(a6 + TASK_STEP, 0);
         self.write32(a6 + TASK_ANIM, PLACED_ANIM);
         let d0 = self.r_001b7e(a5, a6);
-        let x = false;
-        let c = false;
-        let mut regs = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, c, ..Regs::default() };
+        let mut regs = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
         self.r_00693a(&mut regs);
         (regs.d0, regs.d1, regs.d2)
     }

@@ -126,8 +126,7 @@ impl Game {
         let d0 = self.r_001b14(r.a6);
         let d0 = self.r_001aca(d0, r.a6);
         let up = (d0 as u8 as i8) < 0;
-        let x = false;
-        (r.d0, r.x) = (d0, x);
+        r.d0 = d0;
         if !up {
             if self.e_lands(r) {
                 return;
@@ -146,8 +145,7 @@ impl Game {
         self.r_00187c(r.a6);
         r.d0 = self.r_0015f8(r.a6);
         let cell = self.r_00167a();
-        let x = false;
-        (r.a0, r.x) = (cell, x);
+        r.a0 = cell;
         let byte = self.read8(cell);
         r.d0 = low_byte(r.d0, byte);
         if byte < 5 {
@@ -233,8 +231,7 @@ impl Game {
         r.unwound = false;
         r.d0 = self.r_0015f8(r.a6);
         let cell = self.r_00167a();
-        let x = false;
-        (r.a0, r.x) = (cell, x);
+        r.a0 = cell;
         let byte = self.read8(cell);
         r.d0 = low_byte(r.d0, byte);
         if byte == 0 {

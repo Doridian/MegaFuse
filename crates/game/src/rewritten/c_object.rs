@@ -232,8 +232,7 @@ impl Game {
         let byte = self.read8(obj + OBJ_0F);
         self.write8(regs.a5 + SPRITE_3, byte);
         let (d0, d1, d2, d5, a0, a5, _, c) = self.r_001336(regs.d0, regs.d1, regs.d2, regs.d5, obj);
-        let x = false;
-        (regs.d0, regs.d1, regs.d2, regs.d5, regs.a0, regs.a5, regs.x, regs.c) = (d0, d1, d2, d5, a0, a5, x, c);
+        (regs.d0, regs.d1, regs.d2, regs.d5, regs.a0, regs.a5, regs.c) = (d0, d1, d2, d5, a0, a5, c);
         if !c {
             return;
         }
@@ -349,8 +348,7 @@ impl Game {
         let obj = regs.a4;
         let (d0, d1) = self.r_001b32(regs.d1, obj, regs.a5);
         let (d0, d1, d2, d5, a0, a5, _, c) = self.r_001336(d0, d1, regs.d2, regs.d5, obj);
-        let x = false;
-        (regs.d0, regs.d1, regs.d2, regs.d5, regs.a0, regs.a5, regs.x, regs.c) = (d0, d1, d2, d5, a0, a5, x, c);
+        (regs.d0, regs.d1, regs.d2, regs.d5, regs.a0, regs.a5, regs.c) = (d0, d1, d2, d5, a0, a5, c);
         if !c {
             return;
         }
@@ -362,8 +360,7 @@ impl Game {
         }
         self.write32(obj + OBJ_ROUTINE, ROUTINE_20AE);
         let (d4, object_5) = self.r_001cfa(5);
-        let x = false;
-        (regs.d4, regs.a4, regs.x) = (d4, object_5, x);
+        (regs.d4, regs.a4) = (d4, object_5);
         self.write32(object_5 + OBJ_ROUTINE, ROUTINE_45E2);
         self.write8(object_5 + OBJ_ANIM_DIRECTION, 2);
         self.write8(OBJECT_0 + OBJ_ANIM_DIRECTION, 0);
@@ -457,10 +454,9 @@ impl Game {
         }
         let d0 = self.r_0015e6(obj);
         let a0 = self.r_00167a();
-        let x = false;
         let r = *regs;
         let (d0, d1, d4, d5, a0, a4, a5, c) = self.r_003032(d0, r.d1, r.d4, r.d5, r.d6, a0, obj, r.a5);
-        (regs.d0, regs.d1, regs.d4, regs.d5, regs.a0, regs.a4, regs.a5, regs.x, regs.c) = (d0, d1, d4, d5, a0, a4, a5, x, c);
+        (regs.d0, regs.d1, regs.d4, regs.d5, regs.a0, regs.a4, regs.a5, regs.c) = (d0, d1, d4, d5, a0, a4, a5, c);
         if c {
             self.write8(DIVERTED, 0);
             regs.c = false;
