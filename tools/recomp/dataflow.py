@@ -302,19 +302,22 @@ class Flow:
 
     # --- liveness -------------------------------------------------------
 
-    def live_in(self, r, need):
+    def live_in(self, r, need, sig=None, out_r=None):
         """Liveness over r's blocks with OUT(r) live at its returns (data
         registers by lanes inside, whole outside): (live at the entry,
-        {call site index: live after the call})."""
+        {call site index: live after the call}).  sig and out_r (by
+        lanes) in place of self.sig and OUT(r)."""
+        sig = sig or self.sig
         live_at = {s: set() for s in r.blocks}
         after_call = {}
-        out_r = lanes(self.OUT[r.entry])
+        if out_r is None:
+            out_r = lanes(self.OUT[r.entry])
         changed = True
         while changed:
             changed = False
             for start in sorted(r.blocks, reverse=True):
                 b = r.blocks[start]
-                live = self.block_out(r, start, b, live_at, out_r)
+                live = self.block_out(r, start, b, live_at, out_r, sig)
                 ops = r.ops[start]
                 for k in range(len(ops) - 1, -1, -1):
                     op = ops[k]
@@ -329,7 +332,7 @@ class Flow:
                         after_call[(start, k)] = a
                     if lane_dead_set(op, live):
                         continue
-                    u, df = lane_uses_defs(op, self.sig, live)
+                    u, df = lane_uses_defs(op, sig, live)
                     if op[0] == 'call':
                         unw = self.p.routines.get(op[1])
                         if unw is not None and unw.unwind is not False:
@@ -340,15 +343,16 @@ class Flow:
                     changed = True
         return live_at[r.entry] & RES_L, after_call
 
-    def block_out(self, r, start, b, live_at, out_r=None):
+    def block_out(self, r, start, b, live_at, out_r=None, sig=None):
         """What is live where block b leaves (by lanes)."""
+        sig = sig or self.sig
         if out_r is None:
             out_r = lanes(self.OUT[r.entry])
 
         def tail(callee):
             # what it takes, and what r gives back that it doesn't set
             # (passed through it)
-            i, o = self.sig(callee)
+            i, o = sig(callee)
             return lanes(i) | (out_r - lanes(o))
         t = r.term.get(start)
         out = set()
@@ -421,6 +425,86 @@ class Flow:
                 sets[k] = whole(sets[k])
         self.fam_mod = [whole(m) for m in self.fam_mod]
         return rounds
+
+    # --- what the callers read, per routine --------------------------------
+
+    def read_outputs(self, reach):
+        """What the callers of each routine read of what it gives back,
+        per routine (a family member's own, not its family's): the
+        signatures as solve() left them say what each call sets, and
+        what a routine takes is grown again from nothing, as what it
+        reads (a register a call passes on counts where its callee reads
+        it).  With the signatures fixed this is a least fixpoint, so a
+        cycle that only hands a value on (the scheduler giving one
+        task's X to the next) doesn't keep it.  A call through a pointer
+        reaches the members whose known sites (reach: member -> sites,
+        families.py) include it; a member with none known reaches every
+        site of its family (the step's next pass reads what the step
+        takes).  Returns ({entry: registers and flags read after its
+        calls, whether it changes them or not (a member's Regs could)},
+        the members with no site known: the checks compare their
+        family's OUT, but what it calls isn't made to give back all of
+        that)."""
+        known = {m: set(ss) for m, ss in reach.items()
+                 if m in self.fam_of and ss}
+        fallback = set(m for m in self.fam_of if m not in known)
+        at_site = {}
+        for k, (ss, ms) in enumerate(self.fams):
+            for s in ss:
+                at_site[s] = set(m for m in ms if m in fallback or
+                                 s in known.get(m, ()))
+        RIN = {e: set() for e in self.p.routines}
+        ROUT = {e: set() for e in self.p.routines}
+        from recomp.routines import STEP
+        step = next((ms for _, ms in self.fams if STEP in ms), ())
+        mod = {e: lanes(v) for e, v in self.MOD.items()}
+
+        def sig(e):
+            if isinstance(e, tuple):
+                k = self.fam_of_site.get(e[1])
+                if k is None:
+                    return set(RES_L), set(RES_L)
+                ms = at_site.get(e[1], ())
+                return set().union(*(RIN[m] for m in ms)), self.fam_out[k]
+            if e is None or e not in self.p.routines:
+                return set(RES_L), set(RES_L)
+            return RIN[e], self.OUT[e]
+
+        def callees(t):
+            if isinstance(t, tuple):
+                return at_site.get(t[1], ())
+            return (t,) if t in self.p.routines else ()
+        rs = [(e, r) for e, r in self.p.routines.items()
+              if not (r.error or r.crash)]
+        changed = True
+        while changed:
+            changed = False
+            needed = {}
+            for e, r in rs:
+                ins, after = self.live_in(r, None, sig, ROUT[e])
+                ins = (ins - lanes(DEAD_IN.get(e, set()))) & RES_L
+                if e not in self.roots and not ins <= RIN[e]:
+                    RIN[e] |= ins
+                    changed = True
+                for (start, k), live in after.items():
+                    op = r.ops[start][k]
+                    t = op[1] if op[0] == 'call' else ('site', op[-1])
+                    for c in callees(t):
+                        needed.setdefault(c, set()).update(live)
+                for t in self.tails(r):
+                    for c in callees(t):
+                        needed.setdefault(c, set()).update(ROUT[e])
+            for m in step:
+                needed.setdefault(m, set()).update(RIN.get(STEP, ()))
+            for e, n in needed.items():
+                if e in self.roots:
+                    continue
+                o = lanes(whole(n & mod[e]))
+                if not o <= ROUT[e]:
+                    ROUT[e] |= o
+                    changed = True
+        return {e: whole(needed.get(e, ()))
+                for e in self.p.routines}, fallback
 
     def needs(self):
         """What callers read after calling each routine, and after each

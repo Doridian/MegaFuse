@@ -106,7 +106,16 @@ do) and the port's routine from each
 entry state (`megafuse --routines`): the same work RAM (but the stack,
 and what an interrupt during the call changes) and the same registers
 and flags the callers read (`Game::routine_outputs`, generated: the
-original's contract, whatever the rewrite's interface). The port calls
+original's contract, whatever the rewrite's interface). They are each
+routine's own, not its signature's: what is read after the calls that
+can reach it (`dataflow.read_outputs`: the signatures fixed, what each
+routine reads grown again from nothing, so a value only handed on, as
+the scheduler hands one task's X to the next, isn't kept). A family
+member's are those of the sites that reach it (the traces', its
+table's, or those of the routines it joined the family with), not the
+family's: a task gives back no C, the cells' routines called from
+0x534E do. Only the 21 members no site is known to call (the left-over
+family, the main loop's) compare their family's. The port calls
 the routine through its adapter (`Game::call_by_address`,
 `rewritten/adapters.rs`: each module's `adapter`, at its end, puts the
 original's registers into the routine's arguments and its results back

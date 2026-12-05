@@ -21,6 +21,12 @@ from the code:
 
 What is left over (no trace, no telling store) forms one family of its
 own.
+
+For each member, the sites known to call it (`reach`): those the traces
+saw call it or whose table holds it; for one that joined by its table
+of pointers or by a store, the sites of the traced routines it joined
+by (its neighbours, those stored the same way).  None known (left over,
+the step's): its family's.
 """
 import bisect
 import collections
@@ -63,12 +69,15 @@ def store_patterns(d, ks, t):
     return pats
 
 
-def families(d, routines, version, taken, step=()):
+def families(d, routines, version, taken, step=(), reach=None):
     """[(sites, members)]: taken, the routines whose address the code or
     a pointer names (they may be called through a pointer); step, the
     reset routine and the main loop's (Game::boot, Game::step: the
     registers go from one to the next in a Regs), a family of their
-    own."""
+    own.  reach, a dict: filled with each member's known sites (a member
+    with none known isn't in it)."""
+    if reach is None:
+        reach = {}
     step = set(e for e in step if e in routines)
     taken = set(taken) - step
     ks = sorted(d.insns)
@@ -105,12 +114,16 @@ def families(d, routines, version, taken, step=()):
     members = collections.defaultdict(set)
     for t, ss in by_target.items():
         members[find(next(iter(ss)))].add(t)
+        reach[t] = set(ss)
     # the rest of what is taken, by how it is stored
     vote = collections.defaultdict(collections.Counter)
+    # the sites of the routines stored that way, by family
+    voters = collections.defaultdict(lambda: collections.defaultdict(set))
     for root, ms in members.items():
         for t in ms:
             for p in store_patterns(d, ks, t):
                 vote[p][root] += 1
+                voters[p][root] |= by_target[t]
     known = set().union(*members.values()) if members else set()
     # a routine in a table of pointers goes with the family its traced
     # neighbours in the table belong to (an area record's handlers,
@@ -131,22 +144,32 @@ def families(d, routines, version, taken, step=()):
         if not roots:
             continue
         root = roots.most_common(1)[0][0]
+        near_sites = set().union(*(by_target[t] for t in targets
+                                   if fam_of.get(t) == root))
         for t in targets:
             if t in routines and t not in known:
                 members[root].add(t)
                 known.add(t)
+                reach[t] = set(near_sites)
     # absolute stores by address, for the neighbours' vote below
     near = collections.defaultdict(collections.Counter)
+    near_voters = collections.defaultdict(
+        lambda: collections.defaultdict(set))
     for p, c in vote.items():
         f = p.split()
         if len(f) == 2 and f[0] != 'arg' and not f[1].startswith('('):
             near[(f[0], int(f[1], 16))].update(c)
+            for root, ss in voters[p].items():
+                near_voters[(f[0], int(f[1], 16))][root] |= ss
     left = set()
     for t in sorted(taken - known):
         best = collections.Counter()
+        by = collections.defaultdict(set)
         pats = store_patterns(d, ks, t)
         for p in pats:
             best.update(vote.get(p, {}))
+            for root, ss in voters.get(p, {}).items():
+                by[root] |= ss
         if not best:
             # stored where no traced routine is, but next to where some
             # are: a slot of the same table of pointers (func_0054AE at
@@ -158,8 +181,13 @@ def families(d, routines, version, taken, step=()):
                     for (mn, b), c in near.items():
                         if mn == f[0] and b != a and abs(b - a) <= 0x20:
                             best.update(c)
+                            for root, ss in near_voters[(mn, b)].items():
+                                by[root] |= ss
         if best:
-            members[best.most_common(1)[0][0]].add(t)
+            root = best.most_common(1)[0][0]
+            members[root].add(t)
+            if by[root]:
+                reach[t] = set(by[root])
         else:
             left.add(t)
     out = []

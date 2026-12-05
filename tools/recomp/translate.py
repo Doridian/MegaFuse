@@ -60,13 +60,16 @@ def main():
         if not (r.error or r.crash):
             r.preserved = dataflow.drop_saves(r, p)
     reset = int.from_bytes(d.rom[4:8], 'big')
+    reach = {}
     fams = families.families(d, p.routines, 'us', taken_routines(d, p),
-                             step=(reset, routines.STEP))
+                             step=(reset, routines.STEP), reach=reach)
     vectors = [int.from_bytes(d.rom[4 * k:4 * k + 4], 'big')
                for k in range(1, 64)]
     roots = set(v for v in vectors if v in p.routines)
     flow = dataflow.Flow(p, fams)
     flow.solve(roots)
+    # what the checks compare: what the callers read, per routine
+    read, fallback = flow.read_outputs(reach)
     # the reset routine is called as one of the step's family (Regs)
     em = emit.Emitter(p, flow, roots - {reset}, reset)
     os.makedirs(out, exist_ok=True)
@@ -158,7 +161,10 @@ def main():
                 continue
             if em.is_family(e):
                 f.write('            0x%06X => self.%s(regs),\n' % (e, emit.fname(e)))
-                outs[e] = emit.sorted_res(flow.fam_out[flow.fam_of[e]])
+                # no site known to call it: its family's
+                fo = flow.fam_out[flow.fam_of[e]]
+                outs[e] = emit.sorted_res(fo if e in fallback else
+                                          fo & read[e])
                 continue
             params = em.params(r)
             if any(n.startswith('arg') or n == 'ret' for n, _ in params):
@@ -175,11 +181,13 @@ def main():
             else:
                 stmt = '(%s) = %s;' % (', '.join(names), call)
             f.write('            0x%06X => { %s }\n' % (e, stmt))
-            outs[e] = [n for n, _ in res if n != 'unwound']
+            outs[e] = [n for n, _ in res if n != 'unwound' and n in read[e]]
         f.write('            _ => return false,\n        }\n        true\n    }\n\n')
         f.write('    /// The registers and flags the routine at `entry` gives back\n'
                 '    /// that its callers read: what the checks compare, the same\n'
-                '    /// whatever the rewrite\'s interface.\n'
+                '    /// whatever the rewrite\'s interface.  Per routine: a family\n'
+                '    /// member\'s are what is read after the calls that reach it\n'
+                '    /// (tools/recomp/dataflow.py, read_outputs), not its family\'s.\n'
                 '    #[must_use]\n    pub fn routine_outputs(entry: u32) -> &\'static '
                 '[&\'static str] {\n        match entry {\n')
         for e, o in outs.items():
@@ -209,8 +217,11 @@ def main():
             if v in p.routines:
                 f.write('            %d => self.%s(),\n' % (lv, emit.fname(v)))
         f.write('            _ => {}\n        }\n    }\n}\n')
-    print('%d routines, %d families, %d files' % (
-        len(entries), len(flow.fams), len(files)))
+    print('%d routines, %d families, %d files; outputs of %d members, %d '
+          'with no site known (their family\'s)' % (
+              len(entries), len(flow.fams), len(files),
+              sum(1 for e in outs if e in flow.fam_of),
+              sum(1 for e in outs if e in fallback)))
 
 
 if __name__ == '__main__':
