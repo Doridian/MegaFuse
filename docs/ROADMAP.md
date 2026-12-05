@@ -172,10 +172,12 @@ merging):
    flag, and the scheduler hands one task's X to the next unread).
    The X that reaches the angles is a result, not an argument:
    `func_0012B6`'s count wrapping past 0xFF, given back by
-   `func_0012A0` and read only by `roxr.b #4` at 0x1E3F0.  First,
-   `routine_outputs` per routine rather than per family (a member
-   gives back its whole family's flags today), so a member can drop a
-   flag its callers don't read and stay checked.
+   `func_0012A0` and read only by `roxr.b #4` at 0x1E3F0.
+   `routine_outputs` is per routine (done): what the callers that
+   reach it read, rather than its family's whole set, so a member can
+   drop a flag its callers don't read and stay checked (X is compared
+   for none but the 21 members no traced site reaches; C for the pads,
+   steps, slides and the cell routines).
 3. Leaves to roots over the call graph: a routine's arguments and
    results named for what they are (a cell, an object, a task, a
    direction), registers it only passes through dropped, its callers
