@@ -331,9 +331,9 @@ impl Game {
         let d5 = low_byte(d5, self.read8(SLOT_INDEX));
         let a5 = self.read32(SLOT_ADDR);
         self.r_0015e6(a4);
-        let (d0, d1, d2, d4, d5, a0, a4, a5, c) = self.r_00725a(d1, d2, d4, d5, HEIGHTS_BY_FRAME, a4, a5);
+        let (d0, d1, d2, d4, d5, a0, a4, a5, falls) = self.r_00725a(d1, d2, d4, d5, HEIGHTS_BY_FRAME, a4, a5);
         let x = false;
-        let (d5, d6, a5, a6, x, c) = self.r_00f1d0(d4, d5, d6, a4, a5, a6, x, c);
+        let (d5, d6, a5, a6, x, c) = self.r_00f1d0(d4, d5, d6, a4, a5, a6, x, falls);
         (d0, d1, d2, d4, d5, d6, a0, a4, a5, a6, x, c)
     }
 
@@ -341,9 +341,9 @@ impl Game {
     /// Only `func_00F082` calls it; checked through it.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn r_00f0b4(&mut self, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a0: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
-        let (d0, d1, d2, a0, c) = self.r_0071a0(d1, d2, a0, a4, a5);
+        let (d0, d1, d2, a0, falls) = self.r_0071a0(d1, d2, a0, a4, a5);
         let x = false;
-        let (d5, d6, a5, a6, x, c) = self.r_00f1d0(d4, d5, d6, a4, a5, a6, x, c);
+        let (d5, d6, a5, a6, x, c) = self.r_00f1d0(d4, d5, d6, a4, a5, a6, x, falls);
         (d0, d1, d2, d5, d6, a0, a5, a6, x, c)
     }
 

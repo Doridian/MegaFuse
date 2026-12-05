@@ -138,8 +138,8 @@ impl Game {
 
     /// `func_006E28`: unless the object has hits left after this one
     /// (`func_006E7C`), it is set up to fall (`FALLING_ROUTINE`, its
-    /// routine kept; `FALLING` one more) and C is set.  Gives back d0,
-    /// d1, d2, a0 and C.
+    /// routine kept; `FALLING` one more).  Gives back d0, d1, d2, a0
+    /// and whether it falls (the original's C).
     pub fn r_006e28(&mut self, d0: u32, d1: u32, d2: u32, a0: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, bool) {
         let (mut d0, mut d1, mut d2) = (low_byte(d0, self.read8(a4 + OBJ_HITS)), d1, d2);
         if d0 as u8 != 0 {
@@ -168,7 +168,8 @@ impl Game {
     }
 
     /// `func_006E7C`: the Z80 told 7 for the object (`func_0034DE`),
-    /// then `func_006E82`.  Gives back d0, d1, d2, a0 and C.
+    /// then `func_006E82`.  Gives back d0, d1, d2, a0 and whether the
+    /// hit was the last (`func_006E82`'s).
     pub fn r_006e7c(&mut self, d1: u32, d2: u32, a0: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, bool) {
         let (d1, d2) = self.r_0034de(7, d1, d2, a4);
         let (d0, a0, c) = self.r_006e82(7, a0, a4, a5);
@@ -178,8 +179,8 @@ impl Game {
     /// `func_006E82`: the object's sprite shown, or hidden every other
     /// two frames while its timer runs; with the timer out, a cell
     /// holding 3 or 7 or more (`func_00167A`) is a hit: the timer
-    /// `HIT_FRAMES` again, a hit less, C set at the last.  Gives back
-    /// d0, a0 and C.
+    /// `HIT_FRAMES` again, a hit less.  Gives back d0, a0 and whether
+    /// the hit was the last (the original's C).
     pub fn r_006e82(&mut self, d0: u32, a0: u32, a4: u32, a5: u32) -> (u32, u32, bool) {
         let flags = self.read8(a5 + SPRITE_FLAGS);
         self.write8(a5 + SPRITE_FLAGS, flags & !SPRITE_HIDDEN);

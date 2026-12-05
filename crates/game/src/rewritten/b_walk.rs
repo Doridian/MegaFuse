@@ -357,7 +357,8 @@ impl Game {
     /// `func_00254C`: the object slides the way `OBJ_SLIDE` says (a
     /// routine of `SLIDES`), unless `NO_SLIDE` or `REQUEST` has one of
     /// `SLIDE_MASK`'s bits for that way: then d4 and a4 are
-    /// `CURRENT`'s and C is set.  Gives back d0, d1, d4, a0, a4, C.
+    /// `CURRENT`'s.  Gives back d0, d1, d4, a0, a4 and whether it
+    /// didn't slide (held so, or the slide blocked: the original's C).
     pub fn r_00254c(&mut self, d0: u32, d1: u32, d4: u32, a0: u32, a4: u32) -> (u32, u32, u32, u32, u32, bool) {
         if self.read8(NO_SLIDE) == 0 {
             let way = self.read8(a4 + OBJ_SLIDE);
@@ -372,7 +373,8 @@ impl Game {
                 let slide = self.read32(SLIDES.wrapping_add(d0 as u16 as i16 as u32));
                 let mut regs = Regs { d0, d1, d4, a0: slide, a4, ..Regs::default() };
                 self.call_family_23(slide, &mut regs);
-                return (regs.d0, regs.d1, regs.d4, slide, regs.a4, regs.c);
+                let blocked = regs.c;
+                return (regs.d0, regs.d1, regs.d4, slide, regs.a4, blocked);
             }
             let (d4, a4) = self.current(d4);
             return (d0, d1, d4, a0, a4, true);
@@ -381,8 +383,9 @@ impl Game {
         (d0, d1, d4, a0, a4, true)
     }
 
-    /// A way's try (`func_002596`, ...; see `Way`).  C set: the object
-    /// didn't move that way.
+    /// A way's try (`func_002596`, ...; see `Way`).  Gives back the
+    /// registers and whether the object didn't move that way (the
+    /// original's C).
     #[allow(clippy::too_many_arguments)]
     fn try_way(&mut self, way: &Way, d0: u32, d1: u32, d4: u32, d6: u32, a0: u32, a4: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, bool) {
         if self.request(way.bit) {
@@ -405,8 +408,8 @@ impl Game {
             return (d0, d1, d4, d6, a0, a4, a6, true);
         }
         let (d0, d1, d4, d6, a0, a4, a6) = (way.align)(self, d0, d1, d4, d6, a0, a4, a6);
-        let (d0, d1, d4, a4, c) = (way.slide)(self, d0, d1, d4, a4);
-        if !c {
+        let (d0, d1, d4, a4, blocked) = (way.slide)(self, d0, d1, d4, a4);
+        if !blocked {
             if self.request(way.bit) {
                 let turn = match way.turn {
                     Turn::To(n) => n,
@@ -416,17 +419,17 @@ impl Game {
             }
             return (d0, d1, d4, d6, a0, a4, a6, false);
         }
-        let (d0, d1, d4, a4, c) = self.r_002b1a(low_byte(d0, way.sides.0), d1, d4);
-        let (d0, d1, d4, a4, c) = if c {
+        let (d0, d1, d4, a4, blocked) = self.r_002b1a(low_byte(d0, way.sides.0), d1, d4);
+        let (d0, d1, d4, a4, blocked) = if blocked {
             self.r_002b1a(low_byte(d0, way.sides.1), d1, d4)
         } else {
             (d0, d1, d4, a4, false)
         };
-        if c {
+        if blocked {
             return (d0, d1, d4, d6, a0, a4, a6, true);
         }
-        let (d0, d1, d4, a0, a4, c) = self.r_00254c(d0, d1, d4, a0, a4);
-        (d0, d1, d4, d6, a0, a4, a6, c)
+        let (d0, d1, d4, a0, a4, blocked) = self.r_00254c(d0, d1, d4, a0, a4);
+        (d0, d1, d4, d6, a0, a4, a6, blocked)
     }
 
     /// `func_002596`: the way x adding tried (`Way`).
@@ -548,28 +551,22 @@ impl Game {
     }
 
     /// `loc_002662`, `loc_0027BA`, `loc_002912`, `loc_002A72`: a slide
-    /// that can't go: C set.
-    pub fn r_002662(&mut self) -> bool {
-        true
-    }
+    /// that can't go (blocked: the original's C, set, which the adapter
+    /// puts back).
+    pub fn r_002662(&mut self) {}
 
     /// `loc_0027BA`: as `r_002662`.
-    pub fn r_0027ba(&mut self) -> bool {
-        true
-    }
+    pub fn r_0027ba(&mut self) {}
 
     /// `loc_002912`: as `r_002662`.
-    pub fn r_002912(&mut self) -> bool {
-        true
-    }
+    pub fn r_002912(&mut self) {}
 
     /// `loc_002A72`: as `r_002662`.
-    pub fn r_002a72(&mut self) -> bool {
-        true
-    }
+    pub fn r_002a72(&mut self) {}
 
-    /// A slide (see `Slide`).  C set: the object didn't move (no probe
-    /// let it through).  Gives back d0, d1, d4, a4, C.
+    /// A slide (see `Slide`).  Gives back d0, d1, d4, a4 and whether
+    /// the object didn't move (no probe let it through: the original's
+    /// C).
     fn slide(&mut self, s: &Slide, d0: u32, d1: u32, d4: u32, a4: u32) -> (u32, u32, u32, u32, bool) {
         self.write8(PASSED, 0);
         let along = self.read16(a4 + s.along);
@@ -616,7 +613,7 @@ impl Game {
     /// cell 0 is blocked); a kind 1 lets `WALKER` through if its
     /// `OBJ_PASS` has bit 5, kinds 2 and 3 if it has bit 6, others
     /// always.  d4 and a4 are `CURRENT`'s after.  Gives back d0, d1,
-    /// d4, a4 and C (set: blocked).
+    /// d4, a4 and whether the probe is blocked (the original's C).
     pub fn r_002b1a(&mut self, d0: u32, d1: u32, d4: u32) -> (u32, u32, u32, u32, bool) {
         let index = d0 as u8 as i8 as i16;
         let d0 = low_word(d0, index as u16);
@@ -651,8 +648,8 @@ impl Game {
         if !self.request(bit) {
             return (d0, d1, d4, d6, a0, a4, a6);
         }
-        let (d0, a0, c) = self.r_002c36(way, a4);
-        if c {
+        let (d0, a0, blocked) = self.r_002c36(way, a4);
+        if blocked {
             return (d0, d1, d4, d6, a0, a4, a6);
         }
         self.r_002bfc(d0, d1, d4, d6, a0, a4, a6)
@@ -702,9 +699,9 @@ impl Game {
         let (mut d6, mut a0, mut a6) = (d6, a0, a6);
         if found == 1 {
             d0 = low_byte(d0, self.read8(a4 + OBJ_FACING));
-            let c;
-            (d1, d4, d6, a0, a4, a6, c) = self.r_005ac4(d0, d1, d4, d6, a0, a6);
-            if !c {
+            let stays;
+            (d1, d4, d6, a0, a4, a6, stays) = self.r_005ac4(d0, d1, d4, d6, a0, a6);
+            if !stays {
                 d0 = low_byte(d0, 0x34);
                 self.r_0034b6(d0);
             }
@@ -715,7 +712,7 @@ impl Game {
 
     /// `func_002C36`: the cell a step way `d0` (its low byte), by the
     /// routine of `STEPS` (`func_002C54`, ...).  Gives back d0, a0 (the
-    /// routine) and C (set: it can't).
+    /// routine) and whether it can't (the step's C).
     pub fn r_002c36(&mut self, d0: u32, a4: u32) -> (u32, u32, bool) {
         let w = d0 as u8 as i8 as u16;
         let w2 = w.wrapping_add(w);
@@ -817,7 +814,10 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
             (regs.d0, regs.d1, regs.d4, regs.a4, regs.c) =
                 game.r_00262a(regs.d0, regs.d1, regs.d4, regs.a4)
         }
-        0x002662 => regs.c = game.r_002662(),
+        0x002662 => {
+            game.r_002662();
+            regs.c = true;
+        }
         0x0026EE => {
             (
                 regs.d0, regs.d1, regs.d4, regs.d6, regs.a0, regs.a4, regs.a6, regs.c,
@@ -834,7 +834,10 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
             (regs.d0, regs.d1, regs.d4, regs.a4, regs.c) =
                 game.r_002782(regs.d0, regs.d1, regs.d4, regs.a4)
         }
-        0x0027BA => regs.c = game.r_0027ba(),
+        0x0027BA => {
+            game.r_0027ba();
+            regs.c = true;
+        }
         0x002846 => {
             (
                 regs.d0, regs.d1, regs.d4, regs.d6, regs.a0, regs.a4, regs.a6, regs.c,
@@ -851,7 +854,10 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
             (regs.d0, regs.d1, regs.d4, regs.a4, regs.c) =
                 game.r_0028da(regs.d0, regs.d1, regs.d4, regs.a4)
         }
-        0x002912 => regs.c = game.r_002912(),
+        0x002912 => {
+            game.r_002912();
+            regs.c = true;
+        }
         0x00299E => {
             (
                 regs.d0, regs.d1, regs.d4, regs.d6, regs.a0, regs.a4, regs.a6, regs.c,
@@ -868,7 +874,10 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
             (regs.d0, regs.d1, regs.d4, regs.a4, regs.c) =
                 game.r_002a3a(regs.d0, regs.d1, regs.d4, regs.a4)
         }
-        0x002A72 => regs.c = game.r_002a72(),
+        0x002A72 => {
+            game.r_002a72();
+            regs.c = true;
+        }
         0x002B1A => {
             (regs.d0, regs.d1, regs.d4, regs.a4, regs.c) =
                 game.r_002b1a(regs.d0, regs.d1, regs.d4)

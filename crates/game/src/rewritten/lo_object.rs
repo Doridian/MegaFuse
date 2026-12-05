@@ -315,7 +315,8 @@ impl Game {
             self.r_001fd4(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
     }
 
-    /// `func_001FD4`: `func_001FD6` with d0 0.
+    /// `func_001FD4`: `func_001FD6` with d0 0.  Gives back every
+    /// register and whether the object ends.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn r_001fd4(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool) {
         self.r_001fd6(0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, a6)
@@ -324,7 +325,7 @@ impl Game {
     /// `func_001FD6`: `FAST` from `d0` (its low byte), `PUSH` and
     /// `NO_SLIDE` cleared, the routine for the object's cell
     /// (`func_0053A6`); then `func_001FE6`.  Gives back every register
-    /// and C.
+    /// and whether the object ends.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn r_001fd6(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool) {
         self.write8(FAST, d0 as u8);
@@ -348,7 +349,8 @@ impl Game {
     /// `func_001B5C`), its cell again (`func_0015E6`, `func_00167A`),
     /// the cell's records (`func_006948`), its effects' colours
     /// (`func_002F70`) and `func_003032`.  Gives back d0, d1, d2, d4,
-    /// d5, d6, d7, a0, a1, a4, a5, a6 and C.
+    /// d5, d6, d7, a0, a1, a4, a5, a6 and whether the object ends
+    /// (`func_003032`'s, the original's C).
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn r_001fe6(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool) {
         let d0 = self.r_0015e6(a4);

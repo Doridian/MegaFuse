@@ -18,7 +18,9 @@ impl Game {
     /// `func_004096`: a frame of the object at a4: `func_00398C`, its
     /// direction from `OBJ_NEXT_DIRECTION` unless that is negative, its
     /// animation by it (`func_00130E`) a frame on (`func_001336`), then
-    /// `func_001B32`, `func_001B50` and `func_006E7C`.
+    /// `func_001B32`, `func_001B50` and `func_006E7C`.  Gives back d0,
+    /// d1, d2, d4, d5, a0, a4, a5 and whether the hit was its last
+    /// (`func_006E7C`'s).
     #[allow(clippy::too_many_arguments)]
     pub fn r_004096(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, bool) {
         let (d0, d1, d4, obj) = self.r_00398c(d0, d1, d4, a4, a5);
@@ -39,26 +41,28 @@ impl Game {
     /// `func_0040C0`: `func_003E44`, `func_0015E6`, then `func_003E90`
     /// with `d0`; if that sets C, `func_003AEA`, `func_0015E6` and
     /// `func_003F1A` again, `BYTE_AC8B` from `TABLE_9C70` by the low
-    /// byte it leaves in d0, and `func_003B28` (C set).  Gives back
-    /// d0, d1 (as `func_003E90` or `func_003F1A` leaves it), N and C.
-    pub fn r_0040c0(&mut self, d0: u32, d1: u32, a0: u32, a4: u32, a5: u32) -> (u32, u32, bool, bool) {
+    /// byte it leaves in d0, and `func_003B28`.  Gives back d0 (then
+    /// its low byte `func_003B28`'s way, `NO_WAY` for none), d1 (as
+    /// `func_003E90` or `func_003F1A` leaves it) and whether `CELL` was
+    /// near (`func_003E90`'s, the original's C; its N is then
+    /// `func_003B28`'s, else `func_003E90`'s).
+    pub fn r_0040c0(&mut self, d0: u32, d1: u32, a0: u32, a4: u32, a5: u32) -> (u32, u32, bool) {
         self.r_003e44();
         self.r_0015e6(a4);
-        let (d1, n, c) = self.r_003e90(d0, d1);
-        if !c {
-            return (d0, d1, n, false);
+        let (d1, near) = self.r_003e90(d0, d1);
+        if !near {
+            return (d0, d1, false);
         }
         self.r_003aea(a4);
         let d0 = self.r_0015e6(a4);
-        let x = false;
-        let mut regs = Regs { d0, d1, a0, a4, a5, x, n, c, ..Regs::default() };
+        let mut regs = Regs { d0, d1, a0, a4, a5, c: true, ..Regs::default() };
         self.r_003f1a(&mut regs);
         let index = regs.d0 as u8 as i8 as i16 as u32;
         let b = self.read8(TABLE_9C70.wrapping_add(index));
         self.write8(BYTE_AC8B, b);
         let d1 = regs.d1;
-        let (d0, n) = self.r_003b28(d1, a4, a5);
-        (d0, d1, n, true)
+        let d0 = self.r_003b28(d1, a4, a5);
+        (d0, d1, true)
     }
 }
 
@@ -78,8 +82,13 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
             )
         }
         0x0040C0 => {
-            (regs.d0, regs.d1, regs.n, regs.c) =
-                game.r_0040c0(regs.d0, regs.d1, regs.a0, regs.a4, regs.a5)
+            let d0 = regs.d0;
+            (regs.d0, regs.d1, regs.c) = game.r_0040c0(regs.d0, regs.d1, regs.a0, regs.a4, regs.a5);
+            regs.n = if regs.c {
+                regs.d0 as u8 == super::c_chase::NO_WAY
+            } else {
+                (regs.d1 as u8).wrapping_sub(d0 as u8) & 0x80 != 0
+            };
         }
         _ => return false,
     }

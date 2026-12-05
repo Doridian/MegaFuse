@@ -79,22 +79,23 @@ impl Game {
         }
         let at = self.read32(a6 + TASK_ANIM);
         self.write32(READ_AT, at);
-        let (d0, negative, _) = self.r_00be40(d0);
+        let d0 = self.r_00be40(d0);
+        let negative = (d0 as u8 as i8) < 0;
         if negative {
             let byte = d0 as u8 & 0x7F;
             let d0 = low_byte(d0, byte);
             if byte != 0 {
                 return (d0, d1, d2, d6, a6, x, false);
             }
-            let (d0, _, _) = self.r_00be40(d0);
+            let d0 = self.r_00be40(d0);
             self.write8(WAIT, d0 as u8);
             let (d0, c) = self.r_0168ba(a6);
             return (d0, d1, d2, d6, a6, x, c);
         }
         self.write8(FLAGS, d0 as u8);
-        let (d0, _, _) = self.r_00be40(d0);
+        let d0 = self.r_00be40(d0);
         self.write8(WAIT, d0 as u8);
-        let (d0, _, _) = self.r_00be40(d0);
+        let d0 = self.r_00be40(d0);
         self.write8(STAYS, d0 as u8);
         let (d0, _) = self.r_0168ba(a6);
         let (d6, a6) = self.r_0003e8(d4, d5, d6, 0x40, ROUTINE_16A16).unwrap_or_else(|left| left);
@@ -136,16 +137,16 @@ impl Game {
         let at = self.read32(a6 + TASK_ANIM);
         self.write32(READ_AT, at);
         loop {
-            let zero;
-            (d0, _, zero) = self.r_00be40(d0);
+            d0 = self.r_00be40(d0);
+            let zero = d0 as u8 == 0;
             if zero {
                 return (d0, d1, d2, x);
             }
             match d0 as u8 {
                 1 => {
-                    (d0, _, _) = self.r_00be40(d0);
+                    d0 = self.r_00be40(d0);
                     d2 = low_byte(d2, d0 as u8);
-                    (d0, _, _) = self.r_00be40(d0);
+                    d0 = self.r_00be40(d0);
                     d1 = low_byte(d1, d0 as u8);
                     (d1, d2) = self.r_00be5a(d1, d2);
                 }

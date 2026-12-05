@@ -361,7 +361,7 @@ impl Game {
         r.unwound = false;
         self.q_obj_animate(r);
         r.d0 = low_byte(r.d0, 0xF8);
-        (r.d0, r.n) = self.r_004424(r.d0, r.a4);
+        (r.d0, _) = self.r_004424(r.d0, r.a4);
         r.d0 = self.r_001abc(r.d0, r.a4);
         r.n = (r.d0 as u8 as i8) < 0;
         if (r.d0 as u8) < 0xF2 {
@@ -460,7 +460,7 @@ impl Game {
         r.unwound = false;
         r.d0 = 8;
         r.c = false;
-        (r.d0, r.n) = self.r_004424(r.d0, r.a4);
+        (r.d0, _) = self.r_004424(r.d0, r.a4);
         r.d0 = self.r_001abc(r.d0, r.a4);
         r.n = (r.d0 as u8 as i8) < 0;
         if !r.n {

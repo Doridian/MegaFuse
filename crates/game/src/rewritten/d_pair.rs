@@ -908,11 +908,9 @@ impl Game {
     #[allow(clippy::too_many_arguments)]
     pub fn r_004ca8(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
         let made = self.r_001222(d4, d5, d6, a5, 0xF8, 0xC2, SHADOW);
-        let failed = made.is_err();
         let (d5, d6, a5, task) = made.unwrap_or_else(|left| left);
-        let x = false;
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6: task, x, ..Regs::default() };
-        if !failed {
+        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6: task, ..Regs::default() };
+        if made.is_ok() {
             self.write8(task + TASK_FRAMES, 0x0B);
             self.r_00152a(task);
             let made_index = self.read8(SPRITE);

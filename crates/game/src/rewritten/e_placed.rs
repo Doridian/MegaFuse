@@ -280,8 +280,8 @@ impl Game {
     /// `OBJ_PUT`, kept in its first free entry of `PLACED`, the cell's
     /// byte made 1 when it was below 7.  When the task can't be made
     /// `OBJ_PUT` goes up once more all the same.  Then d4, a4 the
-    /// running object.  Gives back d0, d4, d5, d6, a0, a4, a5, a6 and C
-    /// (set when none was put).
+    /// running object.  Gives back d0, d4, d5, d6, a0, a4, a5, a6 and
+    /// whether none was put (the original's C).
     pub fn r_0058f0(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, bool) {
         let cell = self.r_00167a();
         let byte = self.read8(cell);
@@ -294,16 +294,16 @@ impl Game {
             d0 = low_byte(d0, put);
             if put < self.read8(object + OBJ_MAY_PUT) {
                 self.write8(object + OBJ_PUT, put.wrapping_add(1));
-                let made = self.r_001222(d4, d5, d6, a5, PUT_TASK_DEPTH, PUT_TASK_PRIORITY, PUT_TASK);
-                let failed = made.is_err();
-                let (d5, d6, sprite, task) = made.unwrap_or_else(|left| left);
-                if failed {
-                    let (d4, object) = self.e_chosen(d4);
-                    let put = self.read8(object + OBJ_PUT);
-                    self.write8(object + OBJ_PUT, put.wrapping_add(1));
-                    let (d4, a4) = self.e_running(d4);
-                    return (d0, d4, d5, d6, cell, a4, sprite, task, true);
-                }
+                let (d5, d6, sprite, task) = match self.r_001222(d4, d5, d6, a5, PUT_TASK_DEPTH, PUT_TASK_PRIORITY, PUT_TASK) {
+                    Ok(made) => made,
+                    Err((d5, d6, sprite, task)) => {
+                        let (d4, object) = self.e_chosen(d4);
+                        let put = self.read8(object + OBJ_PUT);
+                        self.write8(object + OBJ_PUT, put.wrapping_add(1));
+                        let (d4, a4) = self.e_running(d4);
+                        return (d0, d4, d5, d6, cell, a4, sprite, task, true);
+                    }
+                };
                 return self.e_put_task(d0, d4, d5, d6, sprite, task);
             }
         }
@@ -405,7 +405,8 @@ impl Game {
     /// `func_005A76`: the put task (in any object's entries) at the cell
     /// `CELL` whose flag bit 5 is clear.  d1, d2 and a0 are kept.  Gives
     /// back d6 (the last index read), a6 (the last task looked at) and
-    /// C (set when there is one).
+    /// whether there is one (the original's C; its Z is set either way,
+    /// which the adapter puts back).
     /// No script calls it: reviewed by reading.
     pub fn r_005a76(&mut self, d6: u32, a6: u32) -> (u32, u32, bool) {
         let cell = self.read16(CELL);
@@ -433,8 +434,8 @@ impl Game {
     /// direction, only when it is in the middle of its cell; and only
     /// if the next cell lets it (`func_005B62`).  It gets flag bit 0,
     /// the direction, the object (`TASK_MOVED_BY`).  Gives back d1, d4,
-    /// d6, a0, a4, a6 and C (set when it is not pushed, clear too when
-    /// the flag is clear).
+    /// d6, a0, a4, a6 and whether a put task stays where it is (the
+    /// original's C: not when the flag is clear, nor when it is pushed).
     pub fn r_005ac4(&mut self, d0: u32, d1: u32, d4: u32, d6: u32, a0: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, bool) {
         let direction = d0 as u8;
         self.write8(DIRECTION, direction);
@@ -479,7 +480,8 @@ impl Game {
 
     /// `func_005B62`: whether the cell next to the task at a6 in
     /// `DIRECTION` (`func_001726`) is blocked: its byte below 5.
-    /// `CELL` is kept.  Gives back a0 (its address) and C.
+    /// `CELL` is kept.  Gives back a0 (its address) and whether it is
+    /// blocked (the original's C).
     /// No script calls it: reviewed by reading.
     pub fn r_005b62(&mut self, a6: u32) -> (u32, bool) {
         let cell = self.read16(CELL);

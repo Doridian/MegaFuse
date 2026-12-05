@@ -516,7 +516,7 @@ impl Game {
 
     /// `func_00718E`: the object's animation set and a frame on,
     /// `func_0053A6` (`FOR_53A6` 1), then `func_0071A0`.  Gives back
-    /// every register and C.
+    /// every register and whether the object falls (`func_006E28`'s).
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn r_00718e(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool) {
         let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a6, ..Regs::default() };
@@ -533,7 +533,7 @@ impl Game {
 
     /// `func_0071A0`: the sprite placed, its depth less the offset, the
     /// object's cell, then `func_006E28`.  Gives back d0, d1, d2, a0
-    /// and C.
+    /// and whether the object falls (`func_006E28`'s).
     pub fn r_0071a0(&mut self, d1: u32, d2: u32, a0: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, bool) {
         let mut r = Regs { d1, d2, a0, a4, a5, ..Regs::default() };
         self.g_place(&mut r);
@@ -609,7 +609,8 @@ impl Game {
 
     /// `func_00722E`: as `func_007174` (`func_003988`, the direction
     /// taken, the animation, `func_0053A6`), but ends with
-    /// `func_00725A`.  Gives back every register and C.
+    /// `func_00725A`.  Gives back every register and whether the object
+    /// falls (`func_006E28`'s).
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn r_00722e(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool) {
         let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, a6, ..Regs::default() };
@@ -631,7 +632,8 @@ impl Game {
     /// less 1) put at this one's position and its sprite placed and
     /// given a depth; then this one's sprite its depth, and
     /// `func_006E28`.  Gives back d0, d1, d2, d4, d5, a0, a4, a5 (this
-    /// object and its sprite record again) and C.
+    /// object and its sprite record again) and whether the object falls
+    /// (`func_006E28`'s).
     #[allow(clippy::too_many_arguments)]
     pub fn r_00725a(&mut self, d1: u32, d2: u32, d4: u32, d5: u32, a0: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, bool) {
         let mut r = Regs { d1, d2, d4, d5, a0, a4, a5, ..Regs::default() };
@@ -820,13 +822,11 @@ impl Game {
         r.d0 = low_byte(r.d0, direction);
         r.c = false;
         let mut found = false;
-        if direction & 0x80 != 0 {
-            let (z, c) = self.r_00442c();
-            r.c = c;
-            if z {
-                self.g_cell(r);
-                (r.d0, r.c) = self.r_007438(r.d0);
-                found = r.c;
+        if direction & 0x80 != 0 && self.r_00442c() {
+            self.g_cell(r);
+            if let Some(way) = self.r_007438() {
+                r.d0 = low_byte(r.d0, way);
+                found = true;
             }
         }
         if found {
@@ -883,8 +883,10 @@ impl Game {
         if !self.r_003ac4(r.d0, r.a4) {
             (r.d0, r.d1) = self.r_003a04(r.d0, r.d1, r.a4);
         }
-        (r.d0, r.c) = self.r_007438(r.d0);
-        if !r.c {
+        let way = self.r_007438();
+        if let Some(way) = way {
+            r.d0 = low_byte(r.d0, way);
+        } else {
             self.g_next(r.a4, 0x00738C);
             self.write8(r.a4 + OBJ_KIND, 0);
             self.g_set_anim(r);
@@ -903,11 +905,12 @@ impl Game {
     }
 
     /// `func_007438`: the first entry in use of `ENTRIES` whose record's
-    /// cell is in the column or the row of `CELL_X`, `CELL_Y`: C set,
-    /// d0's low byte the direction it is in (0 up, 1 right, 2 down, 3
-    /// left; the column compared first).  The other registers are kept.
-    /// Gives back d0 and C.
-    pub fn r_007438(&mut self, d0: u32) -> (u32, bool) {
+    /// cell is in the column or the row of `CELL_X`, `CELL_Y`.  The
+    /// registers are kept.  Gives back the direction it is in (0 up, 1
+    /// right, 2 down, 3 left; the column compared first), none when
+    /// there is none (the original's C clear; d0's low byte the
+    /// direction when there is).
+    pub fn r_007438(&mut self) -> Option<u8> {
         let (cell_x, cell_y) = (self.read8(CELL_X), self.read8(CELL_Y));
         for i in 0..ENTRY_COUNT {
             let entry = ENTRIES + ENTRY_SIZE * i;
@@ -915,15 +918,15 @@ impl Game {
                 let record = self.read32(entry + ENTRY_ADDR);
                 if self.read8(record + ENTRY_X) == cell_x {
                     let direction = if cell_y < self.read8(record + ENTRY_Y) { 2 } else { 0 };
-                    return (low_byte(d0, direction), true);
+                    return Some(direction);
                 }
                 if self.read8(record + ENTRY_Y) == cell_y {
                     let direction = if cell_x < self.read8(record + ENTRY_X) { 1 } else { 3 };
-                    return (low_byte(d0, direction), true);
+                    return Some(direction);
                 }
             }
         }
-        (d0, false)
+        None
     }
 
     /// `loc_0074B8`: unless marked (then `func_00722E` for an object
@@ -1205,9 +1208,10 @@ impl Game {
         r.unwound = false;
     }
 
-    /// `.L007766` (in `loc_007762`): `OBJ_OFFSET` cleared when C is set.
-    pub fn r_007766(&mut self, a4: u32, c: bool) {
-        if c {
+    /// `.L007766` (in `loc_007762`): `OBJ_OFFSET` cleared when
+    /// `clear_offset` (the original's C, from the code before).
+    pub fn r_007766(&mut self, a4: u32, clear_offset: bool) {
+        if clear_offset {
             self.write8(a4 + OBJ_OFFSET, 0);
         }
     }
@@ -1490,14 +1494,15 @@ impl Game {
         (r.d0, r.d1)
     }
 
-    /// `.L007A56` (in `func_007970`): when C is set, a task running
+    /// `.L007A56` (in `func_007970`): when the object falls (`falls`,
+    /// `func_006E28`'s: the original's C), a task running
     /// `func_007A90` (depth 2, priority 0xC2) at the object's position,
     /// its sprite's flags 1, the animation `ANIM_E3B62` and 0x4A in
     /// `TASK_COUNT`.  Gives back d5, d6, a5 and a6.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_007a56(&mut self, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32, a6: u32, c: bool) -> (u32, u32, u32, u32) {
+    pub fn r_007a56(&mut self, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32, a6: u32, falls: bool) -> (u32, u32, u32, u32) {
         let mut r = Regs { d4, d5, d6, a4, a5, a6, ..Regs::default() };
-        if c {
+        if falls {
             self.r_001542(a4);
             self.g_make_task(&mut r, 2, 0xC2, 0x007A90);
             if !r.c {
@@ -1615,7 +1620,13 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
             (regs.d0, regs.d1, regs.d2, regs.a0) =
                 game.r_007428(regs.d1, regs.d2, regs.a0, regs.a4, regs.a5)
         }
-        0x007438 => (regs.d0, regs.c) = game.r_007438(regs.d0),
+        0x007438 => {
+            let way = game.r_007438();
+            if let Some(way) = way {
+                regs.d0 = low_byte(regs.d0, way);
+            }
+            regs.c = way.is_some();
+        }
         0x0074B8 => game.r_0074b8(regs),
         0x0074DC => game.r_0074dc(regs),
         0x0075A6 => game.r_0075a6(regs),

@@ -96,9 +96,9 @@ impl Game {
     pub fn r_013f58(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        let negative;
-        (r.d0, negative) = self.r_004424(low_byte(r.d0, SLOWING as u8), r.a4);
-        if negative {
+        let now;
+        (r.d0, now) = self.r_004424(low_byte(r.d0, SLOWING as u8), r.a4);
+        if now < 0 {
             self.write8(r.a4 + OBJ_RATE, 0);
             self.write8(r.a4 + OBJ_RATE_FRACTION, 0);
             self.write32(r.a4 + OBJ_ROUTINE, ROUTINE_013FA0);

@@ -35,7 +35,8 @@ impl Game {
 
     /// `func_00B158`: the objects 0-3 whose bits 6-7 are `SOUGHT`'s
     /// added to `ORDER` from entry `d1` (its low word) on.  Gives back
-    /// d1 (the next entry) and C, set once there are four.
+    /// d1 (the next entry) and whether there are four (the original's
+    /// C).
     pub fn r_00b158(&mut self, d1: u32, d4: u32) -> (u32, bool) {
         let mut d1 = d1;
         let sought = self.read8(SOUGHT);

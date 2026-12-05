@@ -100,8 +100,8 @@ impl Game {
     /// `func_005252`: the first object in use whose position is in the
     /// cell of `POSITION_X`, `POSITION_Y` (both already at the cell's
     /// corner).  Gives back d0 (the last word compared), d4 and a4 (the
-    /// object's index and address, or the last one's) and C (set when
-    /// there is one).
+    /// object's index and address, or the last one's) and whether
+    /// there is one (the original's C).
     pub fn r_005252(&mut self, d0: u32) -> (u32, u32, u32, bool) {
         let mut d0 = d0;
         let mut index = 0u32;
@@ -179,7 +179,8 @@ impl Game {
 
     /// `func_005336`: routine `d0` (its low 6 bits) of the table at
     /// `ROUTINES` run, with d0 those bits; d1 and a0 are kept.  Gives
-    /// back the other registers and C as the routine leaves them.
+    /// back the other registers as the routine leaves them and whether
+    /// to draw the cell (its C, which `lo_cell_maps` reads as `draw`).
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn r_005336(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool) {
         let which = d0 as u8 & 0x3F;
@@ -340,7 +341,7 @@ impl Game {
     /// `func_005516`: whether a task of priority `CELL_TASK_PRIORITY` is
     /// at the cell `CELL_X`, `CELL_Y` (`TASK_CELL`).  The list is in
     /// order of priority, so the search stops past it.  Registers are
-    /// kept.  Gives back C (set when there is one).
+    /// kept.  Gives back whether there is one (the original's C).
     /// No script calls it: reviewed by reading.
     pub fn r_005516(&mut self) -> bool {
         let cell = self.read16(CELL_X);

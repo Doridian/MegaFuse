@@ -178,9 +178,8 @@ impl Game {
     /// `SIGNAL` 0x40.
     pub fn r_006a84(&mut self, regs: &mut Regs) {
         let made = self.r_0003e8(regs.d4, regs.d5, regs.d6, TASK_PRIORITY, SIGNAL_TASK);
-        let failed = made.is_err();
         (regs.d6, regs.a6) = made.unwrap_or_else(|left| left);
-        if !failed {
+        if made.is_ok() {
             self.write8(regs.a6 + TASK_COUNT, 4);
             self.write8(SIGNAL, 0x40);
         }
@@ -335,9 +334,8 @@ impl Game {
     /// `func_006D10`: a task running `func_006DD4` for 600 frames.
     pub fn r_006d10(&mut self, regs: &mut Regs) {
         let made = self.r_0003e8(regs.d4, regs.d5, regs.d6, TASK_PRIORITY, MOVING_TASK);
-        let failed = made.is_err();
         (regs.d6, regs.a6) = made.unwrap_or_else(|left| left);
-        if !failed {
+        if made.is_ok() {
             self.write16(regs.a6 + TASK_WORD, 600);
         }
         Self::command(regs, COMMAND);

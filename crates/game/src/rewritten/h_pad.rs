@@ -21,9 +21,9 @@ fn low_word(reg: u32, w: u16) -> u32 {
 impl Game {
     /// TR to `tr` on the data port `port`, then TL waited for to be
     /// `tl`: each try that finds it not costs one of `tries` (d7's low
-    /// word), and when they run out (it goes to 0xFFFF) C is set.
-    /// Else the port read again.  Gives back d0 (its low byte the last
-    /// read), d7 and C.
+    /// word), until they run out (it goes to 0xFFFF).  Else the port
+    /// read again.  Gives back d0 (its low byte the last read), d7 and
+    /// whether they ran out (the original's C).
     fn handshake(&mut self, d0: u32, tries: u32, port: u32, tr: u8, tl: u8) -> (u32, u32, bool) {
         self.write8(port, tr);
         let mut d0 = d0;
@@ -54,32 +54,31 @@ impl Game {
         self.handshake(d0, d7, port, 0, 0)
     }
 
-    /// `func_0081C2`: C set (a wait ran out).
-    pub fn r_0081c2(&mut self) -> bool {
-        true
-    }
+    /// `func_0081C2`: where a wait that ran out returns (with C set,
+    /// timed out, which the adapter puts back).
+    pub fn r_0081c2(&mut self) {}
 
     /// `func_008194`: the next nibble: d6's bit 0 flipped, TR set if it
     /// was clear (`func_00819A`), else cleared (`func_0081AE`).  Gives
-    /// back d0 (the read), d6, d7 and C.
+    /// back d0 (the read), d6, d7 and whether the wait ran out.
     pub fn r_008194(&mut self, d0: u32, d6: u32, d7: u32, port: u32) -> (u32, u32, u32, bool) {
         let d6 = d6 ^ 1;
-        let (d0, d7, c) = if d6 & 1 == 0 { self.r_0081ae(d0, d7, port) } else { self.r_00819a(d0, d7, port) };
-        (d0, d6, d7, c)
+        let (d0, d7, timed_out) = if d6 & 1 == 0 { self.r_0081ae(d0, d7, port) } else { self.r_00819a(d0, d7, port) };
+        (d0, d6, d7, timed_out)
     }
 
     /// `func_008176`: two nibbles (`func_008194`), the first low, as a
     /// byte inverted (the pad's buttons are set when let go) into d1's
-    /// low byte.  Gives back d0, d1, d6, d7 and C.
+    /// low byte.  Gives back d0, d1, d6, d7 and whether a wait ran out.
     pub fn r_008176(&mut self, d0: u32, d1: u32, d6: u32, d7: u32, port: u32) -> (u32, u32, u32, u32, bool) {
-        let (d0, d6, d7, c) = self.r_008194(d0, d6, d7, port);
-        if c {
+        let (d0, d6, d7, timed_out) = self.r_008194(d0, d6, d7, port);
+        if timed_out {
             return (d0, d1, d6, d7, true);
         }
         let d0 = low_word(d0, d0 as u16 & 0xF);
         let d1 = low_word(d1, d0 as u16);
-        let (d0, d6, d7, c) = self.r_008194(d0, d6, d7, port);
-        if c {
+        let (d0, d6, d7, timed_out) = self.r_008194(d0, d6, d7, port);
+        if timed_out {
             return (d0, d1, d6, d7, true);
         }
         let d0 = low_word(d0, (d0 as u16) << 4);
@@ -89,16 +88,17 @@ impl Game {
 
     /// `func_008022`: two nibbles (`func_008194`) onto d2: the first
     /// into its low byte, d2's low word shifted up 4, the second into
-    /// its low byte.  Gives back d0, d2, d6, d7 and C.
+    /// its low byte.  Gives back d0, d2, d6, d7 and whether a wait ran
+    /// out.
     pub fn r_008022(&mut self, d0: u32, d2: u32, d6: u32, d7: u32, port: u32) -> (u32, u32, u32, u32, bool) {
-        let (d0, d6, d7, c) = self.r_008194(d0, d6, d7, port);
-        if c {
+        let (d0, d6, d7, timed_out) = self.r_008194(d0, d6, d7, port);
+        if timed_out {
             return (d0, d2, d6, d7, true);
         }
         let d0 = low_byte(d0, d0 as u8 & 0xF);
         let d2 = low_byte(d2, d2 as u8 | d0 as u8);
-        let (d0, d6, d7, c) = self.r_008194(d0, d6, d7, port);
-        if c {
+        let (d0, d6, d7, timed_out) = self.r_008194(d0, d6, d7, port);
+        if timed_out {
             return (d0, d2, d6, d7, true);
         }
         let d2 = low_word(d2, (d2 as u16) << 4);
@@ -110,8 +110,9 @@ impl Game {
     /// `func_008114`: by the next byte at `kinds` (a2), a record at
     /// `to` (a1) read from the pad port: 0 a byte (`func_008126`), 1 a
     /// byte and a nibble (`func_00812A`), 2 `func_007FF4`'s; others
-    /// skip the record (10 bytes, C clear).  Gives back d0 (the kind, or
-    /// what the record's routine leaves), d1, d6, d7, a1, a2 and C.
+    /// skip the record (10 bytes).  Gives back d0 (the kind, or what
+    /// the record's routine leaves), d1, d6, d7, a1, a2 and whether a
+    /// wait ran out (the original's C).
     pub fn r_008114(&mut self, d1: u32, d6: u32, d7: u32, port: u32, to: u32, kinds: u32) -> (u32, u32, u32, u32, u32, u32, bool) {
         let kind = self.read8(kinds);
         let kinds = kinds.wrapping_add(1);
@@ -120,12 +121,12 @@ impl Game {
             return (d0, d1, d6, d7, to.wrapping_add(10), kinds, false);
         }
         let d0 = d0 * 4;
-        let (d0, d1, d6, d7, to, c) = match kind {
+        let (d0, d1, d6, d7, to, timed_out) = match kind {
             0 => self.pad_byte(d0, d1, d6, d7, port, to),
             1 => self.pad_byte_nibble(d0, d1, d6, d7, port, to),
             _ => self.r_007ff4(d0, d1, d6, d7, port, to),
         };
-        (d0, d1, d6, d7, to, kinds, c)
+        (d0, d1, d6, d7, to, kinds, timed_out)
     }
 
     /// `func_008126`: `pad_byte` on the family's registers.
@@ -148,34 +149,36 @@ impl Game {
 
     /// A record of kind 0 (`func_008126`): a byte (`func_008176`); the
     /// word 0, then the byte through `func_007F4A`; 6 bytes skipped.
+    /// Gives back d0, d1, d6, d7, a1 and whether a wait ran out.
     fn pad_byte(&mut self, d0: u32, d1: u32, d6: u32, d7: u32, port: u32, to: u32) -> (u32, u32, u32, u32, u32, bool) {
-        let (d0, d1, d6, d7, c) = self.r_008176(d0, d1, d6, d7, port);
-        if c {
+        let (d0, d1, d6, d7, timed_out) = self.r_008176(d0, d1, d6, d7, port);
+        if timed_out {
             return (d0, d1, d6, d7, to, true);
         }
         self.write16(to, 0);
         let d0 = low_byte(d0, d1 as u8);
-        let (d1, to, c) = self.r_007f4a(d0, d1, to.wrapping_add(2));
-        (d0, d1, d6, d7, to.wrapping_add(6), c)
+        let (d1, to) = self.r_007f4a(d0, d1, to.wrapping_add(2));
+        (d0, d1, d6, d7, to.wrapping_add(6), false)
     }
 
     /// A record of kind 1 (`func_00812A`): a byte (`func_008176`, its C
     /// not looked at) and a nibble, inverted; the word 1, then the byte
-    /// and the nibble through `func_007F4A`; 4 bytes skipped.
+    /// and the nibble through `func_007F4A`; 4 bytes skipped.  Gives
+    /// back d0, d1, d6, d7, a1 and whether the nibble's wait ran out.
     fn pad_byte_nibble(&mut self, d0: u32, d1: u32, d6: u32, d7: u32, port: u32, to: u32) -> (u32, u32, u32, u32, u32, bool) {
         let (d0, d1, d6, d7, _) = self.r_008176(d0, d1, d6, d7, port);
-        let (d0, d6, d7, c) = self.r_008194(d0, d6, d7, port);
-        if c {
+        let (d0, d6, d7, timed_out) = self.r_008194(d0, d6, d7, port);
+        if timed_out {
             return (d0, d1, d6, d7, to, true);
         }
         let nibble = !(d0 as u8) & 0xF;
         let d0 = low_word(d0, u16::from(nibble));
         self.write16(to, 1);
         let d0 = low_byte(d0, d1 as u8);
-        let (d1, to, _) = self.r_007f4a(d0, d1, to.wrapping_add(2));
+        let (d1, to) = self.r_007f4a(d0, d1, to.wrapping_add(2));
         let d0 = low_byte(d0, nibble);
-        let (d1, to, c) = self.r_007f4a(d0, d1, to);
-        (d0, d1, d6, d7, to.wrapping_add(4), c)
+        let (d1, to) = self.r_007f4a(d0, d1, to);
+        (d0, d1, d6, d7, to.wrapping_add(4), false)
     }
 }
 
@@ -206,7 +209,10 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         }
         0x00819A => (regs.d0, regs.d7, regs.c) = game.r_00819a(regs.d0, regs.d7, regs.a0),
         0x0081AE => (regs.d0, regs.d7, regs.c) = game.r_0081ae(regs.d0, regs.d7, regs.a0),
-        0x0081C2 => regs.c = game.r_0081c2(),
+        0x0081C2 => {
+            game.r_0081c2();
+            regs.c = true;
+        }
         _ => return false,
     }
     true

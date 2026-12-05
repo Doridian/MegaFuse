@@ -62,8 +62,9 @@ impl Game {
         self.set_ipl(ipl);
     }
 
-    /// `func_0090F2`: port 3 and 2 set the way the adaptor answers to;
-    /// gives back Z: port 1's low two bits read 0 (the adaptor).
+    /// `func_0090F2`: port 3 and 2 set the way the adaptor answers to.
+    /// Gives back whether the adaptor is there: port 1's low two bits
+    /// read 0 (the original's Z).
     pub fn r_0090f2(&mut self) -> bool {
         self.write8(CTRL_3, 0x43);
         self.write8(DATA_2, 0x7C);

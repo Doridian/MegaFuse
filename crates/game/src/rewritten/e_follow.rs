@@ -176,20 +176,16 @@ impl Game {
         r.a0 = cell;
         self.r_001278();
         self.r_0052f0(d0);
-        let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, CELL_TASK_DEPTH, CELL_TASK_PRIORITY, CELL_TASK);
-        let failed = made.is_err();
-        let (_, _, sprite, task) = made.unwrap_or_else(|left| left);
-        let x = false;
-        if failed {
-            (r.x, r.c) = (x, true);
+        let Ok((_, _, sprite, task)) = self.r_001222(r.d4, r.d5, r.d6, r.a5, CELL_TASK_DEPTH, CELL_TASK_PRIORITY, CELL_TASK) else {
+            r.c = true;
             return;
-        }
+        };
         self.r_001550(d0, task);
         self.write32(task + TASK_20, CELL_TASK_20);
         self.write8(sprite + SPRITE_FLAGS, CELL_TASK_SPRITE_FLAGS);
         let d0 = self.r_00ac64(CELL_TASK_AC64);
         self.r_0034b6(low_byte(d0, CELL_TASK_SOUND));
-        (r.x, r.c) = (x, false);
+        r.c = false;
     }
 
     /// `func_005506`, the routine of `func_0054AE`'s task: `func_0013D6`,

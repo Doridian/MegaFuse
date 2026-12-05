@@ -112,10 +112,10 @@ impl Game {
         self.write16(a1, FOUND_6);
         a1 += 2;
         d0 = low_word(d0, u16::from(g_buttons(d1)));
-        (d1, a1, _) = self.r_007f4a(d0, d1, a1);
+        (d1, a1) = self.r_007f4a(d0, d1, a1);
         let extra = !((more >> 16) as u8) & 0xF;
         d0 = low_word(d0, u16::from(extra));
-        let _ = self.r_007f4a(d0, d1, a1);
+        self.r_007f4a(d0, d1, a1);
         regs.d0 = d0;
         regs.unwound = false;
     }
@@ -151,14 +151,15 @@ impl Game {
 
     /// `func_007F4A`: the buttons `d0` (low byte) kept at a1, those not
     /// held before (in the byte at a1) at a1 + 1.  Gives back d1 (its
-    /// low byte those), a1 two bytes on and C (clear).
-    pub fn r_007f4a(&mut self, d0: u32, d1: u32, a1: u32) -> (u32, u32, bool) {
+    /// low byte those) and a1 two bytes on (the original's C clear,
+    /// which the adapter puts back).
+    pub fn r_007f4a(&mut self, d0: u32, d1: u32, a1: u32) -> (u32, u32) {
         let now = d0 as u8;
         let before = self.read8(a1);
         self.write8(a1, now);
         let pressed = (before ^ now) & now;
         self.write8(a1 + 1, pressed);
-        (low_byte(d1, pressed), a1 + 2, false)
+        (low_byte(d1, pressed), a1 + 2)
     }
 }
 
@@ -187,7 +188,10 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x007EE0 => game.r_007ee0(regs),
         0x007EE4 => game.r_007ee4(regs),
         0x007F26 => regs.d0 = game.r_007f26(regs.d0, regs.d1, regs.a0, regs.a1),
-        0x007F4A => (regs.d1, regs.a1, regs.c) = game.r_007f4a(regs.d0, regs.d1, regs.a1),
+        0x007F4A => {
+            (regs.d1, regs.a1) = game.r_007f4a(regs.d0, regs.d1, regs.a1);
+            regs.c = false;
+        }
         _ => return false,
     }
     true

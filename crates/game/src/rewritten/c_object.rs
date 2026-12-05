@@ -138,7 +138,7 @@ impl Game {
         }
     }
 
-    /// `func_003032`: whether the object at a4 ends (C).  Unless
+    /// `func_003032`: whether the object at a4 ends.  Unless
     /// `SPARED`: with its count at 0, or on a cell of kind 0, 3 or 7
     /// and on, not ended, while the object at `OTHER_INDEX` has no
     /// `OBJ_WAIT` it loses one of its count (`OBJ_WAIT` 0x40 after).
@@ -147,7 +147,7 @@ impl Game {
     /// `OBJECT_BY_OBJECT` gives for it a new one (routine
     /// `func_004E5C`, `func_004FD0`), d4 and a4 the object being run
     /// after; one before 5 goes to `func_001EA2`.  Gives back d0, d1,
-    /// d4, d5, a0, a4, a5 and C.
+    /// d4, d5, a0, a4, a5 and whether it ends (the original's C).
     #[allow(clippy::too_many_arguments)]
     pub fn r_003032(&mut self, d0: u32, d1: u32, d4: u32, d5: u32, d6: u32, a0: u32, obj: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, bool) {
         let (mut d0, mut d1, mut a0) = (d0, d1, a0);
@@ -285,11 +285,7 @@ impl Game {
     /// `func_00320A`.
     pub fn r_0031f4(&mut self, regs: &mut Regs) {
         self.write8(OBJECT_0, 0);
-        let made = self.r_0003e8(regs.d4, regs.d5, regs.d6, PRIORITY, ROUTINE_320A);
-        let c = made.is_err();
-        let (d6, a6) = made.unwrap_or_else(|left| left);
-        let x = false;
-        (regs.d6, regs.a6, regs.x, regs.c) = (d6, a6, x, c);
+        (regs.d6, regs.a6) = self.r_0003e8(regs.d4, regs.d5, regs.d6, PRIORITY, ROUTINE_320A).unwrap_or_else(|left| left);
     }
 
     /// `func_00320A` (a task): `func_0099A2`, bytes set, the tasks
@@ -304,17 +300,9 @@ impl Game {
         self.write8(BYTE_A93A, 1);
         let (d0, d1, d6, a0, a6) = self.r_0003da(regs.d2, regs.d3, regs.d4, regs.d5, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5);
         (regs.d0, regs.d1, regs.d6, regs.a0, regs.a6) = (d0, d1, d6, a0, a6);
-        let (d6, a6) = self.r_001c56(regs.d4, regs.d5, regs.d6);
-        let x = false;
-        (regs.d6, regs.a6, regs.x) = (d6, a6, x);
-        let (d0, d1, a0) = self.r_000704(regs.d0);
-        let x = false;
-        (regs.d0, regs.d1, regs.a0, regs.x) = (d0, d1, a0, x);
-        let made = self.r_0003e8(regs.d4, regs.d5, regs.d6, PRIORITY, ROUTINE_3242);
-        let c = made.is_err();
-        let (d6, a6) = made.unwrap_or_else(|left| left);
-        let x = false;
-        (regs.d6, regs.a6, regs.x, regs.c) = (d6, a6, x, c);
+        (regs.d6, regs.a6) = self.r_001c56(regs.d4, regs.d5, regs.d6);
+        (regs.d0, regs.d1, regs.a0) = self.r_000704(regs.d0);
+        (regs.d6, regs.a6) = self.r_0003e8(regs.d4, regs.d5, regs.d6, PRIORITY, ROUTINE_3242).unwrap_or_else(|left| left);
     }
 
     /// `func_0032AE` (an object's routine): counted in `COUNT_A93C`.
@@ -490,7 +478,7 @@ impl Game {
     }
 
     /// `func_003554`: `func_0034E6` for the position at a6 + 0xE (a
-    /// task's, `anim.rs`).  Gives back d1, d2 and C.
+    /// task's, `anim.rs`).  Gives back d1, d2 and whether one was lost.
     pub fn r_003554(&mut self, d0: u32, d1: u32, d2: u32, task: u32) -> (u32, u32, bool) {
         let d1 = low_word(d1, self.read16(task + 0xE));
         let d2 = low_word(d2, self.read16(task + 0x10));
@@ -498,11 +486,11 @@ impl Game {
     }
 
     /// 0x34E6: whether the position (`d1`, `d2`: words) is less than
-    /// `d0` (its low word) from object 0's both ways (C); then, unless
+    /// `d0` (its low word) from object 0's both ways; then, unless
     /// `SPARED` or object 0's `OBJ_WAIT` is set, object 0 or 5 (by
     /// object 0's `OBJ_WHICH`), unless it has ended, loses one of its
     /// count and object 0 gets `OBJ_WAIT` 0x80.  Gives back d1 and d2
-    /// (the distances) and C (one lost).
+    /// (the distances) and whether one was lost (the original's C).
     pub fn r_0034e6(&mut self, d0: u32, d1: u32, d2: u32) -> (u32, u32, bool) {
         let range = d0 as u16;
         let d1 = self.distance_to(d1, OBJECT_0_X);

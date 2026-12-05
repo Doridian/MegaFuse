@@ -439,7 +439,8 @@ impl Game {
     /// `func_005F3A`: the running task (a6 from `CURRENT_TASK`), the
     /// cell's byte made again from its source (`func_00168C`), the cell
     /// next to it in its direction (`func_001726`), and
-    /// `func_005F4E`.  Gives back d0, d1, d6, a6 and C.
+    /// `func_005F4E`.  Gives back d0, d1, d6, a6 and whether the task
+    /// can't move (`func_005F4E`'s).
     /// No script calls it: reviewed by reading.
     pub fn r_005f3a(&mut self, d0: u32, d1: u32, d6: u32, a2: u32) -> (u32, u32, u32, u32, bool) {
         let current = self.read8(CURRENT_TASK);
@@ -455,8 +456,8 @@ impl Game {
     /// `func_005F4E`: the task at a6 moves a frame in its direction at
     /// the velocity from table `a2` (`func_005FAC`), unless the cell at
     /// `CELL_AT` has a byte below 5, an object next to it that way
-    /// (`func_0018C4`), or a 5 that `func_0067C8` says no to.  Gives
-    /// back d0, d1 and C (set when it can't).
+    /// (`func_0018C4`), or a 5 that `func_0067C8` keeps.  Gives back
+    /// d0, d1 and whether it can't (the original's C).
     /// No script calls it: reviewed by reading.
     pub fn r_005f4e(&mut self, d0: u32, d1: u32, a2: u32, a6: u32) -> (u32, u32, bool) {
         let at = self.read32(CELL_AT);
@@ -474,8 +475,8 @@ impl Game {
         let byte = self.read8(at);
         let mut d0 = low_byte(d0, byte);
         if byte == 5 {
-            let (d0b, no) = self.r_0067c8(d0, d1);
-            if no {
+            let (d0b, kept) = self.r_0067c8(d0, d1);
+            if kept {
                 return (d0b, d1, true);
             }
             d0 = d0b;

@@ -280,8 +280,8 @@ impl Game {
     }
 
     /// `func_002E24`: the object's `OBJ_TIMER_29` down by `TICK`; when
-    /// it runs out (C set), its animation from the start and
-    /// `OBJ_NEXT` its routine.
+    /// it runs out, its animation from the start and `OBJ_NEXT` its
+    /// routine.  Gives back whether it ran out (the original's C).
     pub fn r_002e24(&mut self, obj: u32) -> bool {
         let timer = self.read8(obj + OBJ_TIMER_29);
         let tick = self.read8(TICK);

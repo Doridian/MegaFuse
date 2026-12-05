@@ -189,7 +189,11 @@ impl Game {
                 return;
             }
         }
-        (r.d0, r.c) = self.r_007438(r.d0);
+        let way = self.r_007438();
+        if let Some(way) = way {
+            r.d0 = low_byte(r.d0, way);
+        }
+        r.c = way.is_some();
         if r.c {
             self.write8(WAY, r.d0 as u8);
             if (self.t_random(r) as i8) < 0 {

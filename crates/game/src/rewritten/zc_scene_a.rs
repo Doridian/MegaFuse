@@ -582,8 +582,9 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         let state = self.read8(STATE);
-        let (negative, picked);
-        (r.d0, r.d1, negative, picked) = self.r_0040c0(low_byte(r.d0, state), r.d1, r.a0, r.a4, r.a5);
+        let near;
+        (r.d0, r.d1, near) = self.r_0040c0(low_byte(r.d0, state), r.d1, r.a0, r.a4, r.a5);
+        let (negative, picked) = (r.d0 as u8 == super::c_chase::NO_WAY, near);
         self.write8(r.a4 + OBJ_DIRECTION, r.d0 as u8);
         self.write8(r.a4 + OBJ_FACING, r.d0 as u8);
         if !negative && picked {

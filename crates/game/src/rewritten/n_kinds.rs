@@ -469,9 +469,9 @@ impl Game {
     pub fn r_00ed7a(&mut self, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a0: u32, a4: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
         let d5 = low_byte(d5, self.read8(SLOT_INDEX));
         let a5 = self.read32(SLOT_ADDR);
-        let (d0, d1, d2, a0, c) = self.r_0071a0(d1, d2, a0, a4, a5);
+        let (d0, d1, d2, a0, falls) = self.r_0071a0(d1, d2, a0, a4, a5);
         let x = false;
-        let (d5, d6, a5, a6, x, c) = self.r_00ed86(d4, d5, d6, a4, a5, a6, x, c);
+        let (d5, d6, a5, a6, x, c) = self.r_00ed86(d4, d5, d6, a4, a5, a6, x, falls);
         (d0, d1, d2, d5, d6, a0, a5, a6, x, c)
     }
 

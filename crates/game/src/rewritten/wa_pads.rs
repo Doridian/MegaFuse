@@ -189,49 +189,49 @@ impl Game {
             if self.read8(port) & TL == 0 {
                 break 'read;
             }
-            let mut c;
-            (d0, d7, c) = self.r_0081ae(d0, d7, port);
-            if c {
+            let mut timed_out;
+            (d0, d7, timed_out) = self.r_0081ae(d0, d7, port);
+            if timed_out {
                 break 'read;
             }
             d0 = low_byte(d0, d0 as u8 & 0xF);
-            (d0, d7, c) = self.r_00819a(d0, d7, port);
-            if c {
+            (d0, d7, timed_out) = self.r_00819a(d0, d7, port);
+            if timed_out {
                 break 'read;
             }
             d0 = low_byte(d0, d0 as u8 & 0xF);
             let kinds = regs.a2;
-            (d0, d7, c) = self.r_0081ae(d0, d7, port);
-            if c {
+            (d0, d7, timed_out) = self.r_0081ae(d0, d7, port);
+            if timed_out {
                 break 'read;
             }
             self.write8(kinds, d0 as u8);
-            (d0, d7, c) = self.r_00819a(d0, d7, port);
-            if c {
+            (d0, d7, timed_out) = self.r_00819a(d0, d7, port);
+            if timed_out {
                 break 'read;
             }
             self.write8(kinds + 1, d0 as u8);
-            (d0, d7, c) = self.r_0081ae(d0, d7, port);
-            if c {
+            (d0, d7, timed_out) = self.r_0081ae(d0, d7, port);
+            if timed_out {
                 break 'read;
             }
             self.write8(kinds + 2, d0 as u8);
             let mut d6;
-            (d0, d6, d7, c) = self.r_008194(d0, 0, d7, port);
-            if c {
+            (d0, d6, d7, timed_out) = self.r_008194(d0, 0, d7, port);
+            if timed_out {
                 break 'read;
             }
             self.write8(kinds + 3, d0 as u8);
             let both = self.read32(kinds) & 0x0F0F_0F0F;
             self.write32(kinds, both);
             let (mut d1, mut record, mut next) = (regs.d1, regs.a1, kinds);
-            (d0, d1, d6, d7, record, next, c) = self.r_008114(d1, d6, d7, port, record, next);
-            if c || (self.read16(FIRST_RECORD) as i16) < 0 {
+            (d0, d1, d6, d7, record, next, timed_out) = self.r_008114(d1, d6, d7, port, record, next);
+            if timed_out || (self.read16(FIRST_RECORD) as i16) < 0 {
                 break 'read;
             }
             for _ in 0..3 {
-                (d0, d1, d6, d7, record, next, c) = self.r_008114(d1, d6, d7, port, record, next);
-                if c {
+                (d0, d1, d6, d7, record, next, timed_out) = self.r_008114(d1, d6, d7, port, record, next);
+                if timed_out {
                     break 'read;
                 }
             }
@@ -251,10 +251,10 @@ impl Game {
         self.write8(port + TO_CONTROL, TR_TH);
         if self.read8(port) & TL != 0 {
             let d7 = low_word(d7, TRIES);
-            let (d0, d7, c) = self.r_0081ae(d0, d7, port);
-            if !c {
-                let (d0, d6, d7, c) = self.r_008194(d0, 0, d7, port);
-                if !c {
+            let (d0, d7, timed_out) = self.r_0081ae(d0, d7, port);
+            if !timed_out {
+                let (d0, d6, d7, timed_out) = self.r_008194(d0, 0, d7, port);
+                if !timed_out {
                     self.r_007ff4(d0, d1, d6, d7, port, record);
                 }
             }
@@ -264,39 +264,40 @@ impl Game {
 
     /// `func_007FF4`: a record of kind 2 at `record` (a1) from 8
     /// nibbles of the port (`func_008194`, `func_008022`; any that runs
-    /// out ends it with C set): `FOUND_2`; the first two nibbles (low
+    /// out ends it, timed out): `FOUND_2`; the first two nibbles (low
     /// first) as a byte of buttons (`func_007F4A`); the next four as a
     /// word (first nibble highest); then its high byte and its low
     /// byte as words: less 0x100 if the buttons' `SIGN_1` / `SIGN_2`,
     /// their low byte cleared if `CLEAR_1` / `CLEAR_2`, and the second
     /// negated.  Gives back d0 (the first of those words), d1, d6, d7,
-    /// a1 (past the record) and C.
+    /// a1 (past the record) and whether a wait ran out (the original's
+    /// C).
     pub fn r_007ff4(&mut self, d0: u32, d1: u32, d6: u32, d7: u32, port: u32, record: u32) -> (u32, u32, u32, u32, u32, bool) {
-        let (d0, d6, d7, c) = self.r_008194(d0, d6, d7, port);
-        if c {
+        let (d0, d6, d7, timed_out) = self.r_008194(d0, d6, d7, port);
+        if timed_out {
             return (d0, d1, d6, d7, record, true);
         }
         let d0 = low_word(d0, d0 as u16 & 0xF);
         let d2 = u32::from(d0 as u8);
-        let (d0, d6, d7, c) = self.r_008194(d0, d6, d7, port);
-        if c {
+        let (d0, d6, d7, timed_out) = self.r_008194(d0, d6, d7, port);
+        if timed_out {
             return (d0, d1, d6, d7, record, true);
         }
         let d0 = low_byte(d0, (d0 as u8) << 4);
         let d2 = low_byte(d2, d2 as u8 | d0 as u8).rotate_left(16);
-        let (d0, d2, d6, d7, c) = self.r_008022(d0, d2, d6, d7, port);
-        if c {
+        let (d0, d2, d6, d7, timed_out) = self.r_008022(d0, d2, d6, d7, port);
+        if timed_out {
             return (d0, d1, d6, d7, record, true);
         }
         let d2 = low_word(d2, (d2 as u16) << 4);
-        let (d0, d2, d6, d7, c) = self.r_008022(d0, d2, d6, d7, port);
-        if c {
+        let (d0, d2, d6, d7, timed_out) = self.r_008022(d0, d2, d6, d7, port);
+        if timed_out {
             return (d0, d1, d6, d7, record, true);
         }
         self.write16(record, FOUND_2);
         let word = d2 as u16;
         let buttons = (d2 >> 16) as u8;
-        let (d1, at, _) = self.r_007f4a(low_byte(d0, buttons), d1, record + 2);
+        let (d1, at) = self.r_007f4a(low_byte(d0, buttons), d1, record + 2);
         self.write16(at, word);
         let at = at + 2;
         let flags = self.read8(at - 4);

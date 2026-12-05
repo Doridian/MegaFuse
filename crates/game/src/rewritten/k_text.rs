@@ -23,14 +23,15 @@ fn low_word(reg: u32, w: u16) -> u32 {
 
 impl Game {
     /// `func_00BE40`: the next byte (at `READ_AT`, which moves on),
-    /// kept in `LAST`.  Gives back d0 (its low byte) and N, Z by it.
+    /// kept in `LAST`.  Gives back d0 (its low byte; the original's N
+    /// and Z by it).
     /// No script runs it (checked by reading).
-    pub fn r_00be40(&mut self, d0: u32) -> (u32, bool, bool) {
+    pub fn r_00be40(&mut self, d0: u32) -> u32 {
         let at = self.read32(READ_AT);
         let byte = self.read8(at);
         self.write8(LAST, byte);
         self.write32(READ_AT, at.wrapping_add(1));
-        (low_byte(d0, byte), (byte as i8) < 0, byte == 0)
+        low_byte(d0, byte)
     }
 
     /// `func_00BE5A`: `CELL` the address of column `d1` (5 bits), row
@@ -50,7 +51,7 @@ impl Game {
     /// 'A'-'F'), its low two bits put in bits 5-6 of `DIGIT_BITS`.
     /// No script runs it (checked by reading).
     pub fn r_00be74(&mut self, d0: u32) {
-        let (d0, _, _) = self.r_00be40(d0);
+        let d0 = self.r_00be40(d0);
         let byte = d0 as u8;
         let digit = if byte < 0x3A { byte.wrapping_sub(0x30) } else { byte.wrapping_sub(0x37) };
         self.write8(DIGIT_BITS, (digit << 5) & 0x60);
@@ -64,7 +65,11 @@ impl Game {
 /// (`Game::call_by_address`).  False when no routine here is at `entry`.
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
-        0x00BE40 => (regs.d0, regs.n, regs.z) = game.r_00be40(regs.d0),
+        0x00BE40 => {
+            regs.d0 = game.r_00be40(regs.d0);
+            regs.n = (regs.d0 as u8 as i8) < 0;
+            regs.z = regs.d0 as u8 == 0;
+        }
         0x00BE5A => (regs.d1, regs.d2) = game.r_00be5a(regs.d1, regs.d2),
         0x00BE74 => game.r_00be74(regs.d0),
         _ => return false,

@@ -326,7 +326,7 @@ impl Game {
     /// starts again from the speed and the step is taken: the task's
     /// lines of `SAVED` to `COLOURS` at its level and lift
     /// (`func_00A75C`), sent on (`func_0094B2`).  Gives back d0 (0 if the
-    /// step was taken) and Z (set if it was).
+    /// step was taken) and whether it was (the original's Z).
     pub fn r_00a702(&mut self, d0: u32, d3: u32, task: u32) -> (u32, bool) {
         let wait = self.read8(task + FADE_WAIT);
         self.write8(task + FADE_WAIT, wait.wrapping_sub(1));
@@ -644,7 +644,8 @@ impl Game {
     }
 
     /// `func_00AADC`: the next line: `LINES` shifted right a bit.  Gives
-    /// back C, the bit shifted out (set: work on the line).
+    /// back whether to work on the line (the bit shifted out: the
+    /// original's C).
     pub fn r_00aadc(&mut self) -> bool {
         let lines = self.read16(LINES);
         self.write16(LINES, lines >> 1);

@@ -172,10 +172,11 @@ impl Game {
     }
 
     /// `func_004348`: whether point B is within `d0` (its low byte) of
-    /// point A both ways.  If so, d0's low byte 0 and C set; if not, the
+    /// point A both ways.  If so, d0's low byte 0; if not, the
     /// direction it is off by (x: 3 if B - A >= 0, else 1; then y: 0 or 2)
-    /// to d0's low byte, C clear.  d0's low word keeps the last
-    /// difference's high byte.  Gives back d0 and C.
+    /// to d0's low byte.  d0's low word keeps the last difference's
+    /// high byte.  Gives back d0 and whether it is within (the
+    /// original's C).
     pub fn r_004348(&mut self, d0: u32) -> (u32, bool) {
         let near = d0 as u8;
         let high = d0 & 0xFFFF_0000;
@@ -193,20 +194,22 @@ impl Game {
     }
 
     /// `func_004424`: the byte `d0` (sign-extended to d0's low word)
-    /// added to the object's word `OBJ_28`.  Gives back d0 and N.
-    pub fn r_004424(&mut self, d0: u32, obj: u32) -> (u32, bool) {
+    /// added to the object's word `OBJ_28`.  Gives back d0 and the word
+    /// now (the original's N its sign).
+    pub fn r_004424(&mut self, d0: u32, obj: u32) -> (u32, i16) {
         let d0 = low_word(d0, d0 as u8 as i8 as u16);
         let new = self.read16(obj + OBJ_28).wrapping_add(d0 as u16);
         self.write16(obj + OBJ_28, new);
-        (d0, new & 0x8000 != 0)
+        (d0, new as i16)
     }
 
     /// `func_00442C`: `INDEX_A42C` against `BYTE_80D8`, bit 0 of each
-    /// (cmp); d0 and d1 are kept.  Gives back Z and C.
-    pub fn r_00442c(&mut self) -> (bool, bool) {
+    /// (cmp); d0 and d1 are kept.  Gives back whether they are the same
+    /// (the original's Z).
+    pub fn r_00442c(&mut self) -> bool {
         let a = self.read8(INDEX_A42C) & 1;
         let b = self.read8(BYTE_80D8) & 1;
-        (a == b, a < b)
+        a == b
     }
 
     /// `func_004448`: as `func_00442C` with bits 0-1; no caller reads
@@ -236,8 +239,12 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x0042EC => regs.d0 = game.r_0042ec(regs.d0, regs.d1),
         0x0042FE => regs.d0 = game.r_0042fe(regs.d0, regs.d1, regs.d2),
         0x004348 => (regs.d0, regs.c) = game.r_004348(regs.d0),
-        0x004424 => (regs.d0, regs.n) = game.r_004424(regs.d0, regs.a4),
-        0x00442C => (regs.z, regs.c) = game.r_00442c(),
+        0x004424 => {
+            let new;
+            (regs.d0, new) = game.r_004424(regs.d0, regs.a4);
+            regs.n = new < 0;
+        }
+        0x00442C => regs.z = game.r_00442c(),
         0x004448 => game.r_004448(),
         0x004464 => game.r_004464(),
         _ => return false,

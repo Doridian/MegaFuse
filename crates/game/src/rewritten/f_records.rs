@@ -251,12 +251,13 @@ impl Game {
         d0
     }
 
-    /// `func_0065B6`: whether a record is at `CELL_X`, `CELL_Y` (C;
-    /// `func_0066BE`).  If so the cell shows it: kind `WITH_TASK` gets
+    /// `func_0065B6`: whether a record is at `CELL_X`, `CELL_Y`
+    /// (`func_0066BE`).  If so the cell shows it: kind `WITH_TASK` gets
     /// a task running `WITH_TASK_ROUTINE` (run once now, as the slot's
     /// routine) whose index the record keeps, the cell 5
     /// (`func_0019A2`); the others are drawn (`func_00667E`).  Gives
-    /// back d0, d2, d5, d6, a5, a6 and C.
+    /// back d0, d2, d5, d6, a5, a6 and whether there is one (the
+    /// original's C).
     #[allow(clippy::too_many_arguments)]
     pub fn r_0065b6(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, bool) {
         let (offset, found) = self.r_0066be(d1);
@@ -320,8 +321,9 @@ impl Game {
         (d0, d1, a0)
     }
 
-    /// `func_0066BE`: the record at `CELL_X`, `CELL_Y` (C set when there
-    /// is one).  Gives back d1 (its offset, or `RECORDS_END`) and C.
+    /// `func_0066BE`: the record at `CELL_X`, `CELL_Y`.  Gives back d1
+    /// (its offset, or `RECORDS_END`) and whether there is one (the
+    /// original's C).
     pub fn r_0066be(&mut self, d1: u32) -> (u32, bool) {
         let cell = self.read16(CELL_X);
         let mut offset: u16 = 0;
@@ -411,10 +413,11 @@ impl Game {
     }
 
     /// `func_0067C8`: the record at `CELL_X`, `CELL_Y` taken unless it is
-    /// of kind `WITH_TASK` (C set then), the cell's byte split into the
-    /// cell map again and drawn (`func_00168C`, `func_0052F0`).  With no
-    /// record there it looks at the byte after the records
-    /// (`FREE_COUNT`) instead.  Gives back d0 and C.
+    /// of kind `WITH_TASK`, the cell's byte split into the cell map
+    /// again and drawn (`func_00168C`, `func_0052F0`).  With no record
+    /// there it looks at the byte after the records (`FREE_COUNT`)
+    /// instead.  Gives back d0 and whether the record is kept (the
+    /// original's C).
     pub fn r_0067c8(&mut self, d0: u32, d1: u32) -> (u32, bool) {
         let (offset, _) = self.r_0066be(d1);
         let at = record(offset);
@@ -497,10 +500,7 @@ impl Game {
         self.write16(at + REC_CELL, value);
         let d1 = low_word(d1, offset);
         let (d0, d1, a0) = self.r_00667e(d0, d1, RECORDS);
-        let made = self.r_001222(d4, d5, d6, a5, 0xF0, 0xC0, PLACED_ROUTINE);
-        let failed = made.is_err();
-        let (d5, d6, a5, a6) = made.unwrap_or_else(|left| left);
-        if !failed {
+        if let Ok((d5, d6, a5, a6)) = self.r_001222(d4, d5, d6, a5, 0xF0, 0xC0, PLACED_ROUTINE) {
             self.r_001550(d0, a6);
             self.r_006918(d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
         }
@@ -585,12 +585,9 @@ impl Game {
     /// d4, d5, d6, a4, a5, a6; gives back d0, d1, d2.
     #[allow(clippy::too_many_arguments)]
     pub fn r_006cd2(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32) {
-        let made = self.r_001222(d4, d5, d6, a5, 0x10, 0xC0, PLACED_ROUTINE);
-        let failed = made.is_err();
-        let (d5, d6, a5, a6) = made.unwrap_or_else(|left| left);
-        if failed {
+        let Ok((d5, d6, a5, a6)) = self.r_001222(d4, d5, d6, a5, 0x10, 0xC0, PLACED_ROUTINE) else {
             return (d0, d1, d2);
-        }
+        };
         self.r_00152a(a6);
         self.r_006918(d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6)
     }

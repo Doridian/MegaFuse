@@ -161,7 +161,7 @@ impl Game {
             self.r_003f1a(r);
             r.unwound = false;
             self.write8(PICKED, r.d0 as u8);
-            (r.d0, _) = self.r_003b28(r.d1, r.a4, r.a5);
+            r.d0 = self.r_003b28(r.d1, r.a4, r.a5);
             self.write8(r.a4 + OBJ_NEXT_DIRECTION, r.d0 as u8);
             self.write8(r.a4 + OBJ_DIRECTION, r.d0 as u8);
             r.a0 = self.r_00130e(r.d0, r.a4);

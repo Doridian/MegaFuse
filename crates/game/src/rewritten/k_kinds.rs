@@ -85,13 +85,14 @@ impl Game {
     }
 
     /// `loc_00BB94`: d0's low byte made a cell's byte, kind (bits 0-1)
-    /// plus 1 in bits 4-6 and 6 in bits 0-3; d1 1 and C set if bit 2
-    /// is clear, else d1 0 and C clear.  Gives back d0, d1 and C.
+    /// plus 1 in bits 4-6 and 6 in bits 0-3; d1 1 if bit 2 is clear,
+    /// else 0.  Gives back d0, d1 and whether to draw the cell (bit 2
+    /// clear: the original's C, which `lo_cell_maps` reads as `draw`).
     /// No script runs it (checked by reading).
     pub fn r_00bb94(&mut self, d0: u32) -> (u32, u32, bool) {
-        let set = d0 & 1 << 2 != 0;
+        let draw = d0 & 1 << 2 == 0;
         let kind = (d0 as u8 & 3) + 1;
-        (low_byte(d0, kind << 4 | 6), u32::from(!set), !set)
+        (low_byte(d0, kind << 4 | 6), u32::from(draw), draw)
     }
 
     /// `func_00BB30`, kind 1-4's routine: the running task's (a6) kind

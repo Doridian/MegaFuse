@@ -66,6 +66,8 @@ const VELOCITY_Y: u32 = 0xFF9EC6;
 const STOPPED: u32 = 0xFFA957;
 /// One byte by direction: 1 where the object may go (`func_003AEA`).
 const OPEN: u32 = 0xFFA962;
+/// The way `func_003B28` gives when every one is marked in `OPEN`.
+pub(super) const NO_WAY: u8 = 0xFF;
 /// The map cell `func_00167A` last looked at (a pointer; `func_00173E`
 /// calls it for the cell ahead).
 const CELL_POINTER: u32 = 0xFF9ED6;
@@ -188,9 +190,9 @@ impl Game {
                 self.write8(obj + OBJ_TIMER, timer | add);
             }
         }
-        let (d0, none) = self.r_003b28(d1, obj, a5);
+        let d0 = self.r_003b28(d1, obj, a5);
         self.write8(obj + OBJ_DIRECTION, d0 as u8);
-        if !none {
+        if d0 as u8 != NO_WAY {
             self.r_006fa0(obj);
         }
         let d0 = self.r_0015e6(obj);
@@ -261,8 +263,8 @@ impl Game {
     }
 
     /// `func_003AC4`: whether the cell of kind `d0` (its low byte) is
-    /// closed to the object (C): kinds 0 and 1 are, 4 and on aren't, 2
-    /// and 3 are unless bit 6 of `OBJ_FLAGS` is set.
+    /// closed to the object (the original's C): kinds 0 and 1 are, 4
+    /// and on aren't, 2 and 3 are unless bit 6 of `OBJ_FLAGS` is set.
     pub fn r_003ac4(&mut self, d0: u32, obj: u32) -> bool {
         match d0 as u8 {
             0 | 1 => true,
@@ -288,9 +290,10 @@ impl Game {
     /// `func_003B28`: the way the object goes: from `LAST_DIRECTION`,
     /// turning one way or the other (a random number's sign,
     /// `func_001BE2`), the first not marked in `OPEN` (the way back is
-    /// marked first, unless the way ahead already is); 0xFF where all
-    /// are.  Gives back d0 (its low byte the way) and N (none).
-    pub fn r_003b28(&mut self, _d1: u32, obj: u32, _a5: u32) -> (u32, bool) {
+    /// marked first, unless the way ahead already is); `NO_WAY` where
+    /// all are.  Gives back d0 (its low byte the way; the original's N
+    /// when it is `NO_WAY`).
+    pub fn r_003b28(&mut self, _d1: u32, obj: u32, _a5: u32) -> u32 {
         let ahead = self.read8(obj + OBJ_DIRECTION) & 3;
         if self.read8(OPEN + u32::from(ahead)) == 0 {
             let back = self.read8(REVERSE + u32::from(ahead));
@@ -304,11 +307,11 @@ impl Game {
             way = way.wrapping_add(turn) & 3;
             tries -= 1;
             if tries == 0 {
-                way = 0xFF;
+                way = NO_WAY;
                 break;
             }
         }
-        (low_byte(random, way), way & 0x80 != 0)
+        low_byte(random, way)
     }
 
     /// `func_003B94`: the routine of the object's kind (`BY_KIND` by
@@ -348,9 +351,9 @@ impl Game {
             (regs.d0, c) = self.r_003e5c(regs.d0);
             let hold = c || {
                 regs.d0 = low_byte(regs.d0, 4);
-                let (d1, _, c) = self.r_003e90(regs.d0, regs.d1);
-                regs.d1 = d1;
-                c
+                let near;
+                (regs.d1, near) = self.r_003e90(regs.d0, regs.d1);
+                near
             };
             if hold {
                 self.write8(regs.a4 + OBJ_HOLD, 4);
@@ -372,8 +375,9 @@ impl Game {
         self.r_003f1a(regs);
     }
 
-    /// `func_003C48`: while `OBJ_HOLD` counts down, C and bit 0 of
-    /// `OBJ_FLAGS` set; once it's 0, both clear.
+    /// `func_003C48`: while `OBJ_HOLD` counts down, bit 0 of
+    /// `OBJ_FLAGS` set; once it's 0, clear.  Gives back whether it is
+    /// held (the original's C).
     pub fn r_003c48(&mut self, obj: u32) -> bool {
         let hold = self.read8(obj + OBJ_HOLD);
         let flags = self.read8(obj + OBJ_FLAGS);
@@ -427,9 +431,9 @@ impl Game {
     /// `func_003E90` with d0 = `cells`, d0 and d1 kept in `regs`.
     fn near(&mut self, regs: &mut Regs, cells: u8) -> bool {
         regs.d0 = low_byte(regs.d0, cells);
-        let (d1, _, c) = self.r_003e90(regs.d0, regs.d1);
-        regs.d1 = d1;
-        c
+        let near;
+        (regs.d1, near) = self.r_003e90(regs.d0, regs.d1);
+        near
     }
 
     /// `func_003CD8` (kind 6): in object 0's column, for 4 turns,
@@ -484,7 +488,8 @@ impl Game {
         low_byte(random, (random as u8 & 3) | 1)
     }
 
-    /// `func_003D3C`: while `OBJ_HOLD` counts down, C set.
+    /// `func_003D3C`: `OBJ_HOLD` counted down.  Gives back whether it
+    /// is held (counting down: the original's C).
     pub fn r_003d3c(&mut self, obj: u32) -> bool {
         let hold = self.read8(obj + OBJ_HOLD);
         if hold != 0 {
@@ -592,8 +597,9 @@ impl Game {
         d0
     }
 
-    /// `func_003E5C`: whether `CELL` is in `TARGET`'s column or row (C).
-    /// Gives back d0 (its low byte the last read).
+    /// `func_003E5C`: whether `CELL` is in `TARGET`'s column or row
+    /// (the original's C).  Gives back d0 (its low byte the last read)
+    /// and that.
     pub fn r_003e5c(&mut self, d0: u32) -> (u32, bool) {
         let x = self.read8(CELL_X);
         if x == self.read8(TARGET_X) {
@@ -602,36 +608,35 @@ impl Game {
         self.r_003e68(d0)
     }
 
-    /// `func_003E68`: whether `CELL` is in `TARGET`'s row (C).  Gives
-    /// back d0 (its low byte the row).
+    /// `func_003E68`: whether `CELL` is in `TARGET`'s row (the
+    /// original's C).  Gives back d0 (its low byte the row) and that.
     pub fn r_003e68(&mut self, d0: u32) -> (u32, bool) {
         let y = self.read8(CELL_Y);
         (low_byte(d0, y), y == self.read8(TARGET_Y))
     }
 
-    /// `func_003E7A`: C set.
-    pub fn r_003e7a(&mut self) -> bool {
-        true
-    }
+    /// `func_003E7A`: returns (with C set, which the adapter puts
+    /// back: its callers pass it up as held).
+    pub fn r_003e7a(&mut self) {}
 
-    /// `func_003E80`: whether `CELL` is in `TARGET`'s column (C).
+    /// `func_003E80`: whether `CELL` is in `TARGET`'s column (the
+    /// original's C).
     pub fn r_003e80(&mut self) -> bool {
         self.read8(CELL_X) == self.read8(TARGET_X)
     }
 
     /// `func_003E90`: whether `CELL` is less than `d0` (its low byte)
-    /// cells from `TARGET` both ways (C).  Gives back d1 (its low byte
-    /// the last distance) and N (of the last compare).
-    pub fn r_003e90(&mut self, d0: u32, d1: u32) -> (u32, bool, bool) {
+    /// cells from `TARGET` both ways.  Gives back d1 (its low byte the
+    /// last distance; the original's N, of the last compare, is that
+    /// less `d0`'s) and whether it is (the original's C).
+    pub fn r_003e90(&mut self, d0: u32, d1: u32) -> (u32, bool) {
         let cells = d0 as u8;
         let dx = distance(self.read8(CELL_X).wrapping_sub(self.read8(TARGET_X)));
-        let n = dx.wrapping_sub(cells) & 0x80 != 0;
         if dx >= cells {
-            return (low_byte(d1, dx), n, false);
+            return (low_byte(d1, dx), false);
         }
         let dy = distance(self.read8(CELL_Y).wrapping_sub(self.read8(TARGET_Y)));
-        let n = dy.wrapping_sub(cells) & 0x80 != 0;
-        (low_byte(d1, dy), n, dy < cells)
+        (low_byte(d1, dy), dy < cells)
     }
 
     /// `func_003EC4`: whether a cell of kind 1 is within 3 steps of
@@ -750,7 +755,10 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x003A04 => (regs.d0, regs.d1) = game.r_003a04(regs.d0, regs.d1, regs.a4),
         0x003AC4 => regs.c = game.r_003ac4(regs.d0, regs.a4),
         0x003AEA => game.r_003aea(regs.a4),
-        0x003B28 => (regs.d0, regs.n) = game.r_003b28(regs.d1, regs.a4, regs.a5),
+        0x003B28 => {
+            regs.d0 = game.r_003b28(regs.d1, regs.a4, regs.a5);
+            regs.n = regs.d0 as u8 == NO_WAY;
+        }
         0x003B94 => {
             (regs.d0, regs.d1, regs.d4, regs.a4) = game.r_003b94(regs.d0, regs.d1, regs.d4, regs.a4)
         }
@@ -770,9 +778,15 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x003E44 => regs.d0 = game.r_003e44(),
         0x003E5C => (regs.d0, regs.c) = game.r_003e5c(regs.d0),
         0x003E68 => (regs.d0, regs.c) = game.r_003e68(regs.d0),
-        0x003E7A => regs.c = game.r_003e7a(),
+        0x003E7A => {
+            game.r_003e7a();
+            regs.c = true;
+        }
         0x003E80 => regs.c = game.r_003e80(),
-        0x003E90 => (regs.d1, regs.n, regs.c) = game.r_003e90(regs.d0, regs.d1),
+        0x003E90 => {
+            (regs.d1, regs.c) = game.r_003e90(regs.d0, regs.d1);
+            regs.n = (regs.d1 as u8).wrapping_sub(regs.d0 as u8) & 0x80 != 0;
+        }
         0x003EC4 => game.r_003ec4(regs.d1, regs.a4),
         0x003F1A => game.r_003f1a(regs),
         0x003F70 => (regs.d0, regs.d1) = game.r_003f70(regs.d0, regs.d1, regs.a4),
