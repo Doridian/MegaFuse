@@ -110,37 +110,35 @@ impl Game {
     /// (`func_000E3E`); then the tasks `COPIES`, `FADE`, a copy task
     /// (`COPY_TABLE`), `func_016726`, `TASK_161C0`, `FLYER` (at
     /// 0x180, -0x40, its script `SCRIPT_START` from the next frame) and
-    /// `TASK_1613C`, sound 0x1D, and the flags (`func_0094B2`).  Gives
-    /// back every register.
+    /// `TASK_1613C`, sound 0x1D, and the flags (`func_0094B2`).  On the
+    /// registers (it takes and leaves them).
     /// Differs in the check as its translation does (the loading runs
     /// for frames, the vertical blank's handler meanwhile).
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_015c52(&mut self, d2: u32, d3: u32, d4: u32, d5: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
+    pub fn r_015c52(&mut self, r: &mut Regs) {
         self.write8(STEP_RUNS, 0);
         self.write8(COPY_ON, 0);
         self.r_0002e0();
         self.r_00033a();
         self.r_0002e6();
-        let mut r = Regs { d2, d3, d4, d5, d7, a1, a2, a3, a4, a5, ..Regs::default() };
         (r.d0, r.d1, r.d6, r.a6) = self.r_0003da();
         (r.d0, r.d1, r.a0) = self.r_000704(r.d0);
         self.write32(LOAD_LIST, SCENE_LIST);
-        self.r_0094d8(&mut r);
+        self.r_0094d8(r);
         if self.restarted.is_some() {
-            return (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+            return;
         }
         r.a0 = SET_FRAMES;
         r.d0 = low_word(r.d0, 0);
         r.d0 = self.r_000776(r.d0, r.a0, r.a1);
         self.r_00b4e4();
-        self.r_000e3e(r.d1, r.d5, r.d6).put(&mut r);
+        self.r_000e3e(r.d1, r.d5, r.d6).put(r);
         self.write8(MODE, MODE_START);
         self.write8(OFFSET_Y_LOW, 0x80);
         self.write16(WORD_ADC4, 0);
         self.write8(COPIES_LEFT, 3);
-        self.t_make_bare_task(&mut r, 0x40, COPIES);
-        self.t_make_bare_task(&mut r, 0x40, FADE);
-        self.t_make_bare_task(&mut r, 0x20, COPY_TASK);
+        self.t_make_bare_task(r, 0x40, COPIES);
+        self.t_make_bare_task(r, 0x40, FADE);
+        self.t_make_bare_task(r, 0x20, COPY_TASK);
         let copy = r.a6;
         self.write16(copy + COPY_TO_FIELD, 0x1900);
         self.write16(copy + COPY_LENGTH_FIELD, 0xFF);
@@ -151,23 +149,22 @@ impl Game {
         self.write8(copy + COPY_WAIT, 0);
         self.write8(copy + COPY_TURN, 0);
         (r.d0, r.d1, r.d5, r.d6, r.a0, r.a5) = self.r_016726(r.d1, r.d4, r.d5, r.d6, r.a5);
-        self.t_make_bare_task(&mut r, 0x40, TASK_161C0);
-        self.t_make_task(&mut r, 0x80, 0x40, FLYER);
+        self.t_make_bare_task(r, 0x40, TASK_161C0);
+        self.t_make_task(r, 0x80, 0x40, FLYER);
         self.write8(FLYER_INDEX, r.d6 as u8);
         self.write8(r.a5 + SPRITE_FLAGS, 0);
         self.write16(r.a6 + TASK_X, 0x180);
         self.write16(r.a6 + TASK_Y, 0xFFC0);
         self.write32(SCRIPT, SCRIPT_START);
         self.write8(SCRIPT_WAIT, 1);
-        self.t_make_task(&mut r, 0x80, 0x41, TASK_1613C);
+        self.t_make_task(r, 0x80, 0x41, TASK_1613C);
         self.write32(r.a6 + TASK_ANIM, ANIM_1613C);
         self.write8(r.a5 + SPRITE_FLAGS, 0x40);
         self.write8(r.a6 + TASK_COUNT, 0);
-        self.t_sound(&mut r, 0x1D);
+        self.t_sound(r, 0x1D);
         self.write16(WORD_80C8, 0x10);
         self.write16(WORD_80CC, 0x150);
         self.r_0094b2();
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6)
     }
 
     /// `func_015DDE`, `COPIES`: on turn 1 (`TURNS`' low 2 bits) with
@@ -236,7 +233,7 @@ impl Game {
     pub fn r_015eac(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        (r.d0, r.d1, r.d2, r.d6, r.a6) = self.r_016880(r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a6);
+        self.u_staff_entry(r);
     }
 
     /// `func_015EB4`, `FLYER`: its curve (`func_015ED0`), the script
@@ -245,8 +242,7 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         (r.d0, r.d1, r.d2) = self.r_015ed0(r.d0, r.d1, r.d2, r.a5, r.a6);
-        (r.d0, r.d1, r.d2, r.d3, r.d5, r.d6, r.a0) =
-            self.r_015fae(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.a0, r.a5, r.a6);
+        self.r_015fae(r);
         self.t_reload_task(r);
     }
 
@@ -331,15 +327,14 @@ impl Game {
     /// negative one (left there): `LOOP` (a count, an address: goes
     /// back to the address the count's times, then on), or a command
     /// of `COMMANDS` by its number (each its arguments read from the
-    /// script).  Gives back d0, d1, d2, d3, d5, d6 and a0.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_015fae(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, a0: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32) {
+    /// script).  On the task's registers (callers read d0, d1, d2, d3,
+    /// d5 and d6); a command that ends the script ends only this.
+    pub fn r_015fae(&mut self, r: &mut Regs) {
         let wait = self.read8(SCRIPT_WAIT);
         if wait != 0 {
             self.write8(SCRIPT_WAIT, wait - 1);
-            return (d0, d1, d2, d3, d5, d6, a0);
+            return;
         }
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, a0, a5, a6, ..Regs::default() };
         loop {
             (r.d0, r.a0) = self.r_015f54(r.d0);
             let byte = r.d0 as u8;
@@ -370,12 +365,12 @@ impl Game {
             r.a0 = self.read32(COMMANDS + u32::from(offset));
             (r.x, r.n, r.z, r.v, r.c) = (false, false, false, false, false);
             r.unwound = false;
-            self.call_family_0(r.a0, &mut r);
+            self.call_family_0(r.a0, r);
             if r.unwound {
+                r.unwound = false;
                 break;
             }
         }
-        (r.d0, r.d1, r.d2, r.d3, r.d5, r.d6, r.a0)
     }
 }
 
@@ -386,12 +381,7 @@ impl Game {
 /// (`Game::call_by_address`).  False when no routine here is at `entry`.
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
-        0x015C52 => {
-            (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6) = game.r_015c52(
-                regs.d2, regs.d3, regs.d4, regs.d5, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4,
-                regs.a5,
-            )
-        }
+        0x015C52 => game.r_015c52(regs),
         0x015DDE => game.r_015dde(regs),
         0x015E6E => game.r_015e6e(regs),
         0x015E8E => game.r_015e8e(regs),
@@ -407,14 +397,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         }
         0x015F62 => (regs.d0, regs.a0) = game.r_015f62(regs.d0, regs.d1),
         0x015F80 => (regs.d0, regs.a0) = game.r_015f80(regs.d0, regs.d1),
-        0x015FAE => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d5, regs.d6, regs.a0,
-            ) = game.r_015fae(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.a0, regs.a5,
-                regs.a6,
-            )
-        }
+        0x015FAE => game.r_015fae(regs),
         _ => return false,
     }
     true

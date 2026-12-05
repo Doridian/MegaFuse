@@ -166,18 +166,6 @@ fn distance(value: u8, from: u8) -> u8 {
     }
 }
 
-/// The registers as a family member's (the flags clear).
-#[allow(clippy::too_many_arguments)]
-fn regs_of(d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> Regs {
-    Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() }
-}
-
-/// The registers given back as a tuple: d0-a6.
-#[allow(clippy::type_complexity)]
-fn all_of(r: &Regs) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
-    (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6)
-}
-
 impl Game {
     /// The yield (`func_000522`): the task goes on at `resume` next
     /// time, and the routine returns at once.
@@ -220,7 +208,7 @@ impl Game {
         if self.yc_stopped(r) {
             return;
         }
-        (r.d0, r.d1, r.d6, r.a0, r.a6) = self.r_0179b0(r.d2, r.d3, r.d4, r.d5, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.d1, r.d6) = self.r_0179b0(r.d5);
     }
 
     /// `func_01906E` (a task's routine, after the yield at 0x1906A):
@@ -268,23 +256,18 @@ impl Game {
         let d = distance(self.read8(OBJECT_0_Y_LOW), WAIT_Y);
         r.d0 = low_byte(r.d0, d);
         if d < NEAR {
-            let t = self.r_01910a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
-            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) = t;
+            self.r_01910a(r.d6);
         } else {
             self.write8(SIDE, SIDE_2);
-            let t = self.r_019140(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5);
-            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) = t;
+            r.d6 = self.r_019140(r.d5, r.d6);
         }
         r.unwound = false;
     }
 
     /// `func_01910A` (0x1910A, where the task waits a frame for object
-    /// 0's x): it yields to `func_01910E`.  Gives back the registers.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_01910a(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
-        let mut r = regs_of(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
-        self.yc_yield(&mut r, AT_Y);
-        all_of(&r)
+    /// 0's x): the task `task_index` (d6) yields to `func_01910E`.
+    pub fn r_01910a(&mut self, task_index: u32) {
+        self.r_000522(task_index, AT_Y);
     }
 
     /// `func_01910E` (a task's routine): object 0's x off `WAIT_X` by
@@ -299,8 +282,7 @@ impl Game {
             return;
         }
         self.write8(SIDE, SIDE_8);
-        let t = self.r_019140(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) = t;
+        r.d6 = self.r_019140(r.d5, r.d6);
         r.unwound = false;
     }
 
@@ -309,25 +291,24 @@ impl Game {
     /// (`func_019140`).
     pub fn r_019132(&mut self, regs: &mut Regs) {
         let r = regs;
-        let t = if self.read8(OBJECT_0_X_LOW) == WAIT_X_BACK {
-            self.r_01910a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6)
+        if self.read8(OBJECT_0_X_LOW) == WAIT_X_BACK {
+            self.r_01910a(r.d6);
         } else {
             self.write8(SIDE, SIDE_4);
-            self.r_019140(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5)
-        };
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) = t;
+            r.d6 = self.r_019140(r.d5, r.d6);
+        }
         r.unwound = false;
     }
 
     /// `func_019140` (0x19140, where the task's wait goes on): after it
-    /// (`func_01793A`), `func_019200`.  Gives back the registers.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_019140(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
-        let mut r = regs_of(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, 0);
-        if self.yc_waiting(&mut r) {
-            return all_of(&r);
+    /// (`func_01793A`), `func_019200`; `sprite_index` and `task_index`
+    /// (d5, d6) the running ones.  Gives back d6.
+    pub fn r_019140(&mut self, sprite_index: u32, task_index: u32) -> u32 {
+        let (d6, _, waiting) = self.r_01793a(task_index);
+        if waiting {
+            return d6;
         }
-        self.r_019200(d0, d1, d2, d3, d4, d5, r.d6, d7, a0, a1, a2, a3, a4, a5)
+        self.r_019200(sprite_index, d6)
     }
 
     /// `func_0191BA` (a task's routine, `func_018860`'s): the screen
@@ -336,8 +317,7 @@ impl Game {
     /// `CELL_Y`) and a frame on (`func_0191F6`).
     pub fn r_0191ba(&mut self, regs: &mut Regs) {
         let r = regs;
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
-            self.r_018d22(r.d0, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        self.r_018d22(r);
         r.unwound = false;
         if self.restarted.is_some() {
             return;
@@ -375,19 +355,17 @@ impl Game {
             return;
         }
         (r.d0, r.a0) = self.r_01914a(r.d4, r.d5, r.d6, r.a0);
-        let t = self.r_019200(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) = t;
+        r.d6 = self.r_019200(r.d5, r.d6);
         r.unwound = false;
     }
 
     /// `func_019200` (0x19200): the task `EXIT_TASK` (`func_0003E8`) and
-    /// a frame on (`func_019214`).  Gives back the registers.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_019200(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
-        let mut r = regs_of(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, 0);
-        (r.d6, r.a6) = self.r_0003e8(d4, d5, d6, EXIT_PRIORITY, EXIT_TASK).unwrap_or_else(|left| left);
-        self.yc_yield(&mut r, AFTER_EXIT_TASK);
-        all_of(&r)
+    /// a frame on (`func_019214`); `sprite_index` and `task_index` (d5,
+    /// d6) the running ones.  Gives back d6 (the new task's).
+    pub fn r_019200(&mut self, sprite_index: u32, task_index: u32) -> u32 {
+        let (d6, _) = self.r_0003e8(0, sprite_index, task_index, EXIT_PRIORITY, EXIT_TASK).unwrap_or_else(|left| left);
+        self.r_000522(d6, AFTER_EXIT_TASK);
+        d6
     }
 
     /// `func_019214` (a task's routine): while `SIDE` is set, nothing
@@ -527,8 +505,7 @@ impl Game {
         if self.yc_waiting(r) {
             return;
         }
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5) =
-            self.r_018cb0(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        self.r_018cb0(r);
         if self.restarted.is_some() {
             return;
         }
@@ -602,34 +579,13 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x01908A => game.r_01908a(regs),
         0x0190C2 => game.r_0190c2(regs),
         0x0190EA => game.r_0190ea(regs),
-        0x01910A => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            ) = game.r_01910a(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            )
-        }
+        0x01910A => game.r_01910a(regs.d6),
         0x01910E => game.r_01910e(regs),
         0x019132 => game.r_019132(regs),
-        0x019140 => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            ) = game.r_019140(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5,
-            )
-        }
+        0x019140 => regs.d6 = game.r_019140(regs.d5, regs.d6),
         0x0191BA => game.r_0191ba(regs),
         0x0191F6 => game.r_0191f6(regs),
-        0x019200 => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            ) = game.r_019200(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5,
-            )
-        }
+        0x019200 => regs.d6 = game.r_019200(regs.d5, regs.d6),
         0x019214 => game.r_019214(regs),
         0x01922E => game.r_01922e(regs),
         0x019262 => game.r_019262(regs),

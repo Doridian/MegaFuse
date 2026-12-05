@@ -158,7 +158,8 @@ impl Game {
 
     /// `func_01052E` on all the registers.
     fn p_clear(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.d6, r.a0, r.a6) = self.r_01052e(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        let c = self.r_01052e(r.d5);
+        (r.d0, r.d1, r.d6, r.a0, r.a6) = (c.d0, c.d1, c.task_index, c.a0, c.task);
     }
 
     /// `func_008664` with the scroll's first words `h` and `v`.
@@ -220,8 +221,7 @@ impl Game {
     /// yields): `func_010846`, the task's routine `func_01111E` again.
     fn p_back_to_menu(&mut self, r: &mut Regs) {
         r.unwound = false;
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
-            self.r_010846(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        self.r_010846(r);
         if self.restarted.is_some() {
             return;
         }
@@ -259,27 +259,32 @@ impl Game {
         self.write16(TILE_2, 0xA0B2);
         self.write8(AT_LOW, 0x4C);
         (r.d0, r.d1, r.a0, r.a6) = self.r_0113a2(r.d0, r.d1, r.a0, r.a6);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) = self.r_01141c(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a5, r.a6);
+        self.r_01141c(r);
         if self.restarted.is_some() {
             return;
         }
         r.d0 = low_byte(r.d0, SOUND_5);
         self.r_0034b6(r.d0);
-        (r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a1, r.a4, r.a5, r.a6) = self.r_011360(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        self.p_row_shown(r);
     }
 
     /// `func_011360`: direction 2, the scroll at (0xFE04, 0), the
-    /// objects in their row (`func_011B62`), then `func_00A506`.
-    /// Gives back d0, d1, d2, d4, d5, d6, a0, a1, a4, a5 and a6.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_011360(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
+    /// objects in their row (`func_011B62`, from d0, d2, d4,
+    /// `sprite_index`, d6 and `sprite`), then `func_00A506` (4): d0 and
+    /// a1 its.
+    pub fn r_011360(&mut self, d0: u32, d2: u32, d4: u32, sprite_index: u32, d6: u32, sprite: u32) -> (super::p_marks::Row, u32, u32) {
         self.write8(DIRECTION, 2);
-        self.p_scroll(&r, 0xFE04, 0);
-        (r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6) =
-            self.r_011b62(r.d0, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a5, r.a6);
-        self.p_show(&mut r);
-        (r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a1, r.a4, r.a5, r.a6)
+        self.p_scroll(&Regs { d0, ..Regs::default() }, 0xFE04, 0);
+        let row = self.r_011b62(d0, d2, d4, sprite_index, d6, sprite);
+        let (d0, a1) = self.r_00a506(4, row.d6);
+        (row, d0, a1)
+    }
+
+    /// `func_011360` on the registers.
+    pub(crate) fn p_row_shown(&mut self, r: &mut Regs) {
+        let (row, d0, a1) = self.r_011360(r.d0, r.d2, r.d4, r.d5, r.d6, r.a5);
+        row.put(r);
+        (r.d0, r.a1) = (d0, a1);
     }
 
     /// `func_0113A2`: a block (2 x 1, `func_0101C0`) at `AT_LOW`'s
@@ -322,31 +327,18 @@ impl Game {
     /// `func_01141C`: the list at `OBJECT_LIST` made from
     /// `OBJECT_LIST_FROM`, then for each object its first byte
     /// `SIDE_GRAPHICS` + the object's side and its word by the
-    /// object's index, and loaded (`func_0094D8`).  Gives back the
-    /// registers.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_01141c(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a2: u32, a3: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
+    /// object's index, and loaded (`func_0094D8`).  On the registers
+    /// (the loader's commands take them and leave them).
+    pub fn r_01141c(&mut self, r: &mut Regs) {
         for i in 0..OBJECT_LIST_BYTES {
             let b = self.read8(OBJECT_LIST_FROM + i);
             self.write8(OBJECT_LIST + i, b);
         }
-        let mut r = Regs {
-            d0: 0xFFFF,
-            d1,
-            d2,
-            d3,
-            d4: low_word(d4, 0),
-            d5,
-            d6,
-            d7,
-            a0: OBJECT_LIST_FROM + OBJECT_LIST_BYTES,
-            a1: OBJECT_LIST + OBJECT_LIST_BYTES,
-            a2,
-            a3,
-            a5,
-            a6,
-            ..Regs::default()
-        };
+        // the copy's count and addresses
+        r.d0 = 0xFFFF;
+        r.a0 = OBJECT_LIST_FROM + OBJECT_LIST_BYTES;
+        r.a1 = OBJECT_LIST + OBJECT_LIST_BYTES;
+        r.d4 = low_word(r.d4, 0);
         loop {
             (_, r.a4) = self.r_001cfa(r.d4);
             let index = (r.d4 as u8).wrapping_mul(2) as i8;
@@ -356,7 +348,7 @@ impl Game {
             let first = SIDE_GRAPHICS + side;
             r.d0 = low_byte(low_word(r.d0, index as u16), first);
             self.write8(OBJECT_LIST, first);
-            if self.p_load(&mut r, OBJECT_LIST) {
+            if self.p_load(r, OBJECT_LIST) {
                 break;
             }
             let index = (r.d4 as u8).wrapping_add(1);
@@ -365,7 +357,6 @@ impl Game {
                 break;
             }
         }
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6)
     }
 
     /// `func_01147C`, screen 5's task: when its count runs out or a
@@ -439,8 +430,7 @@ impl Game {
         self.write8(WALK, 0);
         let number = self.read8(OBJECTS).wrapping_add(4);
         r.d0 = self.r_011a72(low_byte(r.d0, number));
-        (r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6) =
-            self.r_011b62(r.d0, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a5, r.a6);
+        self.p_row_up(r);
         self.p_show(r);
     }
 
@@ -462,14 +452,15 @@ impl Game {
                 return;
             }
         }
-        (r.d0, r.d1, r.a1) = self.r_0115c2(r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5, r.a6);
+        (r.d0, r.d1, r.a1) = self.r_0115c2(r.d5, r.d6, r.a6);
     }
 
-    /// `func_0115C2`: on to screen 5 (`p_leave`).  Gives back d0, d1
-    /// and a1.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_0115c2(&mut self, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32) {
-        let mut r = Regs { d2, d3, d4, d5, d6, d7, a2, a3, a4, a5, a6, ..Regs::default() };
+    /// `func_0115C2`: the task `task` (a6) on to screen 5 (`p_leave`);
+    /// `sprite` and `task_index` are d5 and d6, by which the fade's
+    /// task is made.  Gives back d0 (the fade's task's index), d1
+    /// (0x20) and a1.
+    pub fn r_0115c2(&mut self, sprite: u32, task_index: u32, task: u32) -> (u32, u32, u32) {
+        let mut r = Regs { d5: sprite, d6: task_index, a6: task, ..Regs::default() };
         self.p_leave(&mut r, SCREEN_5);
         (r.d0, r.d1, r.a1)
     }
@@ -578,7 +569,7 @@ impl Game {
         self.write32(CLEARED_80E6, 0);
         let mut copy = *r;
         self.r_008664(&mut copy);
-        (r.d0, r.d1, r.d2, r.d4, r.d5, r.a0, r.a4, r.a5) = self.r_011bc0(r.d0, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a5, r.a6);
+        self.p_still_up(r);
         if self.p_load(r, LIST_8) {
             return;
         }
@@ -631,28 +622,16 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x01127E => game.r_01127e(regs),
         0x0112E0 => game.r_0112e0(regs.d0, regs.d5, regs.d6, regs.a5, regs.a6),
         0x011312 => game.r_011312(regs),
-        0x011360 => {
-            (regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a1, regs.a4, regs.a5, regs.a6) = game.r_011360(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6)
-        }
+        0x011360 => game.p_row_shown(regs),
         0x0113A2 => {
             (regs.d0, regs.d1, regs.a0, regs.a6) = game.r_0113a2(regs.d0, regs.d1, regs.a0, regs.a6)
         }
-        0x01141C => {
-            (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6) = game.r_01141c(
-                regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a2, regs.a3,
-                regs.a5, regs.a6,
-            )
-        }
+        0x01141C => game.r_01141c(regs),
         0x01147C => game.r_01147c(regs),
         0x0114C0 => game.r_0114c0(regs),
         0x01151A => game.r_01151a(regs),
         0x01159A => game.r_01159a(regs),
-        0x0115C2 => {
-            (regs.d0, regs.d1, regs.a1) = game.r_0115c2(
-                regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a2, regs.a3, regs.a4,
-                regs.a5, regs.a6,
-            )
-        }
+        0x0115C2 => (regs.d0, regs.d1, regs.a1) = game.r_0115c2(regs.d5, regs.d6, regs.a6),
         0x0116E4 => {
             (regs.d0, regs.d1, regs.d3, regs.d4, regs.a0) =
                 game.r_0116e4(regs.d0, regs.d1, regs.d3, regs.d4, regs.a0, regs.a6)

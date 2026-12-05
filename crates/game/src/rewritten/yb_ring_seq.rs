@@ -106,8 +106,7 @@ impl Game {
     /// `func_01859A` with the registers: the planes' scroll by the
     /// running task's angle.
     fn yb_scroll(&mut self, r: &mut Regs) {
-        (r.d0, r.d1) =
-            self.r_01859a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        (r.d0, r.d1) = self.r_01859a(r.d0, r.d1, r.d3, r.a6);
     }
 
     /// `func_018008` (`func_017FF6` after its yield): the scroll
@@ -195,8 +194,7 @@ impl Game {
         let r = regs;
         r.unwound = false;
         self.write8(ACTIVE, 1);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
-            self.r_018772(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        self.r_018772(r);
         if self.restarted.is_some() {
             return;
         }

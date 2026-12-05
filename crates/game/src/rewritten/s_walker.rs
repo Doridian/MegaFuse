@@ -153,6 +153,19 @@ fn low_word(reg: u32, w: u16) -> u32 {
     (reg & 0xFFFF_0000) | u32::from(w)
 }
 
+/// What `func_014188` leaves: d0 and d1, the running object (d4's low
+/// byte, a4), the sprite record's index (d5) and the last task's index
+/// and record (d6, a6).
+pub struct Made {
+    pub d0: u32,
+    pub d1: u32,
+    pub object_index: u8,
+    pub object: u32,
+    pub sprite_index: u32,
+    pub task_index: u32,
+    pub task: u32,
+}
+
 impl Game {
     /// `func_001336` on the family's registers: the animation a frame
     /// on (C: it ended).
@@ -312,7 +325,7 @@ impl Game {
             let step = self.read8(r.a4 + OBJ_ANIM_STEP);
             r.d0 = low_byte(r.d0, step);
             if (MAKE_FROM..MAKE_TO).contains(&step) {
-                (r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a6) = self.r_014188(r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a5);
+                self.s_014188(r);
                 r.d0 = low_byte(r.d0, MAKE_SOUND);
                 self.r_0034b6(r.d0);
             }
@@ -320,27 +333,33 @@ impl Game {
         self.s_copy_leader(r);
     }
 
+    /// `func_014188` on the object's registers.
+    fn s_014188(&mut self, r: &mut Regs) {
+        let made = self.r_014188(r.d0, r.d1, r.d5, r.d6, r.a5);
+        (r.d0, r.d1, r.d5, r.d6, r.a6) = (made.d0, made.d1, made.sprite_index, made.task_index, made.task);
+        (r.d4, r.a4) = (low_byte(r.d4, made.object_index), made.object);
+        r.a0 = FRAMES;
+    }
+
     /// `func_014188`: two tasks of `func_0142B2` made (`func_001222`,
     /// from the count `MADE` that the first table gives by the
     /// animation's step `d0` / 2, to the next even count), each with
     /// its frame, velocity and angle from the tables by the count, at
     /// the position of object 7 moved by object 1 by the velocity
-    /// (`func_0019C0`, `func_0019DA`), its y in the low byte
+    /// (`func_0019C0`, `func_0019DA`, d1 theirs), its y in the low byte
     /// `BYTE_A61C`, moved by the y step, its velocity at `MADE_SPEED`
     /// by the angle (`func_00410C`).  The running object and sprite
-    /// record are put back.  Gives back d0, d1, d2, d4, d5, d6, a0
-    /// (`FRAMES`), a4 and a6.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_014188(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32) {
-        let (mut d0, mut d1, mut d2, mut d4, mut d5, mut d6) = (d0, d1, d2, d4, d5, d6);
-        let mut a4;
-        let mut a5 = a5;
-        let mut a6;
-        d0 = low_byte(d0, (d0 as u8) >> 1);
-        d0 = low_word(d0, d0 as u8 as i8 as u16);
+    /// record's index are put back.  `sprite_index`, `task_index` and
+    /// `sprite` are d5, d6 and a5 (the task's sprite record is left in
+    /// a5).
+    pub fn r_014188(&mut self, d0: u32, d1: u32, sprite_index: u32, task_index: u32, sprite: u32) -> Made {
+        let d0 = low_byte(d0, (d0 as u8) >> 1);
+        let mut d0 = low_word(d0, d0 as u8 as i8 as u16);
         let v = self.read8(MADE_FIRST.wrapping_add(d0 as u16 as i16 as u32));
         self.write8(MADE, v);
         self.write16(SPEED, MADE_SPEED);
+        let (mut d1, mut d5, mut d6, mut a5) = (d1, sprite_index, task_index, sprite);
+        let mut a6;
         loop {
             (d5, d6, a5, a6) = self.r_001222(d5, d6, a5, MADE_DEPTH, MADE_PRIORITY, ROUTINE_142B2).unwrap_or_else(|left| left);
             self.write8(a5 + SPRITE_FLAGS, MADE_FLAGS);
@@ -364,11 +383,9 @@ impl Game {
             self.write8(a6 + TASK_FRAME, frame);
             self.write8(VELOCITY_X_FRACTION, 0);
             self.write8(VELOCITY_Y_FRACTION, 0);
-            d4 = low_byte(d4, OBJECT_7);
-            (d4, a4) = self.r_001cfa(d4);
+            let (_, a4) = self.r_001cfa(u32::from(OBJECT_7));
             self.r_001542(a4);
-            d4 = low_byte(d4, OBJECT_1);
-            (d4, a4) = self.r_001cfa(d4);
+            let (_, a4) = self.r_001cfa(u32::from(OBJECT_1));
             self.r_001300(a4);
             (d0, d1) = self.r_0019c0(d0, d1, a4);
             (_, d1) = self.r_0019da(d0, d1, a4);
@@ -386,7 +403,7 @@ impl Game {
             let sprite_y = self.read16(a5 + SPRITE_Y);
             self.write16(a5 + SPRITE_Y, sprite_y.wrapping_add(step));
             d0 = low_byte(d0, self.read8(MADE_ANGLE));
-            (d0, d1, d2) = self.r_00410c(d0, d1, d2);
+            (d0, d1, _) = self.r_00410c(d0, d1, 0);
             let v = self.read8(VELOCITY_X_FRACTION);
             self.write8(a6 + TASK_VELOCITY_X_FRACTION, v);
             let v = self.read8(VELOCITY_X);
@@ -402,10 +419,15 @@ impl Game {
                 break;
             }
         }
-        d4 = low_byte(d4, self.read8(RUNNING));
-        a4 = self.read32(RUNNING_ADDR);
-        d5 = low_byte(d5, self.read8(SLOT_INDEX));
-        (d0, d1, d2, d4, d5, d6, FRAMES, a4, a6)
+        Made {
+            d0,
+            d1,
+            object_index: self.read8(RUNNING),
+            object: self.read32(RUNNING_ADDR),
+            sprite_index: low_byte(d5, self.read8(SLOT_INDEX)),
+            task_index: d6,
+            task: a6,
+        }
     }
 
     /// `func_0142B2`, the routine of `func_014188`'s tasks: at count 0
@@ -503,11 +525,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x0140FC => game.r_0140fc(regs),
         0x01412A => game.r_01412a(regs),
         0x014142 => game.r_014142(regs),
-        0x014188 => {
-            (regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a6) = game.r_014188(
-                regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a5,
-            )
-        }
+        0x014188 => game.s_014188(regs),
         0x0142B2 => game.r_0142b2(regs),
         0x01479A => (regs.d0, regs.d5, regs.a5) = game.r_01479a(regs.d0, regs.d5),
         _ => return false,

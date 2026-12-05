@@ -96,13 +96,25 @@ fn low_byte(reg: u32, b: u8) -> u32 {
     (reg & 0xFFFF_FF00) | u32::from(b)
 }
 
+/// What `func_0132E8` leaves: d0, the running task and its sprite
+/// record (d5, d6, a5, a6), and, when a task was left, the routine's
+/// sprite record (d4's low byte and a4).
+pub struct Trail {
+    pub d0: u32,
+    pub sprite_index: u32,
+    pub task_index: u32,
+    pub sprite: u32,
+    pub task: u32,
+    pub left: Option<(u8, u32)>,
+}
+
 impl Game {
     /// `func_01305E`, a thrown task's routine: `func_0132E8`, then it
     /// goes on as a thrown task (`loc_005C32`).
     pub fn r_01305e(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        (r.d0, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6) = self.r_0132e8(r.d0, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6);
+        self.rr_0132e8(r);
         self.r_005c32(r);
     }
 
@@ -172,7 +184,7 @@ impl Game {
             step == 8
         };
         if !at_8 {
-            (r.d0, r.d1, r.d2, r.d6, r.a0, r.a6) = self.r_012da0(r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6);
+            self.q_012da0(r);
             return;
         }
         let state = self.read8(ORBIT_STATE).wrapping_add(1);
@@ -370,58 +382,67 @@ impl Game {
         self.r_001620(r.d0);
         (r.d0, r.d1) = self.r_001a88(r.d0, r.d1, r.a6);
         (r.d0, r.d1) = self.r_001aa2(r.d0, r.d1, r.a6);
-        (r.d0, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6) = self.r_0132e8(r.d0, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6);
+        self.rr_0132e8(r);
         r.d0 = self.r_001b7e(r.a5, r.a6);
         r.d0 = self.r_001b5c(r.d0, r.a5);
+    }
+
+    /// `func_0132E8` on the task's registers.
+    fn rr_0132e8(&mut self, r: &mut Regs) {
+        let trail = self.r_0132e8(r.d0, r.d5, r.d6, r.a5, r.a6);
+        (r.d0, r.d5, r.d6, r.a5, r.a6) = (trail.d0, trail.sprite_index, trail.task_index, trail.sprite, trail.task);
+        if let Some((index, record)) = trail.left {
+            (r.d4, r.a4) = (low_byte(r.d4, index), record);
+        }
     }
 
     /// `func_0132E8`: every 4th frame a task of `func_01337A` (depth
     /// 0x80, priority 0xC2, count 8) is left where the running task is,
     /// with its offset and the sprite of the routine's record (its
     /// index, frame, and flags with bit 6 set), its sprite placed.
-    /// The running task and its sprite record are taken back (d6, a6,
-    /// d5, a5) and made the routine's.  Gives back d0, d4, d5, d6, a4
-    /// (the routine's sprite record, if a task was made), a5 and a6.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_0132e8(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32) {
+    /// The running task and its sprite record are taken back and made
+    /// the routine's.  `sprite_index`, `task_index`, `sprite` and
+    /// `task` are d5, d6, a5 and a6.
+    pub fn r_0132e8(&mut self, d0: u32, sprite_index: u32, task_index: u32, sprite: u32, task: u32) -> Trail {
         let turn = self.read8(FRAME) & 3;
         let mut d0 = low_byte(d0, turn);
         if turn != 0 {
-            return (d0, d4, d5, d6, a4, a5, a6);
+            return Trail { d0, sprite_index, task_index, sprite, task, left: None };
         }
-        let (mut d4, mut a4) = (d4, a4);
-        let offset = self.read8(a6 + TASK_OFFSET);
+        let offset = self.read8(task + TASK_OFFSET);
         self.write8(KEPT_OFFSET, offset);
-        self.r_00153a(a6);
-        let made = self.r_001222(d5, d6, a5, 0x80, 0xC2, ROUTINE_01337A);
+        self.r_00153a(task);
+        let made = self.r_001222(sprite_index, task_index, sprite, 0x80, 0xC2, ROUTINE_01337A);
         let (d5, d6, a5, a6) = made.unwrap_or_else(|left| left);
+        let mut left = None;
         if made.is_ok() {
             self.r_00152a(a6);
             self.write8(a6 + TASK_COUNT, 8);
             let offset = self.read8(KEPT_OFFSET);
             self.write8(a6 + TASK_OFFSET, offset);
-            d4 = low_byte(d4, self.read8(SLOT_INDEX));
-            a4 = self.read32(SLOT_ADDR);
-            let index = self.read8(a4 + SPRITE_3);
-            self.write8(a5 + SPRITE_3, index);
-            let frame = self.read8(a4 + SPRITE_FRAME);
+            let index = self.read8(SLOT_INDEX);
+            let record = self.read32(SLOT_ADDR);
+            let number = self.read8(record + SPRITE_3);
+            self.write8(a5 + SPRITE_3, number);
+            let frame = self.read8(record + SPRITE_FRAME);
             self.write8(a5 + SPRITE_FRAME, frame);
-            let flags = self.read8(a4 + SPRITE_FLAGS) | 0x40;
+            let flags = self.read8(record + SPRITE_FLAGS) | 0x40;
             self.write8(a5 + SPRITE_FLAGS, flags);
             let new = self.read8(NEW_TASK);
-            let (_, a6) = self.r_0005f8(low_byte(d6, new));
-            d0 = self.r_001b94(a5, a6);
+            let (_, new_task) = self.r_0005f8(low_byte(d6, new));
+            d0 = self.r_001b94(a5, new_task);
             self.write8(SLOT_INDEX, d5 as u8);
             self.write32(SLOT_ADDR, a5);
-            d0 = self.r_001b74(d0, a5, a6);
+            d0 = self.r_001b74(d0, a5, new_task);
+            left = Some((index, record));
         }
         let current = self.read8(CURRENT_TASK);
-        let (d6, a6) = self.r_0005f8(low_byte(d6, current));
-        let index = self.read8(a6 + TASK_SPRITE);
-        let (d5, a5) = self.r_000b5a(low_byte(d5, index));
-        self.write8(SLOT_INDEX, d5 as u8);
-        self.write32(SLOT_ADDR, a5);
-        (d0, d4, d5, d6, a4, a5, a6)
+        let (task_index, task) = self.r_0005f8(low_byte(d6, current));
+        let index = self.read8(task + TASK_SPRITE);
+        let (sprite_index, sprite) = self.r_000b5a(low_byte(d5, index));
+        self.write8(SLOT_INDEX, sprite_index as u8);
+        self.write32(SLOT_ADDR, sprite);
+        Trail { d0, sprite_index, task_index, sprite, task, left }
     }
 
     /// `func_01337A`, a trail task's routine: its sprite's depth
@@ -459,9 +480,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x01319E => game.r_01319e(regs),
         0x0131B4 => (regs.d0, regs.a0) = game.r_0131b4(regs.d6, regs.a5, regs.a6),
         0x01323E => game.r_01323e(regs),
-        0x0132E8 => {
-            (regs.d0, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6) = game.r_0132e8(regs.d0, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6)
-        }
+        0x0132E8 => game.rr_0132e8(regs),
         0x01337A => game.r_01337a(regs),
         _ => return false,
     }

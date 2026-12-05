@@ -78,17 +78,6 @@ const ON_SOUND: u8 = 0x21;
 const BACK_SOUND: u8 = 0x22;
 const STEP_SOUND: u8 = 0x24;
 
-type Out = (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32);
-
-fn set_out(r: &mut Regs, o: Out) {
-    (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) = o;
-}
-
-#[allow(clippy::type_complexity)]
-fn set_regs(r: &mut Regs, o: (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32)) {
-    (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) = o;
-}
-
 fn low_byte(reg: u32, b: u8) -> u32 {
     (reg & 0xFFFF_FF00) | u32::from(b)
 }
@@ -110,9 +99,7 @@ impl Game {
     /// page drawn (`func_011A9C`).
     fn wb_slide(&mut self, r: &mut Regs, direction: u8, frames: u8) {
         self.write8(r.a6 + TASK_COUNT, frames);
-        r.d0 = low_byte(r.d0, direction);
-        let o = self.r_011a9c(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
-        set_out(r, o);
+        self.r_011a9c(direction, r);
     }
 
     /// `func_010A7E`, a task's routine (page 0's after its wait): a
@@ -122,46 +109,36 @@ impl Game {
         self.wb_count(CHANGING, 0xFF);
         self.write32(regs.a6 + TASK_NEXT, PAGE_1_TASK);
         self.wb_count(BYTE_AD40, 1);
-        let r = &mut *regs;
-        let o = self.r_010a9a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
-        set_out(r, o);
-        r.unwound = false;
+        self.r_010a9a(regs);
+        regs.unwound = false;
     }
 
     /// `func_010A92`: the on sound, then the next page (`func_010A9A`).
-    /// Gives back every register.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_010a92(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> Out {
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
-        self.wb_sound(&mut r, ON_SOUND);
-        self.r_010a9a(r.d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6)
+    /// On the registers (the page drawn takes and leaves them).
+    pub fn r_010a92(&mut self, r: &mut Regs) {
+        self.wb_sound(r, ON_SOUND);
+        self.r_010a9a(r);
     }
 
     /// `func_010A9A`: the next page: `BANK` and `PAGE` counted, the
-    /// task a6 sliding the plane right a page, the page drawn.  Gives
-    /// back every register.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_010a9a(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> Out {
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
+    /// task a6 sliding the plane right a page, the page drawn.  On the
+    /// registers.
+    pub fn r_010a9a(&mut self, r: &mut Regs) {
         self.wb_count(BANK, 1);
         self.wb_count(PAGE, 1);
         self.write16(STEP_X, PAGE_WIDTH);
-        self.wb_slide(&mut r, RIGHT, ACROSS_FRAMES);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6)
+        self.wb_slide(r, RIGHT, ACROSS_FRAMES);
     }
 
     /// `func_010C04`: the page before: the back sound, `BANK` and
     /// `PAGE` counted down, the task a6 sliding the plane left a page,
-    /// the page drawn.  Gives back every register.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_010c04(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> Out {
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
-        self.wb_sound(&mut r, BACK_SOUND);
+    /// the page drawn.  On the registers.
+    pub fn r_010c04(&mut self, r: &mut Regs) {
+        self.wb_sound(r, BACK_SOUND);
         self.wb_count(BANK, 0xFF);
         self.wb_count(PAGE, 0xFF);
         self.write16(STEP_X, PAGE_WIDTH.wrapping_neg());
-        self.wb_slide(&mut r, LEFT, ACROSS_FRAMES);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6)
+        self.wb_slide(r, LEFT, ACROSS_FRAMES);
     }
 
     /// `func_010C54`, a task's routine (page 1's after its wait): a
@@ -173,8 +150,7 @@ impl Game {
         self.write32(regs.a6 + TASK_NEXT, PAGE_2_TASK);
         let r = &mut *regs;
         r.unwound = false;
-        let o = self.r_010a9a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
-        set_out(r, o);
+        self.r_010a9a(r);
         if self.restarted.is_some() {
             return;
         }
@@ -184,17 +160,14 @@ impl Game {
     /// `loc_01109A` (in `func_010CC6`): down to the choices: the on
     /// sound, the task a6 to go on with `func_01111E`, `BANK` and
     /// `PAGE` counted, the plane sliding up its rows (the choices are
-    /// below), the page drawn.  Gives back every register.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_01109a(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> Out {
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
-        self.wb_sound(&mut r, ON_SOUND);
-        self.write32(a6 + TASK_NEXT, CHOICES_TASK);
+    /// below), the page drawn.  On the registers.
+    pub fn r_01109a(&mut self, r: &mut Regs) {
+        self.wb_sound(r, ON_SOUND);
+        self.write32(r.a6 + TASK_NEXT, CHOICES_TASK);
         self.wb_count(BANK, 1);
         self.wb_count(PAGE, 1);
         self.write16(STEP_Y, CHOICES_HEIGHT.wrapping_neg());
-        self.wb_slide(&mut r, UP, DOWN_FRAMES);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6)
+        self.wb_slide(r, UP, DOWN_FRAMES);
     }
 
     /// `func_01111E`, a task's routine (after the slide to the
@@ -212,8 +185,7 @@ impl Game {
             return;
         }
         r.d0 = self.r_0105b0(r.d0);
-        let o = self.r_010846(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
-        set_regs(r, o);
+        self.r_010846(r);
         if self.restarted.is_some() {
             return;
         }
@@ -250,8 +222,7 @@ impl Game {
         }
         if input & BACK != 0 {
             r.d0 = self.r_0105b0(r.d0);
-            let o = self.r_0108ae(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
-            set_regs(r, o);
+            self.r_0108ae(r);
             if self.restarted.is_some() {
                 return;
             }
@@ -288,8 +259,7 @@ impl Game {
         r.d0 = self.r_0105b0(r.d0);
         let down = pads & STEP_DOWN != 0;
         r.d0 = if down { self.r_0112aa(r.d0) } else { self.r_011294(r.d0) };
-        let o = self.r_0108ae(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
-        set_regs(r, o);
+        self.r_0108ae(r);
         if self.restarted.is_some() {
             return;
         }
@@ -318,43 +288,11 @@ impl Game {
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
         0x010A7E => game.r_010a7e(regs),
-        0x010A92 => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            ) = game.r_010a92(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            )
-        }
-        0x010A9A => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            ) = game.r_010a9a(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            )
-        }
-        0x010C04 => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            ) = game.r_010c04(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            )
-        }
+        0x010A92 => game.r_010a92(regs),
+        0x010A9A => game.r_010a9a(regs),
+        0x010C04 => game.r_010c04(regs),
         0x010C54 => game.r_010c54(regs),
-        0x01109A => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            ) = game.r_01109a(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            )
-        }
+        0x01109A => game.r_01109a(regs),
         0x01111E => game.r_01111e(regs),
         0x011150 => game.r_011150(regs),
         _ => return false,

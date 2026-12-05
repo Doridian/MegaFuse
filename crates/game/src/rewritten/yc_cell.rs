@@ -75,24 +75,12 @@ impl Game {
         (r.d0, r.d1) = self.r_001aa2(r.d0, r.d1, r.a6);
         r.d0 = self.r_019fb6(r.d0, r.d5, r.a6);
         if self.read8(OBJECT_6_STATE) == GONE {
-            self.yc_end(r);
+            self.r_019f90(r.d6);
             return;
         }
         r.d5 = low_byte(r.d5, self.read8(SLOT_INDEX));
         r.a5 = self.read32(SLOT_ADDR);
         r.d0 = self.r_001b7e(r.a5, r.a6);
-    }
-
-    /// The end (0x19F90) for the registers in `r`.
-    fn yc_end(&mut self, r: &mut Regs) {
-        let t = self.r_019f90(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
-        (r.d0, r.d6) = t;
-    }
-
-    /// The way to the target (0x19F2A) for the registers in `r`.
-    fn yc_to_target(&mut self, r: &mut Regs) {
-        let t = self.r_019f2a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
-        (r.d0, r.d1, r.d5, r.d6, r.a5) = t;
     }
 
     /// `func_019E46` (a task's routine): away from its cell's place, a
@@ -128,13 +116,13 @@ impl Game {
         let cell = self.read8(r.a0);
         r.d0 = low_byte(r.d0, cell);
         if cell != CELL_1 {
-            self.yc_to_target(r);
+            self.r_019f2a(r.d6);
             return;
         }
         let taken;
         (r.d6, r.a6, taken) = self.r_005a76(r.d6, r.a6);
         if !taken {
-            self.yc_to_target(r);
+            self.r_019f2a(r.d6);
             return;
         }
         let (d5, a5) = (r.d5, r.a5);
@@ -163,23 +151,21 @@ impl Game {
         let r = regs;
         r.unwound = false;
         if self.read8(OBJECT_6_STATE) == GONE {
-            self.yc_end(r);
+            self.r_019f90(r.d6);
             return;
         }
         r.d5 = low_byte(r.d5, self.read8(SLOT_INDEX));
         let ended;
         (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, ended) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
         if ended {
-            self.yc_to_target(r);
+            self.r_019f2a(r.d6);
         }
     }
 
     /// `func_019F2A` (0x19F2A): a frame on, to go to the target
-    /// (`func_019F2E`).  Gives back d0, d1, d5, d6 and a5.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_019f2a(&mut self, d0: u32, d1: u32, _d2: u32, _d3: u32, _d4: u32, d5: u32, d6: u32, _d7: u32, _a0: u32, _a1: u32, _a2: u32, _a3: u32, _a4: u32, a5: u32, _a6: u32) -> (u32, u32, u32, u32, u32) {
-        self.r_000522(d6, TO_TARGET);
-        (d0, d1, d5, d6, a5)
+    /// (`func_019F2E`), for the task `task_index` (d6).
+    pub fn r_019f2a(&mut self, task_index: u32) {
+        self.r_000522(task_index, TO_TARGET);
     }
 
     /// `func_019F2E` (a task's routine): at the target (its low bytes),
@@ -194,7 +180,7 @@ impl Game {
             r.d0 = low_byte(r.d0, y_low);
             let target = self.read8(TARGET_Y_LOW);
             if y_low == target {
-                self.yc_end(r);
+                self.r_019f90(r.d6);
                 return;
             }
         }
@@ -204,12 +190,10 @@ impl Game {
     }
 
     /// `func_019F90` (0x19F90): `OBJECT_6_STATE` set to `GONE` and a
-    /// frame on (`func_019F9A`).  Gives back d0 and d6.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_019f90(&mut self, d0: u32, _d1: u32, _d2: u32, _d3: u32, _d4: u32, _d5: u32, d6: u32, _d7: u32, _a0: u32, _a1: u32, _a2: u32, _a3: u32, _a4: u32, _a5: u32, _a6: u32) -> (u32, u32) {
+    /// frame on (`func_019F9A`), for the task `task_index` (d6).
+    pub fn r_019f90(&mut self, task_index: u32) {
         self.write8(OBJECT_6_STATE, GONE);
-        self.r_000522(d6, ENDING);
-        (d0, d6)
+        self.r_000522(task_index, ENDING);
     }
 
     /// `func_019F9A` (a task's routine): its second sprite freed
@@ -237,19 +221,9 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
     match entry {
         0x019E46 => game.r_019e46(regs),
         0x019F0E => game.r_019f0e(regs),
-        0x019F2A => {
-            (regs.d0, regs.d1, regs.d5, regs.d6, regs.a5) = game.r_019f2a(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            )
-        }
+        0x019F2A => game.r_019f2a(regs.d6),
         0x019F2E => game.r_019f2e(regs),
-        0x019F90 => {
-            (regs.d0, regs.d6) = game.r_019f90(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            )
-        }
+        0x019F90 => game.r_019f90(regs.d6),
         0x019F9A => game.r_019f9a(regs),
         _ => return false,
     }

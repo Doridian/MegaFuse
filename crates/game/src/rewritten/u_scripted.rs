@@ -53,28 +53,18 @@ impl Game {
     fn u_start(&mut self, r: &mut Regs, frame: u8) {
         self.write8(r.a6 + TASK_FRAME, frame);
         r.unwound = false;
-        self.u_016ce4(r);
+        self.r_016ce4(r);
     }
 
-    /// `.L016CE4` on the family's registers.
-    fn u_016ce4(&mut self, r: &mut Regs) {
+    /// `.L016CE4`: the task's animation D_016D78 from its start, its
+    /// routine `func_016D00` (and run now); on the family's registers.
+    pub fn r_016ce4(&mut self, r: &mut Regs) {
         self.write32(r.a6 + TASK_ANIM, ANIM_OPEN);
         self.write8(r.a6 + TASK_STEP, 0);
         self.write8(r.a6 + TASK_TIMER, 0);
         self.r_00053e(r.d6, ROUTINE_16D00);
         self.r_016d00(r);
     }
-
-    /// `.L016CE4`: the task's animation D_016D78 from its start, its
-    /// routine `func_016D00` (and run now).  Gives back d0, d1, d2, d3,
-    /// d5, d6, a0, a5 and a6.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_016ce4(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32) {
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
-        self.u_016ce4(&mut r);
-        (r.d0, r.d1, r.d2, r.d3, r.d5, r.d6, r.a0, r.a5, r.a6)
-    }
-
     /// `func_016D00`, a task's routine: `func_015EB4` and its animation
     /// a frame on (`func_0013D6`); at its end the sprite's frame is
     /// 0x48, the count 0x30 and the routine `func_016D2A` (from the
@@ -140,14 +130,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x016CCA => game.r_016cca(regs),
         0x016CD4 => game.r_016cd4(regs),
         0x016CDE => game.r_016cde(regs),
-        0x016CE4 => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d5, regs.d6, regs.a0, regs.a5, regs.a6,
-            ) = game.r_016ce4(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            )
-        }
+        0x016CE4 => game.r_016ce4(regs),
         0x016D00 => game.r_016d00(regs),
         0x016D2A => game.r_016d2a(regs),
         0x016D56 => game.r_016d56(regs),

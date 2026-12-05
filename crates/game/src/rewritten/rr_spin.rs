@@ -122,9 +122,8 @@ impl Game {
 
     /// `func_0138F8` as `rr_next_record` does it, but N and Z.
     /// No script calls it: reviewed by reading.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_0138f8(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, bool) {
-        let (d5, a2, a5, c, _) = self.rr_next_record(Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() });
+    pub fn r_0138f8(&mut self, d1: u32, d5: u32, a2: u32, a5: u32) -> (u32, u32, u32, bool) {
+        let (d5, a2, a5, c, _) = self.rr_next_record(d1, d5, a2, a5);
         (d5, a2, a5, c)
     }
 
@@ -134,25 +133,26 @@ impl Game {
     /// word but d1 is read: a slip in the original; d0 isn't given
     /// back, its low word is overwritten by `func_013988`).  C set at `RECORDS_END` or
     /// on a record whose index is negative (then N is set, else Z).
-    /// Gives back d5, a2 (the record), a5, C, and whether N ends it.
-    fn rr_next_record(&mut self, regs: Regs) -> (u32, u32, u32, bool, bool) {
-        let mut r = regs;
+    /// Gives back d5, a2 (the record), a5, C, and whether N ends it
+    /// (at the end d5, a2 and a5 as they were; d2's low byte is the
+    /// record's number, which no caller reads).
+    fn rr_next_record(&mut self, d1: u32, d5: u32, a2: u32, a5: u32) -> (u32, u32, u32, bool, bool) {
         let number = self.read8(RECORD_NUMBER);
         if number == RECORDS_END {
-            return (r.d5, r.a2, r.a5, true, false);
+            return (d5, a2, a5, true, false);
         }
         self.write8(RECORD_NUMBER, number.wrapping_add(RECORD_STEP));
-        r.d2 = low_byte(r.d2, number);
+        let mut r = Regs { d2: u32::from(number), ..Regs::default() };
         self.r_0138de(&mut r);
         let index = self.read8(r.a2 + RECORD_SPRITE);
-        let d5 = low_byte(r.d5, index);
+        let d5 = low_byte(d5, index);
         if (index as i8) < 0 {
-            return (d5, r.a2, r.a5, true, true);
+            return (d5, r.a2, a5, true, true);
         }
         let (d5, a5) = self.r_000b5a(d5);
         self.write8(SLOT_INDEX, d5 as u8);
         self.write32(SLOT_ADDR, a5);
-        let at = r.a2.wrapping_add(RECORD_ANGLES).wrapping_add(r.d1 as u16 as i16 as u32);
+        let at = r.a2.wrapping_add(RECORD_ANGLES).wrapping_add(d1 as u16 as i16 as u32);
         let angle = self.read8(at);
         self.write8(ANGLE, angle);
         (d5, r.a2, a5, false, false)
@@ -188,7 +188,7 @@ impl Game {
         self.write8(RECORD_NUMBER, 0);
         loop {
             let negative;
-            (r.d5, r.a2, r.a5, r.c, negative) = self.rr_next_record(*r);
+            (r.d5, r.a2, r.a5, r.c, negative) = self.rr_next_record(r.d1, r.d5, r.a2, r.a5);
             if r.c {
                 (r.n, r.z) = (negative, !negative);
                 return;
@@ -240,12 +240,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x0137D6 => (regs.d6, regs.a4) = game.r_0137d6(regs.d4, regs.d5, regs.d6),
         0x01381E => game.r_01381e(regs),
         0x0138DE => game.r_0138de(regs),
-        0x0138F8 => {
-            (regs.d5, regs.a2, regs.a5, regs.c) = game.r_0138f8(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            )
-        }
+        0x0138F8 => (regs.d5, regs.a2, regs.a5, regs.c) = game.r_0138f8(regs.d1, regs.d5, regs.a2, regs.a5),
         0x01393C => game.r_01393c(regs),
         0x013988 => {
             (regs.d0, regs.d1, regs.d5, regs.a5) =

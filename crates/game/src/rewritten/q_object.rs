@@ -114,6 +114,15 @@ fn low_word(reg: u32, w: u16) -> u32 {
     (reg & 0xFFFF_0000) | u32::from(w)
 }
 
+
+/// What `func_012DA0` leaves: d0, d1 and d2, and the task's index and
+/// record (d6, a6) when it stops.
+pub struct Fell {
+    pub d0: u32,
+    pub d1: u32,
+    pub d2: u32,
+    pub stopped: Option<(u32, u32)>,
+}
 impl Game {
     /// `func_001336`: the object's animation a frame on (C: it ended).
     fn q_obj_animate(&mut self, r: &mut Regs) {
@@ -263,21 +272,31 @@ impl Game {
         (low_byte(r.d0, cell), r.d1, a0, cell >= CELL_OPEN)
     }
 
-    /// `func_012DA0` (the end of `loc_012E06`): placed (`func_001B32`,
-    /// `func_001B50`), its cell (`func_0015E6`), `func_006E28`; stopped
-    /// (`func_012DB6`) when that says so.  Gives back d0, d1, d2, d6,
-    /// a0 and a6.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_012da0(&mut self, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a0: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32) {
-        let (d0, d1) = self.r_001b32(d1, a4, a5);
-        self.r_001b50(d0, a4, a5);
-        let d0 = self.r_0015e6(a4);
-        let (d0, d1, d2, a0, c) = self.r_006e28(d0, d1, d2, a0, a4, a5);
-        if c {
-            let (d0, d6, a0, a6) = self.r_012db6(d0, d4, d5, d6, a4);
-            return (d0, d1, d2, d6, a0, a6);
+    /// `func_012DA0` on the object's registers (d6 and a6 changed only
+    /// when it stops).
+    pub(crate) fn q_012da0(&mut self, r: &mut Regs) {
+        let placed = self.r_012da0(r.d1, r.d2, r.a0, r.d6, r.a4, r.a5);
+        (r.d0, r.d1, r.d2) = (placed.d0, placed.d1, placed.d2);
+        if let Some((d6, a6)) = placed.stopped {
+            (r.d6, r.a6) = (d6, a6);
         }
-        (d0, d1, d2, d6, a0, a6)
+    }
+
+    /// `func_012DA0` (the end of `loc_012E06`): placed (`func_001B32`,
+    /// `func_001B50`), its cell (`func_0015E6`), `func_006E28` (d1, d2
+    /// and a0 are its); stopped (`func_012DB6`, the task made by
+    /// `task_index`, d6) when that says so.  `object` and `sprite` are
+    /// a4 and a5.
+    pub fn r_012da0(&mut self, d1: u32, d2: u32, a0: u32, task_index: u32, object: u32, sprite: u32) -> Fell {
+        let (d0, d1) = self.r_001b32(d1, object, sprite);
+        self.r_001b50(d0, object, sprite);
+        let d0 = self.r_0015e6(object);
+        let (d0, d1, d2, _, falls) = self.r_006e28(d0, d1, d2, a0, object, sprite);
+        if !falls {
+            return Fell { d0, d1, d2, stopped: None };
+        }
+        let (d0, d6, _, a6) = self.r_012db6(d0, 0, 0, task_index, object);
+        Fell { d0, d1, d2, stopped: Some((d6, a6)) }
     }
 
     /// `func_012DB6`: stopped: its animation of kind 8 (`func_00130E`),
@@ -303,11 +322,6 @@ impl Game {
         let d0 = low_byte(d0, 0xF9);
         self.r_00349e(d0);
         (d0, d6, a0, a6)
-    }
-
-    /// `func_012DA0` on the registers.
-    fn q_012da0(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.d2, r.d6, r.a0, r.a6) = self.r_012da0(r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6);
     }
 
     /// `loc_012E06`: the animation a frame on; at its step 6 the
@@ -578,11 +592,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
             (regs.d0, regs.d1, regs.c) = game.r_012d4a(regs.d0, regs.d1, regs.a4)
         }
         0x012D76 => (regs.d0, regs.d1, regs.a0, regs.c) = game.r_012d76(regs.d1, regs.a4),
-        0x012DA0 => {
-            (regs.d0, regs.d1, regs.d2, regs.d6, regs.a0, regs.a6) = game.r_012da0(
-                regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5, regs.a6,
-            )
-        }
+        0x012DA0 => game.q_012da0(regs),
         0x012DB6 => {
             (regs.d0, regs.d6, regs.a0, regs.a6) = game.r_012db6(regs.d0, regs.d4, regs.d5, regs.d6, regs.a4)
         }

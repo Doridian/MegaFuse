@@ -81,6 +81,16 @@ fn low_byte(reg: u32, b: u8) -> u32 {
     (reg & 0xFFFF_FF00) | u32::from(b)
 }
 
+/// What `loc_012356` leaves: d0, d1 and d2, and the sprite record's
+/// index and address (d5, a5).
+pub struct Animated {
+    pub d0: u32,
+    pub d1: u32,
+    pub d2: u32,
+    pub sprite_index: u32,
+    pub sprite: u32,
+}
+
 impl Game {
     /// `func_001336`: the object's animation a frame on (C: it ended).
     fn q_animate(&mut self, r: &mut Regs) {
@@ -140,17 +150,23 @@ impl Game {
         }
     }
 
+    /// `loc_012356` on the object's registers.
+    fn q_012356(&mut self, r: &mut Regs) {
+        let run = self.r_012356(r.d0, r.d1, r.d2, r.d5, r.a4);
+        (r.d0, r.d1, r.d2, r.d5, r.a5) = (run.d0, run.d1, run.d2, run.sprite_index, run.sprite);
+    }
+
     /// `loc_012356`: the animation from its start, `func_012366` from
-    /// now on.  Gives back d0, d1, d2, d5, a0 and a5.
+    /// now on (and now) for `object` (a4); d0, d1, d2 and
+    /// `sprite_index` (d5) are what that animation takes.
     /// No script calls it: reviewed by reading.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_012356(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32) {
-        self.write8(a4 + OBJ_TIMER, 0);
-        self.write8(a4 + OBJ_STEP, 0);
-        self.write32(a4 + OBJ_ROUTINE, ANIMATING);
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
+    pub fn r_012356(&mut self, d0: u32, d1: u32, d2: u32, sprite_index: u32, object: u32) -> Animated {
+        self.write8(object + OBJ_TIMER, 0);
+        self.write8(object + OBJ_STEP, 0);
+        self.write32(object + OBJ_ROUTINE, ANIMATING);
+        let mut r = Regs { d0, d1, d2, d5: sprite_index, a4: object, ..Regs::default() };
         self.r_012366(&mut r);
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5)
+        Animated { d0: r.d0, d1: r.d1, d2: r.d2, sprite_index: r.d5, sprite: r.a5 }
     }
 
     /// `func_012366`: the animation a frame on; when it ends, the
@@ -305,7 +321,7 @@ impl Game {
     pub fn r_01245e(&mut self, regs: &mut Regs) {
         let r = regs;
         self.write32(r.a4 + OBJ_ANIM, ANIM_ECA3A);
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5) = self.r_012356(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        self.q_012356(r);
         r.unwound = false;
     }
 
@@ -398,7 +414,7 @@ impl Game {
     fn q_animation(&mut self, r: &mut Regs, anim: u32, after: u32) {
         self.write32(r.a4 + OBJ_ANIM, anim);
         self.write32(r.a4 + OBJ_SAVED, after);
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5) = self.r_012356(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        self.q_012356(r);
     }
 
     /// `func_012502`: `ANIM_125C2`, then `func_012518`.
@@ -501,9 +517,7 @@ impl Game {
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
         0x012338 => game.r_012338(regs.a4),
-        0x012356 => {
-            (regs.d0, regs.d1, regs.d2, regs.d5, regs.a0, regs.a5) = game.r_012356(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6)
-        }
+        0x012356 => game.q_012356(regs),
         0x012366 => game.r_012366(regs),
         0x01237C => game.r_01237c(regs),
         0x012388 => game.r_012388(regs),

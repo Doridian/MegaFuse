@@ -5,7 +5,7 @@
 //! are made by `func_00956C` (`func_0100AE`), are one word counted up
 //! (`func_0101C0`), or are read back from the VRAM (`func_0107B6`).
 
-use crate::Game;
+use crate::{Game, Regs};
 
 /// Where the runs start (a VRAM address, a word; its low byte is the
 /// column part) and the word `func_0101C2` writes (counted up in its
@@ -75,27 +75,31 @@ impl Game {
     /// `func_0100AE`: runs of the words `func_00956C` makes (d1: the
     /// run's length in the low byte, the runs in the high byte; bit 7
     /// of the length: each word or'd with `OR_WORD`, whose high byte
-    /// is `WORD_LOW`).  d1 and a6 come back as they were.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_0100ae(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
-        let (kept_d1, kept_a6) = (d1, a6);
-        let mut d0 = low_word(d0, 0);
+    /// is `WORD_LOW`).  On the decoder's registers (the family that
+    /// makes the words takes and leaves them): d1 and a6 come back as
+    /// they were, d2, a0 and a4 are the caller's (the original keeps d2
+    /// and a4; no caller reads a0).
+    pub fn r_0100ae(&mut self, r: &mut Regs) {
+        let (kept_d1, kept_a6) = (r.d1, r.a6);
+        let (d2, mut a4) = (r.d2, r.a4);
+        let mut d0 = low_word(r.d0, 0);
         self.r_01018c(d0);
-        let mut d1 = self.r_0101ae(d1);
+        let mut d1 = self.r_0101ae(r.d1);
         let word_low = self.read8(WORD_LOW);
         self.write8(OR_WORD, word_low);
         let mut a6;
         (d0, a6) = self.r_010136(d0);
         let or_word = self.read8(OR_FLAG) & 0x80 != 0;
-        let (mut d3, mut d4, mut d5, mut d6, mut d7) = (d3, d4, d5, d6, d7);
+        let (mut d3, mut d4, mut d5, mut d6, mut d7) = (r.d3, r.d4, r.d5, r.d6, r.d7);
         let mut a0: u32;
-        let (mut a1, mut a2, mut a3, mut a4, mut a5) = (a1, a2, a3, a4, a5);
+        let (mut a1, mut a2, mut a3, mut a5) = (r.a1, r.a2, r.a3, r.a5);
         loop {
             let mut regs_00956c = crate::Regs { d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, a6, ..crate::Regs::default() };
             self.r_00956c(&mut regs_00956c);
             (d0, d1, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6) = (regs_00956c.d0, regs_00956c.d1, regs_00956c.d3, regs_00956c.d4, regs_00956c.d5, regs_00956c.d6, regs_00956c.d7, regs_00956c.a0, regs_00956c.a1, regs_00956c.a2, regs_00956c.a3, regs_00956c.a4, regs_00956c.a5, regs_00956c.a6);
             if self.restarted.is_some() {
-                return (d0, d1, d3, d4, d5, d6, d7, a1, a2, a3, a5, a6);
+                (r.d0, r.d1, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a5, r.a6) = (d0, d1, d3, d4, d5, d6, d7, a1, a2, a3, a5, a6);
+                return;
             }
             if or_word {
                 self.spend(MAP_OR);
@@ -111,7 +115,8 @@ impl Game {
                 self.spend(MAP_RUN);
             }
             if done {
-                return (d0, kept_d1, d3, d4, d5, d6, d7, a1, a2, a3, a5, kept_a6);
+                (r.d0, r.d1, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a5, r.a6) = (d0, kept_d1, d3, d4, d5, d6, d7, a1, a2, a3, a5, kept_a6);
+                return;
             }
         }
     }
@@ -300,15 +305,7 @@ impl Game {
 /// (`Game::call_by_address`).  False when no routine here is at `entry`.
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
-        0x0100AE => {
-            (
-                regs.d0, regs.d1, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2,
-                regs.a3, regs.a5, regs.a6,
-            ) = game.r_0100ae(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1,
-                regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            )
-        }
+        0x0100AE => game.r_0100ae(regs),
         0x010102 => {
             (regs.d0, regs.a0, regs.a6, regs.c) = game.r_010102(regs.d0, regs.a0, regs.a6)
         }

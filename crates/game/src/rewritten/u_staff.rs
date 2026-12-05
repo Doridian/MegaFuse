@@ -61,54 +61,70 @@ fn low_byte(reg: u32, b: u8) -> u32 {
     (reg & 0xFFFF_FF00) | u32::from(b)
 }
 
+/// What `func_016880` leaves: d0, d1, d2, d6 and a6 (the running task).
+pub struct Entry {
+    pub d0: u32,
+    pub d1: u32,
+    pub d2: u32,
+    pub d6: u32,
+    pub task: u32,
+}
+
 impl Game {
-    /// `func_016880`: the text's next entry, unless it waits (`WAIT`
-    /// one less each eighth frame).  Gives back d0, d1, d2, d6 and a6.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_016880(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a6: u32) -> (u32, u32, u32, u32, u32) {
+    /// `func_016880`: the text's next entry for `task` (a6), unless it
+    /// waits (`WAIT` one less each eighth frame); d0, d1, d2 and d6 are
+    /// the registers it goes on from.
+    pub fn r_016880(&mut self, d0: u32, d1: u32, d2: u32, d6: u32, task: u32) -> Entry {
         let wait = self.read8(WAIT);
-        let d0 = low_byte(d0, wait);
+        let mut d0 = low_byte(d0, wait);
         if wait != 0 {
-            let (d0, eighth) = self.r_0169fe(d0);
+            let eighth;
+            (d0, eighth) = self.r_0169fe(d0);
             if eighth {
                 self.write8(WAIT, wait - 1);
             }
-            return (d0, d1, d2, d6, a6);
+            return Entry { d0, d1, d2, d6, task };
         }
-        let at = self.read32(a6 + TASK_ANIM);
+        let at = self.read32(task + TASK_ANIM);
         self.write32(READ_AT, at);
-        let d0 = self.r_00be40(d0);
+        d0 = self.r_00be40(d0);
         let negative = (d0 as u8 as i8) < 0;
         if negative {
             let byte = d0 as u8 & 0x7F;
-            let d0 = low_byte(d0, byte);
+            d0 = low_byte(d0, byte);
             if byte != 0 {
-                return (d0, d1, d2, d6, a6);
+                return Entry { d0, d1, d2, d6, task };
             }
-            let d0 = self.r_00be40(d0);
+            d0 = self.r_00be40(d0);
             self.write8(WAIT, d0 as u8);
-            let d0 = self.r_0168ba(a6);
-            return (d0, d1, d2, d6, a6);
+            d0 = self.r_0168ba(task);
+            return Entry { d0, d1, d2, d6, task };
         }
         self.write8(FLAGS, d0 as u8);
-        let d0 = self.r_00be40(d0);
+        d0 = self.r_00be40(d0);
         self.write8(WAIT, d0 as u8);
-        let d0 = self.r_00be40(d0);
+        d0 = self.r_00be40(d0);
         self.write8(STAYS, d0 as u8);
-        let d0 = self.r_0168ba(a6);
-        let (d6, a6) = self.r_0003e8(d4, d5, d6, 0x40, ROUTINE_16A16).unwrap_or_else(|left| left);
+        d0 = self.r_0168ba(task);
+        let (d6, made) = self.r_0003e8(0, 0, d6, 0x40, ROUTINE_16A16).unwrap_or_else(|left| left);
         let flags = self.read8(FLAGS);
-        self.write8(a6 + TASK_FLAGS, flags);
+        self.write8(made + TASK_FLAGS, flags);
         let stays = self.read8(STAYS);
-        self.write8(a6 + TASK_COUNT, stays);
+        self.write8(made + TASK_COUNT, stays);
         let text = self.read32(ARG_80C4);
-        self.write32(a6 + TASK_ANIM, text);
+        self.write32(made + TASK_ANIM, text);
         self.write8(BLANK, 0);
-        let (_, d1, d2) = self.r_01691e(d0, d1, d2, a6);
+        let (_, d1, d2) = self.r_01691e(d0, d1, d2, made);
         let current = self.read8(CURRENT_TASK);
-        let (d6, a6) = self.r_0005f8(low_byte(d6, current));
-        let d0 = self.r_0168ba(a6);
-        (d0, d1, d2, d6, a6)
+        let (d6, task) = self.r_0005f8(low_byte(d6, current));
+        let d0 = self.r_0168ba(task);
+        Entry { d0, d1, d2, d6, task }
+    }
+
+    /// `func_016880` on the task's registers.
+    pub(crate) fn u_staff_entry(&mut self, r: &mut Regs) {
+        let entry = self.r_016880(r.d0, r.d1, r.d2, r.d6, r.a6);
+        (r.d0, r.d1, r.d2, r.d6, r.a6) = (entry.d0, entry.d1, entry.d2, entry.d6, entry.task);
     }
 
     /// `func_0168BA`: the place read to (`READ_AT`) kept in the task's
@@ -267,11 +283,7 @@ impl Game {
 /// (`Game::call_by_address`).  False when no routine here is at `entry`.
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
-        0x016880 => {
-            (regs.d0, regs.d1, regs.d2, regs.d6, regs.a6) = game.r_016880(
-                regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a6,
-            )
-        }
+        0x016880 => game.u_staff_entry(regs),
         0x0168BA => regs.d0 = game.r_0168ba(regs.a6),
         0x0168CA => game.r_0168ca(),
         0x01691E => {

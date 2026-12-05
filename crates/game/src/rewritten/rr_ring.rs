@@ -88,6 +88,19 @@ fn low_word(reg: u32, w: u16) -> u32 {
     (reg & 0xFFFF_0000) | u32::from(w)
 }
 
+/// What `func_013638` leaves: d1, the routine's sprite record (d5, a5),
+/// the last task's index and record (d6, a6), the running object (d4's
+/// low byte, a4).
+pub struct Burst {
+    pub d1: u32,
+    pub sprite_index: u32,
+    pub task_index: u32,
+    pub sprite: u32,
+    pub task: u32,
+    pub object_index: u8,
+    pub object: u32,
+}
+
 impl Game {
     /// `func_013508`: a piece at angle `d0` (its low byte): the first
     /// free object from 6 on (`func_001456`, not checked) set up with a
@@ -151,7 +164,7 @@ impl Game {
         let state = self.read8(ORBIT_STATE);
         r.d0 = low_byte(r.d0, state);
         if state == self.read8(r.a4 + OBJ_NUMBER) {
-            (r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6) = self.r_013638(r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5);
+            self.rr_013638(r);
             r.d0 = low_byte(r.d0, 0x70);
             self.r_0034b6(r.d0);
         }
@@ -206,25 +219,32 @@ impl Game {
         (d0, d1, d5, a5)
     }
 
+    /// `func_013638` on the task's registers.
+    fn rr_013638(&mut self, r: &mut Regs) {
+        let burst = self.r_013638(r.d0, r.d1, r.d5, r.d6, r.a4, r.a5);
+        (r.d1, r.d5, r.d6, r.a5, r.a6) = (burst.d1, burst.sprite_index, burst.task_index, burst.sprite, burst.task);
+        (r.d4, r.a4) = (low_byte(r.d4, burst.object_index), burst.object);
+    }
+
     /// `func_013638`: the burst: from the angle opposite `ANGLE`'s
     /// mirror on, a quarter turn at a time once round, a task of
-    /// `func_0136F6` (depth 0x80, priority 0x42) at the object's
-    /// position for each angle but the one that points back at the
-    /// middle, with the frame of its quarter (`BURST_FRAMES`, on the
-    /// sprite record after the routine's), flags 0x81 and the velocity
-    /// at speed 0x300 in its angle (`func_00410C`) kept, moved a frame
-    /// and placed.  The running object and the routine's sprite record
-    /// are taken back.  Gives back d1, d2, d4, d5, d6, a0, a4, a5, a6.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_013638(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a0: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32) {
-        self.r_001542(a4);
+    /// `func_0136F6` (depth 0x80, priority 0x42) at the position of
+    /// `object` (a4) for each angle but the one that points back at
+    /// the middle, with the frame of its quarter (`BURST_FRAMES`, on
+    /// the sprite record after the routine's), flags 0x81 and the
+    /// velocity at speed 0x300 in its angle (`func_00410C`) kept, moved
+    /// a frame and placed.  The running object and the routine's sprite
+    /// record are taken back.  d0 and d1 are the moves' (`func_001A88`),
+    /// `sprite_index`, `task_index` and `sprite` d5, d6 and a5.
+    pub fn r_013638(&mut self, d0: u32, d1: u32, sprite_index: u32, task_index: u32, object: u32, sprite: u32) -> Burst {
+        self.r_001542(object);
         let start = self.read8(ANGLE).wrapping_neg();
         let mut d0 = low_byte(d0, start);
         self.write8(BURST_ANGLE, start);
         self.write8(BURST_END, start);
         d0 = low_byte(d0, start ^ 0x80);
         self.write8(BURST_SKIP, start ^ 0x80);
-        let (mut d1, mut d2, mut d5, mut d6, mut a0, mut a5) = (d1, d2, d5, d6, a0, a5);
+        let (mut d1, mut d5, mut d6, mut a5) = (d1, sprite_index, task_index, sprite);
         let mut a6;
         loop {
             let made = self.r_001222(d5, d6, a5, 0x80, 0x42, ROUTINE_0136F6);
@@ -232,7 +252,6 @@ impl Game {
             if made.is_ok() {
                 let quarter = (self.read8(BURST_ANGLE) >> 5) & 3;
                 d0 = low_word(d0, u16::from(quarter));
-                a0 = BURST_FRAMES;
                 let other = self.read8(SLOT_8A59);
                 (d5, a5) = self.r_000b5a(low_byte(d5, other));
                 let frame = self.read8(BURST_FRAMES + u32::from(quarter));
@@ -241,7 +260,7 @@ impl Game {
                 self.write8(a5 + SPRITE_FLAGS, 0x81);
                 self.write16(SPEED, 0x300);
                 let angle = self.read8(BURST_ANGLE);
-                (d0, d1, d2) = self.r_00410c(low_byte(d0, angle), d1, d2);
+                (d0, d1, _) = self.r_00410c(low_byte(d0, angle), d1, 0);
                 (d0, d1) = self.r_001a88(d0, d1, a6);
                 (_, d1) = self.r_001aa2(d0, d1, a6);
                 let v = self.read8(VELOCITY_X_FRACTION);
@@ -266,11 +285,11 @@ impl Game {
                 break;
             }
         }
-        let d4 = low_byte(d4, self.read8(RUNNING));
-        let a4 = self.read32(RUNNING_ADDR);
-        let d5 = low_byte(d5, self.read8(SLOT_INDEX));
-        let a5 = self.read32(SLOT_ADDR);
-        (d1, d2, d4, d5, d6, a0, a4, a5, a6)
+        let object_index = self.read8(RUNNING);
+        let object = self.read32(RUNNING_ADDR);
+        let sprite_index = low_byte(d5, self.read8(SLOT_INDEX));
+        let sprite = self.read32(SLOT_ADDR);
+        Burst { d1, sprite_index, task_index: d6, sprite, task: a6, object_index, object }
     }
 
     /// `func_0136F6`, a burst task's routine: it moves by its kept
@@ -330,13 +349,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
             (regs.d0, regs.d1, regs.d5, regs.a5) =
                 game.r_0135e8(regs.d0, regs.d3, regs.d5, regs.a4, regs.a5)
         }
-        0x013638 => {
-            (
-                regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5, regs.a6,
-            ) = game.r_013638(
-                regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5,
-            )
-        }
+        0x013638 => game.rr_013638(regs),
         0x0136F6 => game.r_0136f6(regs),
         _ => return false,
     }

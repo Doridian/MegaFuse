@@ -11,6 +11,17 @@ use crate::{Game, Regs};
 /// negative one is passed over), the rate (0xFF, 0xEF, 0xDF, ...: the
 /// velocity is scaled by it / 0x100) and the fractions of the x and y.
 const RECORDS: u32 = 0xFFFF_AD83;
+
+/// What goes through `func_0167C6`'s two axes: d1 (the entry), d2 (the
+/// velocity's size, then the whole pixels), d3 (the product), d5 and
+/// a5 (the sprite's index and record).
+struct Drift {
+    entry: u32,
+    d2: u32,
+    product: u32,
+    sprite_index: u32,
+    sprite: u32,
+}
 const RATES: u32 = 0xFFFF_AD84;
 const X_FRACTIONS: u32 = 0xFFFF_AD85;
 const Y_FRACTIONS: u32 = 0xFFFF_AD86;
@@ -166,31 +177,30 @@ impl Game {
     /// One axis of `func_0167C6`: the sprite's word at `position` (its
     /// high byte cleared after) plus the entry's rate times the size of
     /// the velocity at `velocity` / 0x100, signed as the velocity is,
-    /// with the fraction at `fractions`.  d1 (the entry; its high word
-    /// becomes the product's) and d3 (the product) go through.
-    #[allow(clippy::too_many_arguments)]
-    fn u_drift_axis(&mut self, d1: &mut u32, d2: &mut u32, d3: &mut u32, d5: &mut u32, a5: &mut u32, velocity: u32, fractions: u32, position: u32) {
+    /// with the fraction at `fractions`.  The entry (its high word
+    /// becomes the product's) and the product go through `drift`.
+    fn u_drift_axis(&mut self, drift: &mut Drift, velocity: u32, fractions: u32, position: u32) {
         let speed = self.read16(velocity);
         let size = if (speed as i16) < 0 { speed.wrapping_neg() } else { speed };
-        *d2 = low_word(*d2, size);
-        let at = *d1 as u16 as i16 as u32;
+        drift.d2 = low_word(drift.d2, size);
+        let at = drift.entry as u16 as i16 as u32;
         let rate = self.read8(RATES.wrapping_add(at));
-        *d3 = low_word(*d3, *d1 as u16);
-        let product = self.r_0011ca(u32::from(rate), *d2);
-        *d1 = *d3;
-        *d3 = product;
+        drift.product = low_word(drift.product, drift.entry as u16);
+        let product = self.r_0011ca(u32::from(rate), drift.d2);
+        drift.entry = drift.product;
+        drift.product = product;
         let record = self.read8(RECORDS.wrapping_add(at));
-        (*d5, *a5) = self.r_000b5a(low_byte(*d5, record));
+        (drift.sprite_index, drift.sprite) = self.r_000b5a(low_byte(drift.sprite_index, record));
         if (self.read8(velocity) as i8) < 0 {
-            *d3 = low_word(*d3, (*d3 as u16).wrapping_neg());
+            drift.product = low_word(drift.product, (drift.product as u16).wrapping_neg());
         }
-        let whole = (*d3 as u16) >> 8;
-        *d2 = low_word(*d2, whole);
-        let (fraction, carry) = self.read8(fractions.wrapping_add(at)).overflowing_add(*d3 as u8);
+        let whole = (drift.product as u16) >> 8;
+        drift.d2 = low_word(drift.d2, whole);
+        let (fraction, carry) = self.read8(fractions.wrapping_add(at)).overflowing_add(drift.product as u8);
         self.write8(fractions.wrapping_add(at), fraction);
-        let moved = self.read16(*a5 + position).wrapping_add(whole).wrapping_add(u16::from(carry));
-        self.write16(*a5 + position, moved);
-        self.write8(*a5 + position, 0);
+        let moved = self.read16(drift.sprite + position).wrapping_add(whole).wrapping_add(u16::from(carry));
+        self.write16(drift.sprite + position, moved);
+        self.write8(drift.sprite + position, 0);
     }
 
     /// `func_0167C6`: sprite `d1` (the entry's offset) moved by
@@ -198,11 +208,11 @@ impl Game {
     /// 0-0xFF), hidden below y 0xA0.  Gives back d1, d2, d3, d5, a0
     /// (`Y_FRACTIONS`) and a5 (the record).
     pub fn r_0167c6(&mut self, d1: u32, d2: u32, d5: u32) -> (u32, u32, u32, u32, u32, u32) {
-        let (mut d1, mut d2, mut d3, mut d5, mut a5) = (d1, d2, 0, d5, 0);
-        self.u_drift_axis(&mut d1, &mut d2, &mut d3, &mut d5, &mut a5, VELOCITY_X_KEPT, X_FRACTIONS, SPRITE_X);
-        self.u_drift_axis(&mut d1, &mut d2, &mut d3, &mut d5, &mut a5, VELOCITY_Y_KEPT, Y_FRACTIONS, SPRITE_Y);
-        self.u_hide_low(a5);
-        (d1, d2, d3, d5, Y_FRACTIONS, a5)
+        let mut drift = Drift { entry: d1, d2, product: 0, sprite_index: d5, sprite: 0 };
+        self.u_drift_axis(&mut drift, VELOCITY_X_KEPT, X_FRACTIONS, SPRITE_X);
+        self.u_drift_axis(&mut drift, VELOCITY_Y_KEPT, Y_FRACTIONS, SPRITE_Y);
+        self.u_hide_low(drift.sprite);
+        (drift.entry, drift.d2, drift.product, drift.sprite_index, Y_FRACTIONS, drift.sprite)
     }
 
     /// `func_016DBA`: `STOP` cleared; the first four sprites made into

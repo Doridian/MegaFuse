@@ -252,11 +252,11 @@ impl Game {
         self.r_00349e(r.d0);
         let changed = self.r_01031a(r.a1, PAGE_0_LIST);
         if changed {
-            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) = self.r_0106b2(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+            self.r_0106b2(r);
             if self.restarted.is_some() {
                 return;
             }
-            self.r_010b38(r.d0, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6);
+            self.r_010b38();
             self.o_sound(r, STEP_SOUND);
         }
         self.o_go_on(r, PAGE_0_ON);
@@ -353,7 +353,7 @@ impl Game {
         self.write8(LEAVING, 0);
         let changed = self.r_01031a(r.a1, PAGE_1_LIST);
         if changed {
-            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) = self.r_010718(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+            self.r_010718(r);
             if self.restarted.is_some() {
                 return;
             }
@@ -361,7 +361,7 @@ impl Game {
         }
         if self.read8(INPUT) & BACK != 0 {
             self.write32(r.a6 + TASK_NEXT, PAGE_0);
-            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) = self.r_010c04(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+            self.r_010c04(r);
             return;
         }
         self.o_go_on(r, PAGE_1_ON);
@@ -441,7 +441,7 @@ impl Game {
         if input & BACK != 0 {
             self.write32(r.a6 + TASK_NEXT, PAGE_1);
             self.write8(LINE, 0);
-            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) = self.r_010c04(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+            self.r_010c04(r);
             if self.restarted.is_none() {
                 self.r_011a82();
             }
@@ -459,7 +459,7 @@ impl Game {
         if self.read8(SETTINGS) & 2 != 0 {
             self.write32(r.a6 + TASK_NEXT, PAGE_3);
             self.write8(LINE, 0);
-            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) = self.r_010a92(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+            self.r_010a92(r);
             if self.restarted.is_none() {
                 self.r_011a82();
             }
@@ -468,7 +468,7 @@ impl Game {
         self.r_011a82();
         let page = self.read8(PAGE).wrapping_add(1);
         self.write8(PAGE, page);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) = self.r_01109a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        self.r_01109a(r);
     }
 
     /// `func_010CC6`'s cell chooser: `CELL` from the line's object, the
@@ -666,7 +666,7 @@ impl Game {
         r.d0 = low_byte(r.d0, input);
         if input & BACK != 0 {
             self.write32(r.a6 + TASK_NEXT, PAGE_2);
-            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) = self.r_010c04(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+            self.r_010c04(r);
             if self.restarted.is_none() {
                 r.d0 = self.r_011a6e(r.d0);
             }
@@ -679,7 +679,7 @@ impl Game {
         }
         let one_side = self.r_0110ca(r.d4);
         if !one_side {
-            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) = self.r_01109a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+            self.r_01109a(r);
             return;
         }
         r.c = false;

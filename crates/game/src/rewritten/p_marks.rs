@@ -167,6 +167,61 @@ fn at(table: u32, index: u8) -> u32 {
     table.wrapping_add(i32::from(index as i8) as u32)
 }
 
+/// What `func_011B62` leaves: d0, d1, d2, d4, the sprite index (d5),
+/// d6, a0, the last object and sprite record set up, and a6 (the last
+/// mark's task) when a mark was made.
+pub struct Row {
+    pub d0: u32,
+    pub d1: u32,
+    pub d2: u32,
+    pub d4: u32,
+    pub sprite_index: u32,
+    pub d6: u32,
+    pub a0: u32,
+    pub object: u32,
+    pub sprite: u32,
+    pub task: Option<u32>,
+}
+
+impl Row {
+    /// Into the registers the original leaves them in.
+    pub fn put(&self, r: &mut Regs) {
+        (r.d0, r.d1, r.d2, r.d4, r.d5, r.d6) = (self.d0, self.d1, self.d2, self.d4, self.sprite_index, self.d6);
+        (r.a0, r.a4, r.a5) = (self.a0, self.object, self.sprite);
+        if let Some(task) = self.task {
+            r.a6 = task;
+        }
+    }
+}
+
+/// What `func_011BC0` leaves: d0, d1, d2, d4, the sprite index (d5),
+/// a0, and the last object and sprite record set up.
+pub struct Still {
+    pub d0: u32,
+    pub d1: u32,
+    pub d2: u32,
+    pub d4: u32,
+    pub sprite_index: u32,
+    pub a0: u32,
+    pub object: u32,
+    pub sprite: u32,
+}
+
+/// What `func_01179C` leaves: d0, d1, d2, d4, d6, a0 when it was set
+/// (not by side), the object picked, the picker's sprite record (d5,
+/// a5) when one was had, and its task.
+pub struct Picker {
+    pub d0: u32,
+    pub d1: u32,
+    pub d2: u32,
+    pub d4: u32,
+    pub d6: u32,
+    pub a0: Option<u32>,
+    pub object: u32,
+    pub sprite: Option<(u32, u32)>,
+    pub task: u32,
+}
+
 impl Game {
     /// `func_001E30` on the object `r.a4` (index `r.d4`) with `routine`
     /// and its look, then the object and its sprite record kept for
@@ -187,52 +242,67 @@ impl Game {
     }
 
     /// `func_011B62`: the four objects set up with `func_011D98` as
-    /// their routine (kind 2, direction 0), placed by it at once, and
-    /// on the screens below 6 a mark each (`func_011F64`).  Gives back
-    /// d1, d2, d4, d5, d6, a0, a4, a5 and a6.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_011b62(&mut self, d0: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32) {
-        let mut r = Regs { d0, d2, d3, d4: low_word(d4, 0), d5, d6, d7, a1, a2, a3, a5, a6, ..Regs::default() };
+    /// their routine (kind 2, direction 0; from d0, d2, d4's high word
+    /// and the sprite record `sprite_index`, `sprite` when none can be
+    /// had), placed by it at once, and on the screens below 6 a mark
+    /// each (`func_011F64`, from d6).
+    pub fn r_011b62(&mut self, d0: u32, d2: u32, d4: u32, sprite_index: u32, d6: u32, sprite: u32) -> Row {
+        let mut regs = Regs { d0, d2, d4: low_word(d4, 0), d5: sprite_index, d6, a5: sprite, ..Regs::default() };
+        let r = &mut regs;
+        let mut task = None;
         loop {
             let kept = r.d4;
             (_, r.a4) = self.r_001cfa(r.d4);
             self.write8(SETTING_UP, r.d4 as u8);
-            self.p_set_up(&mut r, ROW_ROUTINE);
+            self.p_set_up(r, ROW_ROUTINE);
             self.write8(r.a4 + OBJ_KIND, KIND_ROW);
             self.write8(r.a4 + OBJ_DIRECTION, 0);
-            self.p_keep_object(&r);
+            self.p_keep_object(r);
             r.c = false;
-            self.r_011d98(&mut r);
+            self.r_011d98(r);
             let screen = self.read8(SCREEN);
             r.d0 = low_byte(r.d0, screen);
             if screen < SCREEN_MARKED {
                 (r.d5, r.d6, r.a5, r.a6) =
                     self.r_011f64(r.d4, r.d5, r.d6, r.a5);
+                task = Some(r.a6);
             }
             r.d4 = low_byte(kept, (kept as u8).wrapping_add(1));
             if r.d4 as u8 == 4 {
-                return (r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6);
+                return Row {
+                    d0: r.d0,
+                    d1: r.d1,
+                    d2: r.d2,
+                    d4: r.d4,
+                    sprite_index: r.d5,
+                    d6: r.d6,
+                    a0: r.a0,
+                    object: r.a4,
+                    sprite: r.a5,
+                    task,
+                };
             }
         }
     }
 
     /// `func_011BC0`: the objects set up with `func_011C92` as their
-    /// routine (kind 0xF, direction 0), each given a place's x and y:
-    /// by side, the side's first place by its count (`func_011F1C`) plus
-    /// the object's among them, past `STILL_SIDE_PLACES` (kind 0xD)
-    /// when not on `ONE_SIDE`'s side; else place 0 for the object
-    /// `ONE_SIDE`, the others (kind 0xD) from the first place by the
-    /// objects' number on, past `STILL_SIDE_PLACES`.  Then placed
-    /// (`func_011C92`).  Gives back d0, d1, d2, d4, d5, a0, a4 and a5.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_011bc0(&mut self, d0: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32) {
-        let mut r = Regs { d0, d2, d3, d4: low_word(d4, 0), d5, d6, d7, a1, a2, a3, a5, a6, ..Regs::default() };
+    /// routine (kind 0xF, direction 0; from d0, d2, d4's high word and
+    /// the sprite record `sprite_index`, `sprite` when none can be
+    /// had), each given a place's x and y: by side, the side's first
+    /// place by its count (`func_011F1C`) plus the object's among them,
+    /// past `STILL_SIDE_PLACES` (kind 0xD) when not on `ONE_SIDE`'s
+    /// side; else place 0 for the object `ONE_SIDE`, the others (kind
+    /// 0xD) from the first place by the objects' number on, past
+    /// `STILL_SIDE_PLACES`.  Then placed (`func_011C92`).
+    pub fn r_011bc0(&mut self, d0: u32, d2: u32, d4: u32, sprite_index: u32, sprite: u32) -> Still {
+        let mut regs = Regs { d0, d2, d4: low_word(d4, 0), d5: sprite_index, a5: sprite, ..Regs::default() };
+        let r = &mut regs;
         self.write8(OTHERS, 0);
         loop {
             self.write8(SETTING_UP, r.d4 as u8);
             (_, r.a4) = self.r_001cfa(r.d4);
-            self.p_set_up(&mut r, STILL_ROUTINE);
-            self.p_keep_object(&r);
+            self.p_set_up(r, STILL_ROUTINE);
+            self.p_keep_object(r);
             self.write8(r.a4 + OBJ_DIRECTION, 0);
             self.write8(r.a4 + OBJ_KIND, KIND_STILL);
             r.d0 = low_word(r.d0, 0);
@@ -274,11 +344,20 @@ impl Game {
             r.d5 = low_byte(r.d5, self.read8(SLOT_INDEX));
             r.a5 = self.read32(SLOT_ADDR);
             r.c = false;
-            self.r_011c92(&mut r);
+            self.r_011c92(r);
             let index = self.read8(SETTING_UP).wrapping_add(1);
             r.d4 = low_byte(r.d4, index);
             if index == self.read8(OBJECTS) {
-                return (r.d0, r.d1, r.d2, r.d4, r.d5, r.a0, r.a4, r.a5);
+                return Still {
+                    d0: r.d0,
+                    d1: r.d1,
+                    d2: r.d2,
+                    d4: r.d4,
+                    sprite_index: r.d5,
+                    a0: r.a0,
+                    object: r.a4,
+                    sprite: r.a5,
+                };
             }
         }
     }
@@ -546,36 +625,39 @@ impl Game {
     }
 
     /// `func_01179C`: the picker: `RUNNING` set, a task with a sprite
-    /// (`func_01185A`'s; flags 0x84, animation `PICKER_ANIM`, count
-    /// 0x90).  By side: its y 0x68 (0xA8 when `ONE_SIDE` is side 1) and
-    /// the number of each object on that side counted up (the last of
-    /// them picked: d1's low byte when none is); else its y by
-    /// `ONE_SIDE` + 0x10 and that object's number counted up and picked.
-    /// The pick (0-7) in `PICK`, its x `PICK_X` by it.  Gives back d0,
-    /// d2, d4, d5, d6, a0, a4 and a5.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_01179c(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a0: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32) {
+    /// (`func_01185A`'s, from d6 and `sprite` when none can be had;
+    /// flags 0x84, animation `PICKER_ANIM`, count 0x90).  By side: its
+    /// y 0x68 (0xA8 when `ONE_SIDE` is side 1) and the number of each
+    /// object on that side counted up (the last of them picked: d1's
+    /// low byte when none is); else its y by `ONE_SIDE` + 0x10 and that
+    /// object's number counted up and picked.  The pick (0-7) in
+    /// `PICK`, its x `PICK_X` by it; d0, d2 and d4 keep their high
+    /// bytes.
+    pub fn r_01179c(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d6: u32, sprite: u32) -> Picker {
         self.write8(RUNNING, 1);
         let (routine, priority, depth) = PICKER;
-        let (d5, d6, a5, a6) = self.r_001222(d5, d6, a5, depth, priority, routine).unwrap_or_else(|left| left);
-        self.write32(a6 + TASK_ANIM, PICKER_ANIM);
+        let made = self.r_001222(0, d6, sprite, depth, priority, routine);
+        let got = made.is_ok();
+        let (d5, d6, a5, task) = made.unwrap_or_else(|left| left);
+        self.write32(task + TASK_ANIM, PICKER_ANIM);
         self.write8(a5 + SPRITE_FLAGS, 0x84);
-        self.write8(a6 + TASK_COUNT, 0x90);
-        let (mut d0, mut d1, mut d2, mut d4, mut a0) = (d0, d1, d2, d4, a0);
-        let a4;
+        self.write8(task + TASK_COUNT, 0x90);
+        let (mut d0, mut d1, mut d2, mut d4) = (d0, d1, d2, d4);
+        let mut a0 = None;
+        let object;
         if self.read8(FLAGS) & BY_SIDE != 0 {
             let y = if self.read8(ONE_SIDE) != 0 { 0xA8 } else { 0x68 };
-            self.write8(a6 + TASK_Y_LOW, y);
+            self.write8(task + TASK_Y_LOW, y);
             d4 = low_word(d4, 0);
-            let mut object;
+            let mut last;
             loop {
-                (_, object) = self.r_001cfa(d4);
+                (_, last) = self.r_001cfa(d4);
                 d2 = low_byte(d2, self.read8(ONE_SIDE));
-                let flags = self.read8(object + OBJ_FLAGS);
+                let flags = self.read8(last + OBJ_FLAGS);
                 d0 = low_byte(d0, flags ^ d2 as u8);
                 if (flags ^ d2 as u8) & SIDE == 0 {
                     let number = flags.wrapping_add(1);
-                    self.write8(object + OBJ_FLAGS, number);
+                    self.write8(last + OBJ_FLAGS, number);
                     d1 = low_byte(d1, number);
                 }
                 let index = (d4 as u8).wrapping_add(1);
@@ -585,26 +667,49 @@ impl Game {
                 }
             }
             d0 = low_byte(d0, d1 as u8);
-            a4 = object;
+            object = last;
         } else {
             let index = self.read8(ONE_SIDE);
-            (_, a4) = self.r_001cfa(low_byte(d4, index));
+            (_, object) = self.r_001cfa(low_byte(d4, index));
             d4 = low_word(d4, index as i8 as u16);
-            a0 = PICKER_Y;
+            a0 = Some(PICKER_Y);
             let y = self.read8(at(PICKER_Y, index)).wrapping_add(0x10);
-            self.write8(a6 + TASK_Y_LOW, y);
-            let number = self.read8(a4 + OBJ_FLAGS).wrapping_add(1);
-            self.write8(a4 + OBJ_FLAGS, number);
+            self.write8(task + TASK_Y_LOW, y);
+            let number = self.read8(object + OBJ_FLAGS).wrapping_add(1);
+            self.write8(object + OBJ_FLAGS, number);
             d0 = low_byte(d0, number);
         }
         let pick = d0 as u16 & 7;
-        d0 = low_word(d0, pick);
+        let d0 = low_word(d0, pick);
         self.write8(PICK, pick as u8);
         let x = self.read8(PICK_X + u32::from(pick));
-        self.write8(a6 + TASK_X_LOW, x);
-        self.write8(a6 + TASK_X, 0);
-        self.write8(a6 + TASK_Y, 1);
-        (d0, d2, d4, d5, d6, a0, a4, a5)
+        self.write8(task + TASK_X_LOW, x);
+        self.write8(task + TASK_X, 0);
+        self.write8(task + TASK_Y, 1);
+        Picker { d0, d1, d2, d4, d6, a0, object, sprite: got.then_some((d5, a5)), task }
+    }
+
+    /// `func_01179C` on the registers.
+    pub(crate) fn p_picker(&mut self, r: &mut Regs) {
+        let p = self.r_01179c(r.d0, r.d1, r.d2, r.d4, r.d6, r.a5);
+        (r.d0, r.d1, r.d2, r.d4, r.d6, r.a4, r.a6) = (p.d0, p.d1, p.d2, p.d4, p.d6, p.object, p.task);
+        if let Some(a0) = p.a0 {
+            r.a0 = a0;
+        }
+        if let Some((d5, a5)) = p.sprite {
+            (r.d5, r.a5) = (d5, a5);
+        }
+    }
+
+    /// `func_011B62` on the registers.
+    pub(crate) fn p_row_up(&mut self, r: &mut Regs) {
+        self.r_011b62(r.d0, r.d2, r.d4, r.d5, r.d6, r.a5).put(r);
+    }
+
+    /// `func_011BC0` on the registers.
+    pub(crate) fn p_still_up(&mut self, r: &mut Regs) {
+        let s = self.r_011bc0(r.d0, r.d2, r.d4, r.d5, r.a5);
+        (r.d0, r.d1, r.d2, r.d4, r.d5, r.a0, r.a4, r.a5) = (s.d0, s.d1, s.d2, s.d4, s.sprite_index, s.a0, s.object, s.sprite);
     }
 
     /// `func_01185A`, the picker's routine: its animation
@@ -656,29 +761,11 @@ impl Game {
 /// (`Game::call_by_address`).  False when no routine here is at `entry`.
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
-        0x01179C => {
-            (
-                regs.d0, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5,
-            ) = game.r_01179c(
-                regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a5,
-            )
-        }
+        0x01179C => game.p_picker(regs),
         0x01185A => game.r_01185a(regs),
         0x0118C0 => game.r_0118c0(regs),
-        0x011B62 => {
-            (
-                regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5, regs.a6,
-            ) = game.r_011b62(
-                regs.d0, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2,
-                regs.a3, regs.a5, regs.a6,
-            )
-        }
-        0x011BC0 => {
-            (regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.a0, regs.a4, regs.a5) = game.r_011bc0(
-                regs.d0, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2,
-                regs.a3, regs.a5, regs.a6,
-            )
-        }
+        0x011B62 => game.p_row_up(regs),
+        0x011BC0 => game.p_still_up(regs),
         0x011C92 => game.r_011c92(regs),
         0x011CCA => {
             (

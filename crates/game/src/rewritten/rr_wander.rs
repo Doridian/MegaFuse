@@ -103,6 +103,28 @@ fn low_word(reg: u32, w: u16) -> u32 {
     (reg & 0xFFFF_0000) | u32::from(w)
 }
 
+/// The registers a spark leaves: d1 (the random numbers'), the running
+/// object (d4's low byte, a4), the routine's sprite record (d5, a5) and
+/// the last task's (d6, a6).
+pub struct Spark {
+    pub d1: u32,
+    pub object_index: u8,
+    pub sprite_index: u32,
+    pub task_index: u32,
+    pub object: u32,
+    pub sprite: u32,
+    pub task: u32,
+}
+
+impl Spark {
+    /// Into the registers of a routine that runs on them.
+    fn put(&self, r: &mut Regs) {
+        r.d1 = self.d1;
+        r.d4 = low_byte(r.d4, self.object_index);
+        (r.d5, r.d6, r.a4, r.a5, r.a6) = (self.sprite_index, self.task_index, self.object, self.sprite, self.task);
+    }
+}
+
 impl Game {
     /// The running object and the routine's sprite record taken back.
     fn rr_take_back(&mut self, d4: u32, d5: u32) -> (u32, u32, u32, u32) {
@@ -119,7 +141,7 @@ impl Game {
     pub fn r_0139dc(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        (r.d0, r.d1, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6) = self.r_013b1c(r.d0, r.d1, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6);
+        self.rr_013b1c(r);
         let was = self.read8(TIMER);
         self.write8(TIMER, was.wrapping_sub(1));
         if was != 1 {
@@ -143,8 +165,8 @@ impl Game {
     pub fn r_013a04(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        (r.d0, r.d1, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6) = self.r_013bdc(r.d0, r.d1, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6);
-        (r.d0, r.d1, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6) = self.r_013c4e(r.d0, r.d1, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6);
+        self.rr_013bdc(r);
+        self.rr_013c4e(r);
         (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, _, r.c) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4);
         let mut place;
         (r.d0, place) = self.r_00182e(r.d0, r.a4);
@@ -221,8 +243,8 @@ impl Game {
     pub fn r_013abc(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        (r.d0, r.d1, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6) = self.r_013bdc(r.d0, r.d1, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6);
-        (r.d0, r.d1, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6) = self.r_013c4e(r.d0, r.d1, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6);
+        self.rr_013bdc(r);
+        self.rr_013c4e(r);
         (r.d0, r.d1) = self.r_001b32(r.d1, r.a4, r.a5);
         r.d0 = self.r_001b5c(r.d0, r.a5);
     }
@@ -251,18 +273,27 @@ impl Game {
         r.d0 = self.r_004ff4(r.d0, r.d5, r.d6, r.a5);
     }
 
+    /// `func_013B1C` on the object's registers.
+    fn rr_013b1c(&mut self, r: &mut Regs) {
+        let (d0, spark) = self.r_013b1c(r.d0, r.d1, r.d5, r.d6, r.a4, r.a5);
+        r.d0 = d0;
+        if let Some(spark) = spark {
+            spark.put(r);
+        }
+    }
+
     /// `func_013B1C`: every 8th frame a spark (`func_013B56`) at the
-    /// object's position moved by -0x10 + 0-0x1F in x and -0x20 +
-    /// 0-0x1F in y (random, `func_001BE2`).  Gives back d0, d1, d4,
-    /// d5, d6, a4, a5, a6.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_013b1c(&mut self, d0: u32, d1: u32, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32) {
+    /// position of `object` (a4) moved by -0x10 + 0-0x1F in x and
+    /// -0x20 + 0-0x1F in y (random, `func_001BE2`, d1 its).  `sprite_index`,
+    /// `task_index` and `sprite` are d5, d6 and a5.  Gives back d0 and,
+    /// when there was one, the spark's registers.
+    pub fn r_013b1c(&mut self, d0: u32, d1: u32, sprite_index: u32, task_index: u32, object: u32, sprite: u32) -> (u32, Option<Spark>) {
         let turn = self.read8(FRAME) & 7;
         let d0 = low_byte(d0, turn);
         if turn != 0 {
-            return (d0, d1, d4, d5, d6, a4, a5, a6);
+            return (d0, None);
         }
-        self.r_001542(a4);
+        self.r_001542(object);
         let x = self.read8(POSITION_X_LOW).wrapping_sub(0x10);
         self.write8(POSITION_X_LOW, x);
         let (d0, d1) = self.r_001be2(d1);
@@ -273,8 +304,8 @@ impl Game {
         let (d0, d1) = self.r_001be2(d1);
         let d0 = low_byte(d0, d0 as u8 & 0x1F);
         self.write8(POSITION_Y_LOW, y.wrapping_add(d0 as u8));
-        let (d0, d4, d5, d6, a4, a5, a6) = self.r_013b56(d0, d4, d5, d6, a5);
-        (d0, d1, d4, d5, d6, a4, a5, a6)
+        let (d0, d4, d5, d6, a4, a5, a6) = self.r_013b56(d0, 0, sprite_index, task_index, sprite);
+        (d0, Some(Spark { d1, object_index: d4 as u8, sprite_index: d5, task_index: d6, object: a4, sprite: a5, task: a6 }))
     }
 
     /// `func_013B56`: a spark, a task of `func_013BB2` (depth 1,
@@ -348,77 +379,100 @@ impl Game {
         r.d0 = self.r_001b7e(r.a5, r.a6);
     }
 
+    /// `func_013BDC` on the object's registers.
+    fn rr_013bdc(&mut self, r: &mut Regs) {
+        let (d0, spark) = self.r_013bdc(r.d0, r.d1, r.d5, r.d6, r.a4, r.a5);
+        r.d0 = d0;
+        if let Some(spark) = spark {
+            spark.put(r);
+        }
+    }
+
     /// `func_013BDC`: every 16th frame a rising spark, a task of
-    /// `func_013BC8` (depth 1, priority 0x42) at the object's position,
-    /// moved a frame by the velocity `RISING_X`/`RISING_Y` picks by
-    /// `FRAME`'s bit 4, on the sprite record after the routine's, with
-    /// the animation `ANIM_RISING` and flags 0x81.  The running object
-    /// and the routine's sprite record are taken back.  Gives back d0,
-    /// d1, d4, d5, d6, a4, a5 and a6.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_013bdc(&mut self, d0: u32, d1: u32, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32) {
+    /// `func_013BC8` (depth 1, priority 0x42) at the position of
+    /// `object` (a4), moved a frame by the velocity `RISING_X`/`RISING_Y`
+    /// picks by `FRAME`'s bit 4 (d0 and d1 the move's), on the sprite
+    /// record after the routine's, with the animation `ANIM_RISING`
+    /// and flags 0x81.  The running object and the routine's sprite
+    /// record are taken back.  `sprite_index`, `task_index` and
+    /// `sprite` are d5, d6 and a5.  Gives back d0 and, every 16th
+    /// frame, the registers after.
+    pub fn r_013bdc(&mut self, d0: u32, d1: u32, sprite_index: u32, task_index: u32, object: u32, sprite: u32) -> (u32, Option<Spark>) {
         let turn = self.read8(FRAME) & 0xF;
-        let d0 = low_byte(d0, turn);
+        let mut d0 = low_byte(d0, turn);
         if turn != 0 {
-            return (d0, d1, d4, d5, d6, a4, a5, a6);
+            return (d0, None);
         }
-        self.r_001542(a4);
-        let made = self.r_001222(d5, d6, a5, 1, 0x42, ROUTINE_013BC8);
+        self.r_001542(object);
+        let made = self.r_001222(sprite_index, task_index, sprite, 1, 0x42, ROUTINE_013BC8);
         let (d5, d6, _, a6) = made.unwrap_or_else(|left| left);
-        if made.is_err() {
-            let (d4, d5, a4, a5) = self.r_013ba0(d4, d5);
-            return (d0, d1, d4, d5, d6, a4, a5, a6);
+        let mut d1 = d1;
+        let mut d5 = d5;
+        if made.is_ok() {
+            self.r_00152a(a6);
+            let pick = (self.read8(FRAME) & 0x10) >> 3;
+            d0 = low_word(d0, u16::from(pick));
+            self.write8(VELOCITY_X_FRACTION, 0);
+            let vx = self.read8(RISING_X + u32::from(pick));
+            self.write8(VELOCITY_X, vx);
+            let vy = self.read8(RISING_Y + u32::from(pick));
+            self.write8(VELOCITY_Y, vy);
+            (d0, d1) = self.r_001a88(d0, d1, a6);
+            (d0, d1) = self.r_001aa2(d0, d1, a6);
+            let other = self.read8(SLOT_8A59);
+            let a5;
+            (d5, a5) = self.r_000b5a(low_byte(d5, other));
+            self.write32(a6 + TASK_ANIM, ANIM_RISING);
+            self.write8(a5 + SPRITE_FLAGS, 0x81);
         }
-        self.r_00152a(a6);
-        let pick = (self.read8(FRAME) & 0x10) >> 3;
-        let d0 = low_word(d0, u16::from(pick));
-        self.write8(VELOCITY_X_FRACTION, 0);
-        let vx = self.read8(RISING_X + u32::from(pick));
-        self.write8(VELOCITY_X, vx);
-        let vy = self.read8(RISING_Y + u32::from(pick));
-        self.write8(VELOCITY_Y, vy);
-        let (d0, d1) = self.r_001a88(d0, d1, a6);
-        let (d0, d1) = self.r_001aa2(d0, d1, a6);
-        let other = self.read8(SLOT_8A59);
-        let (d5, a5) = self.r_000b5a(low_byte(d5, other));
-        self.write32(a6 + TASK_ANIM, ANIM_RISING);
-        self.write8(a5 + SPRITE_FLAGS, 0x81);
-        let (d4, d5, a4, a5) = self.r_013ba0(d4, d5);
-        (d0, d1, d4, d5, d6, a4, a5, a6)
+        let (d4, d5, a4, a5) = self.r_013ba0(0, d5);
+        (d0, Some(Spark { d1, object_index: d4 as u8, sprite_index: d5, task_index: d6, object: a4, sprite: a5, task: a6 }))
+    }
+
+    /// `func_013C4E` on the object's registers.
+    fn rr_013c4e(&mut self, r: &mut Regs) {
+        let (d0, spark) = self.r_013c4e(r.d0, r.d1, r.d5, r.d6, r.a5);
+        r.d0 = d0;
+        if let Some(spark) = spark {
+            spark.put(r);
+        }
     }
 
     /// `func_013C4E`: every 64th frame `func_0043A8` (0x30 frames);
     /// every 4th frame a spark (`func_013B56`) at a random position
-    /// (bytes 0-0xFF), which half the time (a random number's sign)
-    /// takes the animation `ANIM_SPARK_2` (with the running object
-    /// taken back).  Gives back d0, d1, d4, d5, d6, a4, a5 and a6.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_013c4e(&mut self, d0: u32, d1: u32, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32) {
+    /// (bytes 0-0xFF, d1 the random numbers'), which half the time (a
+    /// random number's sign) takes the animation `ANIM_SPARK_2` (with
+    /// the running object taken back).  `sprite_index`, `task_index`
+    /// and `sprite` are d5, d6 and a5.  Gives back d0 and, every 4th frame, the registers
+    /// after.
+    pub fn r_013c4e(&mut self, d0: u32, d1: u32, sprite_index: u32, task_index: u32, sprite: u32) -> (u32, Option<Spark>) {
         let mut d0 = low_byte(d0, self.read8(FRAME) & 0x3F);
         if d0 as u8 == 0 {
-            d0 = self.r_0043a8(0x30, d4, d5, d6);
+            d0 = self.r_0043a8(0x30, 0, 0, task_index);
         }
         let turn = self.read8(FRAME) & 3;
         d0 = low_byte(d0, turn);
         if turn != 0 {
-            return (d0, d1, d4, d5, d6, a4, a5, a6);
+            return (d0, None);
         }
         self.write8(POSITION_X, 0);
         self.write8(POSITION_Y, 0);
-        let (d0, d1) = self.r_001be2(d1);
-        self.write8(POSITION_X_LOW, d0 as u8);
-        let (d0, d1) = self.r_001be2(d1);
-        self.write8(POSITION_Y_LOW, d0 as u8);
-        let (_, mut d4, d5, mut d6, mut a4, a5, mut a6) = self.r_013b56(d0, d4, d5, d6, a5);
-        let (d0, d1) = self.r_001be2(d1);
+        let (x, d1) = self.r_001be2(d1);
+        self.write8(POSITION_X_LOW, x as u8);
+        let (y, d1) = self.r_001be2(d1);
+        self.write8(POSITION_Y_LOW, y as u8);
+        let (_, d4, d5, d6, a4, a5, a6) = self.r_013b56(y, 0, sprite_index, task_index, sprite);
+        let mut spark = Spark { d1, object_index: d4 as u8, sprite_index: d5, task_index: d6, object: a4, sprite: a5, task: a6 };
+        let (d0, d1) = self.r_001be2(spark.d1);
+        spark.d1 = d1;
         if (d0 as u8 as i8) < 0 {
             let new = self.read8(NEW_TASK);
-            (d6, a6) = self.r_0005f8(low_byte(d6, new));
-            self.write32(a6 + TASK_ANIM, ANIM_SPARK_2);
-            d4 = low_byte(d4, self.read8(RUNNING));
-            a4 = self.read32(RUNNING_ADDR);
+            (spark.task_index, spark.task) = self.r_0005f8(low_byte(spark.task_index, new));
+            self.write32(spark.task + TASK_ANIM, ANIM_SPARK_2);
+            spark.object_index = self.read8(RUNNING);
+            spark.object = self.read32(RUNNING_ADDR);
         }
-        (d0, d1, d4, d5, d6, a4, a5, a6)
+        (d0, Some(spark))
     }
 }
 
@@ -435,13 +489,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x013AB0 => game.r_013ab0(regs),
         0x013ABC => game.r_013abc(regs),
         0x013AD8 => game.r_013ad8(regs),
-        0x013B1C => {
-            (
-                regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6,
-            ) = game.r_013b1c(
-                regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6,
-            )
-        }
+        0x013B1C => game.rr_013b1c(regs),
         0x013B56 => {
             (
                 regs.d0, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6,
@@ -451,12 +499,8 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x013BB2 => game.r_013bb2(regs),
         0x013BC4 => regs.d6 = game.r_013bc4(regs.d5, regs.d6),
         0x013BC8 => game.r_013bc8(regs),
-        0x013BDC => {
-            (regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6) = game.r_013bdc(regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6)
-        }
-        0x013C4E => {
-            (regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6) = game.r_013c4e(regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6)
-        }
+        0x013BDC => game.rr_013bdc(regs),
+        0x013C4E => game.rr_013c4e(regs),
         _ => return false,
     }
     true

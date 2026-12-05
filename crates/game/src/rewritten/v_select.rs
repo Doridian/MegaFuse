@@ -104,17 +104,6 @@ impl Game {
         self.r_001bb4().1
     }
 
-    /// `func_017B5A` on the family's registers.
-    fn v_load_choice(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
-            self.r_017b5a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
-    }
-
-    /// `loc_017D20` on the family's registers.
-    fn v_go_on(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.d6, r.a0, r.a1, r.a6) = self.r_017d20(r.d0, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a2, r.a3, r.a4, r.a5, r.a6);
-    }
-
     /// The way from `CHOICE` to `TAKEN` (d0's low byte): their
     /// difference (made positive, plus 2, when below 0) less 1, and 2.
     /// Gives back whether it is set.
@@ -177,31 +166,29 @@ impl Game {
     /// `func_01797A` (`loc_01797A`): `RUNNING` cleared, the tasks
     /// cleared (`func_0003DA`) and the screen's task started
     /// (`func_0179EA`, or `func_017C2A` when `LAST` is `LAST_5`).
-    /// Gives back d0, d1, d6, a0 and a6.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_01797a(&mut self, d2: u32, d3: u32, d4: u32, d5: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
+    /// `sprite_index` (d5) is the running one's.  Gives back d0, d1
+    /// and d6 (the task).
+    pub fn r_01797a(&mut self, sprite_index: u32) -> (u32, u32, u32) {
         self.write8(RUNNING, 0);
-        let _ = (d2, d3, d7, a1, a2, a3, a4, a5); // (func_0003DA reads none of them)
-        let ((d0, d1, d6, _), a0) = (self.r_0003da(), 0x3D8); // (a0: as func_0003DA leaves it)
+        let (d0, d1, d6, _) = self.r_0003da();
         let routine = if self.read8(LAST) == LAST_5 { ROUTINE_017C2A } else { ROUTINE_0179EA };
-        let (d6, a6) = self.r_0003e8(d4, d5, d6, SCREEN_PRIORITY, routine).unwrap_or_else(|left| left);
-        (d0, d1, d6, a0, a6)
+        let (d6, _) = self.r_0003e8(0, sprite_index, d6, SCREEN_PRIORITY, routine).unwrap_or_else(|left| left);
+        (d0, d1, d6)
     }
 
     /// `func_0179B0`: `RUNNING` cleared, the tasks cleared
     /// (`func_0003DA`) and a task of the routine for `LAST` (`BY_LAST`)
-    /// started.  Gives back d0, d1, d6, a0 and a6.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_0179b0(&mut self, d2: u32, d3: u32, _d4: u32, d5: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
+    /// started; `sprite_index` (d5) is the running one's.  Gives back
+    /// d0, d1 and d6 (the task).
+    pub fn r_0179b0(&mut self, sprite_index: u32) -> (u32, u32, u32) {
         self.write8(RUNNING, 0);
-        let _ = (d2, d3, d7, a1, a2, a3, a4, a5); // (func_0003DA reads none of them)
         let (d0, d1, d6, _) = self.r_0003da();
         let offset = self.read8(LAST).wrapping_mul(4);
         let d0 = low_word(d0, offset as i8 as i16 as u16);
         let a0 = self.read32(BY_LAST.wrapping_add(offset as i8 as u32));
         let d0 = low_byte(d0, BY_LAST_PRIORITY);
-        let (d6, a6) = self.r_000404(d0, d5, d6, a0).unwrap_or_else(|left| left);
-        (d0, d1, d6, a0, a6)
+        let (d6, _) = self.r_000404(d0, sprite_index, d6, a0).unwrap_or_else(|left| left);
+        (d0, d1, d6)
     }
 
     /// `loc_017A5C`, where `func_0179EA` goes on after its yield, each
@@ -248,7 +235,7 @@ impl Game {
         if stepped {
             r.d0 = low_byte(r.d0, STEPPED);
             self.r_0034b6(r.d0);
-            self.v_load_choice(r);
+            self.r_017b5a(r);
             if self.restarted.is_some() {
                 return;
             }
@@ -262,7 +249,7 @@ impl Game {
         self.r_0034b6(r.d0);
         r.d0 = low_byte(r.d0, self.read8(TAKEN));
         if r.d0 as u8 == self.read8(CHOICE) {
-            self.v_go_on(r);
+            self.ya_taken(r);
             return;
         }
         r.d0 = low_byte(r.d0, TAKEN_OTHER);
@@ -290,12 +277,11 @@ impl Game {
     }
 
     /// `func_017B5A`: `CHOICE`'s item (`ITEMS`) loaded (`func_0094D8`,
-    /// its entry made at `ENTRY`).  Gives back every register (d1's low
-    /// word the choice).
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_017b5a(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
+    /// its entry made at `ENTRY`), on the registers (d1's low word the
+    /// choice).
+    pub fn r_017b5a(&mut self, r: &mut Regs) {
         let choice = self.read8(CHOICE) as i8;
-        let d1 = low_word(d1, choice as i16 as u16);
+        r.d1 = low_word(r.d1, choice as i16 as u16);
         let item = self.read8(ITEMS.wrapping_add(choice as u32));
         self.write8(ENTRY, item);
         self.write8(ENTRY_7, 7);
@@ -303,10 +289,7 @@ impl Game {
         self.write16(ENTRY_C0, 0xC0);
         self.write8(ENTRY_END, 0xFF);
         self.write32(LIST, ENTRY);
-        let mut regs_0094d8 = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
-        self.r_0094d8(&mut regs_0094d8);
-        let Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, .. } = regs_0094d8;
-        (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6)
+        self.r_0094d8(r);
     }
 
     /// `func_017B92`, a task's routine: its `TURN` goes on or back by
@@ -334,7 +317,7 @@ impl Game {
         r.a0 = TURNS;
         let target = self.read8(TURNS.wrapping_add(choice as u32));
         if turn == target {
-            self.v_go_on(r);
+            self.ya_taken(r);
             return;
         }
         self.r_018564(r);
@@ -360,7 +343,7 @@ impl Game {
         if self.v_stopped() {
             return;
         }
-        (r.d0, r.d1, r.d6, r.a0, r.a6) = self.r_01884a(r.d2, r.d3, r.d4, r.d5, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.d1, r.d6) = self.r_01884a(r.d5);
     }
 
     /// `loc_017D62`, a task's continuation: unless the objects are
@@ -410,31 +393,38 @@ impl Game {
     /// `func_017E12`: `CHOICE` is `LAST` less 1; `func_018772`, the list
     /// `LIST_187E0` loaded, `func_0185EC` with `ARGUMENT` the choice, a
     /// task of `func_0175A4` (the sparks, its count 0x10) and
-    /// `func_0186B2`.  Gives back d0-d7 and a0-a5.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_017e12(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
+    /// `func_0186B2`.  On the registers, a6 aside (it leaves d0-d7 and
+    /// a0-a5).
+    pub fn r_017e12(&mut self, r: &mut Regs) {
+        let task = r.a6;
+        self.v_017e12(r);
+        r.a6 = task;
+    }
+
+    /// `func_017E12` but for a6, which it leaves as its calls do.
+    fn v_017e12(&mut self, r: &mut Regs) {
         let last = self.read8(LAST);
-        let d0 = low_byte(d0, last.wrapping_sub(1));
-        self.write8(CHOICE, d0 as u8);
-        let (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6) =
-            self.r_018772(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+        r.d0 = low_byte(r.d0, last.wrapping_sub(1));
+        self.write8(CHOICE, r.d0 as u8);
+        self.r_018772(r);
         if self.restarted.is_some() {
-            return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5);
+            return;
         }
         self.write32(LIST, LIST_187E0);
-        let mut regs_0094d8 = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
-        self.r_0094d8(&mut regs_0094d8);
-        let Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, .. } = regs_0094d8;
+        // func_0094D8 on the registers, a6 kept
+        let a6 = r.a6;
+        self.r_0094d8(r);
+        r.a6 = a6;
         if self.restarted.is_some() {
-            return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5);
+            return;
         }
         let choice = self.read8(CHOICE);
         self.write8(ARGUMENT, choice);
-        let (d2, d5, d6, a1, a5) = self.r_0185ec(d1, d2, d3, d4, d5, d6, d7, a2, a3, a4, a5);
-        let (d6, task) = self.r_0003e8(d4, d5, d6, PRIORITY_32, ROUTINE_0175A4).unwrap_or_else(|left| left);
+        self.w_ring_tasks(r);
+        let task;
+        (r.d6, task) = self.r_0003e8(r.d4, r.d5, r.d6, PRIORITY_32, ROUTINE_0175A4).unwrap_or_else(|left| left);
         self.write8(task + TURN, 0x10);
-        let (d0, d5, d6, a0, a5, _) = self.r_0186b2(d5, d6, a5);
-        (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5)
+        (r.d0, r.d5, r.d6, r.a0, r.a5, _) = self.r_0186b2(r.d5, r.d6, r.a5);
     }
 
     /// `loc_017EDA`, a task's continuation: unless the objects are
@@ -445,7 +435,7 @@ impl Game {
         if self.v_stopped() {
             return;
         }
-        (r.d0, r.d1, r.d6, r.a0, r.a6) = self.r_01797a(r.d2, r.d3, r.d4, r.d5, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.d1, r.d6) = self.r_01797a(r.d5);
     }
 }
 
@@ -459,44 +449,18 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x0174BA => game.r_0174ba(regs),
         0x01793A => (regs.d6, regs.a6, regs.unwound) = game.r_01793a(regs.d6),
         0x017952 => (regs.d0, regs.z) = game.r_017952(regs.d0),
-        0x01797A => {
-            (regs.d0, regs.d1, regs.d6, regs.a0, regs.a6) = game.r_01797a(
-                regs.d2, regs.d3, regs.d4, regs.d5, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4,
-                regs.a5,
-            )
-        }
-        0x0179B0 => {
-            (regs.d0, regs.d1, regs.d6, regs.a0, regs.a6) = game.r_0179b0(
-                regs.d2, regs.d3, regs.d4, regs.d5, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4,
-                regs.a5,
-            )
-        }
+        0x01797A => (regs.d0, regs.d1, regs.d6) = game.r_01797a(regs.d5),
+        0x0179B0 => (regs.d0, regs.d1, regs.d6) = game.r_0179b0(regs.d5),
         0x017A5C => game.r_017a5c(regs),
         0x017B46 => game.r_017b46(regs.a6),
         0x017B50 => game.r_017b50(regs.a6),
-        0x017B5A => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            ) = game.r_017b5a(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            )
-        }
+        0x017B5A => game.r_017b5a(regs),
         0x017B92 => game.r_017b92(regs),
         0x017D16 => game.r_017d16(regs),
         0x017D4C => game.r_017d4c(regs),
         0x017D62 => game.r_017d62(regs),
         0x017DBE => game.r_017dbe(regs),
-        0x017E12 => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5,
-            ) = game.r_017e12(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            )
-        }
+        0x017E12 => game.r_017e12(regs),
         0x017EDA => game.r_017eda(regs),
         _ => return false,
     }

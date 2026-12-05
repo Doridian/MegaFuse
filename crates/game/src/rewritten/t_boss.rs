@@ -160,7 +160,7 @@ impl Game {
         r.d0 = low_byte(r.d0, mark);
         r.c = false;
         if mark != 0 {
-            self.t_walk(r);
+            self.r_015412(r);
             return;
         }
         r.d0 = low_byte(r.d0, mark | 0x10);
@@ -217,7 +217,7 @@ impl Game {
                 }
             }
         }
-        self.t_walk(r);
+        self.r_015412(r);
     }
 
     /// `loc_01572A`: the jump: `WAY` turned at random (one more, or
@@ -243,23 +243,14 @@ impl Game {
         self.r_015766(r);
     }
 
-    /// `loc_015412` on the registers.
-    fn t_walk(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
-            self.r_015412(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
-    }
-
     /// `loc_015412`: the object walks (`func_007174`); if that says it
-    /// has no hits left (C), it is beaten (`loc_015432`).  Gives back
-    /// every register.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_015412(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
-        self.r_007174(&mut r);
+    /// has no hits left (C), it is beaten (`loc_015432`).  On the
+    /// object's registers.
+    pub fn r_015412(&mut self, r: &mut Regs) {
+        self.r_007174(r);
         if self.restarted.is_none() && r.c {
             self.r_015432(r.a4);
         }
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6)
     }
 
     /// `loc_01541C` on the registers.
@@ -306,7 +297,7 @@ impl Game {
         if r.c {
             self.write32(r.a4 + OBJ_ROUTINE, WALK);
         } else if self.read8(r.a4 + OBJ_TIMER) == 0 && self.read8(r.a5 + SPRITE_FRAME) == SHOOT_FRAME {
-            (r.d4, r.d5, r.d6, r.a4, r.a5, r.a6) = self.r_01551a(r.d0, r.d1, r.d4, r.d5, r.d6, r.a4, r.a5);
+            self.t_shoot(r);
         }
         self.t_step(r);
     }
@@ -414,7 +405,7 @@ impl Game {
         r.d0 = low_byte(r.d0, mark);
         r.c = false;
         if mark != 0 {
-            self.t_walk(r);
+            self.r_015412(r);
             return;
         }
         self.write32(r.a4 + OBJ_ROUTINE, CALL_THROWN);
@@ -469,7 +460,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x0153E0 => game.r_0153e0(regs.a4),
         0x015406 => game.r_015406(regs),
         0x015412 => {
-            (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6) = game.r_015412(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6)
+            game.r_015412(regs);
         }
         0x01541C => {
             (regs.d0, regs.d1, regs.d2, regs.a0) = game.r_01541c(regs.d1, regs.d2, regs.a0, regs.a4, regs.a5)

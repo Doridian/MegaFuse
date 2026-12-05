@@ -239,8 +239,7 @@ impl Game {
     pub fn r_01c28c(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
-            self.r_01c294(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        self.r_01c294(r);
     }
 
     /// `func_01C294`: the scene set up: frames set 6, the list `LIST`
@@ -248,45 +247,41 @@ impl Game {
     /// frames), `func_0094B2`, `STATE` 0, the task `SPRITE_TASK` with
     /// its sprite (`func_001222`, `func_01B684`), object 6 made at
     /// (0x88, -0x20) going down (`OBJ6_DOWN`), `OBJ_11` 8; the sound
-    /// `START_SOUND`, `STEPS` 0 and `BYTE_80DF` 1.  Gives back every
-    /// register.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_01c294(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
-        let d0 = self.r_000776(FRAMES_SET, FRAMES, a1);
+    /// `START_SOUND`, `STEPS` 0 and `BYTE_80DF` 1.  On the registers (it
+    /// takes and leaves them).
+    pub fn r_01c294(&mut self, r: &mut Regs) {
+        r.d0 = self.r_000776(FRAMES_SET, FRAMES, r.a1);
         let kept = self.read32(KEPT_5810);
         self.write32(LOAD_LIST, LIST);
-        let mut regs_0094d8 = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0: FRAMES, a1, a2, a3, a4, a5, a6, ..Regs::default() };
-        self.r_0094d8(&mut regs_0094d8);
-        let Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, .. } = regs_0094d8;
+        r.a0 = FRAMES;
+        self.r_0094d8(r);
         if self.restarted.is_some() {
-            return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+            return;
         }
         self.write32(KEPT_5810, kept);
         self.r_0094b2();
         self.write8(STATE, 0);
-        let (d5, d6, a5, a6) = self.r_001222(d5, d6, a5, SPRITE_TASK_DEPTH, SPRITE_TASK_PRIORITY, SPRITE_TASK).unwrap_or_else(|left| left);
+        (r.d5, r.d6, r.a5, r.a6) = self.r_001222(r.d5, r.d6, r.a5, SPRITE_TASK_DEPTH, SPRITE_TASK_PRIORITY, SPRITE_TASK).unwrap_or_else(|left| left);
         self.write16(ARG_X, 0x88);
         self.write16(ARG_Y, 0x37);
         self.write16(ARG_FLAGS, 0x186);
         self.write32(ARG_ANIM, SPRITE_TASK_ANIM);
-        let d0 = self.r_01b684(a5, a6);
+        r.d0 = self.r_01b684(r.a5, r.a6);
         self.write16(POSITION_X, 0x88);
         self.write16(POSITION_Y, 0xFFE0);
         self.write32(OBJ_INIT_ANIMS, OBJ6_ANIMS);
         self.write32(OBJ_INIT_ROUTINE, OBJ6_DOWN);
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
-        self.zc_object(&mut r, OBJ6);
-        self.zc_make(&mut r, 0x31);
+        self.zc_object(r, OBJ6);
+        self.zc_make(r, 0x31);
         self.write8(r.a4 + OBJ_FACING, 0);
         r.a0 = self.r_00130e(r.d0, r.a4);
-        self.zc_animate(&mut r);
+        self.zc_animate(r);
         self.write8(r.a4 + OBJ_26, 0);
         self.write8(r.a4 + OBJ_11, 8);
         r.d0 = low_byte(r.d0, START_SOUND);
         self.r_0034b6(r.d0);
         self.write8(STEPS, 0);
         self.write8(BYTE_80DF, 1);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6)
     }
 
     /// `func_01C366`, `SPRITE_TASK`: animated and placed
@@ -967,14 +962,7 @@ impl Game {
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
         0x01C28C => game.r_01c28c(regs),
-        0x01C294 => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            ) = game.r_01c294(
-                regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2,
-                regs.a3, regs.a4, regs.a5, regs.a6,
-            )
-        }
+        0x01C294 => game.r_01c294(regs),
         0x01C366 => game.r_01c366(regs),
         0x01C380 => game.r_01c380(regs),
         0x01C41E => game.r_01c41e(),

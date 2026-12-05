@@ -129,7 +129,8 @@ impl Game {
     /// load if the game restarted.
     fn wc_screen_6(&mut self, r: &mut Regs) {
         self.write8(CLEARED_80DF, 0);
-        (r.d0, r.d1, r.d6, r.a0, r.a6) = self.r_01052e(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        let c = self.r_01052e(r.d5);
+        (r.d0, r.d1, r.d6, r.a0, r.a6) = (c.d0, c.d1, c.task_index, c.a0, c.task);
         self.write8(SCREEN, 6);
         if self.wc_load(r, LIST_6) {
             return;
@@ -157,8 +158,7 @@ impl Game {
             }
         }
         (r.d0, r.d1, r.d3, r.d4, r.a0) = self.r_0116e4(r.d0, r.d1, r.d3, r.d4, r.a0, r.a6);
-        (r.d0, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5) =
-            self.r_01179c(r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a5);
+        self.p_picker(r);
         let made = self.r_0003e8(r.d4, r.d5, r.d6, TASK_PRIORITY, TASK_6);
         r.c = made.is_err();
         (r.d6, r.a6) = made.unwrap_or_else(|left| left);
@@ -171,7 +171,7 @@ impl Game {
         (r.d0, r.d1, r.a0, r.a6) = self.r_0113a2(r.d0, r.d1, r.a0, r.a6);
         self.wc_family(r, Self::r_00b4c6);
         self.write32(LINES, NO_LINES);
-        (r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a1, r.a4, r.a5, r.a6) = self.r_011360(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        self.p_row_shown(r);
     }
 }
 

@@ -86,6 +86,18 @@ fn low_word(reg: u32, w: u16) -> u32 {
     (reg & 0xFFFF_0000) | u32::from(w)
 }
 
+/// What `func_01653C` leaves: d0, d1, d2, d6 and a6 (the last task
+/// made, or what `func_001222` left), and d5 and a5 (the last sprite
+/// record) when one was made.
+pub struct Risen {
+    pub d0: u32,
+    pub d1: u32,
+    pub d2: u32,
+    pub d6: u32,
+    pub task: u32,
+    pub sprite: Option<(u32, u32)>,
+}
+
 impl Game {
     /// `func_001222` on the family's registers: a task of `routine`
     /// with a sprite record.  True when none was made.
@@ -399,7 +411,7 @@ impl Game {
         if y >= 0x30 {
             return;
         }
-        (r.d0, r.d1, r.d2, r.d5, r.d6, r.a5, r.a6) = self.r_01653c(r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a5, r.a6);
+        self.u_rise(r);
         self.r_00053e(r.d6, ROUTINE_1651A);
     }
 
@@ -419,39 +431,45 @@ impl Game {
         self.u_end(r);
         let scripted = self.read8(SCRIPTED);
         self.u_task_at(r, scripted);
-        (r.d0, r.d1, r.d2, r.d5, r.d6, r.a5, r.a6) = self.r_01653c(r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a5, r.a6);
+        self.u_rise(r);
     }
 
-    /// `func_01653C`: from where the task at a6 is (`func_00153A`), six
-    /// tasks of `func_0165EA` (depth 0x60; fewer if one can't be made),
-    /// their sprites' flags 0x40, each with the x velocity of speed
-    /// 0x300 at angles 0xE0, 0xEA, ... (`func_00410C`) and a y speed
-    /// from `RISE_SPEEDS`.  Gives back d0, d1, d2, d5, d6, a5 and a6.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_01653c(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32) {
-        let mut r = Regs { d0, d1, d2, d4, d5, d6, a5, a6, ..Regs::default() };
-        self.r_00153a(a6);
+    /// `func_01653C`: from where `task` (a6) is (`func_00153A`), six
+    /// tasks of `func_0165EA` (depth 0x60, from d6; fewer if one can't
+    /// be made), their sprites' flags 0x40, each with the x velocity of
+    /// speed 0x300 at angles 0xE0, 0xEA, ... (`func_00410C`, with d0,
+    /// d1 and d2) and a y speed from `RISE_SPEEDS`.
+    pub fn r_01653c(&mut self, d0: u32, d1: u32, d2: u32, d6: u32, task: u32) -> Risen {
+        self.r_00153a(task);
         self.write16(SPEED, 0x300);
         self.write8(COUNT, 6);
         self.write8(ANGLE, 0xE0);
+        let (mut d0, mut d1, mut d2, mut d6) = (d0, d1, d2, d6);
+        let mut task;
+        let mut sprite = None;
         loop {
-            if self.u_make(&mut r, 0x60, 0x42, ROUTINE_165EA) {
+            let (d5, a5) = sprite.unwrap_or_default();
+            let made = self.r_001222(d5, d6, a5, 0x60, 0x42, ROUTINE_165EA);
+            let failed = made.is_err();
+            let (d5, a5);
+            (d5, d6, a5, task) = made.unwrap_or_else(|left| left);
+            if failed {
                 break;
             }
-            self.r_00152a(r.a6);
-            self.write8(r.a5 + SPRITE_FLAGS, 0x40);
+            sprite = Some((d5, a5));
+            self.r_00152a(task);
+            self.write8(a5 + SPRITE_FLAGS, 0x40);
             let angle = self.read8(ANGLE);
-            (r.d0, r.d1, r.d2) = self.r_00410c(low_byte(r.d0, angle), r.d1, r.d2);
+            (_, d1, d2) = self.r_00410c(low_byte(d0, angle), d1, d2);
             let vx = self.read8(VELOCITY_X);
-            self.write8(r.a6 + TASK_18, vx);
+            self.write8(task + TASK_18, vx);
             let vx_low = self.read8(VELOCITY_X_LOW);
-            self.write8(r.a6 + TASK_19, vx_low);
+            self.write8(task + TASK_19, vx_low);
             let count = self.read8(COUNT);
             let at = (count.wrapping_add(count)) as i8 as u16;
-            r.d0 = low_word(r.d0, at);
             let rise = self.read16(RISE_SPEEDS.wrapping_add(at as i16 as u32));
-            self.write16(r.a6 + TASK_1A, rise);
-            r.d0 = 0x0A;
+            self.write16(task + TASK_1A, rise);
+            d0 = 0x0A;
             let angle = self.read8(ANGLE);
             self.write8(ANGLE, angle.wrapping_add(0x0A));
             let count = self.read8(COUNT).wrapping_sub(1);
@@ -460,7 +478,16 @@ impl Game {
                 break;
             }
         }
-        (r.d0, r.d1, r.d2, r.d5, r.d6, r.a5, r.a6)
+        Risen { d0, d1, d2, d6, task, sprite }
+    }
+
+    /// `func_01653C` on the task's registers.
+    fn u_rise(&mut self, r: &mut Regs) {
+        let risen = self.r_01653c(r.d0, r.d1, r.d2, r.d6, r.a6);
+        (r.d0, r.d1, r.d2, r.d6, r.a6) = (risen.d0, risen.d1, risen.d2, risen.d6, risen.task);
+        if let Some((d5, a5)) = risen.sprite {
+            (r.d5, r.a5) = (d5, a5);
+        }
     }
 
     /// `func_0165B0`, a task's routine: its animation a frame on
@@ -660,13 +687,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x016454 => game.r_016454(regs),
         0x0164F0 => game.r_0164f0(regs),
         0x01651A => game.r_01651a(regs),
-        0x01653C => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d5, regs.d6, regs.a5, regs.a6,
-            ) = game.r_01653c(
-                regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a5, regs.a6,
-            )
-        }
+        0x01653C => game.u_rise(regs),
         0x0165B0 => game.r_0165b0(regs),
         0x0165BA => regs.d6 = game.r_0165ba(regs.d5, regs.d6),
         0x0165BE => game.r_0165be(regs),

@@ -169,6 +169,26 @@ fn low_word(reg: u32, w: u16) -> u32 {
     (reg & 0xFFFF_0000) | u32::from(w)
 }
 
+/// What `func_01D180` leaves when it made an object: d0, d1, d2 and a0
+/// (of its animation started).
+pub struct Thrown {
+    pub d0: u32,
+    pub d1: u32,
+    pub d2: u32,
+    pub a0: u32,
+}
+
+/// What `func_01D090` leaves: d0, d1 and d2, a0 when an object was
+/// thrown, and the boss's index (d4) and address (a4).
+pub struct Volley {
+    pub d0: u32,
+    pub d1: u32,
+    pub d2: u32,
+    pub a0: Option<u32>,
+    pub boss_index: u32,
+    pub boss: u32,
+}
+
 impl Game {
     /// The byte at `at` plus 1; gives back the new byte.
     fn zd_step(&mut self, at: u32) -> u8 {
@@ -236,11 +256,11 @@ impl Game {
         r.d0 = low_byte(r.d0, sides);
         if sides != 1 {
             r.d0 = low_word(r.d0, 0);
-            self.zd_throw(r);
+            self.zd_volley(r);
         }
         if sides != 0 {
             r.d0 = 1;
-            self.zd_throw(r);
+            self.zd_volley(r);
         }
         let sides = self.read8(SIDES);
         let mut next = sides.wrapping_add(1);
@@ -251,45 +271,47 @@ impl Game {
         self.write8(SIDES, next);
     }
 
-    /// `func_01D090` on the family's registers.
-    fn zd_throw(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6) =
-            self.r_01d090(r.d0, r.d1, r.d2, r.d5, r.d6, r.a0, r.a5, r.a6);
-    }
-
-    /// `func_01D090`: three objects thrown (`func_01D180`) from the
-    /// boss's left (d0's low byte 0: x less 0xC, 0x10, 0x14 at the
-    /// angles 0x80, 0x90, 0xA0) or right (x plus the same at 0x80,
-    /// 0x70, 0x60), y less 0xC, 0xE, 0x10 (bytes).  Gives back d0, d1,
-    /// d2, d4, d5, d6, a0, a4, a5 and a6.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_01d090(&mut self, d0: u32, d1: u32, d2: u32, d5: u32, d6: u32, a0: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
+    /// `func_01D090`: three objects thrown (`func_01D180`, from d1, d2,
+    /// `sprite_index` and `sprite`) from the boss's left (d0's low byte
+    /// 0: x less 0xC, 0x10, 0x14 at the angles 0x80, 0x90, 0xA0) or
+    /// right (x plus the same at 0x80, 0x70, 0x60), y less 0xC, 0xE,
+    /// 0x10 (bytes).
+    pub fn r_01d090(&mut self, d0: u32, d1: u32, d2: u32, sprite_index: u32, sprite: u32) -> Volley {
         let left = d0 as u8 == 0;
-        let (d4, a4) = self.r_001cfa(BOSS);
-        let mut r = Regs { d0, d1, d2, d4, d5, d6, a0, a4, a5, a6, ..Regs::default() };
+        let (boss_index, boss) = self.r_001cfa(BOSS);
+        let (mut d0, mut d1, mut d2, mut a0) = (d0, d1, d2, None);
         let angles: [u8; 3] = if left { [0x80, 0x90, 0xA0] } else { [0x80, 0x70, 0x60] };
         for ((dx, dy), angle) in [(0xC, 0xC), (0x10, 0xE), (0x14, 0x10)].into_iter().zip(angles) {
-            let x = self.read8(r.a4 + OBJ_X_LOW);
+            let x = self.read8(boss + OBJ_X_LOW);
             let x = if left { x.wrapping_sub(dx) } else { x.wrapping_add(dx) };
             self.write8(AT_X, x);
-            let y = self.read8(r.a4 + OBJ_Y_LOW).wrapping_sub(dy);
-            r.d0 = low_byte(r.d0, y);
+            let y = self.read8(boss + OBJ_Y_LOW).wrapping_sub(dy);
+            d0 = low_byte(d0, y);
             self.write8(AT_Y, y);
             self.write8(THROW_ANGLE, angle);
-            (r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6) =
-                self.r_01d180(r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6);
+            if let Some(thrown) = self.r_01d180(d1, d2, sprite_index, sprite) {
+                (d0, d1, d2, a0) = (thrown.d0, thrown.d1, thrown.d2, Some(thrown.a0));
+            }
         }
-        (r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6)
+        Volley { d0, d1, d2, a0, boss_index, boss }
     }
 
-    /// `func_01D180`: an object made (`func_001456`, `func_0012A0`) at
-    /// (`AT_X`, `AT_Y`) with the routine `func_01D20A`, its angle
-    /// `THROW_ANGLE`, its direction the angle's high nibble less 6
-    /// (kind 4 for direction 4, else 0), byte 0x27 cleared, its
-    /// animation started.  d4-d6 and a4-a6 are kept.  Gives back d0,
-    /// d1, d2, d4, d5, d6, a0, a4, a5 and a6.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_01d180(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a0: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
+    /// `func_01D090` on the registers.
+    fn zd_volley(&mut self, r: &mut Regs) {
+        let volley = self.r_01d090(r.d0, r.d1, r.d2, r.d5, r.a5);
+        (r.d0, r.d1, r.d2, r.d4, r.a4) = (volley.d0, volley.d1, volley.d2, volley.boss_index, volley.boss);
+        if let Some(a0) = volley.a0 {
+            r.a0 = a0;
+        }
+    }
+
+    /// `func_01D180`: an object made (`func_001456`, `func_0012A0`,
+    /// which falls back on `sprite_index` and `sprite`) at (`AT_X`,
+    /// `AT_Y`) with the routine `func_01D20A`, its angle `THROW_ANGLE`,
+    /// its direction the angle's high nibble less 6 (kind 4 for
+    /// direction 4, else 0), byte 0x27 cleared, its animation started
+    /// (from d1 and d2).  None when none is free.
+    pub fn r_01d180(&mut self, d1: u32, d2: u32, sprite_index: u32, sprite: u32) -> Option<Thrown> {
         let x = self.read8(AT_X);
         self.write8(POSITION_X_LOW, x);
         self.write8(POSITION_X_HIGH, 0);
@@ -298,21 +320,34 @@ impl Game {
         self.write8(POSITION_Y_HIGH, 0);
         self.write32(OBJ_INIT_ANIMS, THROWN_ANIMS);
         self.write32(OBJ_INIT_ROUTINE, ROUTINE_01D20A);
-        let mut r = Regs { d0, d1, d2, d4, d5, d6, a0, a4, a5, a6, ..Regs::default() };
-        if self.zd_make(&mut r, 0x87) {
-            self.write8(r.a4 + OBJ_KIND, 0);
-            let angle = self.read8(THROW_ANGLE);
-            let direction = (angle >> 4).wrapping_sub(6);
-            r.d0 = low_byte(r.d0, direction);
-            self.write8(r.a4 + OBJ_DIRECTION, direction);
-            if direction == 4 {
-                self.write8(r.a4 + OBJ_KIND, 4);
-            }
-            self.write8(r.a4 + OBJ_ANGLE, angle);
-            self.write8(r.a4 + OBJ_27, 0);
-            self.zd_restart(&mut r);
+        let free = self.r_001456()?;
+        let (_, object) = self.r_001cfa(free);
+        let (d0, d5, new_sprite, _) = self.r_0012a0(free, sprite_index, object, sprite);
+        self.write8(new_sprite + SPRITE_FRAME, 0);
+        self.write8(object + OBJ_0F, 0x21);
+        self.write8(new_sprite + SPRITE_FLAGS, 0x87);
+        self.write8(object + OBJ_KIND, 0);
+        let angle = self.read8(THROW_ANGLE);
+        let direction = (angle >> 4).wrapping_sub(6);
+        let d0 = low_byte(d0, direction);
+        self.write8(object + OBJ_DIRECTION, direction);
+        if direction == 4 {
+            self.write8(object + OBJ_KIND, 4);
         }
-        (r.d0, r.d1, r.d2, d4, d5, d6, r.a0, a4, a5, a6)
+        self.write8(object + OBJ_ANGLE, angle);
+        self.write8(object + OBJ_27, 0);
+        let _ = self.r_00130e(d0, object);
+        self.write8(object + OBJ_TIMER, 0);
+        self.write8(object + OBJ_STEP, 0);
+        let (d0, d1, d2, _, a0, ..) = self.r_001336(d0, d1, d2, d5, object);
+        Some(Thrown { d0, d1, d2, a0 })
+    }
+
+    /// `func_01D180` on the registers (d4-d6 and a4-a6 kept).
+    fn zd_throw(&mut self, r: &mut Regs) {
+        if let Some(thrown) = self.r_01d180(r.d1, r.d2, r.d5, r.a5) {
+            (r.d0, r.d1, r.d2, r.a0) = (thrown.d0, thrown.d1, thrown.d2, thrown.a0);
+        }
     }
 
     /// `.L01D208`: an `rts`.
@@ -777,23 +812,8 @@ impl Game {
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
         0x01D028 => game.r_01d028(regs),
-        0x01D090 => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5,
-                regs.a6,
-            ) = game.r_01d090(
-                regs.d0, regs.d1, regs.d2, regs.d5, regs.d6, regs.a0, regs.a5, regs.a6,
-            )
-        }
-        0x01D180 => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5,
-                regs.a6,
-            ) = game.r_01d180(
-                regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5,
-                regs.a6,
-            )
-        }
+        0x01D090 => game.zd_volley(regs),
+        0x01D180 => game.zd_throw(regs),
         0x01D208 => game.r_01d208(),
         0x01D20A => game.r_01d20a(regs),
         0x01D30A => game.r_01d30a(regs.a4),

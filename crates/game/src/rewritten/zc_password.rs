@@ -90,6 +90,16 @@ fn low_word(reg: u32, w: u16) -> u32 {
     (reg & 0xFFFF_0000) | u32::from(w)
 }
 
+/// What `func_01C082` leaves: d0 and a1 (`func_00A506`'s), a0 (past
+/// `CLEARED`), and d6 and a6 (the new task).
+pub struct PasswordScreen {
+    pub d0: u32,
+    pub d6: u32,
+    pub a0: u32,
+    pub a1: u32,
+    pub task: u32,
+}
+
 impl Game {
     /// `func_01C014`: a bare `rts` (`func_01BD36`'s way out).
     pub fn r_01c014(&mut self) {}
@@ -106,7 +116,7 @@ impl Game {
             return;
         }
         self.r_000890();
-        (r.d0, r.d1, r.d6, r.a0, r.a6) = self.r_01ba12(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        (r.d0, r.d1, r.d6) = self.r_01ba12(r.d5);
     }
 
     /// `func_01C024`: the digits as a number into `NUMBER` (a word:
@@ -137,12 +147,11 @@ impl Game {
         self.write8(r.a5 + SPRITE_FRAME, frame);
     }
 
-    /// `func_01C082`: the screen's set-up: `func_0002DA`, the frames set 1
-    /// from `FRAMES`, the bytes from `CLEARED` and the other words cleared,
-    /// `func_008664`, `func_00A506` (4), and a task `SCREEN_TASK` whose
-    /// `TASK_C` is 0xA.  Gives back d0, d6, a0, a1 and a6.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_01c082(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32) {
+    /// `func_01C082`: the screen's set-up: `func_0002DA`, the frames
+    /// set 1 from `FRAMES` (the costs `a1`), the bytes from `CLEARED`
+    /// and the other words cleared, `func_008664`, `func_00A506` (4,
+    /// with d6), and a task `SCREEN_TASK` whose `TASK_C` is 0xA.
+    pub fn r_01c082(&mut self, d6: u32, a1: u32) -> PasswordScreen {
         self.r_0002da();
         self.r_000776(1, FRAMES, a1);
         for i in 0..CLEARED_LEN {
@@ -151,15 +160,21 @@ impl Game {
         self.write8(BYTE_AE89, 0);
         self.write16(WORD_D002, 0);
         self.write16(WORD_D402, 0);
-        // dbra leaves d0's low word 0xFFFF, a0 past the bytes.
-        let mut r = Regs { d0: 0xFFFF, d1, d2, d3, d4, d5, d6, d7, a0: CLEARED + CLEARED_LEN, a1, a2, a3, a4, a5, a6, ..Regs::default() };
-        self.r_008664(&mut r);
+        // dbra leaves a0 past the bytes (and d0's low word 0xFFFF, which
+        // func_008664 and func_00A506 change after).
+        self.r_008664(&mut Regs::default());
         self.write32(LONG_80E6, 0);
         self.write16(WORD_80EA, 0);
-        let (d0, a1) = self.r_00a506(4, r.d6);
-        let (d6, a6) = self.r_0003e8(r.d4, r.d5, r.d6, SCREEN_PRIORITY, SCREEN_TASK).unwrap_or_else(|left| left);
-        self.write8(a6 + TASK_C, 0xA);
-        (d0, d6, r.a0, a1, a6)
+        let (d0, a1) = self.r_00a506(4, d6);
+        let (d6, task) = self.r_0003e8(0, 0, d6, SCREEN_PRIORITY, SCREEN_TASK).unwrap_or_else(|left| left);
+        self.write8(task + TASK_C, 0xA);
+        PasswordScreen { d0, d6, a0: CLEARED + CLEARED_LEN, a1, task }
+    }
+
+    /// `func_01C082` on the registers.
+    pub(crate) fn zc_set_up(&mut self, r: &mut Regs) {
+        let screen = self.r_01c082(r.d6, r.a1);
+        (r.d0, r.d6, r.a0, r.a1, r.a6) = (screen.d0, screen.d6, screen.a0, screen.a1, screen.task);
     }
 
     /// `func_01C0D8`, a task's routine: once `STATE_6B` is set, on as
@@ -186,7 +201,7 @@ impl Game {
             return;
         }
         r.d6 = self.r_000560(r.d5, r.d6);
-        (r.d0, r.d1, r.d6, r.a0, r.a6) = self.r_01797a(r.d2, r.d3, r.d4, r.d5, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.d1, r.d6) = self.r_01797a(r.d5);
     }
 
     /// The task's animation a frame on (`func_0013D6`); true at its
@@ -326,12 +341,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x01C016 => game.r_01c016(regs),
         0x01C024 => (regs.d0, regs.d3) = game.r_01c024(regs.d0, regs.d3),
         0x01C06A => game.r_01c06a(regs),
-        0x01C082 => {
-            (regs.d0, regs.d6, regs.a0, regs.a1, regs.a6) = game.r_01c082(
-                regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2,
-                regs.a3, regs.a4, regs.a5, regs.a6,
-            )
-        }
+        0x01C082 => game.zc_set_up(regs),
         0x01C0D8 => game.r_01c0d8(regs),
         0x01C0F6 => game.r_01c0f6(regs),
         0x01C106 => game.r_01c106(regs),

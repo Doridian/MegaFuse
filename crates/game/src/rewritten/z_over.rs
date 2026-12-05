@@ -109,32 +109,29 @@ impl Game {
     /// (`func_008624`), objects, tasks and sprites cleared
     /// (`func_001C56`, `func_0003DA`, `func_000704`), `LONG_A40A`, the
     /// sprites' set, `LIST_1B87E` loaded, `func_01C082`, a task
-    /// `func_01B89A` and its music.  Gives back the registers.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_01b816(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
+    /// `func_01B89A` and its music.  On the registers (it takes and
+    /// leaves them).
+    pub fn r_01b816(&mut self, r: &mut Regs) {
         self.write8(CLEARED_A945, 0);
         self.write8(CLEARED_80DF, 0);
-        self.z_over_no_window(&r);
+        self.z_over_no_window(r);
         self.r_008624();
         (r.d6, r.a6) = self.r_001c56(r.d4, r.d5, r.d6);
         (r.d0, r.d1, r.d6, r.a6) = self.r_0003da();
         (r.d0, r.d1, r.a0) = self.r_000704(r.d0);
-        self.z_over_no_window(&r);
+        self.z_over_no_window(r);
         self.write32(LONG_A40A, LONG_A40A_VALUE);
         r.a0 = FRAMES;
         r.d0 &= 0xFFFF_0000;
         r.d0 = self.r_000776(r.d0, r.a0, r.a1);
         self.write32(LOAD_LIST, LIST_1B87E);
-        self.r_0094d8(&mut r);
+        self.r_0094d8(r);
         if self.restarted.is_none() {
-            (r.d0, r.d6, r.a0, r.a1, r.a6) =
-                self.r_01c082(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+            self.zc_set_up(r);
             (r.d6, r.a6) = self.r_0003e8(r.d4, r.d5, r.d6, 0x32, R_01B89A).unwrap_or_else(|left| left);
             r.d0 = low_byte(r.d0, SOUND_SCREEN);
             self.r_0034b6(r.d0);
         }
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6)
     }
 
     /// `func_01B89A`, a task's routine: the task ends, two sprite-tasks
@@ -242,15 +239,14 @@ impl Game {
             return;
         }
         if self.read8(ROW) != 0 {
-            (r.d0, r.d1, r.d6, r.a0, r.a6) =
-                self.r_01ba12(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+            (r.d0, r.d1, r.d6) = self.r_01ba12(r.d5);
             return;
         }
         self.z_over_no_window(r);
         self.write32(LONG_A40A, LONG_A40A_VALUE);
         (r.d0, r.d1, r.d6, r.a6) = self.r_0003da();
         self.r_01c258();
-        (r.d0, r.d1, r.d6, r.a0, r.a6) = self.r_01797a(r.d2, r.d3, r.d4, r.d5, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.d1, r.d6) = self.r_01797a(r.d5);
     }
 
     /// `func_01BA10`: an `rts` (`loc_01B9E2` jumps past it).
@@ -259,15 +255,14 @@ impl Game {
 
     /// `loc_01BA12` (row 1's way out, also `func_01C016`'s): no window,
     /// `LONG_A40A`, the tasks cleared (`func_0003DA`), and a task
-    /// `func_01A598` (the title).  Gives back d0, d1, d6, a0 and a6.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_01ba12(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32) {
-        let r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
-        self.z_over_no_window(&r);
+    /// `func_01A598` (the title); `sprite_index` (d5) the running one.
+    /// Gives back d0, d1 and d6 (the task).
+    pub fn r_01ba12(&mut self, sprite_index: u32) -> (u32, u32, u32) {
+        self.z_over_no_window(&Regs::default());
         self.write32(LONG_A40A, LONG_A40A_VALUE);
-        let ((d0, d1, d6, _), a0) = (self.r_0003da(), 0x3D8); // (a0: as func_0003DA leaves it)
-        let (d6, a6) = self.r_0003e8(d4, d5, d6, 0x1E, TITLE).unwrap_or_else(|left| left);
-        (d0, d1, d6, a0, a6)
+        let (d0, d1, d6, _) = self.r_0003da();
+        let (d6, _) = self.r_0003e8(0, sprite_index, d6, 0x1E, TITLE).unwrap_or_else(|left| left);
+        (d0, d1, d6)
     }
 
     /// `func_01BA36`, a task's routine: its animation, then
@@ -285,14 +280,7 @@ impl Game {
 /// (`Game::call_by_address`).  False when no routine here is at `entry`.
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
-        0x01B816 => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            ) = game.r_01b816(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            )
-        }
+        0x01B816 => game.r_01b816(regs),
         0x01B89A => game.r_01b89a(regs),
         0x01B90E => game.r_01b90e(regs),
         0x01B962 => game.r_01b962(),
@@ -301,12 +289,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x01B9E0 => game.r_01b9e0(),
         0x01B9E2 => game.r_01b9e2(regs),
         0x01BA10 => game.r_01ba10(),
-        0x01BA12 => {
-            (regs.d0, regs.d1, regs.d6, regs.a0, regs.a6) = game.r_01ba12(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            )
-        }
+        0x01BA12 => (regs.d0, regs.d1, regs.d6) = game.r_01ba12(regs.d5),
         0x01BA36 => game.r_01ba36(regs),
         _ => return false,
     }

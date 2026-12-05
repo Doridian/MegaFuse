@@ -215,8 +215,7 @@ impl Game {
     pub fn r_01d806(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
-            self.r_01d80e(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        self.r_01d80e(r);
     }
 
     /// `func_01D80E`: the boss set up: `CLEARED` bytes from `STATE`
@@ -228,16 +227,14 @@ impl Game {
     /// 0x88, 0x38, frame 9), `func_01DA7C` and `func_01DB0C`; object 7
     /// (`func_01DC7C`, frame 0xC); `STATE`, `COUNT`, `HURT`, `PICK_2`
     /// and `LAST_PICK` cleared, `TASKS_RAN` 1, and the Z80 gets
-    /// `START_SOUND`.  Gives back every register.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_01d80e(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
-        let mut r = Regs { d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, a6, ..Regs::default() };
+    /// `START_SOUND`.  On the registers (it takes and leaves them).
+    pub fn r_01d80e(&mut self, r: &mut Regs) {
         (r.d0, r.d1, r.a0) = self.r_0011d2(CLEARED, r.d1, STATE);
         r.a0 = SET_FRAMES;
         r.d0 = self.r_000776(low_byte(r.d0, SET), r.a0, r.a1);
         let kept = self.read32(KEPT_5810);
         self.write32(LIST, BOSS_LIST);
-        self.r_0094d8(&mut r);
+        self.r_0094d8(r);
         if self.restarted.is_none() {
             self.write32(KEPT_5810, kept);
             self.r_0094b2();
@@ -256,17 +253,17 @@ impl Game {
             (r.d0, r.d1) = self.r_001b32(r.d1, r.a4, r.a5);
             self.write8(r.a4 + OBJ_HITS, BOSS_HITS);
             self.write8(BOSS_INDEX, r.d4 as u8);
-            self.zd_task(&mut r, WAITER_DEPTH, TASK_PRIORITY, ROUTINE_01DA30);
+            self.zd_task(r, WAITER_DEPTH, TASK_PRIORITY, ROUTINE_01DA30);
             self.write16(r.a6 + TASK_X, WAITER_X);
             self.write16(r.a6 + TASK_Y, WAITER_Y);
             self.write8(r.a5 + SPRITE_FLAGS, FLAGS);
             self.write8(r.a5 + SPRITE_FRAME, WAITER_FRAME);
-            self.zd_show(&mut r);
+            self.zd_show(r);
             for (routine, anim) in [(ROUTINE_01DA7C, ANIM_EB4C0), (ROUTINE_01DB0C, ANIM_EB4C6)] {
-                self.zd_task(&mut r, TASK_DEPTH, TASK_PRIORITY, routine);
+                self.zd_task(r, TASK_DEPTH, TASK_PRIORITY, routine);
                 self.write8(r.a5 + SPRITE_FLAGS, FLAGS);
                 self.write32(r.a6 + TASK_ANIM, anim);
-                self.zd_task_animate(&mut r);
+                self.zd_task_animate(r);
             }
             self.write32(OBJ_INIT_ROUTINE, ROUTINE_01DC7C);
             (r.d4, r.a4) = self.r_001cfa(OBJECT_7);
@@ -281,7 +278,6 @@ impl Game {
             r.d0 = low_byte(r.d0, START_SOUND);
             self.r_0034b6(r.d0);
         }
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6)
     }
 
     /// `func_01D96E`: `SPECKS` tasks of `func_01D9BE` (`func_001222`),
@@ -574,14 +570,7 @@ impl Game {
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
         0x01D806 => game.r_01d806(regs),
-        0x01D80E => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            ) = game.r_01d80e(
-                regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2,
-                regs.a3, regs.a4, regs.a5, regs.a6,
-            )
-        }
+        0x01D80E => game.r_01d80e(regs),
         0x01D96E => {
             (regs.d0, regs.d1, regs.d5, regs.d6, regs.a5) =
                 game.r_01d96e(regs.d1, regs.d4, regs.d5, regs.d6, regs.a5)

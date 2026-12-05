@@ -98,6 +98,21 @@ const BAR_FRAME: u8 = 0x0F;
 const OBJ_FLAGS: u32 = 0x2D;
 /// How many objects they go through.
 const OBJECTS: u8 = 5;
+/// The loops' return addresses, which `func_010BA2` leaves in d0
+/// (`func_010B74`'s, `func_010B8C`'s; their callers read it).
+const LOOP_END_B74: u32 = 0x010B8A;
+const LOOP_END_B8C: u32 = 0x010BA0;
+
+/// What `func_01052E` leaves: d0, d1 and a0 as the sprite records'
+/// clearing leaves them (`func_000704`), and the objects' task
+/// (`func_001C56`: d6 its index, a6 its record).
+pub struct Cleared {
+    pub d0: u32,
+    pub d1: u32,
+    pub a0: u32,
+    pub task_index: u32,
+    pub task: u32,
+}
 
 fn low_byte(reg: u32, b: u8) -> u32 {
     (reg & 0xFFFF_FF00) | u32::from(b)
@@ -112,17 +127,17 @@ impl Game {
     /// (`func_0002E0`, `func_00B4C6`, `func_008624`, the tasks and
     /// sprite records afresh: `func_0003DA`, `func_000704`,
     /// `func_001C56`).
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_01052e(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32) {
+    /// `sprite` is d5, the running sprite record's index (by which a
+    /// task ended to make room for the objects' frees its record).
+    pub fn r_01052e(&mut self, sprite: u32) -> Cleared {
         self.write8(BYTE_A945, 0);
         self.r_0002e0();
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
-        self.r_00b4c6(&mut r);
+        self.r_00b4c6(&mut Regs::default());
         self.r_008624();
         let (d0, _, d6, _) = self.r_0003da();
         let (d0, d1, a0) = self.r_000704(d0);
-        let (d6, a6) = self.r_001c56(r.d4, r.d5, d6);
-        (d0, d1, d6, a0, a6)
+        let (task_index, task) = self.r_001c56(0, sprite, d6);
+        Cleared { d0, d1, a0, task_index, task }
     }
 
     /// `func_010566`, a task's routine: `SCROLL_X` negated and
@@ -164,28 +179,23 @@ impl Game {
         self.write32(r.a6 + TASK_ANIM, ARROW_ANIM);
         self.write8(r.a5 + SPRITE_FLAGS, SHOWN);
         self.write8(r.a6 + TASK_PAGE, 0);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) = self.r_0106b2(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        self.r_0106b2(r);
     }
 
     /// A text by a setting: `offsets` + the setting gives the offset of
-    /// the text from `texts`; drawn (`func_0094D8`).
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    fn o_text_by(&mut self, setting: u32, offsets: u32, texts: u32, r: Regs) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
+    /// the text from `texts`; drawn (`func_0094D8`, on the registers:
+    /// the loader's commands take them and leave them).
+    fn o_text_by(&mut self, setting: u32, offsets: u32, texts: u32, r: &mut Regs) {
         let index = self.read8(setting) as i8 as i32 as u32;
         let offset = self.read8(offsets.wrapping_add(index)) as i8 as i32 as u32;
-        let d0 = offset.wrapping_add(texts);
-        self.write32(TEXT, d0);
-        let mut regs_0094d8 = Regs { d0, d1: r.d1, d2: r.d2, d3: r.d3, d4: r.d4, d5: r.d5, d6: r.d6, d7: r.d7, a0: r.a0, a1: r.a1, a2: r.a2, a3: r.a3, a4: r.a4, a5: r.a5, a6: r.a6, ..Regs::default() };
-        self.r_0094d8(&mut regs_0094d8);
-        let Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, .. } = regs_0094d8;
-        (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6)
+        r.d0 = offset.wrapping_add(texts);
+        self.write32(TEXT, r.d0);
+        self.r_0094d8(r);
     }
 
-    /// `func_0106B2`: `COUNT`'s text drawn.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_0106b2(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
-        let r = Regs { d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
-        self.o_text_by(COUNT, COUNT_OFFSETS, COUNT_TEXTS, r)
+    /// `func_0106B2`: `COUNT`'s text drawn (on the registers).
+    pub fn r_0106b2(&mut self, r: &mut Regs) {
+        self.o_text_by(COUNT, COUNT_OFFSETS, COUNT_TEXTS, r);
     }
 
     /// `func_0106EC`, page 1's setup: an arrow (`ARROW_2`, frame 0xFF +
@@ -199,14 +209,12 @@ impl Game {
         r.d0 = self.r_0108f2(low_byte(r.d0, 0xFF), r.a5, r.a6);
         self.write32(r.a6 + TASK_ANIM, ARROW_ANIM);
         self.write8(r.a6 + TASK_PAGE, 1);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) = self.r_010718(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        self.r_010718(r);
     }
 
-    /// `func_010718`: `COUNT_2`'s text drawn.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_010718(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
-        let r = Regs { d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
-        self.o_text_by(COUNT_2, COUNT_2_OFFSETS, COUNT_2_TEXTS, r)
+    /// `func_010718`: `COUNT_2`'s text drawn (on the registers).
+    pub fn r_010718(&mut self, r: &mut Regs) {
+        self.o_text_by(COUNT_2, COUNT_2_OFFSETS, COUNT_2_TEXTS, r);
     }
 
     /// `func_010764`, page 2's setup: 5 runs of 2 words (`WORD`
@@ -257,10 +265,8 @@ impl Game {
 
     /// `func_010846`: `LIST_1` and `LIST_2` drawn (copied to `LIST`,
     /// `LIST_INDEX` added to their first byte), `WORD_585E` 0x0EEE and
-    /// `func_0094B2` between them.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_010846(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
-        let mut regs = (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+    /// `func_0094B2` between them (on the registers).
+    pub fn r_010846(&mut self, r: &mut Regs) {
         for (i, list) in [LIST_1, LIST_2].into_iter().enumerate() {
             if i == 1 {
                 self.write16(WORD_585E, 0x0EEE);
@@ -274,27 +280,20 @@ impl Game {
             let first = self.read8(LIST).wrapping_add(index);
             self.write8(LIST, first);
             self.write32(TEXT, LIST);
-            let (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6) = regs;
-            let mut regs_0094d8 = Regs { d0: low_byte(d0, index), d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
-            self.r_0094d8(&mut regs_0094d8);
-            let Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, .. } = regs_0094d8;
-            regs = (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+            r.d0 = low_byte(r.d0, index);
+            self.r_0094d8(r);
             if self.restarted.is_some() {
                 break;
             }
         }
-        regs
     }
 
-    /// `func_0108AE`: the text at `OTHER_TEXT` drawn.
+    /// `func_0108AE`: the text at `OTHER_TEXT` drawn (on the
+    /// registers).
     /// Reached only in longer runs (`--frames 100000`).
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_0108ae(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
+    pub fn r_0108ae(&mut self, r: &mut Regs) {
         self.write32(TEXT, OTHER_TEXT);
-        let mut regs_0094d8 = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
-        self.r_0094d8(&mut regs_0094d8);
-        let Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, .. } = regs_0094d8;
-        (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6)
+        self.r_0094d8(r);
     }
 
     /// `func_0108CA`: the pointer task (`POINTER`, frame 1 + 4), its
@@ -344,69 +343,56 @@ impl Game {
 
     /// `func_010B38`: bit 6 of the first five objects' `OBJ_FLAGS`
     /// cleared, unless bit 1 of `SETTINGS`.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_010b38(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32, a6: u32) {
+    /// (The loops of these four leave d0 the loop's return address,
+    /// `LOOP_END_*`, and d4-d6, a4-a6 as they were: `func_010BA2` puts
+    /// them back; the adapters do.)
+    pub fn r_010b38(&mut self) {
         if self.read8(SETTINGS) & 2 == 0 {
-            self.o_each_object(d0, d4, d5, d6, a4, a5, a6, 0x010B58, |flags| flags & !0x40);
+            self.o_each_object(|flags| flags & !0x40);
         }
     }
 
     /// `func_010B5C`: the first five objects' `OBJ_FLAGS` but bits 4
     /// and 6 cleared.
     /// No script calls it: reviewed by reading.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_010b5c(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32, a6: u32) {
-        self.o_each_object(d0, d4, d5, d6, a4, a5, a6, 0x010B72, |flags| flags & 0x50);
+    pub fn r_010b5c(&mut self) {
+        self.o_each_object(|flags| flags & 0x50);
     }
 
     /// `func_010B74`: the first five objects' `OBJ_FLAGS` bits 0-3
-    /// cleared.  Gives back d0 (0x10B8A), d4-d6 and a4-a6 as they
-    /// were.
+    /// cleared.
     /// Reached only in longer runs (`--frames 100000`).
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_010b74(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32) {
-        self.o_each_object(d0, d4, d5, d6, a4, a5, a6, 0x010B8A, |flags| flags & 0xF0)
+    pub fn r_010b74(&mut self) {
+        self.o_each_object(|flags| flags & 0xF0);
     }
 
     /// `func_010B8C`: the first five objects' `OBJ_FLAGS` cleared.
-    /// Gives back d0 (0x10BA0), d4-d6 and a4-a6 as they were.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_010b8c(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32) {
-        self.o_each_object(d0, d4, d5, d6, a4, a5, a6, 0x010BA0, |_| 0)
+    pub fn r_010b8c(&mut self) {
+        self.o_each_object(|_| 0);
     }
 
     /// The loop of `func_010B38`..: `OBJ_FLAGS` of the objects 0-4
-    /// changed, `func_010BA2` ending it (from `ret`, the loop's return
-    /// address, which it leaves in d0).
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    fn o_each_object(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32, a6: u32, ret: u32, change: impl Fn(u8) -> u8) -> (u32, u32, u32, u32, u32, u32, u32) {
-        let kept = (d4, d5, d6, a4, a5, a6);
-        let (mut d0, mut d4, mut d5, mut d6, mut a5, mut a6) = (d0, low_word(d4, 0), d5, d6, a5, a6);
-        let mut a4;
+    /// changed, `func_010BA2` ending it.
+    fn o_each_object(&mut self, change: impl Fn(u8) -> u8) {
+        let mut index = 0;
         loop {
-            (d4, a4) = self.r_001cfa(d4);
-            let flags = self.read8(a4 + OBJ_FLAGS);
-            self.write8(a4 + OBJ_FLAGS, change(flags));
-            let (n0, n4, n5, n6, m4, m5, m6, done) = self.r_010ba2(d0, d4, d5, d6, a4, a5, a6, kept.0, kept.1, kept.2, kept.3, kept.4, kept.5, ret);
-            if done {
-                return (n0, n4, n5, n6, m4, m5, m6);
+            let (_, object) = self.r_001cfa(u32::from(index));
+            let flags = self.read8(object + OBJ_FLAGS);
+            self.write8(object + OBJ_FLAGS, change(flags));
+            match self.r_010ba2(index) {
+                Some(next) => index = next,
+                None => return,
             }
-            (d0, d4, d5, d6, a5, a6) = (n0, n4, n5, n6, m5, m6);
         }
     }
 
-    /// `func_010BA2`: the next object (d4's low byte one more); after
-    /// object 4 the loop that calls it ends (from its caller: d0 the
-    /// return address `ret`, d4-d6 and a4-a6 the ones kept at its
-    /// start).  Gives back whether it ended.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_010ba2(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32, a6: u32, arg0: u32, arg4: u32, arg8: u32, arg12: u32, arg16: u32, arg20: u32, ret: u32) -> (u32, u32, u32, u32, u32, u32, u32, bool) {
-        let next = (d4 as u8).wrapping_add(1);
-        let d4 = low_byte(d4, next);
-        if next != OBJECTS {
-            return (d0, d4, d5, d6, a4, a5, a6, false);
-        }
-        (ret, arg0, arg4, arg8, arg12, arg16, arg20, true)
+    /// `func_010BA2`: the object after `index` (d4's low byte); None
+    /// after object 4, when the loop that calls it ends (the original
+    /// returns from its caller, the registers kept at its start put
+    /// back and d0 the loop's return address).
+    pub fn r_010ba2(&mut self, index: u8) -> Option<u8> {
+        let next = index.wrapping_add(1);
+        (next != OBJECTS).then_some(next)
     }
 }
 
@@ -418,39 +404,20 @@ impl Game {
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
         0x01052E => {
-            (regs.d0, regs.d1, regs.d6, regs.a0, regs.a6) = game.r_01052e(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6)
+            let c = game.r_01052e(regs.d5);
+            (regs.d0, regs.d1, regs.d6, regs.a0, regs.a6) = (c.d0, c.d1, c.task_index, c.a0, c.task);
         }
         0x010566 => game.r_010566(regs),
         0x0105B0 => regs.d0 = game.r_0105b0(regs.d0),
         0x010662 => game.r_010662(regs),
-        0x0106B2 => {
-            (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6) = game.r_0106b2(
-                regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1,
-                regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            )
-        }
+        0x0106B2 => game.r_0106b2(regs),
         0x0106EC => game.r_0106ec(regs),
-        0x010718 => {
-            (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6) = game.r_010718(
-                regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1,
-                regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            )
-        }
+        0x010718 => game.r_010718(regs),
         0x010764 => game.r_010764(regs),
         0x0107E0 => game.r_0107e0(regs),
         0x010844 => game.r_010844(regs),
-        0x010846 => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            ) = game.r_010846(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            )
-        }
-        0x0108AE => {
-            (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6) = game.r_0108ae(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6)
-        }
+        0x010846 => game.r_010846(regs),
+        0x0108AE => game.r_0108ae(regs),
         0x0108CA => {
             (regs.d0, regs.d5, regs.d6, regs.a5, regs.a6) = game.r_0108ca(regs.d4, regs.d5, regs.d6, regs.a5)
         }
@@ -458,21 +425,15 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x01091C => {
             (regs.d5, regs.d6, regs.a5, regs.a6) = game.r_01091c(regs.d4, regs.d5, regs.d6, regs.a5)
         }
-        0x010B38 => game.r_010b38(
-            regs.d0, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6,
-        ),
-        0x010B5C => game.r_010b5c(
-            regs.d0, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6,
-        ),
+        0x010B38 => game.r_010b38(),
+        0x010B5C => game.r_010b5c(),
         0x010B74 => {
-            (regs.d0, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6) = game.r_010b74(
-                regs.d0, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6,
-            )
+            game.r_010b74();
+            regs.d0 = LOOP_END_B74;
         }
         0x010B8C => {
-            (regs.d0, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6) = game.r_010b8c(
-                regs.d0, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6,
-            )
+            game.r_010b8c();
+            regs.d0 = LOOP_END_B8C;
         }
         _ => return false,
     }

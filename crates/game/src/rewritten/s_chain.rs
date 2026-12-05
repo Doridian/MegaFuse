@@ -254,6 +254,42 @@ fn low_word(reg: u32, w: u16) -> u32 {
     (reg & 0xFFFF_0000) | u32::from(w)
 }
 
+/// What `func_014932` leaves: d1, d2 and d4 (the running link's
+/// index), the running object, and the slot's sprite index (d5's low
+/// byte) and record.
+pub struct Turned {
+    pub d1: u32,
+    pub d2: u32,
+    pub d4: u32,
+    pub object: u32,
+    pub sprite_index: u8,
+    pub sprite: u32,
+}
+
+/// What `func_014D18` leaves: d0, d2, the sprite index (d5), d6, the
+/// running object, the slot's sprite record and the piece's task (or
+/// what `func_001222` left in a6).
+pub struct Piece {
+    pub d0: u32,
+    pub d2: u32,
+    pub sprite_index: u32,
+    pub d6: u32,
+    pub object: u32,
+    pub sprite: u32,
+    pub task: u32,
+}
+
+/// What `func_014F46` leaves: d0, d1, d2 and a0 (of `func_006E7C`),
+/// the running object, and d6 and a6 of the task made at the last hit.
+pub struct Hit {
+    pub d0: u32,
+    pub d1: u32,
+    pub d2: u32,
+    pub a0: u32,
+    pub object: u32,
+    pub lost: Option<(u32, u32)>,
+}
+
 impl Game {
     /// The byte at `at` one less; true when it got to 0.
     fn s_tick(&mut self, at: u32) -> bool {
@@ -270,7 +306,13 @@ impl Game {
     /// `func_014932` on the family's registers, with the turn in d0
     /// (`stays`: the callers' Z).
     fn s_turn(&mut self, r: &mut Regs, stays: bool) {
-        (r.d1, r.d2, r.d4, r.d5, r.a0, r.a4, r.a5) = self.r_014932(r.d0, r.d1, r.d2, r.d4, r.d5, r.a0, r.a4, r.a5, stays);
+        if stays {
+            return;
+        }
+        let t = self.r_014932(r.d0, r.d1, r.d2, r.d4, r.a4);
+        (r.d1, r.d2, r.d4, r.a4, r.a5) = (t.d1, t.d2, t.d4, t.object, t.sprite);
+        r.d5 = low_byte(r.d5, t.sprite_index);
+        r.a0 = RING;
     }
 
     /// The turn (`OBJ_TURN`) into d0 and `func_014932` with it.
@@ -287,7 +329,18 @@ impl Game {
 
     /// `func_014F46` on the family's registers.
     fn s_hits(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.d2, r.d4, r.d6, r.a0, r.a4, r.a6) = self.r_014f46(r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6);
+        let h = self.r_014f46(r.d1, r.d2, r.d6, r.a0, r.a4, r.a5);
+        (r.d0, r.d1, r.d2, r.a0, r.a4) = (h.d0, h.d1, h.d2, h.a0, h.object);
+        if let Some((d6, a6)) = h.lost {
+            (r.d6, r.a6) = (d6, a6);
+        }
+        r.d4 = low_byte(r.d4, self.read8(RUNNING));
+    }
+
+    /// `func_014D18` on the object's registers.
+    fn s_piece(&mut self, r: &mut Regs) {
+        let p = self.r_014d18(r.d0, r.d1, r.d2, r.d5, r.d6, r.a4);
+        (r.d0, r.d2, r.d5, r.d6, r.a4, r.a5, r.a6) = (p.d0, p.d2, p.sprite_index, p.d6, p.object, p.sprite, p.task);
     }
 
     /// `func_014F3E` on the family's registers.
@@ -430,38 +483,33 @@ impl Game {
         (d0, d5, a5)
     }
 
-    /// `func_014932`: the chain turned by `d0`'s low byte, unless it
-    /// `stays` (the original's Z, the callers' flags: of the turn's
-    /// byte, but `func_014B80`'s come from its btst).  The running link's angle goes by it (kept
-    /// to 0x6B-0x95), what it really went is put in the ring at
-    /// `RING_AT`, and each link after it goes by the ring's entry at
-    /// (`RING_AT` + 4 * `LINKS`) & 7, `LINKS` counting 7 down; `RING_AT`
-    /// goes on.  The
-    /// running object and sprite record are put back.  Gives back d1,
-    /// d2, d4, d5, a0 (`RING`), a4 and a5.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_014932(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, a0: u32, a4: u32, a5: u32, stays: bool) -> (u32, u32, u32, u32, u32, u32, u32) {
-        if stays {
-            return (d1, d2, d4, d5, a0, a4, a5);
-        }
-        let angle = self.read8(a4 + OBJ_ANGLE);
+    /// `func_014932`: the chain turned by `d0`'s low byte from `object`
+    /// (a4), the running link.  Its angle goes by it (kept to
+    /// 0x6B-0x95), what it really went is put in the ring at `RING_AT`,
+    /// and each link after it (d4's low byte on) goes by the ring's
+    /// entry at (`RING_AT` + 4 * `LINKS`) & 7, `LINKS` counting 7 down;
+    /// `RING_AT` goes on.  The running object and sprite record are
+    /// put back.  The original returns at once on its callers' Z
+    /// (`s_turn`).
+    pub fn r_014932(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, object: u32) -> Turned {
+        let angle = self.read8(object + OBJ_ANGLE);
         let wanted = (d0 as u8).wrapping_add(angle);
         let new = wanted.clamp(LOWEST, HIGHEST);
         let ring_at = self.read8(RING_AT);
         let d2 = low_word(d2, ring_at as i8 as u16);
         self.write8(RING.wrapping_add(ring_at as i8 as u32), new.wrapping_sub(angle));
-        self.write8(a4 + OBJ_ANGLE, new);
+        self.write8(object + OBJ_ANGLE, new);
         self.write8(LINKS, 7);
         let mut d4 = low_byte(d4, (d4 as u8).wrapping_add(1));
         let mut d1 = low_byte(d1, new);
         loop {
-            let a4;
-            (d4, a4) = self.r_001cfa(d4);
+            let link;
+            (d4, link) = self.r_001cfa(d4);
             let links = self.read8(LINKS);
             let at = (links << 2).wrapping_add(self.read8(RING_AT)) & 7;
             d1 = low_word(d1, u16::from(at));
-            let turned = self.read8(a4 + OBJ_ANGLE).wrapping_add(self.read8(RING + u32::from(at)));
-            self.write8(a4 + OBJ_ANGLE, turned);
+            let turned = self.read8(link + OBJ_ANGLE).wrapping_add(self.read8(RING + u32::from(at)));
+            self.write8(link + OBJ_ANGLE, turned);
             self.write8(LINKS, links.wrapping_sub(1));
             d4 = low_byte(d4, (d4 as u8).wrapping_add(1));
             if d4 as u8 == PAST {
@@ -470,11 +518,14 @@ impl Game {
         }
         let next = self.read8(RING_AT).wrapping_add(1) & 7;
         self.write8(RING_AT, next);
-        let d4 = low_byte(d4, self.read8(RUNNING));
-        let a4 = self.read32(RUNNING_ADDR);
-        let d5 = low_byte(d5, self.read8(SLOT_INDEX));
-        let a5 = self.read32(SLOT_ADDR);
-        (d1, d2, d4, d5, RING, a4, a5)
+        Turned {
+            d1,
+            d2,
+            d4: low_byte(d4, self.read8(RUNNING)),
+            object: self.read32(RUNNING_ADDR),
+            sprite_index: self.read8(SLOT_INDEX),
+            sprite: self.read32(SLOT_ADDR),
+        }
     }
 
     /// `func_0149CA`: the links placed, 0xD down to 8: each one's frame
@@ -742,7 +793,7 @@ impl Game {
             self.write8(r.a4 + OBJ_TIMER, PIECE_WAIT);
             self.s_turn_by_own(r);
             if self.read8(r.a4 + OBJ_COUNT) & 1 == 0 {
-                (r.d0, r.d2, r.d5, r.d6, r.a4, r.a5, r.a6) = self.r_014d18(r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a4, r.a5);
+                self.s_piece(r);
             }
             if self.s_tick(r.a4 + OBJ_COUNT) {
                 self.write32(r.a4 + OBJ_ROUTINE, ROUTINE_14BC4);
@@ -754,31 +805,36 @@ impl Game {
     }
 
     /// `func_014D18`: a piece (a task of `func_014D88`, `func_001222`)
-    /// at the link's position, its velocity at `PIECE_SPEED` by the
-    /// angle -`OBJ_ANGLE` (`func_00410C`), its animation `PIECE_ANIM`,
-    /// if one could be had.  The running object and sprite record put
-    /// back.  Gives back d0, d2, d5, d6, a4, a5 and a6.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_014d18(&mut self, d0: u32, d1: u32, d2: u32, _d4: u32, d5: u32, d6: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32) {
-        self.r_001542(a4);
+    /// at the position of `object` (a4), its velocity at `PIECE_SPEED`
+    /// by the angle -`OBJ_ANGLE` (`func_00410C`, with d1 and d2), its
+    /// animation `PIECE_ANIM`, if one could be had.  The running object
+    /// and sprite record put back; d0, d5 and d6 are what d0's high
+    /// bytes, `sprite_index` and d6 become.
+    pub fn r_014d18(&mut self, d0: u32, d1: u32, d2: u32, sprite_index: u32, d6: u32, object: u32) -> Piece {
+        self.r_001542(object);
         self.write16(SPEED, PIECE_SPEED);
-        let angle = self.read8(a4 + OBJ_ANGLE).wrapping_neg();
+        let angle = self.read8(object + OBJ_ANGLE).wrapping_neg();
         let mut d0 = low_byte(d0, angle);
         let mut d2 = d2;
-        let made = self.r_001222(d5, d6, a5, PIECE_DEPTH, PIECE_PRIORITY, ROUTINE_14D88);
+        let made = self.r_001222(sprite_index, d6, 0, PIECE_DEPTH, PIECE_PRIORITY, ROUTINE_14D88);
         let c = made.is_err();
-        let (d5, d6, a5, a6) = made.unwrap_or_else(|left| left);
+        let (d5, d6, sprite, task) = made.unwrap_or_else(|left| left);
         if !c {
             (d0, _, d2) = self.r_00410c(d0, d1, d2);
-            self.r_00152a(a6);
-            self.s_keep_velocity(a6);
-            self.write8(a5 + SPRITE_FLAGS, PIECE_FLAGS);
-            self.write32(a6 + TASK_OFFSET, PIECE_ANIM);
+            self.r_00152a(task);
+            self.s_keep_velocity(task);
+            self.write8(sprite + SPRITE_FLAGS, PIECE_FLAGS);
+            self.write32(task + TASK_OFFSET, PIECE_ANIM);
         }
-        let a4 = self.read32(RUNNING_ADDR);
-        let d5 = low_byte(d5, self.read8(SLOT_INDEX));
-        let a5 = self.read32(SLOT_ADDR);
-        (d0, d2, d5, d6, a4, a5, a6)
+        Piece {
+            d0,
+            d2,
+            sprite_index: low_byte(d5, self.read8(SLOT_INDEX)),
+            d6,
+            object: self.read32(RUNNING_ADDR),
+            sprite: self.read32(SLOT_ADDR),
+            task,
+        }
     }
 
     /// The velocity kept in the task at `a6`.
@@ -904,7 +960,7 @@ impl Game {
             let angle = self.read8(FALL_ANGLE).wrapping_add(FALL_ANGLE_STEP);
             r.d0 = low_byte(r.d0, angle);
             self.write8(FALL_ANGLE, angle);
-            (r.d0, r.d1, r.d2) = self.r_014ea4(r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a4, r.a5);
+            r.d0 = self.r_014ea4(r.d0, r.d4, r.d5, r.d6, r.a4, r.a5);
             self.write8(r.a4 + OBJ_TIMER, FALL_WAIT);
             let at = (r.d4 as u8).wrapping_mul(2);
             r.d0 = low_word(r.d0, at as i8 as u16);
@@ -923,11 +979,13 @@ impl Game {
 
     /// `func_014EA4`: the object's velocity at the angle `d0`
     /// (`func_00410C`) kept in it, its offset 0, its routine
-    /// `func_014ED2`, and a task with its index (`func_004FD0`).  Gives
-    /// back d0, d1 and d2.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_014ea4(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32) -> (u32, u32, u32) {
-        let (d0, d1, d2) = self.r_00410c(d0, d1, d2);
+    /// `func_014ED2`, and a task with its index (`func_004FD0`):
+    /// `index` (d4), `sprite_index` and `task_index` (d5, d6) and
+    /// `sprite` (a5) the running object's.  Gives back d0 (the index
+    /// if the task was made; d1 and d2 the original keeps).
+    pub fn r_014ea4(&mut self, angle: u32, index: u32, sprite_index: u32, task_index: u32, object: u32, sprite: u32) -> u32 {
+        let a4 = object;
+        let (d0, _, _) = self.r_00410c(angle, 0, 0);
         let v = self.read8(VELOCITY_X_FRACTION);
         self.write8(a4 + OBJ_VELOCITY_X_FRACTION, v);
         let v = self.read8(VELOCITY_X);
@@ -938,8 +996,7 @@ impl Game {
         self.write8(a4 + OBJ_VELOCITY_Y, v);
         self.write8(a4 + OBJ_OFFSET, 0);
         self.write32(a4 + OBJ_ROUTINE, ROUTINE_14ED2);
-        let d0 = self.r_004fd0(d0, d4, d5, d6, a5);
-        (d0, d1, d2)
+        self.r_004fd0(d0, index, sprite_index, task_index, sprite)
     }
 
     /// `func_014ED2`, a falling link's routine: it moves by its velocity
@@ -1010,31 +1067,30 @@ impl Game {
         (d0, d1)
     }
 
-    /// `func_014F46`: the Z80 told of the link's cell (`func_0034DE`,
-    /// `func_0015E6`), and whether object 7 is hit (`func_006E7C`):
-    /// then its hits are 1, `SHRINK` `HIT_SHRINK`, and one of the
+    /// `func_014F46`: the Z80 told of the cell of `object` (a4, the
+    /// running link; `func_0034DE` with d1 and d2, `func_0015E6`), and
+    /// whether object 7 is hit (`func_006E7C`, with a0 and `sprite`,
+    /// a5): then its hits are 1, `SHRINK` `HIT_SHRINK`, and one of the
     /// running link's hits goes; at the last `GONE` is cleared, bits
     /// set in `BITS_9540` and `SPARED`, the Z80 told `LOST_SOUND`, the
     /// link goes on as `func_014E3A` (turn `LOST_TURN`), object 7 as
     /// `func_014380` (`s_pieces.rs`) where it is, its timer
     /// `SEVEN_TIMER` and count `SEVEN_COUNT`, object 2 is put there
     /// (`func_001300`) and a task of `func_014FE6` made
-    /// (`func_0003E8`).  The running object put back.  Gives back d0,
-    /// d1, d2, d4, d6, a0, a4 and a6.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_014f46(&mut self, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a0: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32) {
-        let (mut d6, mut a6) = (d6, a6);
-        let (d1, d2) = self.r_0034de(HIT_CELL, d1, d2, a4);
-        let _ = self.r_0015e6(a4);
-        let (mut d4, mut a4) = self.r_001cfa(low_byte(d4, OBJECT_7));
-        let (mut d0, d1, d2, a0, c) = self.r_006e7c(d1, d2, a0, a4, a5);
+    /// (`func_0003E8`, from d6): `lost`.  The running object put back.
+    pub fn r_014f46(&mut self, d1: u32, d2: u32, d6: u32, a0: u32, object: u32, sprite: u32) -> Hit {
+        let (d1, d2) = self.r_0034de(HIT_CELL, d1, d2, object);
+        let _ = self.r_0015e6(object);
+        let (mut d4, mut link) = self.r_001cfa(u32::from(OBJECT_7));
+        let (mut d0, d1, d2, a0, c) = self.r_006e7c(d1, d2, a0, link, sprite);
+        let mut lost = None;
         if c {
-            self.write8(a4 + OBJ_HITS, 1);
+            self.write8(link + OBJ_HITS, 1);
             self.write8(SHRINK, HIT_SHRINK);
             d4 = low_byte(d4, self.read8(RUNNING));
-            a4 = self.read32(RUNNING_ADDR);
-            let hits = self.read8(a4 + OBJ_HITS);
-            self.write8(a4 + OBJ_HITS, hits.wrapping_sub(1));
+            let running = self.read32(RUNNING_ADDR);
+            let hits = self.read8(running + OBJ_HITS);
+            self.write8(running + OBJ_HITS, hits.wrapping_sub(1));
             if hits == 1 {
                 self.write8(GONE, 0);
                 let v = self.read8(BITS_9540) | 0x40;
@@ -1043,23 +1099,20 @@ impl Game {
                 self.write8(SPARED, v);
                 d0 = low_byte(d0, LOST_SOUND);
                 self.r_00349e(d0);
-                self.write32(a4 + OBJ_ROUTINE, ROUTINE_14E3A);
-                self.write8(a4 + OBJ_TURN, LOST_TURN);
+                self.write32(running + OBJ_ROUTINE, ROUTINE_14E3A);
+                self.write8(running + OBJ_TURN, LOST_TURN);
                 d4 = low_byte(d4, (d4 as u8).wrapping_sub(1));
-                (d4, a4) = self.r_001cfa(d4);
-                self.write32(a4 + OBJ_ROUTINE, ROUTINE_14380);
-                self.r_001542(a4);
-                self.write8(a4 + OBJ_TIMER, SEVEN_TIMER);
-                self.write8(a4 + OBJ_HITS, SEVEN_COUNT);
-                d4 = low_byte(d4, OBJECT_2);
-                (d4, a4) = self.r_001cfa(d4);
-                self.r_001300(a4);
-                (d6, a6) = self.r_0003e8(d4, d5, d6, LOST_PRIORITY, ROUTINE_14FE6).unwrap_or_else(|left| left);
+                (d4, link) = self.r_001cfa(d4);
+                self.write32(link + OBJ_ROUTINE, ROUTINE_14380);
+                self.r_001542(link);
+                self.write8(link + OBJ_TIMER, SEVEN_TIMER);
+                self.write8(link + OBJ_HITS, SEVEN_COUNT);
+                (d4, link) = self.r_001cfa(low_byte(d4, OBJECT_2));
+                self.r_001300(link);
+                lost = Some(self.r_0003e8(d4, 0, d6, LOST_PRIORITY, ROUTINE_14FE6).unwrap_or_else(|left| left));
             }
         }
-        let d4 = low_byte(d4, self.read8(RUNNING));
-        let a4 = self.read32(RUNNING_ADDR);
-        (d0, d1, d2, d4, d6, a0, a4, a6)
+        Hit { d0, d1, d2, a0, object: self.read32(RUNNING_ADDR), lost }
     }
 
     /// `func_014FE6`, a task's routine: `WORD_9EE8` 0xD8, then
@@ -1089,13 +1142,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x014912 => {
             (regs.d0, regs.d5, regs.a5) = game.r_014912(regs.d0, regs.d5, regs.a4, regs.a5)
         }
-        0x014932 => {
-            (
-                regs.d1, regs.d2, regs.d4, regs.d5, regs.a0, regs.a4, regs.a5,
-            ) = game.r_014932(
-                regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.a0, regs.a4, regs.a5, regs.z,
-            )
-        }
+        0x014932 => game.s_turn(regs, regs.z),
         0x0149CA => {
             (regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.a4, regs.a5) = game.r_0149ca(regs.d0, regs.d2, regs.d4, regs.d5, regs.a5)
         }
@@ -1105,28 +1152,16 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x014BC4 => game.r_014bc4(regs),
         0x014C5E => game.r_014c5e(regs),
         0x014CCC => game.r_014ccc(regs),
-        0x014D18 => {
-            (
-                regs.d0, regs.d2, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6,
-            ) = game.r_014d18(
-                regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5,
-            )
-        }
+        0x014D18 => game.s_piece(regs),
         0x014D88 => game.r_014d88(regs),
         0x014DD4 => game.r_014dd4(regs),
         0x014E0E => game.r_014e0e(regs),
         0x014E3A => game.r_014e3a(regs),
-        0x014EA4 => {
-            (regs.d0, regs.d1, regs.d2) = game.r_014ea4(regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5)
-        }
+        0x014EA4 => regs.d0 = game.r_014ea4(regs.d0, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5),
         0x014ED2 => game.r_014ed2(regs),
         0x014F2C => game.r_014f2c(regs),
         0x014F3E => (regs.d0, regs.d1) = game.r_014f3e(regs.d1, regs.a4, regs.a5),
-        0x014F46 => {
-            (regs.d0, regs.d1, regs.d2, regs.d4, regs.d6, regs.a0, regs.a4, regs.a6) = game.r_014f46(
-                regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5, regs.a6,
-            )
-        }
+        0x014F46 => game.s_hits(regs),
         0x014FE6 => game.r_014fe6(regs),
         _ => return false,
     }

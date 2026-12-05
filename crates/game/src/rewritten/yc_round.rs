@@ -87,6 +87,18 @@ fn low_word(reg: u32, w: u16) -> u32 {
     (reg & 0xFFFF_0000) | u32::from(w)
 }
 
+/// What the cell's checks (0x19BB4) leave: d0, a0 (the cell), d6 and
+/// a6 (the running task), d4 and a4 when an object was looked at, and
+/// whether the task yielded.
+pub struct Cell {
+    pub d0: u32,
+    pub a0: u32,
+    pub d6: u32,
+    pub task: u32,
+    pub object: Option<(u32, u32)>,
+    pub yielded: bool,
+}
+
 impl Game {
     /// The task's radius grown by `step`; at `end` it goes back to 0 and
     /// the centre is the task's place (true), else the cell's checks
@@ -106,12 +118,6 @@ impl Game {
         true
     }
 
-    /// The cell's checks (0x19BB4) for the registers in `r`.
-    fn yc_cell_checks(&mut self, r: &mut Regs) {
-        let t = self.r_019bb4(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
-        (r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6) = t;
-    }
-
     /// `func_019ACE` (a task's routine): its sprite's frame `OUT_FRAME`,
     /// placed round its centre (`func_019B4E`, which may end it); the
     /// radius grows by `OUT_STEP`: the cell's checks (0x19BB4); at
@@ -121,9 +127,7 @@ impl Game {
         let r = regs;
         r.unwound = false;
         self.write8(r.a5 + SPRITE_FRAME, OUT_FRAME);
-        let dropped;
-        (r.d0, r.d1, r.d5, r.d6, r.a5, dropped) = self.r_019b4e(r.d0, r.d1, r.d3, r.d5, r.d6, r.a5, r.a6, FROM_OUT);
-        if dropped {
+        if self.x_circle(r, FROM_OUT) {
             return;
         }
         if !self.yc_grow(r, OUT_STEP, OUT_END) {
@@ -143,9 +147,7 @@ impl Game {
         let r = regs;
         r.unwound = false;
         (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, _) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
-        let dropped;
-        (r.d0, r.d1, r.d5, r.d6, r.a5, dropped) = self.r_019b4e(r.d0, r.d1, r.d3, r.d5, r.d6, r.a5, r.a6, FROM_ROUND);
-        if dropped {
+        if self.x_circle(r, FROM_ROUND) {
             return;
         }
         if !self.yc_grow(r, ROUND_STEP, ROUND_END) {
@@ -159,65 +161,76 @@ impl Game {
         self.write8(r.a6 + TASK_ANGLE, angle);
     }
 
-    /// 0x19BB4, the cell's checks (`func_0015F8`, `func_00167A`): a
-    /// cell of 1: the animation `ANIM_CELL_1` (counters cleared),
-    /// `func_0007D2` with 0xF0, `func_001550`, placed (`func_001B7E`),
-    /// the radius 1 if `func_005A76` says so (C) and a frame on
+    /// 0x19BB4, the cell's checks for `task` (a6; `func_0015F8`,
+    /// `func_00167A`): a cell of 1: the animation `ANIM_CELL_1`
+    /// (counters cleared), `func_0007D2` with 0xF0, `func_001550`,
+    /// placed (`func_001B7E`, with `sprite`, a5), the radius 1 if
+    /// `func_005A76` says so (C, from d6) and a frame on
     /// (`func_019C50`); a cell under 7: object 0's position as A and,
     /// if it is near (`func_004348`), the object `func_002D3E` takes
-    /// (unless its `OBJ_10` is negative) and the end (`func_019C8A`); a
-    /// cell of 7 or more: the end.  Gives back d0, d1, d2, d4, d5, d6,
-    /// a0, a4, a5 and a6.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_019bb4(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
-        let mut r = Regs { d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, a6, ..Regs::default() };
-        r.d0 = self.r_0015f8(a6);
-        r.a0 = self.r_00167a();
-        let cell = self.read8(r.a0);
-        r.d0 = low_byte(r.d0, cell);
+    /// (unless its `OBJ_10` is negative; from d4 and d5) and the end
+    /// (`func_019C8A`); a cell of 7 or more: the end.
+    pub fn r_019bb4(&mut self, d4: u32, d5: u32, d6: u32, sprite: u32, task: u32) -> Cell {
+        let mut d0 = self.r_0015f8(task);
+        let mut a0 = self.r_00167a();
+        let cell = self.read8(a0);
+        d0 = low_byte(d0, cell);
+        let (mut d6, mut task) = (d6, task);
+        let mut object = None;
         if cell == CELL_1 {
-            self.write8(r.a6 + TASK_ANIM_12, 0);
-            self.write8(r.a6 + TASK_ANIM_13, 0);
-            self.write32(r.a6 + TASK_ANIM, ANIM_CELL_1);
-            r.d0 = low_byte(r.d0, ON_CELL_1);
-            self.r_0007d2(r.d0);
-            r.d0 = self.r_001550(r.d0, r.a6);
-            r.d0 = self.r_001b7e(r.a5, r.a6);
+            self.write8(task + TASK_ANIM_12, 0);
+            self.write8(task + TASK_ANIM_13, 0);
+            self.write32(task + TASK_ANIM, ANIM_CELL_1);
+            d0 = low_byte(d0, ON_CELL_1);
+            self.r_0007d2(d0);
+            self.r_001550(d0, task);
+            d0 = self.r_001b7e(sprite, task);
             let taken;
-            (r.d6, r.a6, taken) = self.r_005a76(r.d6, r.a6);
+            (d6, task, taken) = self.r_005a76(d6, task);
             if taken {
-                self.write8(r.a6 + TASK_RADIUS, 1);
+                self.write8(task + TASK_RADIUS, 1);
             }
-            self.yc_yield(&mut r, AFTER_CELL_1);
-            return (r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6);
+            self.r_000522(d6, AFTER_CELL_1);
+            return Cell { d0, a0, d6, task, object, yielded: true };
         }
         if cell < CELL_7 {
-            self.r_001a20(r.a6);
-            self.r_001a28(r.a6);
+            self.r_001a20(task);
+            self.r_001a28(task);
             let x = self.read16(OBJECT_0_X);
             self.write16(A_X, x);
             let y = self.read16(OBJECT_0_Y);
             self.write16(A_Y, y);
-            r.d0 = NEAR;
             let near;
-            (r.d0, near) = self.r_004348(r.d0);
+            (d0, near) = self.r_004348(NEAR);
             if !near {
-                return (r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6);
+                return Cell { d0, a0, d6, task, object, yielded: false };
             }
-            r.d4 = if (self.read8(OBJECT_0_32) as i8) < 0 { low_word(r.d4, 0) } else { 5 };
-            (r.d4, r.a4) = self.r_001cfa(r.d4);
-            if (self.read8(r.a4 + OBJ_10) as i8) < 0 {
-                return (r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6);
+            let d4 = if (self.read8(OBJECT_0_32) as i8) < 0 { low_word(d4, 0) } else { 5 };
+            let (d4, a4) = self.r_001cfa(d4);
+            object = Some((d4, a4));
+            if (self.read8(a4 + OBJ_10) as i8) < 0 {
+                return Cell { d0, a0, d6, task, object, yielded: false };
             }
-            r.d0 = low_byte(r.d0, r.d4 as u8);
-            (r.d0, r.a0) = self.r_002d3e(r.d0, r.d4, r.d5, r.a0);
-            r.d6 = low_byte(r.d6, self.read8(CURRENT_TASK));
-            (r.d6, r.a6) = self.r_0005f8(r.d6);
+            d0 = low_byte(d0, d4 as u8);
+            (d0, a0) = self.r_002d3e(d0, d4, d5, a0);
+            let current = self.read8(CURRENT_TASK);
+            (d6, task) = self.r_0005f8(low_byte(d6, current));
         }
-        self.write32(r.a6 + TASK_ANIM, ANIM_END);
-        let t = self.r_019c8a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
-        (r.d0, r.d1, r.d2, r.d5, r.d6, r.a0, r.a5) = t;
-        (r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6)
+        self.write32(task + TASK_ANIM, ANIM_END);
+        d0 = self.r_019c8a(d0, d6, task);
+        Cell { d0, a0, d6, task, object, yielded: false }
+    }
+
+    /// 0x19BB4 on the task's registers.
+    fn yc_cell_checks(&mut self, r: &mut Regs) {
+        let cell = self.r_019bb4(r.d4, r.d5, r.d6, r.a5, r.a6);
+        (r.d0, r.a0, r.d6, r.a6) = (cell.d0, cell.a0, cell.d6, cell.task);
+        if let Some((d4, a4)) = cell.object {
+            (r.d4, r.a4) = (d4, a4);
+        }
+        if cell.yielded {
+            r.unwound = false;
+        }
     }
 
     /// `func_019C50` (a task's routine): still on a cell of 1 with
@@ -238,21 +251,20 @@ impl Game {
             return;
         }
         self.write32(r.a6 + TASK_ANIM, ANIM_AFTER);
-        let t = self.r_019c8a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
-        (r.d0, r.d1, r.d2, r.d5, r.d6, r.a0, r.a5) = t;
+        r.d0 = self.r_019c8a(r.d0, r.d6, r.a6);
     }
 
     /// `func_019C8A` (0x19C8A, the task's end): the animation's counters
     /// cleared, the Z80 command `END_SOUND` (`func_0034B6`) and a frame
-    /// on (`func_019C9E`).  Gives back d0, d1, d2, d5, d6, a0 and a5.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_019c8a(&mut self, d0: u32, d1: u32, d2: u32, _d3: u32, _d4: u32, d5: u32, d6: u32, _d7: u32, a0: u32, _a1: u32, _a2: u32, _a3: u32, _a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32) {
-        self.write8(a6 + TASK_ANIM_12, 0);
-        self.write8(a6 + TASK_ANIM_13, 0);
+    /// on (`func_019C9E`), for the task `task_index`, `task` (d6, a6).
+    /// Gives back d0.
+    pub fn r_019c8a(&mut self, d0: u32, task_index: u32, task: u32) -> u32 {
+        self.write8(task + TASK_ANIM_12, 0);
+        self.write8(task + TASK_ANIM_13, 0);
         let d0 = low_byte(d0, END_SOUND);
         self.r_0034b6(d0);
-        self.r_000522(d6, ENDING);
-        (d0, d1, d2, d5, d6, a0, a5)
+        self.r_000522(task_index, ENDING);
+        d0
     }
 
     /// `func_019C9E` (a task's routine): its animation a frame on
@@ -280,23 +292,9 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
     match entry {
         0x019ACE => game.r_019ace(regs),
         0x019B0C => game.r_019b0c(regs),
-        0x019BB4 => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5, regs.a6,
-            ) = game.r_019bb4(
-                regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2,
-                regs.a3, regs.a4, regs.a5, regs.a6,
-            )
-        }
+        0x019BB4 => game.yc_cell_checks(regs),
         0x019C50 => game.r_019c50(regs),
-        0x019C8A => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d5, regs.d6, regs.a0, regs.a5,
-            ) = game.r_019c8a(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            )
-        }
+        0x019C8A => regs.d0 = game.r_019c8a(regs.d0, regs.d6, regs.a6),
         0x019C9E => game.r_019c9e(regs),
         0x019CAA => game.r_019caa(),
         _ => return false,

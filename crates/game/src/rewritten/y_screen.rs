@@ -293,14 +293,12 @@ impl Game {
         self.write8(BYTE_AECD, 1);
         let choice = self.read8(CHOICE);
         if choice == 1 {
-            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
-                self.r_010450(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5, r.a6);
+            self.r_010450(r);
         } else if choice == 0 {
             self.r_01c258();
             self.write8(UPTO, 0);
             self.write8(BYTE_953D, 0);
-            (r.d0, r.d1, r.d6, r.a0, r.a6) =
-                self.r_0179b0(r.d2, r.d3, r.d4, r.d5, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+            (r.d0, r.d1, r.d6) = self.r_0179b0(r.d5);
         } else {
             self.y_bbe0(r);
         }
@@ -318,8 +316,7 @@ impl Game {
     fn y_bbe0(&mut self, r: &mut Regs) {
         (r.d0, r.d1, r.d6, r.a6) = self.r_0003da();
         (r.d0, r.d1, r.a0) = self.r_000704(r.d0);
-        (r.d0, r.d6, r.a0, r.a1, r.a6) =
-            self.r_01c082(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        self.zc_set_up(r);
         self.r_00b4c6(r);
         self.write32(LINES_LIST, LINES_ABA4);
         if self.y_load(r, LOAD_1BD12) {

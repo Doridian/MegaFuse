@@ -164,10 +164,38 @@ fn low_word(reg: u32, w: u16) -> u32 {
     (reg & 0xFFFF_0000) | u32::from(w)
 }
 
+/// The registers a throw leaves: d0 and d1, the running object (d4's
+/// low byte, a4) and sprite record (d5, a5) put back, and the last
+/// task's index and record (d6, a6).
+pub struct Thrown {
+    pub d0: u32,
+    pub d1: u32,
+    pub object_index: u8,
+    pub sprite_index: u32,
+    pub task_index: u32,
+    pub object: u32,
+    pub sprite: u32,
+    pub task: u32,
+}
+
+impl Thrown {
+    /// Into the registers of a routine that runs on them.
+    fn put(&self, r: &mut Regs) {
+        (r.d0, r.d1) = (self.d0, self.d1);
+        r.d4 = low_byte(r.d4, self.object_index);
+        (r.d5, r.d6, r.a4, r.a5, r.a6) = (self.sprite_index, self.task_index, self.object, self.sprite, self.task);
+    }
+}
+
 impl Game {
-    /// `func_014528` on the family's registers.
+    /// `func_014528` on the family's registers (C: the timer ran out).
     fn s_throw(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6, r.c) = self.r_014528(r.d0, r.d1, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6);
+        let thrown = self.r_014528(r.d0, r.d1, r.d5, r.d6, r.a4, r.a5);
+        r.c = thrown.is_some();
+        if let Some(thrown) = thrown {
+            thrown.put(r);
+            r.a0 = PIECE_VELOCITIES;
+        }
     }
 
     /// `func_001B32` (`.L0143E2`, `.L01445C`) on the family's
@@ -274,18 +302,18 @@ impl Game {
         self.write32(r.a4 + OBJ_ROUTINE, ROUTINE_14460);
     }
 
-    /// `func_014422`: the object throws `END_PIECES` pairs of pieces,
-    /// `PIECE_WAIT` frames apart (`func_014436` from now on, run now),
-    /// then goes on as its `OBJ_THEN`.  Gives back d0, d1, d5, d6, a0,
-    /// a5 and a6.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_014422(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32) {
-        self.write32(a4 + OBJ_ROUTINE, ROUTINE_14436);
-        self.write8(a4 + OBJ_PIECES, END_PIECES);
-        self.write8(a4 + OBJ_TIMER, PIECE_WAIT);
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
+    /// `func_014422`: `object` (a4) throws `END_PIECES` pairs of
+    /// pieces, `PIECE_WAIT` frames apart (`func_014436` from now on,
+    /// run now), then goes on as its `OBJ_THEN`.  Its timer just set,
+    /// the run now throws nothing: it places its sprite (`sprite`, a5;
+    /// d1 `func_001B32`'s).  Gives back d0 and d1.
+    pub fn r_014422(&mut self, d1: u32, object: u32, sprite: u32) -> (u32, u32) {
+        self.write32(object + OBJ_ROUTINE, ROUTINE_14436);
+        self.write8(object + OBJ_PIECES, END_PIECES);
+        self.write8(object + OBJ_TIMER, PIECE_WAIT);
+        let mut r = Regs { d1, a4: object, a5: sprite, ..Regs::default() };
         self.r_014436(&mut r);
-        (r.d0, r.d1, r.d5, r.d6, r.a0, r.a5, r.a6)
+        (r.d0, r.d1)
     }
 
     /// `func_014436`, an object's routine: a pair of pieces when the
@@ -385,7 +413,7 @@ impl Game {
             return;
         }
         self.write8(GONE, 0);
-        (r.d0, r.d1, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6) = self.r_01472a(r.d0, r.d1, r.d4, r.d5, r.d6, r.a4, r.a5);
+        self.r_01472a(r.d0, r.d1, r.d5, r.d6, r.a4, r.a5).put(r);
         self.write32(r.a4 + OBJ_ROUTINE, ROUTINE_144EE);
         r.c = false;
         self.r_0144ee(r);
@@ -410,7 +438,7 @@ impl Game {
         self.write8(BYTE_954F, 1);
         self.write8(GONE, 0xFF);
         self.write8(r.a5 + SPRITE_FRAME, 0);
-        (r.d0, r.d1, r.d5, r.d6, r.a0, r.a5, r.a6) = self.r_014422(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        (r.d0, r.d1) = self.r_014422(r.d1, r.a4, r.a5);
         (r.d0, r.d4, r.d5, r.a4, r.a5) = self.r_01288e(r.d0, r.d4, r.d5, r.a5);
         self.write32(r.a4 + OBJ_ROUTINE, ROUTINE_12B8E);
         self.write8(r.a5 + SPRITE_FRAME, 0);
@@ -429,8 +457,8 @@ impl Game {
         self.write8(r.a4 + OBJ_ID, 0);
     }
 
-    /// `func_014528`: the object's timer down; when it runs out (C set
-    /// then; else clear) its count of pieces goes down and a pair is
+    /// `func_014528`: the timer of `object` (a4) down; when it runs out
+    /// (the original's C) its count of pieces goes down and a pair is
     /// thrown from its position (`func_001542`), the next in 8 frames:
     /// a task of `func_014622` moved once by the velocity from
     /// `PIECE_VELOCITIES` by the count & 7 (`func_001A88`,
@@ -439,31 +467,31 @@ impl Game {
     /// with that index, rate `FALL_RATE`, frame 0x51-0x59 at random and
     /// the Z80's `THROW_SOUND` (if either task can't be had, the rest
     /// isn't done).  The running object and sprite record are put
-    /// back.  Gives back d0, d1, d4, d5, d6, a0, a4, a5, a6 and whether
-    /// the timer ran out (C).
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_014528(&mut self, d0: u32, d1: u32, d4: u32, d5: u32, d6: u32, a0: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, bool) {
-        if !self.s_count_down(a4 + OBJ_TIMER) {
-            return (d0, d1, d4, d5, d6, a0, a4, a5, a6, false);
+    /// back.  d0, d1, `sprite_index`, `task_index` and `sprite` (d5,
+    /// d6, a5) are the running ones.  Gives back the registers after
+    /// when the timer ran out.
+    pub fn r_014528(&mut self, d0: u32, d1: u32, sprite_index: u32, task_index: u32, object: u32, sprite: u32) -> Option<Thrown> {
+        if !self.s_count_down(object + OBJ_TIMER) {
+            return None;
         }
-        let (mut d0, mut d1, mut d5, mut d6, mut a5) = (d0, d1, d5, d6, a5);
-        let mut a6;
-        let pieces = self.read8(a4 + OBJ_PIECES).wrapping_sub(1);
-        self.write8(a4 + OBJ_PIECES, pieces);
+        let pieces = self.read8(object + OBJ_PIECES).wrapping_sub(1);
+        self.write8(object + OBJ_PIECES, pieces);
         let index = pieces & 7;
         self.write8(INDEX_AABD, index);
-        d0 = low_word(d0, u16::from(index));
+        let mut d0 = low_word(d0, u16::from(index));
+        let mut d1 = d1;
         let v = self.read8(PIECE_VELOCITIES + u32::from(index));
         self.write8(VELOCITY_X, v);
         let v = self.read8(PIECE_VELOCITIES + 8 + u32::from(index));
         self.write8(VELOCITY_Y, v);
-        self.write8(a4 + OBJ_TIMER, PIECE_EVERY);
-        self.r_001542(a4);
+        self.write8(object + OBJ_TIMER, PIECE_EVERY);
+        self.r_001542(object);
+        let (mut d5, mut d6, mut a5) = (sprite_index, task_index, sprite);
+        let mut a6;
         'made: {
             let made = self.r_001222(d5, d6, a5, STILL_DEPTH, PIECE_PRIORITY, ROUTINE_14622);
-            let c = made.is_err();
             (d5, d6, a5, a6) = made.unwrap_or_else(|left| left);
-            if c {
+            if made.is_err() {
                 break 'made;
             }
             self.r_00152a(a6);
@@ -476,9 +504,8 @@ impl Game {
             d0 = self.r_001b94(a5, a6);
             self.write32(a6 + TASK_OFFSET, STILL_ANIM);
             let made = self.r_001222(d5, d6, a5, FALL_DEPTH, PIECE_PRIORITY, ROUTINE_14638);
-            let c = made.is_err();
             (d5, d6, a5, a6) = made.unwrap_or_else(|left| left);
-            if c {
+            if made.is_err() {
                 break 'made;
             }
             self.r_00152a(a6);
@@ -494,11 +521,16 @@ impl Game {
             d0 = low_byte(d0, THROW_SOUND);
             self.r_0034b6(d0);
         }
-        let d4 = low_byte(d4, self.read8(RUNNING));
-        let a4 = self.read32(RUNNING_ADDR);
-        d5 = low_byte(d5, self.read8(SLOT_INDEX));
-        a5 = self.read32(SLOT_ADDR);
-        (d0, d1, d4, d5, d6, PIECE_VELOCITIES, a4, a5, a6, true)
+        Some(Thrown {
+            d0,
+            d1,
+            object_index: self.read8(RUNNING),
+            sprite_index: low_byte(d5, self.read8(SLOT_INDEX)),
+            task_index: d6,
+            object: self.read32(RUNNING_ADDR),
+            sprite: self.read32(SLOT_ADDR),
+            task: a6,
+        })
     }
 
     /// `func_014622`, a piece's routine (`func_014528`'s first): its
@@ -620,17 +652,17 @@ impl Game {
     }
 
     /// `func_01472A`: a task of `func_014782` made (`func_001222`; it
-    /// isn't looked at whether it could be) at the object's position
-    /// moved once by velocity y `UP_VELOCITY` (`func_001A88`,
-    /// `func_001AA2`), with flags `UP_FLAGS`, frame `UP_FRAME`, offset
-    /// `UP_OFFSET` and rate `UP_RATE`, its sprite placed
-    /// (`func_001B7E`).  The running object and sprite record are put
-    /// back.  Gives back d0, d1, d4, d5, d6, a4, a5 and a6.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_01472a(&mut self, d0: u32, d1: u32, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32) {
+    /// isn't looked at whether it could be) at the position of `object`
+    /// (a4) moved once by velocity y `UP_VELOCITY` (`func_001A88`,
+    /// `func_001AA2`, d0 and d1 theirs), with flags `UP_FLAGS`, frame
+    /// `UP_FRAME`, offset `UP_OFFSET` and rate `UP_RATE`, its sprite
+    /// placed (`func_001B7E`).  The running object and sprite record
+    /// are put back.  `sprite_index`, `task_index` and `sprite` are d5,
+    /// d6 and a5.
+    pub fn r_01472a(&mut self, d0: u32, d1: u32, sprite_index: u32, task_index: u32, object: u32, sprite: u32) -> Thrown {
         self.write16(VELOCITY_Y, UP_VELOCITY);
-        self.r_001542(a4);
-        let (d5, d6, a5, a6) = self.r_001222(d5, d6, a5, UP_DEPTH, UP_PRIORITY, ROUTINE_14782).unwrap_or_else(|left| left);
+        self.r_001542(object);
+        let (d5, d6, a5, a6) = self.r_001222(sprite_index, task_index, sprite, UP_DEPTH, UP_PRIORITY, ROUTINE_14782).unwrap_or_else(|left| left);
         self.r_00152a(a6);
         let (d0, d1) = self.r_001a88(d0, d1, a6);
         let (_, d1) = self.r_001aa2(d0, d1, a6);
@@ -639,11 +671,16 @@ impl Game {
         self.write8(a6 + TASK_OFFSET, UP_OFFSET);
         self.write16(a6 + TASK_RATE, UP_RATE);
         let d0 = self.r_001b7e(a5, a6);
-        let d4 = low_byte(d4, self.read8(RUNNING));
-        let a4 = self.read32(RUNNING_ADDR);
-        let d5 = low_byte(d5, self.read8(SLOT_INDEX));
-        let a5 = self.read32(SLOT_ADDR);
-        (d0, d1, d4, d5, d6, a4, a5, a6)
+        Thrown {
+            d0,
+            d1,
+            object_index: self.read8(RUNNING),
+            sprite_index: low_byte(d5, self.read8(SLOT_INDEX)),
+            task_index: d6,
+            object: self.read32(RUNNING_ADDR),
+            sprite: self.read32(SLOT_ADDR),
+            task: a6,
+        }
     }
 
     /// `func_014782`, the routine of `func_01472A`'s task: its rate
@@ -677,9 +714,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x014380 => game.r_014380(regs),
         0x0143E2 => (regs.d0, regs.d1) = game.r_0143e2(regs.d1, regs.a4, regs.a5),
         0x0143FC => game.r_0143fc(regs),
-        0x014422 => {
-            (regs.d0, regs.d1, regs.d5, regs.d6, regs.a0, regs.a5, regs.a6) = game.r_014422(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6)
-        }
+        0x014422 => (regs.d0, regs.d1) = game.r_014422(regs.d1, regs.a4, regs.a5),
         0x014436 => game.r_014436(regs),
         0x01445C => (regs.d0, regs.d1) = game.r_01445c(regs.d1, regs.a4, regs.a5),
         0x014460 => game.r_014460(regs),
@@ -688,14 +723,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x0144D6 => game.r_0144d6(regs),
         0x0144EE => game.r_0144ee(regs),
         0x01451A => game.r_01451a(regs),
-        0x014528 => {
-            (
-                regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5, regs.a6,
-                regs.c,
-            ) = game.r_014528(
-                regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5, regs.a6,
-            )
-        }
+        0x014528 => game.s_throw(regs),
         0x014622 => game.r_014622(regs),
         0x014638 => game.r_014638(regs),
         0x0146BE => regs.d0 = game.r_0146be(regs.a5, regs.a6),
@@ -704,11 +732,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
             (regs.d4, regs.d6, regs.a4, regs.a6) = game.r_0146ce(regs.d4, regs.d5, regs.d6)
         }
         0x0146F2 => game.r_0146f2(regs),
-        0x01472A => {
-            (regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6) = game.r_01472a(
-                regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5,
-            )
-        }
+        0x01472A => game.r_01472a(regs.d0, regs.d1, regs.d5, regs.d6, regs.a4, regs.a5).put(regs),
         0x014782 => game.r_014782(regs),
         _ => return false,
     }

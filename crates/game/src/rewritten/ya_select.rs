@@ -138,8 +138,7 @@ impl Game {
 
     /// `func_018772` on the registers; true if the game restarted in it.
     fn ya_018772(&mut self, r: &mut Regs) -> bool {
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
-            self.r_018772(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        self.r_018772(r);
         self.restarted.is_some()
     }
 
@@ -153,8 +152,7 @@ impl Game {
 
     /// `func_017E12` on the registers; true if the game restarted in it.
     fn ya_017e12(&mut self, r: &mut Regs) -> bool {
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5) =
-            self.r_017e12(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        self.r_017e12(r);
         self.restarted.is_some()
     }
 
@@ -196,12 +194,6 @@ impl Game {
         (r.d0, r.d6, r.a6) = self.r_0184a8(r.d0, r.d6);
     }
 
-    /// `func_0186E8` on the registers.
-    fn ya_0186e8(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.d5, r.d6, r.a5, r.a6) =
-            self.r_0186e8(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5);
-    }
-
     /// `func_0186B2` on the registers.
     fn ya_0186b2(&mut self, r: &mut Regs) {
         (r.d0, r.d5, r.d6, r.a0, r.a5, r.a6) =
@@ -228,7 +220,7 @@ impl Game {
         }
         let last = self.read8(LAST);
         self.write8(ARGUMENT, last);
-        (r.d2, r.d5, r.d6, r.a1, r.a5) = self.r_0185ec(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
+        self.w_ring_tasks(r);
         self.ya_sound(r, 2);
         self.ya_0186b2(r);
         // d5 and a5 are saved around it (movem)
@@ -236,11 +228,10 @@ impl Game {
         let (index, record) = self.r_000b5a(index);
         self.write8(KEPT_INDEX, index as u8);
         self.write32(KEPT_RECORD, record);
-        self.ya_0186e8(r);
+        self.w_ring_radius(r);
         let last = self.read8(LAST);
         self.write8(CHOICE, last);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
-            self.r_017b5a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        self.r_017b5a(r);
         if self.restarted.is_some() {
             return;
         }
@@ -313,13 +304,11 @@ impl Game {
     }
 
     /// `loc_017D20`, where a choice taken goes on: the Z80's command
-    /// 0xFE (d1 0x20), a fade (`func_00A51A` with 4), and the task
-    /// yields: to `loc_017D4C` when `CHOICE` is `LAST` or more and
-    /// `func_017952` gives Z (its four bits set), to `loc_017D62`
-    /// otherwise.  Gives back d0, d1, d6, a0, a1 and a6.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_017d20(&mut self, d0: u32, _d2: u32, _d3: u32, _d4: u32, _d5: u32, d6: u32, _d7: u32, a0: u32, _a2: u32, _a3: u32, _a4: u32, _a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32) {
-        let d1 = 0x20;
+    /// 0xFE (from d0; d1 0x20), a fade (`func_00A51A` with 4, from d6),
+    /// and the task yields: to `loc_017D4C` when `CHOICE` is `LAST` or
+    /// more and `func_017952` gives Z (its four bits set), to
+    /// `loc_017D62` otherwise.  Gives back d0 and a1 (the fade's).
+    pub fn r_017d20(&mut self, d0: u32, d6: u32) -> (u32, u32) {
         let d0 = low_byte(d0, 0xFE);
         self.r_00349e(d0);
         let d0 = low_byte(d0, self.read8(CHOICE));
@@ -328,9 +317,15 @@ impl Game {
         if d0 as u8 >= self.read8(LAST) && self.r_017952(d0).1 {
             resume = AFTER_LAST;
         }
-        let (d0, a1) = self.r_00a51a(4, d6);
+        let faded = self.r_00a51a(4, d6);
         self.r_000522(d6, resume);
-        (d0, d1, d6, a0, a1, a6)
+        faded
+    }
+
+    /// `loc_017D20` on the task's registers.
+    pub(super) fn ya_taken(&mut self, r: &mut Regs) {
+        r.d1 = 0x20;
+        (r.d0, r.a1) = self.r_017d20(r.d0, r.d6);
     }
 
     /// `func_017D6C` (`D_0179CE`'s first): `CHOICE` and `BITS`
@@ -385,7 +380,7 @@ impl Game {
     pub fn r_017e70(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        self.ya_0186e8(r);
+        self.w_ring_radius(r);
         if self.ya_stopped() || self.ya_waiting(r) {
             return;
         }
@@ -406,7 +401,7 @@ impl Game {
         r.d0 = low_byte(r.d0, count);
         if count != 0 {
             self.write8(r.a6 + TASK_0D, count - 1);
-            self.ya_0186e8(r);
+            self.w_ring_radius(r);
             return;
         }
         self.ya_sound(r, 0x76);
@@ -447,7 +442,7 @@ impl Game {
     pub fn r_017f1e(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        self.ya_0186e8(r);
+        self.w_ring_radius(r);
         if self.ya_stopped() || self.ya_waiting(r) {
             return;
         }
@@ -468,7 +463,7 @@ impl Game {
         r.d0 = low_byte(r.d0, count);
         if count != 0 {
             self.write8(r.a6 + TASK_0D, count - 1);
-            self.ya_0186e8(r);
+            self.w_ring_radius(r);
             return;
         }
         self.ya_sound(r, 0x77);
@@ -559,14 +554,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x017C2A => game.r_017c2a(regs),
         0x017CD6 => game.r_017cd6(regs),
         0x017CE6 => game.r_017ce6(regs),
-        0x017D20 => {
-            (
-                regs.d0, regs.d1, regs.d6, regs.a0, regs.a1, regs.a6,
-            ) = game.r_017d20(
-                regs.d0, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a2,
-                regs.a3, regs.a4, regs.a5, regs.a6,
-            )
-        }
+        0x017D20 => game.ya_taken(regs),
         0x017D6C => game.r_017d6c(regs),
         0x017D88 => game.r_017d88(regs),
         0x017E58 => game.r_017e58(regs),

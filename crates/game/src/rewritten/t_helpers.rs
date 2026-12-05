@@ -31,6 +31,18 @@ const ANIM_PIECE: u32 = 0x0EABDC;
 /// The cell's byte a `RUNNER_PIECE` stops a put task on.
 const CELL_PUT: u8 = 1;
 
+/// What `func_01551A` leaves: the running object's index (d4's low
+/// byte) and address, the sprite index (d5) and record, and d6 and a6
+/// (the shot's task, or what `func_001222` left).
+pub struct Shot {
+    pub running: u8,
+    pub sprite_index: u32,
+    pub d6: u32,
+    pub object: u32,
+    pub sprite: u32,
+    pub task: u32,
+}
+
 impl Game {
     /// `func_0151B2`: a task running `DROPPED` (priority 0x42, sprite
     /// depth 4) at `POSITION_X`, `POSITION_Y`.  Gives back d5, d6, a5
@@ -179,14 +191,12 @@ impl Game {
         self.t_task_place(r);
     }
 
-    /// `func_01551A`: sound 0x4B and, at the object at a4, a task
-    /// running `SHOT` (priority 0x42, sprite depth 2), moved 0x30 up
-    /// (velocity -0x3000), `ANIM_SHOT`, 0x80 frames.  d4, a4, d5 and
-    /// a5 back to the running object.  Gives back d4, d5, d6, a4, a5
-    /// and a6.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_01551a(&mut self, d0: u32, d1: u32, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32) {
-        let mut r = Regs { d0, d1, d4, d5, d6, a4, a5, ..Regs::default() };
+    /// `func_01551A`: sound 0x4B and, at `object` (a4), a task running
+    /// `SHOT` (priority 0x42, sprite depth 2; from `sprite_index`, d5,
+    /// and d6), moved 0x30 up (velocity -0x3000), `ANIM_SHOT`, 0x80
+    /// frames.  d4, a4, d5 and a5 back to the running object.
+    pub fn r_01551a(&mut self, sprite_index: u32, d6: u32, object: u32) -> Shot {
+        let mut r = Regs { d5: sprite_index, d6, a4: object, ..Regs::default() };
         self.t_sound(&mut r, 0x4B);
         self.r_001542(r.a4);
         self.t_make_task(&mut r, 2, 0x42, SHOT);
@@ -200,7 +210,14 @@ impl Game {
         }
         self.t_reload_object(&mut r);
         self.t_reload_sprite(&mut r);
-        (r.d4, r.d5, r.d6, r.a4, r.a5, r.a6)
+        Shot { running: r.d4 as u8, sprite_index: r.d5, d6: r.d6, object: r.a4, sprite: r.a5, task: r.a6 }
+    }
+
+    /// `func_01551A` on the object's registers.
+    pub(super) fn t_shoot(&mut self, r: &mut Regs) {
+        let shot = self.r_01551a(r.d5, r.d6, r.a4);
+        r.d4 = low_byte(r.d4, shot.running);
+        (r.d5, r.d6, r.a4, r.a5, r.a6) = (shot.sprite_index, shot.d6, shot.object, shot.sprite, shot.task);
     }
 
     /// `func_015572`, `SHOT`: the task's animation, up 4 a frame; when
@@ -386,9 +403,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         }
         0x0152FA => game.r_0152fa(regs),
         0x01551A => {
-            (regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6) = game.r_01551a(
-                regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5,
-            )
+            game.t_shoot(regs);
         }
         0x015572 => game.r_015572(regs),
         0x0155F6 => game.r_0155f6(regs),

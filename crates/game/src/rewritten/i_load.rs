@@ -358,8 +358,11 @@ impl Game {
         let place = (r.d0 as u16).wrapping_mul(2).wrapping_add(PLANE_A);
         self.write16(PLACE, place);
         r.d1 = low_word(r.d1, self.read16(LENGTH));
+        // func_0100AE on a copy: d2, a0, a4 and the flags stay as they were
+        let mut t = Regs { d0: low_word(r.d0, place), ..*r };
+        self.r_0100ae(&mut t);
         (r.d0, r.d1, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a5, r.a6) =
-            self.r_0100ae(low_word(r.d0, place), r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+            (t.d0, t.d1, t.d3, t.d4, t.d5, t.d6, t.d7, t.a1, t.a2, t.a3, t.a5, t.a6);
     }
 
     /// `func_009692`: when `LENGTH_LOW` has bit 7 set, the list's next

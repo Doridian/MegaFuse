@@ -111,25 +111,21 @@ fn word_at(table: u32, index: u32) -> u32 {
 
 impl Game {
     /// `func_01884A`: the tasks ended (`func_0003DA`) and one running
-    /// `TASK_18D80` at priority 0x32.  Gives back d0, d1, d6, a0 and
-    /// a6.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_01884a(&mut self, d2: u32, d3: u32, d4: u32, d5: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
-        let _ = (d2, d3, d7, a1, a2, a3, a4, a5); // (func_0003DA reads none of them)
-        let ((d0, d1, d6, _), a0) = (self.r_0003da(), 0x3D8); // (a0: as func_0003DA leaves it)
-        let (d6, a6) = self.r_0003e8(d4, d5, d6, 0x32, TASK_18D80).unwrap_or_else(|left| left);
-        (d0, d1, d6, a0, a6)
+    /// `TASK_18D80` at priority 0x32; `sprite_index` (d5) is the running
+    /// one's.  Gives back d0, d1 and d6 (the task).
+    pub fn r_01884a(&mut self, sprite_index: u32) -> (u32, u32, u32) {
+        let (d0, d1, d6, _) = self.r_0003da();
+        let (d6, _) = self.r_0003e8(0, sprite_index, d6, 0x32, TASK_18D80).unwrap_or_else(|left| left);
+        (d0, d1, d6)
     }
 
     /// `func_018860`: the tasks ended (`func_0003DA`) and one running
-    /// `TASK_191BA` at priority 0x32.  Gives back d0, d1, d6, a0 and
-    /// a6.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_018860(&mut self, d2: u32, d3: u32, d4: u32, d5: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
-        let _ = (d2, d3, d7, a1, a2, a3, a4, a5); // (func_0003DA reads none of them)
-        let ((d0, d1, d6, _), a0) = (self.r_0003da(), 0x3D8); // (a0: as func_0003DA leaves it)
-        let (d6, a6) = self.r_0003e8(d4, d5, d6, 0x32, TASK_191BA).unwrap_or_else(|left| left);
-        (d0, d1, d6, a0, a6)
+    /// `TASK_191BA` at priority 0x32; `sprite_index` (d5) is the running
+    /// one's.  Gives back d0, d1 and d6 (the task).
+    pub fn r_018860(&mut self, sprite_index: u32) -> (u32, u32, u32) {
+        let (d0, d1, d6, _) = self.r_0003da();
+        let (d6, _) = self.r_0003e8(0, sprite_index, d6, 0x32, TASK_191BA).unwrap_or_else(|left| left);
+        (d0, d1, d6)
     }
 
     /// `func_018A0A`: the sprite at a5 at `ACROSS` + 0x58 (its low byte
@@ -156,20 +152,23 @@ impl Game {
             return;
         }
         self.r_00053e(r.d6, AFTER_18B24);
-        (r.d0, r.d1, r.a1) = self.r_018b0c(r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
+        self.w_fade_out(r);
     }
 
     /// `func_018B0C`: `MODE_BIT3` set, the Z80 command 0xFE
-    /// (`func_00349E`), then `func_00A51A` (4; d1 0x20).  Gives back d0,
-    /// d1 and a1.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_018b0c(&mut self, _d2: u32, _d3: u32, _d4: u32, _d5: u32, d6: u32, _d7: u32, _a2: u32, _a3: u32, _a4: u32, _a5: u32) -> (u32, u32, u32) {
+    /// (`func_00349E`), then `func_00A51A` (4, from d6; d1 0x20).
+    /// Gives back d0 and a1 (the fade's).
+    pub fn r_018b0c(&mut self, d6: u32) -> (u32, u32) {
         let mode = self.read8(MODE);
         self.write8(MODE, mode | MODE_BIT3);
-        let d1 = 0x20;
         self.r_00349e(0xFE);
-        let (d0, a1) = self.r_00a51a(4, d6);
-        (d0, d1, a1)
+        self.r_00a51a(4, d6)
+    }
+
+    /// `func_018B0C` on the task's registers.
+    pub(super) fn w_fade_out(&mut self, r: &mut Regs) {
+        r.d1 = 0x20;
+        (r.d0, r.a1) = self.r_018b0c(r.d6);
     }
 
     /// `func_018B24`: `func_001BB4` (the task may stop there), then
@@ -182,7 +181,7 @@ impl Game {
         if stopped {
             return;
         }
-        (r.d0, r.d1, r.d6, r.a0, r.a6) = self.r_01797a(r.d2, r.d3, r.d4, r.d5, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.d1, r.d6) = self.r_01797a(r.d5);
     }
 
     /// `func_018B2C`: `func_001BB4` (the task may stop there), then
@@ -358,54 +357,54 @@ impl Game {
 
     /// `func_018CB0`: `FLAGS_9548`'s bit 0 set, the list at `LIST_ADDA`
     /// made by `ROW`; `LIST_196EE` loaded, then that one
-    /// (`func_0094D8`), `LONG_5810` kept across the second.  Gives back
-    /// d0-d7 and a0-a5 as they are left.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_018cb0(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
+    /// (`func_0094D8`), `LONG_5810` kept across the second.  On the
+    /// registers, a6 aside (it leaves d0-d7 and a0-a5).
+    pub fn r_018cb0(&mut self, r: &mut Regs) {
         let flags = self.read8(FLAGS_9548);
         self.write8(FLAGS_9548, flags | 1);
         let row = self.read8(ROW);
-        let d1 = low_word(d1, row as i8 as u16);
-        let first = self.read8(word_at(BYTES_19706, d1));
+        r.d1 = low_word(r.d1, row as i8 as u16);
+        let first = self.read8(word_at(BYTES_19706, r.d1));
         self.write8(LIST_ADDA, first);
         self.write8(LIST_ADDB, 2);
         self.write16(LIST_ADDC, 0);
-        let a0 = BYTES_1970C;
-        let second = self.read8(word_at(BYTES_1970C, d1));
+        r.a0 = BYTES_1970C;
+        let second = self.read8(word_at(BYTES_1970C, r.d1));
         self.write8(LIST_ADDE, second);
         self.write8(LIST_ADDF, 0);
         self.write16(LIST_ADE0, 0x7000);
         self.write8(LIST_ADE2, 0xFF);
         self.write32(LOAD_LIST, LIST_196EE);
-        let mut regs_0094d8 = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
-        self.r_0094d8(&mut regs_0094d8);
-        let Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, .. } = regs_0094d8;
+        // func_0094D8 on the registers, a6 kept (what it leaves in a6
+        // goes to the second list)
+        let kept_a6 = r.a6;
+        self.r_0094d8(r);
+        let a6 = std::mem::replace(&mut r.a6, kept_a6);
         if self.restarted.is_some() {
-            return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5);
+            return;
         }
         let kept = self.read32(LONG_5810);
         self.write32(LOAD_LIST, LIST_ADDA);
-        let mut regs_0094d8 = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
-        self.r_0094d8(&mut regs_0094d8);
-        let Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, .. } = regs_0094d8;
+        r.a6 = a6;
+        self.r_0094d8(r);
+        r.a6 = kept_a6;
         if self.restarted.is_some() {
-            return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5);
+            return;
         }
         self.write32(LONG_5810, kept);
-        (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5)
     }
 
-    /// `func_018D1C`: `func_018CB0`, then `func_018D22`.  Gives back
-    /// d0-d7 and a0-a5 as they are left.  Differs in the check as its
-    /// translation does (`func_018D22`).
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_018d1c(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
-        let (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5) = self.r_018cb0(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, a6);
+    /// `func_018D1C`: `func_018CB0`, then `func_018D22`.  On the
+    /// registers, a6 aside (it leaves d0-d7 and a0-a5).  Differs in the
+    /// check as its translation does (`func_018D22`).
+    pub fn r_018d1c(&mut self, r: &mut Regs) {
+        self.r_018cb0(r);
         if self.restarted.is_some() {
-            return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5);
+            return;
         }
-        let (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, _) = self.r_018d22(d0, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5);
-        (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5)
+        let task = r.a6;
+        self.r_018d22(r);
+        r.a6 = task;
     }
 
     /// `func_018D22`: the scroll tables cleared (`func_008624`), the
@@ -413,43 +412,37 @@ impl Game {
     /// `WORD_954C` 0xA8, `MODE` 0xC0; `func_00BE96`; `COUNT_A93C`
     /// counted up, `LIST_196FE` loaded (`func_0094D8`); `BYTE_A945`
     /// cleared, `BYTE_954F` 1, `func_001CA0`; sprite sets 4 and 5
-    /// (`func_000776`).  Gives back d0-d7 and a0-a6 as they are left.
-    /// Differs in the check as its translation does: 0xFF805B, which
-    /// the vertical blank's handler changes during the call.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_018d22(&mut self, d0: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
+    /// (`func_000776`).  On the registers (it takes and leaves them; d1,
+    /// a0 and a6 not read).  Differs in the check as its translation
+    /// does: 0xFF805B, which the vertical blank's handler changes during
+    /// the call.
+    pub fn r_018d22(&mut self, r: &mut Regs) {
         self.r_008624();
-        let (_, d1, _) = self.r_000704(d0);
-        let (d6, _) = self.r_001c56(d4, d5, d6);
+        (_, r.d1, _) = self.r_000704(r.d0);
+        (r.d6, _) = self.r_001c56(r.d4, r.d5, r.d6);
         self.write16(WORD_954A, 0x88);
         self.write16(WORD_954C, 0xA8);
         self.write8(MODE, 0xC0);
-        let mut regs_00be96 = Regs { d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, ..Regs::default() };
-        self.r_00be96(&mut regs_00be96);
-        let Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, .. } = regs_00be96;
+        self.r_00be96(r);
         if self.restarted.is_some() {
-            return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+            return;
         }
         let count = self.read8(COUNT_A93C).wrapping_add(1);
         self.write8(COUNT_A93C, count);
         self.write32(LOAD_LIST, LIST_196FE);
-        let mut regs_0094d8 = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
-        self.r_0094d8(&mut regs_0094d8);
-        let Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, .. } = regs_0094d8;
+        self.r_0094d8(r);
         if self.restarted.is_some() {
-            return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+            return;
         }
         self.write8(BYTE_A945, 0);
         self.write8(BYTE_954F, 1);
-        let mut r = Regs { d0, d1, d2, d3, d5, d6, d7, a0, a1, a2, a3, a5, a6, ..Regs::default() };
-        self.r_001ca0(&mut r);
-        let Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, .. } = r;
+        self.r_001ca0(r);
         if self.restarted.is_some() {
-            return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+            return;
         }
-        self.r_000776(4, SET_D9386, a1);
-        let d0 = self.r_000776(5, SET_DC3D8, a1);
-        (d0, d1, d2, d3, d4, d5, d6, d7, SET_DC3D8, a1, a2, a3, a4, a5, a6)
+        self.r_000776(4, SET_D9386, r.a1);
+        r.d0 = self.r_000776(5, SET_DC3D8, r.a1);
+        r.a0 = SET_DC3D8;
     }
 }
 
@@ -460,26 +453,11 @@ impl Game {
 /// (`Game::call_by_address`).  False when no routine here is at `entry`.
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
-        0x01884A => {
-            (regs.d0, regs.d1, regs.d6, regs.a0, regs.a6) = game.r_01884a(
-                regs.d2, regs.d3, regs.d4, regs.d5, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4,
-                regs.a5,
-            )
-        }
-        0x018860 => {
-            (regs.d0, regs.d1, regs.d6, regs.a0, regs.a6) = game.r_018860(
-                regs.d2, regs.d3, regs.d4, regs.d5, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4,
-                regs.a5,
-            )
-        }
+        0x01884A => (regs.d0, regs.d1, regs.d6) = game.r_01884a(regs.d5),
+        0x018860 => (regs.d0, regs.d1, regs.d6) = game.r_018860(regs.d5),
         0x018A0A => regs.d0 = game.r_018a0a(regs.d0, regs.a5),
         0x018AFA => game.r_018afa(regs),
-        0x018B0C => {
-            (regs.d0, regs.d1, regs.a1) = game.r_018b0c(
-                regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a2, regs.a3, regs.a4,
-                regs.a5,
-            )
-        }
+        0x018B0C => game.w_fade_out(regs),
         0x018B24 => game.r_018b24(regs),
         0x018B2C => game.r_018b2c(regs),
         0x018B3C => regs.d1 = game.r_018b3c(regs.d1),
@@ -491,33 +469,9 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         }
         0x018C1A => game.r_018c1a(regs),
         0x018C24 => game.r_018c24(regs),
-        0x018CB0 => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5,
-            ) = game.r_018cb0(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1,
-                regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            )
-        }
-        0x018D1C => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5,
-            ) = game.r_018d1c(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1,
-                regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            )
-        }
-        0x018D22 => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            ) = game.r_018d22(
-                regs.d0, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2,
-                regs.a3, regs.a4, regs.a5,
-            )
-        }
+        0x018CB0 => game.r_018cb0(regs),
+        0x018D1C => game.r_018d1c(regs),
+        0x018D22 => game.r_018d22(regs),
         _ => return false,
     }
     true

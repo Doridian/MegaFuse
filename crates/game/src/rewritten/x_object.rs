@@ -170,12 +170,21 @@ fn low_word(reg: u32, w: u16) -> u32 {
     (reg & 0xFFFF_0000) | u32::from(w)
 }
 
+/// What `func_019B4E` leaves.
+pub enum Circled {
+    /// Placed: d0, d1, and the kept sprite record's index (d5's low
+    /// byte) and address (a5).
+    Placed { d0: u32, d1: u32, sprite_index: u8, sprite: u32 },
+    /// The task ended: d1 and d6 (`func_00121A`'s); d0 is the caller's
+    /// return address.
+    Dropped { d1: u32, d6: u32 },
+}
+
 impl Game {
     /// `func_019824`: `func_01982C`.
     pub fn r_019824(&mut self, regs: &mut Regs) {
         let r = regs;
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
-            self.r_01982c(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        self.r_01982c(r);
         r.unwound = false;
     }
 
@@ -186,37 +195,39 @@ impl Game {
     /// `func_0012A0`): its sprite's flags 0x81, its number 0x21,
     /// `ANIM_DE288` a frame on (`func_001336`); `COUNT` 0x10 and the
     /// task `func_0198C2` with a sprite (`func_001222`): flags 0xC1,
-    /// frame 0xA9, at 0x80, 0x60 (the bytes).  Gives back every
-    /// register.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_01982c(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
-        let d0 = self.r_000776(SET, FRAMES_DC3D8, a1);
+    /// frame 0xA9, at 0x80, 0x60 (the bytes).  On the registers (it
+    /// takes and leaves them; a4, a5 and a6 the object, the task's
+    /// sprite and the task).
+    pub fn r_01982c(&mut self, r: &mut Regs) {
+        r.d0 = self.r_000776(SET, FRAMES_DC3D8, r.a1);
         let kept = self.read32(LONG_5810);
         self.write32(LOAD_LIST, LOADED);
-        let mut regs_0094d8 = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0: FRAMES_DC3D8, a1, a2, a3, a4, a5, a6, ..Regs::default() };
-        self.r_0094d8(&mut regs_0094d8);
-        let Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, .. } = regs_0094d8;
+        r.a0 = FRAMES_DC3D8;
+        self.r_0094d8(r);
         if self.restarted.is_some() {
-            return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+            return;
         }
         self.write32(LONG_5810, kept);
         self.r_0094b2();
         self.write16(POSITION_X, START_X);
         self.write16(POSITION_Y, START_Y);
         self.write32(OBJ_INIT_ROUTINE, COMING_DOWN);
-        let (d4, obj) = self.r_001cfa(OBJECT);
-        let (d0, d5, sprite, _) = self.r_0012a0(d0, d5, obj, a5);
+        let obj;
+        (r.d4, obj) = self.r_001cfa(OBJECT);
+        let sprite;
+        (r.d0, r.d5, sprite, _) = self.r_0012a0(r.d0, r.d5, obj, r.a5);
         self.write8(sprite + SPRITE_FLAGS, 0x81);
         self.write8(obj + OBJ_NUMBER, 0x21);
         self.write32(obj + OBJ_ANIM, ANIM_DE288);
-        let (d0, d1, d2, d5, a0, a5, _, _) = self.r_001336(d0, d1, d2, d5, obj);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, _, _) = self.r_001336(r.d0, r.d1, r.d2, r.d5, obj);
         self.write8(COUNT, 0x10);
-        let (d5, d6, sprite, task) = self.r_001222(d5, d6, a5, 0xF0, 0x32, COUNT_TASK).unwrap_or_else(|left| left);
+        let (sprite, task);
+        (r.d5, r.d6, sprite, task) = self.r_001222(r.d5, r.d6, r.a5, 0xF0, 0x32, COUNT_TASK).unwrap_or_else(|left| left);
         self.write8(sprite + SPRITE_FLAGS, 0xC1);
         self.write8(sprite + SPRITE_FRAME, 0xA9);
         self.write8(sprite + SPRITE_X_LOW, 0x80);
         self.write8(sprite + SPRITE_Y_LOW, 0x60);
-        (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, obj, sprite, task)
+        (r.a4, r.a5, r.a6) = (obj, sprite, task);
     }
 
     /// `func_001B32` (as `func_019934`, the routines' end): the sprite
@@ -482,7 +493,7 @@ impl Game {
         if ended {
             r.d0 = low_byte(r.d0, SOUND_84 as u8);
             self.r_0034b6(r.d0);
-            r.d0 = self.r_019a48(r.d0, r.d1, r.d4, r.d5, r.d6, r.a4, r.a5);
+            r.d0 = self.r_019a48(r.d0, r.d1, r.d5, r.d6, r.a4, r.a5);
             self.write32(r.a4 + OBJ_ROUTINE, WALKING);
             self.write8(r.a4 + OBJ_SAVED, 0x90);
             self.write8(COUNT, 0);
@@ -493,12 +504,12 @@ impl Game {
     /// (`func_001222`, flags 0x81) going round the object (its x, its
     /// y + 8: `B_X_LOW`, `B_Y_LOW`) from radius 0, their angles 10
     /// apart from 0x10 - 1 - the angle of object 0 from it
-    /// (`func_0041D0`).  The registers are kept but d0 (its low byte
-    /// the next angle).
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_019a48(&mut self, d0: u32, d1: u32, _d4: u32, d5: u32, d6: u32, a4: u32, a5: u32) -> u32 {
-        self.r_001a10(a4);
-        let y = self.read8(a4 + OBJ_Y_LOW).wrapping_add(8);
+    /// (`func_0041D0`); `object` is a4, `sprite_index`, `task_index`
+    /// and `sprite` (d5, d6, a5) the running ones.  The registers are
+    /// kept but d0 (its low byte the next angle).
+    pub fn r_019a48(&mut self, d0: u32, d1: u32, sprite_index: u32, task_index: u32, object: u32, sprite: u32) -> u32 {
+        self.r_001a10(object);
+        let y = self.read8(object + OBJ_Y_LOW).wrapping_add(8);
         self.write8(B_Y_LOW, y);
         self.write8(B_Y, 0);
         let x0 = self.read8(OBJECT_0_X_LOW);
@@ -512,7 +523,7 @@ impl Game {
         let mut d0 = low_byte(d0, angle);
         self.write8(BYTE_80C5, angle);
         self.write8(BYTE_80C4, 4);
-        let (mut d5, mut d6, mut a5) = (d5, d6, a5);
+        let (mut d5, mut d6, mut a5) = (sprite_index, task_index, sprite);
         loop {
             let task;
             (d5, d6, a5, task) = self.r_001222(d5, d6, a5, 6, 0x32, ROUND_TASK).unwrap_or_else(|left| left);
@@ -535,46 +546,60 @@ impl Game {
         }
     }
 
-    /// `func_019B4E` (from `func_019ACE`): the task at the point round
-    /// its centre by its angle and radius (`func_017780` for x,
-    /// `func_01777C` for y, added to the centre's bytes).  Placed
-    /// (`func_001B7E`, with the kept sprite record `SLOT_INDEX`,
-    /// `SLOT_ADDR`) while both high bytes are 0, y's low byte under
-    /// 0xE0 and `OBJECT_6_STATE` isn't 0; else the caller's frame is
-    /// dropped (d0 its return address) and the task ends
-    /// (`func_00121A`).  Gives back d0, d1, d5, d6, a5 and whether it
-    /// was dropped.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_019b4e(&mut self, d0: u32, d1: u32, d3: u32, d5: u32, d6: u32, a5: u32, a6: u32, ret: u32) -> (u32, u32, u32, u32, u32, bool) {
-        let angle = self.read8(a6 + TASK_ANGLE);
-        let radius = self.read8(a6 + TASK_RADIUS);
+    /// `func_019B4E` (from `func_019ACE`): `task` (a6) at the point
+    /// round its centre by its angle and radius (`func_017780` for x,
+    /// `func_01777C` for y, from d0, d1 and d3, added to the centre's
+    /// bytes).  Placed (`func_001B7E`, with the kept sprite record
+    /// `SLOT_INDEX`, `SLOT_ADDR`) while both high bytes are 0, y's low
+    /// byte under 0xE0 and `OBJECT_6_STATE` isn't 0; else the caller's
+    /// frame is dropped and the task ends (`func_00121A`, from d5 and
+    /// d6).
+    pub fn r_019b4e(&mut self, d0: u32, d1: u32, d3: u32, d5: u32, d6: u32, task: u32) -> Circled {
+        let angle = self.read8(task + TASK_ANGLE);
+        let radius = self.read8(task + TASK_RADIUS);
         let d1 = low_byte(d1, radius);
         let d0 = self.r_017780(low_byte(d0, angle), d1, d3);
-        let centre = self.read8(a6 + TASK_CENTRE_X);
+        let centre = self.read8(task + TASK_CENTRE_X);
         let d1 = low_word(d1, u16::from(centre));
         let x = (d0 as u16).wrapping_add(u16::from(centre));
         let d0 = low_word(d0, x);
-        self.write16(a6 + TASK_X, x);
-        let angle = self.read8(a6 + TASK_ANGLE);
-        let radius = self.read8(a6 + TASK_RADIUS);
+        self.write16(task + TASK_X, x);
+        let angle = self.read8(task + TASK_ANGLE);
+        let radius = self.read8(task + TASK_RADIUS);
         let d1 = low_byte(d1, radius);
         let d0 = self.r_01777c(low_byte(d0, angle), d1, d3);
-        let centre = self.read8(a6 + TASK_CENTRE_Y);
+        let centre = self.read8(task + TASK_CENTRE_Y);
         let d1 = low_word(d1, u16::from(centre));
         let y = (d0 as u16).wrapping_add(u16::from(centre));
-        self.write16(a6 + TASK_Y, y);
-        let high = self.read8(a6 + TASK_Y) | self.read8(a6 + TASK_X);
+        self.write16(task + TASK_Y, y);
+        let high = self.read8(task + TASK_Y) | self.read8(task + TASK_X);
         if high == 0 {
-            let y_low = self.read8(a6 + TASK_Y_LOW);
+            let y_low = self.read8(task + TASK_Y_LOW);
             if y_low < 0xE0 && self.read8(OBJECT_6_STATE) != 0 {
-                let d5 = low_byte(d5, self.read8(SLOT_INDEX));
-                let a5 = self.read32(SLOT_ADDR);
-                let d0 = self.r_001b7e(a5, a6);
-                return (d0, d1, d5, d6, a5, false);
+                let sprite_index = self.read8(SLOT_INDEX);
+                let sprite = self.read32(SLOT_ADDR);
+                let d0 = self.r_001b7e(sprite, task);
+                return Circled::Placed { d0, d1, sprite_index, sprite };
             }
         }
         let d6 = self.r_00121a(d5, d6);
-        (ret, d1, d5, d6, a5, true)
+        Circled::Dropped { d1, d6 }
+    }
+
+    /// `func_019B4E` on the task's registers: true when the caller's
+    /// frame was dropped (d0 then `ret`, its return address).
+    pub(crate) fn x_circle(&mut self, r: &mut Regs, ret: u32) -> bool {
+        match self.r_019b4e(r.d0, r.d1, r.d3, r.d5, r.d6, r.a6) {
+            Circled::Placed { d0, d1, sprite_index, sprite } => {
+                (r.d0, r.d1, r.a5) = (d0, d1, sprite);
+                r.d5 = low_byte(r.d5, sprite_index);
+                false
+            }
+            Circled::Dropped { d1, d6 } => {
+                (r.d0, r.d1, r.d6) = (ret, d1, d6);
+                true
+            }
+        }
     }
 
     /// `func_019E26` (an object's routine): its cell (`func_0015E6`),
@@ -625,26 +650,14 @@ impl Game {
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
         0x019824 => game.r_019824(regs),
-        0x01982C => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            ) = game.r_01982c(
-                regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2,
-                regs.a3, regs.a4, regs.a5, regs.a6,
-            )
-        }
+        0x01982C => game.r_01982c(regs),
         0x0198E0 => game.r_0198e0(regs),
         0x019914 => game.r_019914(regs),
         0x019934 => (regs.d0, regs.d1) = game.r_019934(regs.d1, regs.a4, regs.a5),
         0x019938 => game.r_019938(regs),
         0x019988 => game.r_019988(regs),
         0x019A12 => game.r_019a12(regs),
-        0x019A48 => {
-            regs.d0 = game.r_019a48(
-                regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5,
-            )
-        }
+        0x019A48 => regs.d0 = game.r_019a48(regs.d0, regs.d1, regs.d5, regs.d6, regs.a4, regs.a5),
         0x019E26 => game.r_019e26(regs),
         0x019FB6 => regs.d0 = game.r_019fb6(regs.d0, regs.d5, regs.a6),
         _ => return false,

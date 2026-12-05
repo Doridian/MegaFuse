@@ -68,40 +68,37 @@ const SCROLL_TASK_PRIORITY: u8 = 9;
 /// The sound command sent when the menu is set up.
 const MENU_SOUND: u8 = 0x16;
 /// The speed of the fade in (`func_00A506`).
-const FADE_SPEED: u32 = 1;
+const FADE_SPEED: u8 = 1;
 /// The page `func_011A38` shows.
 const CHOICES_PAGE: u8 = 4;
-
-type Out = (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32);
-
-fn out(r: &Regs) -> Out {
-    (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6)
-}
-
-fn set_out(r: &mut Regs, o: Out) {
-    (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) = o;
-}
 
 fn low_byte(reg: u32, b: u8) -> u32 {
     (reg & 0xFFFF_FF00) | u32::from(b)
 }
 
 impl Game {
+    /// `func_008664` (it leaves flags the caller's callers don't see);
+    /// d0 as it leaves it.
+    fn wb_scroll(&mut self, d0: u32) -> u32 {
+        let mut scroll = Regs { d0, ..Regs::default() };
+        self.r_008664(&mut scroll);
+        scroll.d0
+    }
+
     /// `func_010450`: the menu entered: the sprite sets
     /// (`func_009840`), its settings reset (`COUNT` 2, `COUNT_2` 3,
     /// page 0, the choice and line 0, the objects' flags:
     /// `func_010B38`, `func_010B8C`), the plane at `FIRST_Y`, the
     /// screen cleared (`func_01052E`), then set up with the page 0
-    /// task (`loc_0104AE`).
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_010450(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> Out {
-        let mut r = Regs { d1, d2, d3, d4, d5, d6, d7, a2, a3, a4, a5, a6, ..Regs::default() };
+    /// task (`loc_0104AE`).  On the registers, which the loader's
+    /// commands and the page's setup take and leave.
+    pub fn r_010450(&mut self, r: &mut Regs) {
         (r.d0, r.a0, r.a1) = self.r_009840();
         self.write8(CLEARED_80DF, 0);
         (r.d0, r.d1, r.a0) = self.r_0011d2(CLEARED_LEN, r.d1, CLEARED_AT);
         self.write8(SETTINGS, 0);
-        self.r_010b38(r.d0, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6);
-        (r.d0, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6) = self.r_010b8c(r.d0, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6);
+        self.r_010b38();
+        self.r_010b8c();
         self.write8(CHOICE, 0);
         self.write8(LINE, 0);
         self.write8(COUNT, 2);
@@ -109,33 +106,35 @@ impl Game {
         self.write8(PAGE, 0);
         self.write16(POSITION_Y, FIRST_Y);
         self.write16(V_VALUE, FIRST_Y);
-        self.r_008664(&mut r);
-        (r.d0, r.d1, r.d6, r.a0, r.a6) = self.r_01052e(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
-        self.r_0104ae(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, PAGE_0_TASK, r.a1, r.a2, r.a3, r.a4, r.a5)
+        r.d0 = self.wb_scroll(r.d0);
+        let c = self.r_01052e(r.d5);
+        (r.d0, r.d1, r.d6, r.a0, r.a6) = (c.d0, c.d1, c.task_index, c.a0, c.task);
+        self.r_0104ae(PAGE_0_TASK, r);
     }
 
     /// `loc_0104AE` (in `func_010450`): the screen set up for the
-    /// page `PAGE` with the task `a0` (priority 8): no slide, the plane
-    /// at x 0, the input cleared, the lists `FIRST_LIST` and
-    /// `MENU_LIST` loaded, `MENU_SOUND`, the scroll's task, the page
-    /// drawn (`func_010578`, which waits for the frame), the objects
-    /// (`func_011B62`), the page's mark and bar (`func_01091C`), and a
-    /// fade in (`func_00A506`).  Gives back every register.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_0104ae(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> Out {
-        let mut r = Regs { d0: PAGE_TASK_PRIORITY, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, ..Regs::default() };
+    /// page `PAGE` with a task running `routine` (a0; priority 8): no
+    /// slide, the plane at x 0, the input cleared, the lists
+    /// `FIRST_LIST` and `MENU_LIST` loaded, `MENU_SOUND`, the scroll's
+    /// task, the page drawn (`func_010578`, which waits for the frame),
+    /// the objects (`func_011B62`), the page's mark and bar
+    /// (`func_01091C`), and a fade in (`func_00A506`).  On the
+    /// registers.
+    pub fn r_0104ae(&mut self, routine: u32, r: &mut Regs) {
+        r.d0 = PAGE_TASK_PRIORITY;
+        r.a0 = routine;
         (r.d6, r.a6) = self.r_000404(r.d0, r.d5, r.d6, r.a0).unwrap_or_else(|left| left);
         self.write8(BYTE_AD40, 0);
         self.write8(DIRECTION, NO_SLIDE);
         self.write16(POSITION_X, 0);
         self.write16(H_VALUE, 0);
-        self.r_008664(&mut r);
+        r.d0 = self.wb_scroll(r.d0);
         self.write8(INPUT, 0);
         for list in [FIRST_LIST, MENU_LIST] {
             self.write32(LOAD_LIST, list);
-            self.r_0094d8(&mut r);
+            self.r_0094d8(r);
             if self.restarted.is_some() {
-                return out(&r);
+                return;
             }
         }
         r.d0 = low_byte(r.d0, MENU_SOUND);
@@ -144,15 +143,13 @@ impl Game {
         self.write8(FAST_ALWAYS, 0);
         self.write8(CHANGING, 0);
         self.r_011a82();
-        let o = self.r_010578(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
-        set_out(&mut r, o);
+        self.r_010578(r);
         if self.restarted.is_some() {
-            return out(&r);
+            return;
         }
-        (r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6) = self.r_011b62(r.d0, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a5, r.a6);
+        self.p_row_up(r);
         (r.d5, r.d6, r.a5, r.a6) = self.r_01091c(r.d4, r.d5, r.d6, r.a5);
-        (r.d0, r.a1) = self.r_00a506(FADE_SPEED as u8, r.d6);
-        out(&r)
+        (r.d0, r.a1) = self.r_00a506(FADE_SPEED, r.d6);
     }
 
     /// `func_011A38`, a task's routine (the screens of choices going
@@ -165,18 +162,15 @@ impl Game {
         r.unwound = false;
         let settings = self.read8(SETTINGS);
         self.write8(SETTINGS, settings & BY_SIDE);
-        (r.d0, r.d1, r.d6, r.a0, r.a6) = self.r_01052e(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
-        (r.d0, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6) = self.r_010b74(r.d0, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6);
+        let c = self.r_01052e(r.d5);
+        (r.d0, r.d1, r.d6, r.a0, r.a6) = (c.d0, c.d1, c.task_index, c.a0, c.task);
+        self.r_010b74();
         self.write8(SLIDES, 1);
         self.write16(V_VALUE, 0);
-        // A copy, so the caller's N, Z and V are kept.
-        let mut scroll = *r;
-        self.r_008664(&mut scroll);
-        r.d0 = scroll.d0;
+        r.d0 = self.wb_scroll(r.d0);
         self.write16(POSITION_Y, 0);
         self.write8(PAGE, CHOICES_PAGE);
-        let o = self.r_0104ae(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, CHOICES_TASK, r.a1, r.a2, r.a3, r.a4, r.a5);
-        set_out(r, o);
+        self.r_0104ae(CHOICES_TASK, r);
     }
 
     /// The offset of the page's long in `PAGE_LISTS` and `PAGE_SETUPS`
@@ -192,39 +186,39 @@ impl Game {
 
     /// `func_010578`: the page `PAGE` drawn: `PLACE` from the plane's
     /// position (`func_0105B0`), its list loaded (`PAGE_LISTS`) and its
-    /// setup run (`PAGE_SETUPS`); then the frame waited for and
-    /// `DRAWN` set.  Gives back every register.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_010578(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> Out {
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
+    /// setup run (`PAGE_SETUPS`, a family's member on the registers);
+    /// then the frame waited for and `DRAWN` set.  On the registers.
+    pub fn r_010578(&mut self, r: &mut Regs) {
         r.d0 = self.r_0105b0(r.d0);
-        let offset = self.wb_page_offset(&mut r);
+        let offset = self.wb_page_offset(r);
         let list = self.read32(PAGE_LISTS.wrapping_add(offset));
         self.write32(LOAD_LIST, list);
-        self.r_0094d8(&mut r);
+        self.r_0094d8(r);
         if self.restarted.is_some() {
-            return out(&r);
+            return;
         }
-        let offset = self.wb_page_offset(&mut r);
+        let offset = self.wb_page_offset(r);
         r.a0 = self.read32(PAGE_SETUPS.wrapping_add(offset));
-        let mut setup = r;
+        // A copy, so the caller's flags are kept.
+        let mut setup = *r;
         setup.unwound = false;
         self.call_family_5(r.a0, &mut setup);
-        set_out(&mut r, out(&setup));
+        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
+            (setup.d0, setup.d1, setup.d2, setup.d3, setup.d4, setup.d5, setup.d6, setup.d7, setup.a0, setup.a1, setup.a2, setup.a3, setup.a4, setup.a5, setup.a6);
         if setup.unwound || self.restarted.is_some() {
-            return out(&r);
+            return;
         }
         self.r_007dfa();
         self.write8(DRAWN, 1);
-        out(&r)
     }
 
-    /// `func_011A9C`: a slide in direction d0 started (`func_011AA4`),
-    /// then the page drawn (`func_010578`).
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_011a9c(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> Out {
-        self.r_011aa4(d0, d6, a6);
-        self.r_010578(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6)
+    /// `func_011A9C`: a slide in `direction` (d0's low byte) started
+    /// (`func_011AA4`), then the page drawn (`func_010578`).  On the
+    /// registers.
+    pub fn r_011a9c(&mut self, direction: u8, r: &mut Regs) {
+        r.d0 = low_byte(r.d0, direction);
+        self.r_011aa4(r.d0, r.d6, r.a6);
+        self.r_010578(r);
     }
 }
 
@@ -235,43 +229,11 @@ impl Game {
 /// (`Game::call_by_address`).  False when no routine here is at `entry`.
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
-        0x010450 => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            ) = game.r_010450(
-                regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a2, regs.a3,
-                regs.a4, regs.a5, regs.a6,
-            )
-        }
-        0x0104AE => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            ) = game.r_0104ae(
-                regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1,
-                regs.a2, regs.a3, regs.a4, regs.a5,
-            )
-        }
-        0x010578 => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            ) = game.r_010578(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            )
-        }
+        0x010450 => game.r_010450(regs),
+        0x0104AE => game.r_0104ae(regs.a0, regs),
+        0x010578 => game.r_010578(regs),
         0x011A38 => game.r_011a38(regs),
-        0x011A9C => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            ) = game.r_011a9c(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            )
-        }
+        0x011A9C => game.r_011a9c(regs.d0 as u8, regs),
         _ => return false,
     }
     true

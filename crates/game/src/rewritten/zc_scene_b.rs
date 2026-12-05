@@ -181,8 +181,7 @@ impl Game {
     pub fn r_01cb74(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
-            self.r_01cb7c(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        self.r_01cb7c(r);
     }
 
     /// `func_01CB7C`: the scene set up: frames sets 7 and 6, the list
@@ -190,18 +189,16 @@ impl Game {
     /// run for frames), `func_0094B2`, object 6 made at (0x88, 0) with
     /// `OBJ6_ANIMS` and `CIRCLING` (radius 0xFF, angle 0, `OBJ_11` 8),
     /// the scene's bytes cleared, the sound `START_SOUND` and
-    /// `BYTE_80DF` 1.  Gives back every register.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_01cb7c(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
-        self.r_000776(7, FRAMES_7, a1);
-        let d0 = self.r_000776(6, FRAMES_6, a1);
+    /// `BYTE_80DF` 1.  On the registers (it takes and leaves them).
+    pub fn r_01cb7c(&mut self, r: &mut Regs) {
+        self.r_000776(7, FRAMES_7, r.a1);
+        r.d0 = self.r_000776(6, FRAMES_6, r.a1);
         let kept = self.read32(KEPT_5810);
         self.write32(LOAD_LIST, LIST);
-        let mut regs_0094d8 = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0: FRAMES_6, a1, a2, a3, a4, a5, a6, ..Regs::default() };
-        self.r_0094d8(&mut regs_0094d8);
-        let Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, .. } = regs_0094d8;
+        r.a0 = FRAMES_6;
+        self.r_0094d8(r);
         if self.restarted.is_some() {
-            return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
+            return;
         }
         self.write32(KEPT_5810, kept);
         self.r_0094b2();
@@ -209,7 +206,6 @@ impl Game {
         self.write16(POSITION_Y, 0);
         self.write32(OBJ_INIT_ANIMS, OBJ6_ANIMS);
         self.write32(OBJ_INIT_ROUTINE, CIRCLING);
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
         (r.d4, r.a4) = self.r_001cfa(OBJ6);
         (r.d0, r.d5, r.a5, _) = self.r_0012a0(r.d0, r.d5, r.a4, r.a5);
         self.write8(r.a4 + OBJ_0F, 0x21);
@@ -217,7 +213,7 @@ impl Game {
         self.write8(r.a4 + OBJ_FACING, 0);
         self.write8(r.a4 + OBJ_ANIM_KIND, 0);
         r.a0 = self.r_00130e(r.d0, r.a4);
-        self.zc_b_animate(&mut r);
+        self.zc_b_animate(r);
         self.write8(r.a4 + OBJ_26, 0xFF);
         self.write8(r.a4 + OBJ_27, 0);
         self.write8(r.a4 + OBJ_11, 8);
@@ -229,7 +225,6 @@ impl Game {
         r.d0 = 0xFF00 | u32::from(START_SOUND);
         self.r_0034b6(r.d0);
         self.write8(BYTE_80DF, 1);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6)
     }
 
     /// `func_01CC22`, `CIRCLING`: animated, at depth 2; its y and x on
@@ -585,14 +580,7 @@ impl Game {
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
         0x01CB74 => game.r_01cb74(regs),
-        0x01CB7C => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            ) = game.r_01cb7c(
-                regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2,
-                regs.a3, regs.a4, regs.a5, regs.a6,
-            )
-        }
+        0x01CB7C => game.r_01cb7c(regs),
         0x01CC22 => game.r_01cc22(regs),
         0x01CCB2 => game.r_01ccb2(regs),
         0x01CD5A => game.r_01cd5a(regs),
