@@ -281,8 +281,8 @@ impl Game {
         self.write8(a5 + SPRITE_FRAME, frame);
         let d0 = low_byte(d0, self.read8(CURVE_ANGLE));
         let (d0, d1, d2, _) = self.r_00410c(d0, d1, d2, x);
-        let (d0, d1, ..) = self.r_001a88(d0, d1, a6);
-        let (d0, d1, ..) = self.r_001aa2(d0, d1, a6);
+        let (d0, d1) = self.r_001a88(d0, d1, a6);
+        let (d0, d1) = self.r_001aa2(d0, d1, a6);
         self.write8(a5 + SPRITE_FLAGS, 0);
         let y = self.read8(a6 + TASK_Y_LOW);
         if y >= BEHIND_Y {

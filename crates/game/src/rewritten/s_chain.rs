@@ -308,7 +308,7 @@ impl Game {
     /// object 7 with frame `SHOW_1_FRAME`.  Gives back d5, d6 and a5.
     #[allow(clippy::too_many_arguments)]
     pub fn r_0147b4(&mut self, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32) {
-        let (d5, d6, a5, a6, _) = self.r_001222(d4, d5, d6, a5, SHOW_DEPTH, SHOW_PRIORITY, ROUTINE_147DC);
+        let (d5, d6, a5, a6) = self.r_001222(d4, d5, d6, a5, SHOW_DEPTH, SHOW_PRIORITY, ROUTINE_147DC).unwrap_or_else(|left| left);
         self.write8(a5 + SPRITE_FLAGS, SHOW_1_FLAGS);
         self.write8(a6 + TASK_SHOWN, SHOW_1_FRAME);
         self.write8(a6 + TASK_OBJECT, OBJECT_7);
@@ -371,7 +371,7 @@ impl Game {
     /// words 0x4100, 0x3F, the list `B8C0_LIST`, bytes 0x15 1, 0x17 3,
     /// 0x14, 0x16 and 0x18 0.  Gives back d6.
     pub fn r_014842(&mut self, d4: u32, d5: u32, d6: u32) -> u32 {
-        let (d6, a6, _) = self.r_0003e8(d4, d5, d6, B8C0_PRIORITY, ROUTINE_B8C0);
+        let (d6, a6) = self.r_0003e8(d4, d5, d6, B8C0_PRIORITY, ROUTINE_B8C0).unwrap_or_else(|left| left);
         self.write16(a6 + TASK_10, B8C0_10);
         self.write16(a6 + TASK_12, B8C0_12);
         self.write32(a6 + TASK_0C, B8C0_LIST);
@@ -414,7 +414,7 @@ impl Game {
             d4 = d4_;
             (d0, d5, a5) = self.r_014912(d0, d5, a4, a5, x);
             self.write32(a4 + OBJ_ROUTINE, FOLLOW);
-            (d5, d6, a5, a6, _) = self.r_001222(d4, d5, d6, a5, SHOW_DEPTH, SHOW_PRIORITY, ROUTINE_147DC);
+            (d5, d6, a5, a6) = self.r_001222(d4, d5, d6, a5, SHOW_DEPTH, SHOW_PRIORITY, ROUTINE_147DC).unwrap_or_else(|left| left);
             self.write8(a5 + SPRITE_FLAGS, SHOW_FLAGS);
             self.write8(a6 + TASK_SHOWN, SHOW_FRAME);
             self.write8(a6 + TASK_OBJECT, d4 as u8);
@@ -724,7 +724,9 @@ impl Game {
         let turn = self.read8(r.a4 + OBJ_TURN).wrapping_neg();
         self.write8(r.a4 + OBJ_TURN, turn);
         self.write32(r.a4 + OBJ_ROUTINE, ROUTINE_14CCC);
-        (r.d5, r.d6, r.a5, r.a6, r.c) = self.r_001222(r.d4, r.d5, r.d6, r.a5, FOLLOWER_DEPTH, FOLLOWER_PRIORITY, ROUTINE_14DD4);
+        let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, FOLLOWER_DEPTH, FOLLOWER_PRIORITY, ROUTINE_14DD4);
+        r.c = made.is_err();
+        (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
         self.write8(r.a5 + SPRITE_FLAGS, FOLLOWER_FLAGS);
         let v = self.read8(BYTE_A65C);
         self.write8(r.a6 + TASK_OFFSET, v);
@@ -775,7 +777,9 @@ impl Game {
         let angle = self.read8(a4 + OBJ_ANGLE).wrapping_neg();
         let mut d0 = low_byte(d0, angle);
         let mut d2 = d2;
-        let (d5, d6, a5, a6, c) = self.r_001222(d4, d5, d6, a5, PIECE_DEPTH, PIECE_PRIORITY, ROUTINE_14D88);
+        let made = self.r_001222(d4, d5, d6, a5, PIECE_DEPTH, PIECE_PRIORITY, ROUTINE_14D88);
+        let c = made.is_err();
+        let (d5, d6, a5, a6) = made.unwrap_or_else(|left| left);
         let x = false;
         if !c {
             (d0, _, d2, _) = self.r_00410c(d0, d1, d2, x);
@@ -824,8 +828,8 @@ impl Game {
         self.write8(VELOCITY_Y_FRACTION, v);
         let v = self.read8(r.a6 + TASK_VELOCITY_Y);
         self.write8(VELOCITY_Y, v);
-        (r.d0, r.d1, _) = self.r_001a88(r.d0, r.d1, r.a6);
-        (r.d0, r.d1, _) = self.r_001aa2(r.d0, r.d1, r.a6);
+        (r.d0, r.d1) = self.r_001a88(r.d0, r.d1, r.a6);
+        (r.d0, r.d1) = self.r_001aa2(r.d0, r.d1, r.a6);
         r.d0 = CELL_HIT;
         (r.d1, r.d2, r.x, r.c) = self.r_003554(r.d0, r.d1, r.d2, r.a6);
         r.d0 = self.r_0015f8(r.a6);
@@ -976,9 +980,9 @@ impl Game {
         (r.d0, r.d1) = self.r_0019da(r.d0, r.d1, r.a4);
         r.d0 = FALL_RATE_STEP;
         r.c = false;
-        let n;
         (r.d0, r.x, _) = self.r_004424(r.d0, r.a4);
-        (r.d0, n) = self.r_001abc(r.d0, r.a4);
+        r.d0 = self.r_001abc(r.d0, r.a4);
+        let n = (r.d0 as u8 as i8) < 0;
         if n {
             self.s_place_fallen(r);
             return;
@@ -1072,7 +1076,7 @@ impl Game {
                 d4 = low_byte(d4, OBJECT_2);
                 (d4, a4) = self.r_001cfa(d4);
                 self.r_001300(a4);
-                (d6, a6, _) = self.r_0003e8(d4, d5, d6, LOST_PRIORITY, ROUTINE_14FE6);
+                (d6, a6) = self.r_0003e8(d4, d5, d6, LOST_PRIORITY, ROUTINE_14FE6).unwrap_or_else(|left| left);
             }
         }
         let d4 = low_byte(d4, self.read8(RUNNING));

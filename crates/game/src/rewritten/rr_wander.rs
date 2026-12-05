@@ -148,12 +148,13 @@ impl Game {
         (r.d0, r.d1, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6, r.x) = self.r_013bdc(r.d0, r.d1, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6, r.x);
         (r.d0, r.d1, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6, r.x) = self.r_013c4e(r.d0, r.d1, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6, r.x);
         (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, _, r.c) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4);
-        let mut middle;
-        (r.d0, middle, r.c) = self.r_00182e(r.d0, r.a4);
-        if middle {
-            (r.d0, middle, r.c) = self.r_001840(r.d0, r.a4);
+        let mut place;
+        (r.d0, place) = self.r_00182e(r.d0, r.a4);
+        if place.is_eq() {
+            (r.d0, place) = self.r_001840(r.d0, r.a4);
         }
-        if middle {
+        r.c = place.is_ge();
+        if place.is_eq() {
             self.write16(TARGET, TARGET_CELL);
             self.r_003aea(r.a4);
             r.d0 = self.r_0015e6(r.a4);
@@ -242,7 +243,9 @@ impl Game {
             return self.r_013abc(r);
         }
         self.write32(r.a4 + OBJ_ROUTINE, ROUTINE_013ABC);
-        (r.d5, r.d6, r.a5, r.a6, r.c) = self.r_001222(r.d4, r.d5, r.d6, r.a5, 1, 0x42, ROUTINE_013CB0);
+        let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, 1, 0x42, ROUTINE_013CB0);
+        r.c = made.is_err();
+        (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
         self.write16(r.a6 + TASK_X, 0x120);
         self.write16(r.a6 + TASK_Y, 0xB8);
         self.write8(r.a6 + TASK_COUNT, 0x20);
@@ -285,7 +288,9 @@ impl Game {
     /// taken back.  Gives back d0, d4, d5, d6, a4, a5, a6.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn r_013b56(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32) {
-        let (d5, d6, a5, a6, failed) = self.r_001222(d4, d5, d6, a5, 1, 0xC2, ROUTINE_013BB2);
+        let made = self.r_001222(d4, d5, d6, a5, 1, 0xC2, ROUTINE_013BB2);
+        let failed = made.is_err();
+        let (d5, d6, a5, a6) = made.unwrap_or_else(|left| left);
         let mut d0 = d0;
         if !failed {
             self.r_00152a(a6);
@@ -345,7 +350,7 @@ impl Game {
             return;
         }
         self.write16(VELOCITY_Y, 0xFE80);
-        (r.d0, r.d1, _) = self.r_001aa2(r.d0, r.d1, r.a6);
+        (r.d0, r.d1) = self.r_001aa2(r.d0, r.d1, r.a6);
         r.d0 = self.r_001b7e(r.a5, r.a6);
     }
 
@@ -364,7 +369,9 @@ impl Game {
             return (d0, d1, d4, d5, d6, a4, a5, a6, x);
         }
         self.r_001542(a4);
-        let (d5, d6, _, a6, failed) = self.r_001222(d4, d5, d6, a5, 1, 0x42, ROUTINE_013BC8);
+        let made = self.r_001222(d4, d5, d6, a5, 1, 0x42, ROUTINE_013BC8);
+        let failed = made.is_err();
+        let (d5, d6, _, a6) = made.unwrap_or_else(|left| left);
         let x = false;
         if failed {
             let (d4, d5, a4, a5) = self.r_013ba0(d4, d5);
@@ -378,8 +385,8 @@ impl Game {
         self.write8(VELOCITY_X, vx);
         let vy = self.read8(RISING_Y + u32::from(pick));
         self.write8(VELOCITY_Y, vy);
-        let (d0, d1, _) = self.r_001a88(d0, d1, a6);
-        let (d0, d1, _) = self.r_001aa2(d0, d1, a6);
+        let (d0, d1) = self.r_001a88(d0, d1, a6);
+        let (d0, d1) = self.r_001aa2(d0, d1, a6);
         let other = self.read8(SLOT_8A59);
         let (d5, a5) = self.r_000b5a(low_byte(d5, other));
         let x = false;

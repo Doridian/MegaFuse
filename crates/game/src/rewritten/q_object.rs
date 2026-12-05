@@ -222,12 +222,12 @@ impl Game {
     /// random quarter: then `func_012D76`.  Gives back d0, d1, X and C
     /// (turned).
     pub fn r_012d4a(&mut self, d0: u32, d1: u32, a4: u32, x: bool) -> (u32, u32, bool, bool) {
-        let (d0, middle, _) = self.r_00182e(d0, a4);
-        if !middle {
+        let (d0, place) = self.r_00182e(d0, a4);
+        if place.is_ne() {
             return (d0, d1, x, false);
         }
-        let (d0, middle, _) = self.r_001840(d0, a4);
-        if !middle {
+        let (d0, place) = self.r_001840(d0, a4);
+        if place.is_ne() {
             return (d0, d1, x, false);
         }
         self.r_003e44();
@@ -302,7 +302,7 @@ impl Game {
         let m = self.read8(MODE);
         self.write8(MODE, m | 0x40);
         self.write8(BYTE_80DF, 0);
-        let (d6, a6, _) = self.r_0003e8(d4, d5, d6, 0x42, STOPPED_TASK);
+        let (d6, a6) = self.r_0003e8(d4, d5, d6, 0x42, STOPPED_TASK).unwrap_or_else(|left| left);
         let x = false;
         self.write8(COUNT_AD56, 1);
         self.write8(COUNT_AD57, 0);
@@ -361,7 +361,8 @@ impl Game {
         self.q_obj_animate(r);
         r.d0 = low_byte(r.d0, 0xF8);
         (r.d0, r.x, r.n) = self.r_004424(r.d0, r.a4);
-        (r.d0, r.n) = self.r_001abc(r.d0, r.a4);
+        r.d0 = self.r_001abc(r.d0, r.a4);
+        r.n = (r.d0 as u8 as i8) < 0;
         if (r.d0 as u8) < 0xF2 {
             self.write8(r.a4 + OBJ_COUNT, 0x80);
             self.write32(r.a4 + OBJ_ROUTINE, UP);
@@ -459,7 +460,8 @@ impl Game {
         r.d0 = 8;
         r.c = false;
         (r.d0, r.x, r.n) = self.r_004424(r.d0, r.a4);
-        (r.d0, r.n) = self.r_001abc(r.d0, r.a4);
+        r.d0 = self.r_001abc(r.d0, r.a4);
+        r.n = (r.d0 as u8 as i8) < 0;
         if !r.n {
             let b = self.read8(BITS_A5C2);
             self.write8(BITS_A5C2, b & 0x7F);
@@ -491,7 +493,9 @@ impl Game {
     #[allow(clippy::too_many_arguments)]
     pub fn r_012f4c(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32) {
         let (mut d0, mut d5, mut a5) = (d0, d5, a5);
-        let (mut d6, mut a6, none) = self.r_0003e8(d4, d5, d6, 0x42, CIRCLING_TASK);
+        let made = self.r_0003e8(d4, d5, d6, 0x42, CIRCLING_TASK);
+        let none = made.is_err();
+        let (mut d6, mut a6) = made.unwrap_or_else(|left| left);
         if !none {
             self.write8(COUNT_AD56, 0);
             self.write8(RADIUS, 0);
@@ -500,8 +504,9 @@ impl Game {
             self.write8(TO_MAKE, 4);
             self.write8(NEXT_ANGLE, 0);
             loop {
-                let c;
-                (d5, d6, a5, a6, c) = self.r_001222(d4, d5, d6, a5, 0x80, 0x41, CIRCLING);
+                let made = self.r_001222(d4, d5, d6, a5, 0x80, 0x41, CIRCLING);
+                let c = made.is_err();
+                (d5, d6, a5, a6) = made.unwrap_or_else(|left| left);
                 if c {
                     break;
                 }

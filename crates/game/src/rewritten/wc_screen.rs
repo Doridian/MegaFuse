@@ -161,7 +161,9 @@ impl Game {
         (r.d0, r.d1, r.d3, r.d4, r.a0) = self.r_0116e4(r.d0, r.d1, r.d3, r.d4, r.a0, r.a6);
         (r.d0, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5) =
             self.r_01179c(r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a5);
-        (r.d6, r.a6, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, TASK_PRIORITY, TASK_6);
+        let made = self.r_0003e8(r.d4, r.d5, r.d6, TASK_PRIORITY, TASK_6);
+        r.c = made.is_err();
+        (r.d6, r.a6) = made.unwrap_or_else(|left| left);
         self.write8(r.a6.wrapping_add(TASK_COUNT), 0);
         r.d0 = low_byte(r.d0, SOUND_6);
         self.r_0034b6(r.d0);

@@ -54,8 +54,8 @@ impl Game {
         self.write8(r.a5 + SPRITE_FRAME, 0x28);
         r.d0 = 0x10;
         (r.d0, r.x, _) = self.r_004424(r.d0, r.a4);
-        let falling;
-        (r.d0, falling) = self.r_001abc(r.d0, r.a4);
+        r.d0 = self.r_001abc(r.d0, r.a4);
+        let falling = (r.d0 as u8 as i8) < 0;
         if !falling {
             self.write8(HEIGHT, 0);
             r.d0 = 0x20;

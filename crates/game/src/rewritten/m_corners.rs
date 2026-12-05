@@ -114,7 +114,7 @@ impl Game {
         }
         regs.a1 = LIST_A97A + 4 * LIST_LEN;
         regs.a2 = LIST_A996 + 4 * LIST_LEN;
-        (regs.d6, regs.a6, _) = self.r_0003e8(regs.d4, regs.d5, regs.d6, PRIORITY, STEPS_ROUTINE);
+        (regs.d6, regs.a6) = self.r_0003e8(regs.d4, regs.d5, regs.d6, PRIORITY, STEPS_ROUTINE).unwrap_or_else(|left| left);
         let d0 = low_word(kept, index(place) as u16);
         self.write8(regs.a6 + TASK_PLACE, place);
         self.write8(regs.a6 + TASK_STEP, 0);

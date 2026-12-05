@@ -146,12 +146,12 @@ impl Game {
             return (d0, d1, d4, obj);
         }
         let d0 = self.r_0015e6(obj);
-        let (d0, z, _) = self.r_00182e(d0, obj);
-        let (mut d0, mut on_middle) = (d0, z || d0 as u8 == 9);
+        let (d0, place) = self.r_00182e(d0, obj);
+        let (mut d0, mut on_middle) = (d0, place.is_eq() || d0 as u8 == 9);
         if on_middle {
-            let (d0b, z, _) = self.r_001840(d0, obj);
+            let (d0b, place) = self.r_001840(d0, obj);
             d0 = d0b;
-            on_middle = z || d0 as u8 == 9;
+            on_middle = place.is_eq() || d0 as u8 == 9;
         }
         if !on_middle {
             let anim = self.read8(obj + OBJ_ANIM_DIRECTION);

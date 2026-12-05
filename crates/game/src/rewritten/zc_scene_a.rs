@@ -264,7 +264,7 @@ impl Game {
         self.write32(KEPT_5810, kept);
         self.r_0094b2();
         self.write8(STATE, 0);
-        let (d5, d6, a5, a6, _) = self.r_001222(d4, d5, d6, a5, SPRITE_TASK_DEPTH, SPRITE_TASK_PRIORITY, SPRITE_TASK);
+        let (d5, d6, a5, a6) = self.r_001222(d4, d5, d6, a5, SPRITE_TASK_DEPTH, SPRITE_TASK_PRIORITY, SPRITE_TASK).unwrap_or_else(|left| left);
         self.write16(ARG_X, 0x88);
         self.write16(ARG_Y, 0x37);
         self.write16(ARG_FLAGS, 0x186);
@@ -335,7 +335,7 @@ impl Game {
         self.write8(r.a4 + OBJ_FACING, 0);
         r.a0 = self.r_00130e(r.d0, r.a4);
         self.zc_animate(r);
-        (r.d6, r.a6, _) = self.r_0003e8(r.d4, r.d5, r.d6, MAKER_PRIORITY, MAKER);
+        (r.d6, r.a6) = self.r_0003e8(r.d4, r.d5, r.d6, MAKER_PRIORITY, MAKER).unwrap_or_else(|left| left);
         self.write8(r.a6 + TASK_COUNT, 0);
         self.write8(r.a6 + TASK_19, 0);
         self.write8(STATE, 3);
@@ -382,7 +382,7 @@ impl Game {
         r.unwound = false;
         self.zc_animate(r);
         r.d0 = self.r_001af6(r.a4);
-        (r.d0, _) = self.r_001abc(r.d0, r.a4);
+        r.d0 = self.r_001abc(r.d0, r.a4);
         self.write16(VELOCITY_X, 0x80);
         (r.d0, r.d1) = self.r_0019c0(r.d0, r.d1, r.a4);
         self.zc_place(r);
@@ -744,7 +744,7 @@ impl Game {
         let y = self.read8(r.a5 + SPRITE_Y_LOW).wrapping_sub(0x28);
         r.d0 = low_byte(r.d0, y);
         self.write8(ARG_Y_LOW, y);
-        (r.d5, r.d6, r.a5, r.a6, _) = self.r_001222(r.d4, r.d5, r.d6, r.a5, LEAVE_TASK_DEPTH, LEAVE_TASK_PRIORITY, LEAVE_TASK);
+        (r.d5, r.d6, r.a5, r.a6) = self.r_001222(r.d4, r.d5, r.d6, r.a5, LEAVE_TASK_DEPTH, LEAVE_TASK_PRIORITY, LEAVE_TASK).unwrap_or_else(|left| left);
         self.write16(ARG_X, 0x18);
         self.write8(ARG_Y, 0);
         self.write16(ARG_FLAGS, 0x1186);
@@ -861,7 +861,9 @@ impl Game {
         }
         self.r_000890();
         self.write8(r.a4 + OBJ_KIND, 0);
-        (r.d6, r.a6, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, AFTER_PRIORITY, AFTER_TASK);
+        let made = self.r_0003e8(r.d4, r.d5, r.d6, AFTER_PRIORITY, AFTER_TASK);
+        r.c = made.is_err();
+        (r.d6, r.a6) = made.unwrap_or_else(|left| left);
     }
 
     /// `func_01C9A6`, `MAKER`: ends once object 6's `OBJ_11` is 0.

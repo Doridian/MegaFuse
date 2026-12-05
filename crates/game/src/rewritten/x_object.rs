@@ -210,7 +210,7 @@ impl Game {
         self.write32(obj + OBJ_ANIM, ANIM_DE288);
         let (d0, d1, d2, d5, a0, a5, _, _) = self.r_001336(d0, d1, d2, d5, obj);
         self.write8(COUNT, 0x10);
-        let (d5, d6, sprite, task, _) = self.r_001222(d4, d5, d6, a5, 0xF0, 0x32, COUNT_TASK);
+        let (d5, d6, sprite, task) = self.r_001222(d4, d5, d6, a5, 0xF0, 0x32, COUNT_TASK).unwrap_or_else(|left| left);
         let x = false;
         self.write8(sprite + SPRITE_FLAGS, 0xC1);
         self.write8(sprite + SPRITE_FRAME, 0xA9);
@@ -427,12 +427,12 @@ impl Game {
         self.write8(BYTE_80C4, which);
         self.r_001a10(r.a4);
         self.r_001a18(r.a4);
-        (r.d5, r.d6, r.a5, r.a6, r.c) =
-            self.r_001222(r.d4, r.d5, r.d6, r.a5, 7, 0x32, CELL_TASK);
+        let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, 7, 0x32, CELL_TASK);
+        r.c = made.is_err();
+        (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
         let (d5, a5) = (r.d5, r.a5);
         r.d0 = 9;
-        let (index, sprite, _) =
-            self.r_000796(r.d0, r.d5, r.a5);
+        let (index, sprite) = self.r_000796(r.d0).unwrap_or((r.d5, r.a5));
         self.write8(r.a6 + TASK_SPRITE, index as u8);
         self.write8(sprite + SPRITE_FLAGS, 0x81);
         (r.d5, r.a5) = (d5, a5);
@@ -520,8 +520,7 @@ impl Game {
         let (mut d5, mut d6, mut a5) = (d5, d6, a5);
         loop {
             let task;
-            (d5, d6, a5, task, _) =
-                self.r_001222(d4, d5, d6, a5, 6, 0x32, ROUND_TASK);
+            (d5, d6, a5, task) = self.r_001222(d4, d5, d6, a5, 6, 0x32, ROUND_TASK).unwrap_or_else(|left| left);
             self.write8(a5 + SPRITE_FLAGS, 0x81);
             self.write8(task + TASK_RADIUS, 0);
             angle = self.read8(BYTE_80C5);

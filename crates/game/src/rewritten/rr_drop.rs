@@ -174,7 +174,9 @@ impl Game {
         }
         self.write32(r.a4 + OBJ_ROUTINE, ROUTINE_01401A);
         self.write32(r.a4 + OBJ_ANIM, ANIM_E868A);
-        (r.d6, r.a6, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, TASK_PRIORITY, TASK_01481A);
+        let made = self.r_0003e8(r.d4, r.d5, r.d6, TASK_PRIORITY, TASK_01481A);
+        r.c = made.is_err();
+        (r.d6, r.a6) = made.unwrap_or_else(|left| left);
         self.r_0002da();
         r.d6 = self.r_014842(r.d4, r.d5, r.d6);
         (r.d5, r.d6, r.a5) = self.r_0147b4(r.d4, r.d5, r.d6, r.a5);

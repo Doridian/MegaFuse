@@ -186,7 +186,9 @@ impl Game {
         r.a0 = cell;
         self.r_001278();
         self.r_0052f0(d0);
-        let (_, _, sprite, task, failed) = self.r_001222(r.d4, r.d5, r.d6, r.a5, CELL_TASK_DEPTH, CELL_TASK_PRIORITY, CELL_TASK);
+        let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, CELL_TASK_DEPTH, CELL_TASK_PRIORITY, CELL_TASK);
+        let failed = made.is_err();
+        let (_, _, sprite, task) = made.unwrap_or_else(|left| left);
         let x = false;
         if failed {
             (r.x, r.c) = (x, true);

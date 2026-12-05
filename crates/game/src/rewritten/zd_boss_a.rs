@@ -204,12 +204,12 @@ impl Game {
     /// free; else d4 and a4 are the new object's, d5 and a5 its sprite
     /// record's.
     fn zd_make(&mut self, r: &mut Regs, flags: u8) -> bool {
-        let none;
-        (r.d0, none) = self.r_001456(r.d0);
-        r.c = none;
-        if none {
+        let free = self.r_001456();
+        r.c = free.is_none();
+        let Some(free) = free else {
             return false;
-        }
+        };
+        r.d0 = free;
         (r.d4, r.a4) = self.r_001cfa(low_byte(r.d4, r.d0 as u8));
         (r.d0, r.d5, r.a5, r.x) = self.r_0012a0(r.d0, r.d5, r.a4, r.a5);
         self.write8(r.a5 + SPRITE_FRAME, 0);
@@ -799,7 +799,9 @@ impl Game {
         }
         self.r_000890();
         self.write8(r.a4 + OBJ_ID, 0);
-        (r.d6, r.a6, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, END_PRIORITY, ROUTINE_019262);
+        let made = self.r_0003e8(r.d4, r.d5, r.d6, END_PRIORITY, ROUTINE_019262);
+        r.c = made.is_err();
+        (r.d6, r.a6) = made.unwrap_or_else(|left| left);
     }
 }
 

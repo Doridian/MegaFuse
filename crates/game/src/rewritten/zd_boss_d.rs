@@ -668,7 +668,9 @@ impl Game {
         if ran == 0 {
             self.r_000890();
             self.write8(r.a4 + OBJ_ID, 0);
-            (r.d6, r.a6, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, END_PRIORITY, ROUTINE_019262);
+            let made = self.r_0003e8(r.d4, r.d5, r.d6, END_PRIORITY, ROUTINE_019262);
+            r.c = made.is_err();
+            (r.d6, r.a6) = made.unwrap_or_else(|left| left);
         }
         self.write8(TASKS_RAN, 0);
         r.c = false;
@@ -695,7 +697,7 @@ impl Game {
         self.write8(LEFT, PIECES);
         loop {
             let a6;
-            (d5, d6, a5, a6, _) = self.r_001222(d4, d5, d6, a5, TASK_DEPTH, TASK_PRIORITY, ROUTINE_01E60A);
+            (d5, d6, a5, a6) = self.r_001222(d4, d5, d6, a5, TASK_DEPTH, TASK_PRIORITY, ROUTINE_01E60A).unwrap_or_else(|left| left);
             (d0, d1) = self.r_01e648(d1);
             self.r_00152a(a6);
             self.write32(a6 + TASK_ANIM, PIECE_ANIM);
@@ -762,7 +764,7 @@ impl Game {
         self.write8(LEFT, RING);
         loop {
             let a6;
-            (d5, d6, a5, a6, _) = self.r_001222(d4, d5, d6, a5, TASK_DEPTH, TASK_PRIORITY, ROUTINE_01E6CC);
+            (d5, d6, a5, a6) = self.r_001222(d4, d5, d6, a5, TASK_DEPTH, TASK_PRIORITY, ROUTINE_01E6CC).unwrap_or_else(|left| left);
             self.r_01e6ac(a6);
             self.write32(a6 + TASK_ANIM, RING_ANIM);
             self.write8(a6 + TASK_TIMER, 0);

@@ -560,7 +560,7 @@ impl Game {
             return;
         }
         self.write32(r.a4 + OBJ_ROUTINE, WATCHING);
-        (r.d6, r.a6, _) = self.r_0003e8(r.d4, r.d5, r.d6, TASK_PRIORITY, TASK);
+        (r.d6, r.a6) = self.r_0003e8(r.d4, r.d5, r.d6, TASK_PRIORITY, TASK).unwrap_or_else(|left| left);
         self.write8(r.a6 + TASK_18, 0);
         r.c = false;
     }

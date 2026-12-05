@@ -97,7 +97,7 @@ impl Game {
         let (d0, _, _) = self.r_00be40(d0);
         self.write8(STAYS, d0 as u8);
         let (d0, _) = self.r_0168ba(a6);
-        let (d6, a6, _) = self.r_0003e8(d4, d5, d6, 0x40, ROUTINE_16A16);
+        let (d6, a6) = self.r_0003e8(d4, d5, d6, 0x40, ROUTINE_16A16).unwrap_or_else(|left| left);
         let x = false;
         let flags = self.read8(FLAGS);
         self.write8(a6 + TASK_FLAGS, flags);

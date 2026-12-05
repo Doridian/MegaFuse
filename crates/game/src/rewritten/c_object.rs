@@ -291,7 +291,9 @@ impl Game {
     /// `func_00320A`.
     pub fn r_0031f4(&mut self, regs: &mut Regs) {
         self.write8(OBJECT_0, 0);
-        let (d6, a6, c) = self.r_0003e8(regs.d4, regs.d5, regs.d6, PRIORITY, ROUTINE_320A);
+        let made = self.r_0003e8(regs.d4, regs.d5, regs.d6, PRIORITY, ROUTINE_320A);
+        let c = made.is_err();
+        let (d6, a6) = made.unwrap_or_else(|left| left);
         let x = false;
         (regs.d6, regs.a6, regs.x, regs.c) = (d6, a6, x, c);
     }
@@ -315,7 +317,9 @@ impl Game {
         let (d0, d1, a0) = self.r_000704(regs.d0);
         let x = false;
         (regs.d0, regs.d1, regs.a0, regs.x) = (d0, d1, a0, x);
-        let (d6, a6, c) = self.r_0003e8(regs.d4, regs.d5, regs.d6, PRIORITY, ROUTINE_3242);
+        let made = self.r_0003e8(regs.d4, regs.d5, regs.d6, PRIORITY, ROUTINE_3242);
+        let c = made.is_err();
+        let (d6, a6) = made.unwrap_or_else(|left| left);
         let x = false;
         (regs.d6, regs.a6, regs.x, regs.c) = (d6, a6, x, c);
     }

@@ -177,7 +177,7 @@ impl Game {
         self.s_animate(r);
         r.d0 = low_byte(r.d0, RATE_STEP);
         (r.d0, r.x, _) = self.r_004424(r.d0, r.a4);
-        (r.d0, _) = self.r_001abc(r.d0, r.a4);
+        r.d0 = self.r_001abc(r.d0, r.a4);
         if r.d0 as u8 >= OFFSET_LANDED {
             (r.d0, r.d1, r.x, r.c) = self.r_013f98(r.d1, r.a4, r.a5);
             return;
@@ -208,8 +208,10 @@ impl Game {
         r.unwound = false;
         self.write32(r.a4 + OBJ_ANIM, WALK_ANIM);
         self.s_animate(r);
-        let centred;
-        (r.d0, centred, r.c) = self.r_00182e(r.d0, r.a4);
+        let place;
+        (r.d0, place) = self.r_00182e(r.d0, r.a4);
+        r.c = place.is_ge();
+        let centred = place.is_eq();
         if !centred {
             self.write8(r.a4 + OBJ_CENTRED, 0);
         } else {
@@ -341,7 +343,7 @@ impl Game {
         self.write8(MADE, v);
         self.write16(SPEED, MADE_SPEED);
         loop {
-            (d5, d6, a5, a6, _) = self.r_001222(d4, d5, d6, a5, MADE_DEPTH, MADE_PRIORITY, ROUTINE_142B2);
+            (d5, d6, a5, a6) = self.r_001222(d4, d5, d6, a5, MADE_DEPTH, MADE_PRIORITY, ROUTINE_142B2).unwrap_or_else(|left| left);
             self.write8(a5 + SPRITE_FLAGS, MADE_FLAGS);
             let made = self.read8(MADE);
             d0 = low_word(d0, made as i8 as u16);

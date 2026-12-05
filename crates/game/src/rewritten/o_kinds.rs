@@ -363,7 +363,9 @@ impl Game {
         self.write8(DIRECTION, direction);
         self.r_001542(a4);
         let (mut d1, mut d2) = (d1, d2);
-        let (_, d6, sprite, a6, failed) = self.r_001222(d4, d5, d6, a5, SHOT_DEPTH, SHOT_PRIORITY, SHOT);
+        let made = self.r_001222(d4, d5, d6, a5, SHOT_DEPTH, SHOT_PRIORITY, SHOT);
+        let failed = made.is_err();
+        let (_, d6, sprite, a6) = made.unwrap_or_else(|left| left);
         let x = false;
         if !failed {
             self.r_00152a(a6);
@@ -374,8 +376,8 @@ impl Game {
             (d0, d1, d2, _) = self.r_00410c(low_byte(d0, direction), d1, d2, x);
             let velocity = self.read32(VELOCITY);
             self.write32(a6 + TASK_VELOCITY, velocity);
-            (d0, d1, _) = self.r_001a88(d0, d1, a6);
-            (d0, d1, _) = self.r_001aa2(d0, d1, a6);
+            (d0, d1) = self.r_001a88(d0, d1, a6);
+            (d0, d1) = self.r_001aa2(d0, d1, a6);
             let slot = self.read32(SLOT_ADDR);
             d0 = low_byte(d0, SHOT_COMMAND);
             self.r_0013c0(d0, slot);
@@ -407,8 +409,8 @@ impl Game {
         self.write8(r.a6 + TASK_ANIM, SHOT_ANIM_BYTE);
         let velocity = self.read32(r.a6 + TASK_VELOCITY);
         self.write32(VELOCITY, velocity);
-        (r.d0, r.d1, _) = self.r_001a88(r.d0, r.d1, r.a6);
-        (r.d0, r.d1, _) = self.r_001aa2(r.d0, r.d1, r.a6);
+        (r.d0, r.d1) = self.r_001a88(r.d0, r.d1, r.a6);
+        (r.d0, r.d1) = self.r_001aa2(r.d0, r.d1, r.a6);
         r.d0 = self.r_001b94(r.a5, r.a6);
         r.d0 = self.r_001b74(r.d0, r.a5, r.a6);
     }
@@ -428,7 +430,9 @@ impl Game {
             return (d5, d6, a5, a6, x, c);
         }
         self.r_001542(a4);
-        let (d5, d6, a5, a6, failed) = self.r_001222(d4, d5, d6, a5, PUFF_DEPTH, PUFF_PRIORITY, PUFF);
+        let made = self.r_001222(d4, d5, d6, a5, PUFF_DEPTH, PUFF_PRIORITY, PUFF);
+        let failed = made.is_err();
+        let (d5, d6, a5, a6) = made.unwrap_or_else(|left| left);
         let x = false;
         if failed {
             return (d5, d6, a5, a6, x, true);
@@ -490,8 +494,9 @@ impl Game {
         self.r_001542(r.a4);
         let direction = self.read8(r.a4 + OBJ_DIRECTION);
         self.write8(DIRECTION, direction);
-        let failed;
-        (r.d5, r.d6, r.a5, r.a6, failed) = self.r_001222(r.d4, r.d5, r.d6, r.a5, THROWN_DEPTH, THROWN_PRIORITY, THROWN);
+        let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, THROWN_DEPTH, THROWN_PRIORITY, THROWN);
+        let failed = made.is_err();
+        (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
         r.c = failed;
         if !failed {
             self.r_00152a(r.a6);
@@ -504,8 +509,8 @@ impl Game {
             self.write16(SPEED, THROWN_SPEED);
             r.d0 = low_byte(r.d0, direction);
             self.r_001620(r.d0);
-            (r.d0, r.d1, _) = self.r_001a88(r.d0, r.d1, r.a6);
-            (r.d0, r.d1, _) = self.r_001aa2(r.d0, r.d1, r.a6);
+            (r.d0, r.d1) = self.r_001a88(r.d0, r.d1, r.a6);
+            (r.d0, r.d1) = self.r_001aa2(r.d0, r.d1, r.a6);
             self.write16(r.a6 + TASK_SPEED, THROWN_TASK_SPEED);
             self.o_slot(r);
             r.d0 = low_byte(r.d0, THROWN_COMMAND);
@@ -533,8 +538,8 @@ impl Game {
         let direction = self.read8(r.a6 + TASK_DIRECTION);
         r.d0 = low_byte(r.d0, direction);
         self.r_001620(r.d0);
-        (r.d0, r.d1, _) = self.r_001a88(r.d0, r.d1, r.a6);
-        (r.d0, r.d1, _) = self.r_001aa2(r.d0, r.d1, r.a6);
+        (r.d0, r.d1) = self.r_001a88(r.d0, r.d1, r.a6);
+        (r.d0, r.d1) = self.r_001aa2(r.d0, r.d1, r.a6);
         r.d0 = self.r_001b7e(r.a5, r.a6);
         r.d0 = self.r_001b5c(r.d0, r.a5);
         r.d0 = self.r_0015f8(r.a6);
@@ -664,8 +669,9 @@ impl Game {
         self.r_001278();
         (r.x, _) = self.r_0052f0(r.d0);
         (r.d2, r.x) = self.r_0066fe(r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a5);
-        let failed;
-        (r.d5, r.d6, r.a5, r.a6, failed) = self.r_001222(r.d4, r.d5, r.d6, r.a5, PUFF_DEPTH_2, PUFF_PRIORITY, PUFF);
+        let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, PUFF_DEPTH_2, PUFF_PRIORITY, PUFF);
+        let failed = made.is_err();
+        (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
         r.c = failed;
         if !failed {
             self.write32(r.a6 + TASK_ANIM, DIG_ANIM);
@@ -696,7 +702,9 @@ impl Game {
             return (d5, d6, a5, a6, x, c);
         }
         self.r_001542(a4);
-        let (d5, d6, a5, a6, failed) = self.r_001222(d4, d5, d6, a5, PUFF_DEPTH_2, PUFF_PRIORITY, PUFF);
+        let made = self.r_001222(d4, d5, d6, a5, PUFF_DEPTH_2, PUFF_PRIORITY, PUFF);
+        let failed = made.is_err();
+        let (d5, d6, a5, a6) = made.unwrap_or_else(|left| left);
         let x = false;
         if failed {
             return (d5, d6, a5, a6, x, true);

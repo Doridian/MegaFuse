@@ -309,7 +309,7 @@ impl Game {
     pub fn r_00a6c0(&mut self, d0: u32, _d1: u32, _d2: u32, _d3: u32, d4: u32, d5: u32, d6: u32, _d7: u32, routine: u32, _a2: u32, _a3: u32, _a4: u32, _a5: u32) -> (u32, u32, u32, u32, bool) {
         self.write8(LINES_LEFT, d0 as u8);
         let d0 = u32::from(FADE_PRIORITY);
-        let (d6, task, _) = self.r_000404(d0, d4, d5, d6, routine);
+        let (d6, task) = self.r_000404(d0, d4, d5, d6, routine).unwrap_or_else(|left| left);
         let x = self.r_00aae2(COLOURS, SAVED);
         let speed = self.read8(LINES_LEFT);
         self.write8(task + FADE_SPEED, speed);
@@ -558,7 +558,7 @@ impl Game {
         let colour = self.read8(CYCLE_COLOUR);
         self.write8(CYCLE_INDEX_LOW, colour);
         self.write8(CYCLE_INDEX, 0);
-        let (index, task, _) = self.r_0003e8(d4, d5, d6, FADE_PRIORITY, CYCLE_TASK);
+        let (index, task) = self.r_0003e8(d4, d5, d6, FADE_PRIORITY, CYCLE_TASK).unwrap_or_else(|left| left);
         let list = self.read32(CYCLE_LIST);
         self.write32(task + CYCLE_TASK_LIST, list);
         self.write8(task + CYCLE_TASK_AT, 0);

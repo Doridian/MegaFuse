@@ -125,7 +125,8 @@ impl Game {
         r.unwound = false;
         (r.d1, r.d2) = self.r_005cd0(r.d0, r.d1, r.d2, r.a6);
         let d0 = self.r_001b14(r.a6);
-        let (d0, up) = self.r_001aca(d0, r.a6);
+        let d0 = self.r_001aca(d0, r.a6);
+        let up = (d0 as u8 as i8) < 0;
         let x = false;
         (r.d0, r.x) = (d0, x);
         if !up {
@@ -165,9 +166,9 @@ impl Game {
                 return false;
             }
         }
-        let (d0, hit) = self.r_00191c(r.a6);
-        r.d0 = d0;
-        if hit {
+        let object = self.r_00191c(r.a6);
+        r.d0 = object.unwrap_or_else(|left| left);
+        if object.is_ok() {
             (r.d0, r.a0) = self.r_002d3e(r.d0, r.d4, r.d5, r.a0);
         }
         r.d0 = low_byte(r.d0, THROWN_KEEPS);
@@ -197,7 +198,8 @@ impl Game {
         // x's high byte against the width in 256 pixels
         let width = self.read8(WIDTH) >> 4;
         let d2 = low_byte(d2, width);
-        let (d0, d1, before) = self.r_001a88(d0, d1, a6);
+        let (d0, d1) = self.r_001a88(d0, d1, a6);
+        let before = (d0 as u16 as i16) < 0;
         let high = self.read8(a6 + TASK_X_HIGH);
         let mut d0 = d0;
         if before {
@@ -210,7 +212,8 @@ impl Game {
         }
         let height = u16::from(self.read8(HEIGHT)) << 4;
         let d2 = low_word(d2, height);
-        let (_, d1, before) = self.r_001aa2(d0, d1, a6);
+        let (moved, d1) = self.r_001aa2(d0, d1, a6);
+        let before = (moved as u16 as i16) < 0;
         let y = self.read16(a6 + TASK_Y);
         if before {
             self.write16(a6 + TASK_Y, y.wrapping_add(height));
@@ -470,9 +473,10 @@ impl Game {
             return (d0, d1, x, true);
         }
         let direction = self.read8(a6 + TASK_DIRECTION);
-        let (d0, d1, _, taken) = self.r_0018c4(low_byte(d0, direction), d1, at, a6);
+        let object = self.r_0018c4(low_byte(d0, direction), a6);
+        let d0 = object.unwrap_or_else(|left| left);
         let x = false;
-        if taken {
+        if object.is_ok() {
             return (d0, d1, x, true);
         }
         let at = self.read32(CELL_AT);
@@ -501,8 +505,8 @@ impl Game {
         let offset = direction.wrapping_mul(4);
         let velocity = self.read32(a2.wrapping_add(offset as i16 as u32));
         self.write32(VELOCITY, velocity);
-        let (d0, d1, ..) = self.r_001aa2(low_word(d0, offset), d1, a6);
-        let (_, d1, ..) = self.r_001a88(d0, d1, a6);
+        let (d0, d1) = self.r_001aa2(low_word(d0, offset), d1, a6);
+        let (_, d1) = self.r_001a88(d0, d1, a6);
         d1
     }
 

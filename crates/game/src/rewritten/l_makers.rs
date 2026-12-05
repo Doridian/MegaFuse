@@ -115,7 +115,9 @@ fn low_word(reg: u32, w: u16) -> u32 {
 impl Game {
     /// `func_001222` on the family's registers: a task of `routine`.
     fn l_make(&mut self, r: &mut Regs, depth: u8, priority: u8, routine: u32) {
-        (r.d5, r.d6, r.a5, r.a6, r.c) = self.r_001222(r.d4, r.d5, r.d6, r.a5, depth, priority, routine);
+        let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, depth, priority, routine);
+        r.c = made.is_err();
+        (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
     }
 
     /// A task of `routine` made (`func_001222`) and put at the position
@@ -137,7 +139,7 @@ impl Game {
     /// position.  Gives back d0 (0), d5, d6, a5, a6, X and C (clear).
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn r_00c79c(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, bool, bool) {
-        let (d5, d6, a5, a6, _) = self.r_001222(d4, d5, d6, a5, 3, PRIORITY, ROUTINE_C7C0);
+        let (d5, d6, a5, a6) = self.r_001222(d4, d5, d6, a5, 3, PRIORITY, ROUTINE_C7C0).unwrap_or_else(|left| left);
         let x = false;
         let (d0, _) = self.r_00ca06(d0, a5, a6);
         (low_byte(d0, 0), d5, d6, a5, a6, x, false)
@@ -169,7 +171,7 @@ impl Game {
     /// (0x74), d5, d6, a5, a6, X and C (clear).
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn r_00c7e0(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, bool, bool) {
-        let (d5, d6, a5, a6, _) = self.r_001222(d4, d5, d6, a5, 0xFE, PRIORITY, ROUTINE_C80C);
+        let (d5, d6, a5, a6) = self.r_001222(d4, d5, d6, a5, 0xFE, PRIORITY, ROUTINE_C80C).unwrap_or_else(|left| left);
         let x = false;
         let (d0, _) = self.r_00ca06(d0, a5, a6);
         self.write8(a6 + TASK_OFFSET, 0);
@@ -252,7 +254,7 @@ impl Game {
     pub fn r_00c886(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        (r.d6, r.a6, _) = self.r_0003e8(r.d4, r.d5, r.d6, C886_PRIORITY, ROUTINE_C89E);
+        (r.d6, r.a6) = self.r_0003e8(r.d4, r.d5, r.d6, C886_PRIORITY, ROUTINE_C89E).unwrap_or_else(|left| left);
         let flags = self.read8(FLAGS);
         self.write8(FLAGS, flags | 0x08);
         r.c = false;
@@ -293,7 +295,7 @@ impl Game {
     /// and C (clear).
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn r_00c904(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, bool, bool) {
-        let (d5, d6, a5, a6, _) = self.r_001222(d4, d5, d6, a5, 3, PRIORITY, ROUTINE_C938);
+        let (d5, d6, a5, a6) = self.r_001222(d4, d5, d6, a5, 3, PRIORITY, ROUTINE_C938).unwrap_or_else(|left| left);
         let x = false;
         self.r_00152a(a6);
         self.write16(a6 + TASK_Y, 0x80);
@@ -566,11 +568,11 @@ impl Game {
     pub fn r_00cff8(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        let found;
-        (r.d0, found) = self.r_00191c(r.a6);
-        r.c = found;
+        let found = self.r_00191c(r.a6);
+        r.c = found.is_ok();
+        r.d0 = found.unwrap_or_else(|left| left);
         let object = r.d0 as u8;
-        if found && object < 6 {
+        if found.is_ok() && object < 6 {
             self.write8(r.a6 + TASK_19, object);
             self.write8(OTHER, object);
             r.d4 = low_byte(r.d4, object);

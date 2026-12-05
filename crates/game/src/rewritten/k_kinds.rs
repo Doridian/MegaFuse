@@ -152,8 +152,8 @@ impl Game {
         let d6 = low_byte(regs.d6, self.read8(CURRENT));
         let (d6, task) = self.r_0005f8(d6);
         regs.d6 = d6;
-        let (d0, z) = self.r_001896(d0, task);
-        if z {
+        let (d0, in_middle) = self.r_001896(d0, task);
+        if in_middle {
             self.write8(task + TASK_KIND, kind);
             self.r_0034b6(low_byte(d0, 0x36));
         }
@@ -171,7 +171,7 @@ impl Game {
     /// No script runs it (checked by reading).
     pub fn r_00bc72(&mut self, regs: &mut Regs) {
         let frame: u8 = if regs.d0 as u8 == 0 { 0xD6 } else { 0xD7 };
-        let (d5, sprite, _) = self.r_000796(5, regs.d5, regs.a5);
+        let (d5, sprite) = self.r_000796(5).unwrap_or((regs.d5, regs.a5));
         regs.d5 = d5;
         regs.a5 = sprite;
         let x = self.read8(NEAR_X_LOW).wrapping_sub(8);

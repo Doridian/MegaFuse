@@ -278,7 +278,7 @@ impl Game {
         self.r_001278();
         self.r_0052f0(d0);
         // whether a task could be had isn't looked at
-        let (d5, d6, a5, a6, _) = self.r_001222(d4, d5, d6, a5, 0x80, 0x3F, WITH_TASK_ROUTINE);
+        let (d5, d6, a5, a6) = self.r_001222(d4, d5, d6, a5, 0x80, 0x3F, WITH_TASK_ROUTINE).unwrap_or_else(|left| left);
         let d0 = self.r_001550(d0, a6);
         let x = false;
         self.write32(a6 + TASK_ANIM, WITH_TASK_ANIM);
@@ -394,7 +394,9 @@ impl Game {
     /// could be had).
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn r_006766(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a0: u32, a5: u32) -> (u32, u32, u32, u32, bool, bool) {
-        let (d5, _, a5, a6, failed) = self.r_001222(d4, d5, d6, a5, 0x20, 0xD0, GONE_ROUTINE);
+        let made = self.r_001222(d4, d5, d6, a5, 0x20, 0xD0, GONE_ROUTINE);
+        let failed = made.is_err();
+        let (d5, _, a5, a6) = made.unwrap_or_else(|left| left);
         let x = false;
         if failed {
             return (d0, d1, d2, a0, x, true);
@@ -512,7 +514,9 @@ impl Game {
         self.write16(at + REC_CELL, value);
         let d1 = low_word(d1, offset);
         let (d0, d1, a0, _) = self.r_00667e(d0, d1, RECORDS);
-        let (d5, d6, a5, a6, failed) = self.r_001222(d4, d5, d6, a5, 0xF0, 0xC0, PLACED_ROUTINE);
+        let made = self.r_001222(d4, d5, d6, a5, 0xF0, 0xC0, PLACED_ROUTINE);
+        let failed = made.is_err();
+        let (d5, d6, a5, a6) = made.unwrap_or_else(|left| left);
         if !failed {
             self.r_001550(d0, a6);
             self.r_006918(d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
@@ -598,7 +602,9 @@ impl Game {
     /// d4, d5, d6, a4, a5, a6; gives back d0, d1, d2.
     #[allow(clippy::too_many_arguments)]
     pub fn r_006cd2(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32) {
-        let (d5, d6, a5, a6, failed) = self.r_001222(d4, d5, d6, a5, 0x10, 0xC0, PLACED_ROUTINE);
+        let made = self.r_001222(d4, d5, d6, a5, 0x10, 0xC0, PLACED_ROUTINE);
+        let failed = made.is_err();
+        let (d5, d6, a5, a6) = made.unwrap_or_else(|left| left);
         if failed {
             return (d0, d1, d2);
         }

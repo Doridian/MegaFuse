@@ -260,8 +260,8 @@ impl Game {
     /// by `d0`, `d1` (low bytes, signed) takes it to: the middle one, a
     /// column or row over where the moved low byte's bits 4-5 differ
     /// from `FROM_X_LOW`'s, `FROM_Y_LOW`'s.  Kept in `FOUND`.  Gives back
-    /// d0 (it in the low byte) and C (set when it is 0).
-    pub fn r_0017b8(&mut self, d0: u32, d1: u32) -> (u32, bool) {
+    /// d0 (it in the low byte; the original sets C when it is 0).
+    pub fn r_0017b8(&mut self, d0: u32, d1: u32) -> u32 {
         let mut index = AROUND_MIDDLE;
         let moved_x = (d0 as u8).wrapping_add(self.read8(POS_X_LOW));
         if (moved_x ^ self.read8(FROM_X_LOW)) & 0x30 != 0 {
@@ -273,7 +273,7 @@ impl Game {
         }
         let cell = self.read8(AROUND.wrapping_add(index as i16 as i32 as u32));
         self.write8(FOUND, cell);
-        (low_byte(d0, cell), cell == 0)
+        low_byte(d0, cell)
     }
 
     /// Writes `value` to the cell at `CELL_AT`.  Gives back a0 (it).
@@ -341,7 +341,10 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x001726 => game.r_001726(regs.d0, regs.a6),
         0x00173E => game.r_00173e(regs.d0, regs.a4),
         0x001756 => game.r_001756(regs.d0, regs.d2, regs.d3),
-        0x0017B8 => (regs.d0, regs.c) = game.r_0017b8(regs.d0, regs.d1),
+        0x0017B8 => {
+            regs.d0 = game.r_0017b8(regs.d0, regs.d1);
+            regs.c = regs.d0 as u8 == 0;
+        }
         0x00197A => regs.a0 = game.r_00197a(),
         0x001984 => regs.a0 = game.r_001984(),
         0x00198E => regs.a0 = game.r_00198e(),

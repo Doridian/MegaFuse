@@ -228,7 +228,7 @@ impl Game {
     /// borrow) and C (clear).
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn r_0183b8(&mut self, d1: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, bool, bool) {
-        let (d5, d6, sprite, task, _) = self.r_001222(d4, d5, d6, a5, 0x32, 0xB4, RANDOM_TASK);
+        let (d5, d6, sprite, task) = self.r_001222(d4, d5, d6, a5, 0x32, 0xB4, RANDOM_TASK).unwrap_or_else(|left| left);
         self.write32(task + TASK_ANIM, ANIM_DE228);
         self.write8(sprite + SPRITE_FLAGS, SHOWN);
         // across: the random number less the negated offset
@@ -407,7 +407,7 @@ impl Game {
             let d0 = (d2 & 0xFFFF) * 6;
             let depth = self.read8(word_at(TABLE, d0));
             let task;
-            (d5, d6, a5, task, _) = self.r_001222(d4, d5, d6, a5, depth, 0x64, TABLE_TASK);
+            (d5, d6, a5, task) = self.r_001222(d4, d5, d6, a5, depth, 0x64, TABLE_TASK).unwrap_or_else(|left| left);
             self.write8(a5 + SPRITE_FLAGS, SHOWN);
             self.write8(task + TASK_INDEX, index);
             let angle = self.read8(word_at(TABLE_ANGLE, d0));
@@ -431,7 +431,7 @@ impl Game {
     /// Gives back d5, d6, a5 and a6.
     #[allow(clippy::too_many_arguments)]
     pub fn r_01865e(&mut self, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32) {
-        let (d5, d6, sprite, task, _) = self.r_001222(d4, d5, d6, a5, 0x64, 0x64, PLACED);
+        let (d5, d6, sprite, task) = self.r_001222(d4, d5, d6, a5, 0x64, 0x64, PLACED).unwrap_or_else(|left| left);
         self.write8(task + TASK_ANGLE, 0x4D);
         self.write8(task + TASK_RADIUS, 0);
         self.write8(sprite + SPRITE_FRAME, 0x10);
@@ -466,7 +466,7 @@ impl Game {
     pub fn r_0186b2(&mut self, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32) {
         let d6 = low_byte(d6, self.read8(CURRENT));
         let (d6, task) = self.r_0005f8(d6);
-        let (d5, sprite, _) = self.r_000796(0x32, d5, a5);
+        let (d5, sprite) = self.r_000796(0x32).unwrap_or((d5, a5));
         self.write8(task + TASK_SLOT, d5 as u8);
         self.write8(sprite + SPRITE_FRAME, 0xD);
         self.write8(sprite + SPRITE_FLAGS, SHOWN);
@@ -509,7 +509,7 @@ impl Game {
         let (mut d0, mut d5, mut d6, mut a5) = (d0, d5, d6, a5);
         while (d0 as u8) < 1 {
             let task;
-            (d5, d6, a5, task, _) = self.r_001222(d4, d5, d6, a5, 0x32, 0xC8, ANGLE_TASK);
+            (d5, d6, a5, task) = self.r_001222(d4, d5, d6, a5, 0x32, 0xC8, ANGLE_TASK).unwrap_or_else(|left| left);
             let anim = self.read32(ANIM_80C8);
             self.write32(task + TASK_ANIM, anim);
             self.write8(a5 + SPRITE_FLAGS, SHOWN);

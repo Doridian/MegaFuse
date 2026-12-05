@@ -200,7 +200,7 @@ impl Game {
         }
         self.write8(COUNT_AD57, 0);
         self.write32(r.a4 + OBJ_ROUTINE, ROUTINE_013466);
-        (r.d6, r.a6, _) = self.r_0003e8(r.d4, r.d5, r.d6, TASK_PRIORITY, TASK_0134E6);
+        (r.d6, r.a6) = self.r_0003e8(r.d4, r.d5, r.d6, TASK_PRIORITY, TASK_0134E6).unwrap_or_else(|left| left);
         r.d4 = low_byte(r.d4, self.read8(RUNNING));
         r.a4 = self.read32(RUNNING_ADDR);
         r.c = false;

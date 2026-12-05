@@ -160,7 +160,7 @@ impl Game {
         self.write32(LONG_80E6, 0);
         self.write16(WORD_80EA, 0);
         let (d0, a1, _, _) = self.r_00a506(4, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
-        let (d6, a6, _) = self.r_0003e8(r.d4, r.d5, r.d6, SCREEN_PRIORITY, SCREEN_TASK);
+        let (d6, a6) = self.r_0003e8(r.d4, r.d5, r.d6, SCREEN_PRIORITY, SCREEN_TASK).unwrap_or_else(|left| left);
         let x = false;
         self.write8(a6 + TASK_C, 0xA);
         (d0, d6, r.a0, a1, a6, x)

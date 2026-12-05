@@ -73,7 +73,7 @@ impl Game {
         r.unwound = false;
         let rate = self.read16(r.a6 + TASK_RATE).wrapping_sub(0x10);
         self.write16(r.a6 + TASK_RATE, rate);
-        (r.d0, _) = self.r_001aca(r.d0, r.a6);
+        r.d0 = self.r_001aca(r.d0, r.a6);
         if r.d0 as u8 >= 0xD3 {
             self.t_task_place_offset(r);
             return;

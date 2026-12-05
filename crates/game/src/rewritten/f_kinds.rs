@@ -177,8 +177,9 @@ impl Game {
     /// `func_006A84`: a task running `func_006DF2` with a count of 4,
     /// `SIGNAL` 0x40.
     pub fn r_006a84(&mut self, regs: &mut Regs) {
-        let failed;
-        (regs.d6, regs.a6, failed) = self.r_0003e8(regs.d4, regs.d5, regs.d6, TASK_PRIORITY, SIGNAL_TASK);
+        let made = self.r_0003e8(regs.d4, regs.d5, regs.d6, TASK_PRIORITY, SIGNAL_TASK);
+        let failed = made.is_err();
+        (regs.d6, regs.a6) = made.unwrap_or_else(|left| left);
         if !failed {
             self.write8(regs.a6 + TASK_COUNT, 4);
             self.write8(SIGNAL, 0x40);
@@ -333,8 +334,9 @@ impl Game {
 
     /// `func_006D10`: a task running `func_006DD4` for 600 frames.
     pub fn r_006d10(&mut self, regs: &mut Regs) {
-        let failed;
-        (regs.d6, regs.a6, failed) = self.r_0003e8(regs.d4, regs.d5, regs.d6, TASK_PRIORITY, MOVING_TASK);
+        let made = self.r_0003e8(regs.d4, regs.d5, regs.d6, TASK_PRIORITY, MOVING_TASK);
+        let failed = made.is_err();
+        (regs.d6, regs.a6) = made.unwrap_or_else(|left| left);
         if !failed {
             self.write16(regs.a6 + TASK_WORD, 600);
         }
@@ -403,8 +405,8 @@ impl Game {
         self.write8(MOVING, 1);
         self.write16(VELOCITY_X, 0xFF00);
         let r = &mut *regs;
-        let done;
-        (r.d0, r.d1, done) = self.r_001a88(r.d0, r.d1, r.a6);
+        (r.d0, r.d1) = self.r_001a88(r.d0, r.d1, r.a6);
+        let done = (r.d0 as u16 as i16) < 0;
         if done {
             self.write8(MOVING, 0);
             r.d6 = self.r_000560(r.d5, r.d6);

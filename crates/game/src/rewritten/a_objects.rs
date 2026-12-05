@@ -60,9 +60,9 @@ const BACKDROP_DEFAULT: u16 = 0xFFFF;
 
 impl Game {
     /// `func_0018C4`: the object at the cell next to the task at a6 in
-    /// direction `d0` (`MOVE_X`, `MOVE_Y`), `func_00192A`.  d1 and a0 are
-    /// kept.  Gives back d0, d1, a0 and C (set when one is there).
-    pub fn r_0018c4(&mut self, d0: u32, d1: u32, a0: u32, a6: u32) -> (u32, u32, u32, bool) {
+    /// direction `d0` (`MOVE_X`, `MOVE_Y`), `func_00192A` (d1 and a0
+    /// kept).
+    pub fn r_0018c4(&mut self, d0: u32, a6: u32) -> Result<u32, u32> {
         let direction = d0 as u8 as i8 as i32 as u32;
         let position = self.read32(a6 + TASK_POSITION);
         let step_x = self.read8(MOVE_X.wrapping_add(direction)) as i8 as i16 as u16;
@@ -70,42 +70,41 @@ impl Game {
         let step_y = self.read8(MOVE_Y.wrapping_add(direction)) as i8 as i16 as u16;
         let y = (position as u16).wrapping_add(step_y);
         self.write32(LOOKED_FOR, u32::from(x) << 16 | u32::from(y & 0xFFF0));
-        let (d0, c) = self.r_00192a(d0);
-        (d0, d1, a0, c)
+        self.r_00192a(d0)
     }
 
     /// `func_0018F8`: the object at the cell of `POSITION`
-    /// (`func_00192A`).  Gives back d0 and C.
-    pub fn r_0018f8(&mut self) -> (u32, bool) {
+    /// (`func_00192A`).
+    pub fn r_0018f8(&mut self) -> Result<u32, u32> {
         let cell = self.read32(POSITION) & CELL_MASK;
         self.look_for(cell)
     }
 
-    /// `func_00190A`: the object at the cell of the object at a4.  Gives
-    /// back d0 and C.
-    pub fn r_00190a(&mut self, a4: u32) -> (u32, bool) {
+    /// `func_00190A`: the object at the cell of the object at a4
+    /// (`func_00192A`).
+    pub fn r_00190a(&mut self, a4: u32) -> Result<u32, u32> {
         let cell = self.read32(a4 + OBJ_POSITION) & CELL_MASK;
         self.look_for(cell)
     }
 
-    /// `func_00191C`: the object at the cell of the task at a6.  Gives
-    /// back d0 and C.
-    pub fn r_00191c(&mut self, a6: u32) -> (u32, bool) {
+    /// `func_00191C`: the object at the cell of the task at a6
+    /// (`func_00192A`).
+    pub fn r_00191c(&mut self, a6: u32) -> Result<u32, u32> {
         let cell = self.read32(a6 + TASK_POSITION) & CELL_MASK;
         self.look_for(cell)
     }
 
     /// `LOOKED_FOR` = `cell`, then `func_00192A`.
-    fn look_for(&mut self, cell: u32) -> (u32, bool) {
+    fn look_for(&mut self, cell: u32) -> Result<u32, u32> {
         self.write32(LOOKED_FOR, cell);
         self.r_00192a(cell)
     }
 
     /// `func_00192A`: the first object in use (and its `OBJ_FLAGS` not
-    /// negative) whose position is in the cell `LOOKED_FOR`.  Gives back
-    /// d0 (its index; when there is none, the last position compared, or
-    /// `d0` if none was) and C (set when one is found).
-    pub fn r_00192a(&mut self, d0: u32) -> (u32, bool) {
+    /// negative) whose position is in the cell `LOOKED_FOR`: its index
+    /// (the original's d0, C set), or the d0 left when there is none
+    /// (the last position compared, or `d0` if none was).
+    pub fn r_00192a(&mut self, d0: u32) -> Result<u32, u32> {
         let cell = self.read32(LOOKED_FOR);
         let mut d0 = d0;
         for index in 0..COUNT {
@@ -113,11 +112,11 @@ impl Game {
             if self.read8(object + OBJ_USED) != 0 && self.read8(object + OBJ_FLAGS) & 0x80 == 0 {
                 d0 = self.read32(object + OBJ_POSITION) & CELL_MASK;
                 if d0 == cell {
-                    return (u32::from(index), true);
+                    return Ok(u32::from(index));
                 }
             }
         }
-        (d0, false)
+        Err(d0)
     }
 
     /// `func_001BB4`: whether the objects are stopped (`STOPPED`); when
@@ -138,7 +137,7 @@ impl Game {
                 self.write8(object + offset, 0);
             }
         }
-        let (d6, a6, _) = self.r_0003e8(d4, d5, d6, OBJECT_TASK_PRIORITY, OBJECT_TASK);
+        let (d6, a6) = self.r_0003e8(d4, d5, d6, OBJECT_TASK_PRIORITY, OBJECT_TASK).unwrap_or_else(|left| left);
         (d6, a6)
     }
 
@@ -199,6 +198,12 @@ impl Game {
     }
 }
 
+/// `func_00192A`'s result in the original's d0 and C (set when found).
+fn found(regs: &mut crate::Regs, object: Result<u32, u32>) {
+    regs.c = object.is_ok();
+    regs.d0 = object.unwrap_or_else(|left| left);
+}
+
 /// The adapters of this module's routines (docs/PORT.md, "Rewriting"):
 /// the routine at `entry` called with its arguments from the original's
 /// registers, its results put back in the registers the original leaves
@@ -206,14 +211,11 @@ impl Game {
 /// (`Game::call_by_address`).  False when no routine here is at `entry`.
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
-        0x0018C4 => {
-            (regs.d0, regs.d1, regs.a0, regs.c) =
-                game.r_0018c4(regs.d0, regs.d1, regs.a0, regs.a6)
-        }
-        0x0018F8 => (regs.d0, regs.c) = game.r_0018f8(),
-        0x00190A => (regs.d0, regs.c) = game.r_00190a(regs.a4),
-        0x00191C => (regs.d0, regs.c) = game.r_00191c(regs.a6),
-        0x00192A => (regs.d0, regs.c) = game.r_00192a(regs.d0),
+        0x0018C4 => found(regs, game.r_0018c4(regs.d0, regs.a6)),
+        0x0018F8 => found(regs, game.r_0018f8()),
+        0x00190A => found(regs, game.r_00190a(regs.a4)),
+        0x00191C => found(regs, game.r_00191c(regs.a6)),
+        0x00192A => found(regs, game.r_00192a(regs.d0)),
         0x001BB4 => (regs.c, regs.unwound) = game.r_001bb4(),
         0x001C56 => (regs.d6, regs.a6) = game.r_001c56(regs.d4, regs.d5, regs.d6),
         0x001C96 => game.r_001c96(regs),

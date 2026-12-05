@@ -53,7 +53,7 @@ impl Game {
     pub fn r_017828(&mut self, d0: u32, d4: u32, d5: u32, d6: u32) -> (bool, bool) {
         self.write32(LAST_FRAME, 0xFFFF_FFFF);
         self.write32(LONG_ADCA, 0xFFFF_FFFF);
-        let (_, task, _) = self.r_0003e8(d4, d5, d6, PRIORITY, ROUTINE_017870);
+        let (_, task) = self.r_0003e8(d4, d5, d6, PRIORITY, ROUTINE_017870).unwrap_or_else(|left| left);
         self.write8(task + LEFT, FRAMES);
         let start = self.read16(START).wrapping_sub(START_LESS);
         let (first, carry) = start.overflowing_add(start);

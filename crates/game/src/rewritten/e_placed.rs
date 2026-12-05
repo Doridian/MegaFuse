@@ -203,9 +203,9 @@ impl Game {
         let (mut d0, mut a0);
         loop {
             (d4, a0, a4, _) = self.r_005892(d4, a4);
-            let taken;
-            (d0, taken) = self.r_0018f8();
-            if taken {
+            let object = self.r_0018f8();
+            d0 = object.unwrap_or_else(|left| left);
+            if object.is_ok() {
                 break;
             }
             let failed;
@@ -296,7 +296,9 @@ impl Game {
             d0 = low_byte(d0, put);
             if put < self.read8(object + OBJ_MAY_PUT) {
                 self.write8(object + OBJ_PUT, put.wrapping_add(1));
-                let (d5, d6, sprite, task, failed) = self.r_001222(d4, d5, d6, a5, PUT_TASK_DEPTH, PUT_TASK_PRIORITY, PUT_TASK);
+                let made = self.r_001222(d4, d5, d6, a5, PUT_TASK_DEPTH, PUT_TASK_PRIORITY, PUT_TASK);
+                let failed = made.is_err();
+                let (d5, d6, sprite, task) = made.unwrap_or_else(|left| left);
                 if failed {
                     let (d4, object) = self.e_chosen(d4);
                     let put = self.read8(object + OBJ_PUT);

@@ -116,7 +116,9 @@ impl Game {
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn r_01884a(&mut self, d2: u32, d3: u32, d4: u32, d5: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, bool, bool) {
         let (d0, d1, d6, a0, _) = self.r_0003da(d2, d3, d4, d5, d7, a1, a2, a3, a4, a5);
-        let (d6, a6, c) = self.r_0003e8(d4, d5, d6, 0x32, TASK_18D80);
+        let made = self.r_0003e8(d4, d5, d6, 0x32, TASK_18D80);
+        let c = made.is_err();
+        let (d6, a6) = made.unwrap_or_else(|left| left);
         let x = false;
         (d0, d1, d6, a0, a6, x, c)
     }
@@ -127,7 +129,9 @@ impl Game {
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn r_018860(&mut self, d2: u32, d3: u32, d4: u32, d5: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, bool, bool) {
         let (d0, d1, d6, a0, _) = self.r_0003da(d2, d3, d4, d5, d7, a1, a2, a3, a4, a5);
-        let (d6, a6, c) = self.r_0003e8(d4, d5, d6, 0x32, TASK_191BA);
+        let made = self.r_0003e8(d4, d5, d6, 0x32, TASK_191BA);
+        let c = made.is_err();
+        let (d6, a6) = made.unwrap_or_else(|left| left);
         let x = false;
         (d0, d1, d6, a0, a6, x, c)
     }

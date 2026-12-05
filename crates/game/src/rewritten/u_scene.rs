@@ -113,7 +113,7 @@ impl Game {
         let rise = self.read8(RISE_BY_FRAME + u32::from(nibble));
         self.write8(VELOCITY_Y, rise);
         self.write8(VELOCITY_Y_LOW, 0);
-        (r.d0, r.d1, _) = self.r_001aa2(r.d0, r.d1, r.a6);
+        (r.d0, r.d1) = self.r_001aa2(r.d0, r.d1, r.a6);
         r.d6 = low_byte(r.d6, self.read8(SLOT_INDEX));
         r.a6 = self.read32(SLOT_ADDR);
         r.c = self.r_015f46(r.a5, r.a6);

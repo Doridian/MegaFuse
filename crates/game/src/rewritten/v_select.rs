@@ -186,7 +186,9 @@ impl Game {
         self.write8(RUNNING, 0);
         let (d0, d1, d6, a0, _) = self.r_0003da(d2, d3, d4, d5, d7, a1, a2, a3, a4, a5);
         let routine = if self.read8(LAST) == LAST_5 { ROUTINE_017C2A } else { ROUTINE_0179EA };
-        let (d6, a6, c) = self.r_0003e8(d4, d5, d6, SCREEN_PRIORITY, routine);
+        let made = self.r_0003e8(d4, d5, d6, SCREEN_PRIORITY, routine);
+        let c = made.is_err();
+        let (d6, a6) = made.unwrap_or_else(|left| left);
         let x = false;
         (d0, d1, d6, a0, a6, x, c)
     }
@@ -202,7 +204,9 @@ impl Game {
         let d0 = low_word(d0, offset as i8 as i16 as u16);
         let a0 = self.read32(BY_LAST.wrapping_add(offset as i8 as u32));
         let d0 = low_byte(d0, BY_LAST_PRIORITY);
-        let (d6, a6, c) = self.r_000404(d0, d4, d5, d6, a0);
+        let made = self.r_000404(d0, d4, d5, d6, a0);
+        let c = made.is_err();
+        let (d6, a6) = made.unwrap_or_else(|left| left);
         let x = false;
         (d0, d1, d6, a0, a6, x, c)
     }
@@ -381,7 +385,9 @@ impl Game {
             return;
         }
         (r.d0, r.d1, r.d6, r.a0, r.a6) = self.r_0003da(r.d2, r.d3, r.d4, r.d5, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
-        (r.d6, r.a6, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, PRIORITY_32, ROUTINE_018876);
+        let made = self.r_0003e8(r.d4, r.d5, r.d6, PRIORITY_32, ROUTINE_018876);
+        r.c = made.is_err();
+        (r.d6, r.a6) = made.unwrap_or_else(|left| left);
     }
 
     /// `loc_017DBE`, a task's continuation: the task `func_0184A8`
@@ -439,7 +445,7 @@ impl Game {
         let choice = self.read8(CHOICE);
         self.write8(ARGUMENT, choice);
         let (d2, d5, d6, a1, a5) = self.r_0185ec(d1, d2, d3, d4, d5, d6, d7, a2, a3, a4, a5);
-        let (d6, task, _) = self.r_0003e8(d4, d5, d6, PRIORITY_32, ROUTINE_0175A4);
+        let (d6, task) = self.r_0003e8(d4, d5, d6, PRIORITY_32, ROUTINE_0175A4).unwrap_or_else(|left| left);
         self.write8(task + TURN, 0x10);
         let (d0, d5, d6, a0, a5, _) = self.r_0186b2(d5, d6, a5);
         (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5)

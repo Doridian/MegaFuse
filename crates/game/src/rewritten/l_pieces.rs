@@ -85,13 +85,13 @@ impl Game {
         self.write16(VELOCITY_Y, vy);
         r.d5 = low_byte(r.d5, self.read8(SLOT_INDEX));
         r.a5 = self.read32(SLOT_ADDR);
-        (r.d0, r.d1, _) = self.r_001a88(r.d0, r.d1, r.a6);
-        (r.d0, r.d1, _) = self.r_001aa2(r.d0, r.d1, r.a6);
+        (r.d0, r.d1) = self.r_001a88(r.d0, r.d1, r.a6);
+        (r.d0, r.d1) = self.r_001aa2(r.d0, r.d1, r.a6);
         r.d0 = PIECE_FALL;
         r.c = false;
         self.r_00c742(r.d0, r.a6);
-        let up;
-        (r.d0, up) = self.r_001aca(r.d0, r.a6);
+        r.d0 = self.r_001aca(r.d0, r.a6);
+        let up = (r.d0 as u8 as i8) < 0;
         if up {
             self.l_shown(r);
             return;
@@ -156,7 +156,7 @@ impl Game {
     /// `C766_ANIM`.  Gives back d0, d5, d6, a5, a6, X and C (clear).
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn r_00c766(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, bool, bool) {
-        let (d5, d6, a5, a6, _) = self.r_001222(d4, d5, d6, a5, C766_DEPTH, C766_PRIORITY, ROUTINE_C78E);
+        let (d5, d6, a5, a6) = self.r_001222(d4, d5, d6, a5, C766_DEPTH, C766_PRIORITY, ROUTINE_C78E).unwrap_or_else(|left| left);
         let x = false;
         let (d0, _) = self.r_00ca06(d0, a5, a6);
         self.r_00187c(a6);

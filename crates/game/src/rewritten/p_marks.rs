@@ -311,7 +311,7 @@ impl Game {
             self.write8(SETTING_UP, d4 as u8);
             let (routine, priority, depth) = BADGE;
             let task;
-            (d5, d6, a5, task, _) = self.r_001222(d4, d5, d6, a5, depth, priority, routine);
+            (d5, d6, a5, task) = self.r_001222(d4, d5, d6, a5, depth, priority, routine).unwrap_or_else(|left| left);
             self.write8(task + TASK_18, 3);
             let index = self.read8(SETTING_UP);
             d0 = low_byte(d0, index);
@@ -515,7 +515,7 @@ impl Game {
     /// back d5, d6, a5 and a6 (the sprite's and the task's).
     pub fn r_011f64(&mut self, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32) {
         let (routine, priority, depth) = MARK;
-        let (d5, d6, a5, a6, _) = self.r_001222(d4, d5, d6, a5, depth, priority, routine);
+        let (d5, d6, a5, a6) = self.r_001222(d4, d5, d6, a5, depth, priority, routine).unwrap_or_else(|left| left);
         self.write8(a5 + SPRITE_FLAGS, 0x84);
         let index = self.read8(SETTING_UP);
         self.write8(a6 + TASK_OBJECT, index);
@@ -561,7 +561,7 @@ impl Game {
     pub fn r_01179c(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a0: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32) {
         self.write8(RUNNING, 1);
         let (routine, priority, depth) = PICKER;
-        let (d5, d6, a5, a6, _) = self.r_001222(d4, d5, d6, a5, depth, priority, routine);
+        let (d5, d6, a5, a6) = self.r_001222(d4, d5, d6, a5, depth, priority, routine).unwrap_or_else(|left| left);
         self.write32(a6 + TASK_ANIM, PICKER_ANIM);
         self.write8(a5 + SPRITE_FLAGS, 0x84);
         self.write8(a6 + TASK_COUNT, 0x90);
@@ -622,7 +622,8 @@ impl Game {
         r.unwound = false;
         (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
         self.write16(VELOCITY_Y, 0xFE00);
-        (r.d0, r.d1, r.n) = self.r_001aa2(r.d0, r.d1, r.a6);
+        (r.d0, r.d1) = self.r_001aa2(r.d0, r.d1, r.a6);
+        r.n = (r.d0 as u16 as i16) < 0;
         r.d0 = self.r_001b7e(r.a5, r.a6);
         let count = self.read8(r.a6 + TASK_COUNT);
         self.write8(r.a6 + TASK_COUNT, count.wrapping_sub(1));
@@ -635,8 +636,9 @@ impl Game {
         r.d0 = low_byte(r.d0, PICKED_SOUND);
         self.r_0034b6(r.d0);
         let (routine, priority, depth) = PICKED;
-        (r.d5, r.d6, r.a5, r.a6, r.c) =
-            self.r_001222(r.d4, r.d5, r.d6, r.a5, depth, priority, routine);
+        let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, depth, priority, routine);
+        r.c = made.is_err();
+        (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
         self.r_00152a(r.a6);
         self.write32(r.a6 + TASK_ANIM, PICKED_ANIM);
         self.write8(r.a5 + SPRITE_FLAGS, 0x85);

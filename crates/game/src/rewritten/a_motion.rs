@@ -7,6 +7,8 @@
 //! pixels: a position is in the middle of one when the low nibble of
 //! its pixels is 8.
 
+use std::cmp::Ordering;
+
 use crate::Game;
 
 /// An object's fields: x (fraction, pixels), y (fraction, pixels); the
@@ -94,21 +96,22 @@ impl Game {
         self.write16(still, 0);
     }
 
-    /// d0 = the low nibble of the byte at `at` (in its low byte); Z set
-    /// when it is 8 (the middle of a cell), C when it is 8 or more.
-    fn in_cell(&mut self, d0: u32, at: u32) -> (u32, bool, bool) {
+    /// d0 = the low nibble of the byte at `at` (in its low byte), and
+    /// how it compares with 8, the middle of a cell (the original's Z
+    /// when equal, C when not less).
+    fn in_cell(&mut self, d0: u32, at: u32) -> (u32, Ordering) {
         let nibble = self.read8(at) & 0x0F;
-        (low_byte(d0, nibble), nibble == 8, nibble >= 8)
+        (low_byte(d0, nibble), nibble.cmp(&8))
     }
 
-    /// `func_00182E`: the object's x within its cell.  Gives back d0, Z
-    /// (in the middle) and C (in the middle or past it).
-    pub fn r_00182e(&mut self, d0: u32, a4: u32) -> (u32, bool, bool) {
+    /// `func_00182E`: the object's x within its cell.  Gives back d0 and
+    /// where it is against the middle.
+    pub fn r_00182e(&mut self, d0: u32, a4: u32) -> (u32, Ordering) {
         self.in_cell(d0, a4 + OBJ_X_LOW)
     }
 
     /// `func_001840`: the object's y within its cell, as `func_00182E`.
-    pub fn r_001840(&mut self, d0: u32, a4: u32) -> (u32, bool, bool) {
+    pub fn r_001840(&mut self, d0: u32, a4: u32) -> (u32, Ordering) {
         self.in_cell(d0, a4 + OBJ_Y_LOW)
     }
 
@@ -148,27 +151,27 @@ impl Game {
 
     /// `func_001896`: whether the task is in the middle of its cell:
     /// x (`func_0018A8`), then, if it is, y (`func_0018B6`).  Gives back
-    /// d0 and Z (set when both are).
+    /// d0 and whether both are (the original's Z).
     pub fn r_001896(&mut self, d0: u32, a6: u32) -> (u32, bool) {
-        let (d0, z) = self.r_0018a8(d0, a6);
-        if z {
+        let (d0, in_middle) = self.r_0018a8(d0, a6);
+        if in_middle {
             self.r_0018b6(d0, a6)
         } else {
-            (d0, z)
+            (d0, in_middle)
         }
     }
 
-    /// `func_0018A8`: the task's x within its cell.  Gives back d0 and Z
-    /// (in the middle).
+    /// `func_0018A8`: the task's x within its cell.  Gives back d0 and
+    /// whether it is in the middle (the original's Z).
     pub fn r_0018a8(&mut self, d0: u32, a6: u32) -> (u32, bool) {
-        let (d0, z, _) = self.in_cell(d0, a6 + TASK_X_LOW);
-        (d0, z)
+        let (d0, place) = self.in_cell(d0, a6 + TASK_X_LOW);
+        (d0, place.is_eq())
     }
 
     /// `func_0018B6`: the task's y within its cell, as `func_0018A8`.
     pub fn r_0018b6(&mut self, d0: u32, a6: u32) -> (u32, bool) {
-        let (d0, z, _) = self.in_cell(d0, a6 + TASK_Y_LOW);
-        (d0, z)
+        let (d0, place) = self.in_cell(d0, a6 + TASK_Y_LOW);
+        (d0, place.is_eq())
     }
 
     /// The position (fraction at `fraction`, pixels at `pixels`) moved by
@@ -198,17 +201,15 @@ impl Game {
     }
 
     /// `func_001A88`: the task moved by the velocity's x.  Gives back
-    /// d0 and d1, and N (of the new x).
-    pub fn r_001a88(&mut self, d0: u32, d1: u32, a6: u32) -> (u32, u32, bool) {
-        let (d0, d1) = self.move_by(d0, d1, VELOCITY_X, a6 + TASK_X_FRACTION, a6 + TASK_X);
-        (d0, d1, d0 & 0x8000 != 0)
+    /// d0 (the new x in its low word) and d1.
+    pub fn r_001a88(&mut self, d0: u32, d1: u32, a6: u32) -> (u32, u32) {
+        self.move_by(d0, d1, VELOCITY_X, a6 + TASK_X_FRACTION, a6 + TASK_X)
     }
 
     /// `func_001AA2`: the task moved by the velocity's y, as
     /// `func_001A88`.
-    pub fn r_001aa2(&mut self, d0: u32, d1: u32, a6: u32) -> (u32, u32, bool) {
-        let (d0, d1) = self.move_by(d0, d1, VELOCITY_Y, a6 + TASK_Y_FRACTION, a6 + TASK_Y);
-        (d0, d1, d0 & 0x8000 != 0)
+    pub fn r_001aa2(&mut self, d0: u32, d1: u32, a6: u32) -> (u32, u32) {
+        self.move_by(d0, d1, VELOCITY_Y, a6 + TASK_Y_FRACTION, a6 + TASK_Y)
     }
 
     /// The position (fraction at `fraction`, pixels at `pixels`) moved by
@@ -292,24 +293,24 @@ impl Game {
 
     /// The word at `offset` plus the one at `rate`.  Gives back d0 (the
     /// rate in its low word, the offset's new high byte in its low
-    /// byte) and N (of that byte).
-    fn add_rate(&mut self, d0: u32, rate: u32, offset: u32) -> (u32, bool) {
+    /// byte).
+    fn add_rate(&mut self, d0: u32, rate: u32, offset: u32) -> u32 {
         let by = self.read16(rate);
         let sum = self.read16(offset).wrapping_add(by);
         self.write16(offset, sum);
         let high = self.read8(offset);
-        (low_byte(low_word(d0, by), high), high & 0x80 != 0)
+        low_byte(low_word(d0, by), high)
     }
 
     /// `func_001ABC`: the object's `OBJ_OFFSET` plus its `OBJ_RATE`.
-    /// Gives back d0 and N.
-    pub fn r_001abc(&mut self, d0: u32, a4: u32) -> (u32, bool) {
+    /// Gives back d0.
+    pub fn r_001abc(&mut self, d0: u32, a4: u32) -> u32 {
         self.add_rate(d0, a4 + OBJ_RATE, a4 + OBJ_OFFSET)
     }
 
     /// `func_001ACA`: the task's `TASK_OFFSET` plus its `TASK_RATE`.
-    /// Gives back d0 and N.
-    pub fn r_001aca(&mut self, d0: u32, a6: u32) -> (u32, bool) {
+    /// Gives back d0.
+    pub fn r_001aca(&mut self, d0: u32, a6: u32) -> u32 {
         self.add_rate(d0, a6 + TASK_RATE, a6 + TASK_OFFSET)
     }
 
@@ -438,8 +439,16 @@ impl Game {
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
         0x001620 => game.r_001620(regs.d0),
-        0x00182E => (regs.d0, regs.z, regs.c) = game.r_00182e(regs.d0, regs.a4),
-        0x001840 => (regs.d0, regs.z, regs.c) = game.r_001840(regs.d0, regs.a4),
+        0x00182E => {
+            let place;
+            (regs.d0, place) = game.r_00182e(regs.d0, regs.a4);
+            (regs.z, regs.c) = (place.is_eq(), place.is_ge());
+        }
+        0x001840 => {
+            let place;
+            (regs.d0, place) = game.r_001840(regs.d0, regs.a4);
+            (regs.z, regs.c) = (place.is_eq(), place.is_ge());
+        }
         0x001852 => game.r_001852(regs.a4),
         0x001858 => game.r_001858(regs.a4),
         0x00186A => game.r_00186a(regs.a4),
@@ -460,13 +469,21 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x001A4C => regs.d1 = game.r_001a4c(regs.d1, regs.a4),
         0x001A6A => regs.d1 = game.r_001a6a(regs.d1, regs.a4),
         0x001A88 => {
-            (regs.d0, regs.d1, regs.n) = game.r_001a88(regs.d0, regs.d1, regs.a6)
+            (regs.d0, regs.d1) = game.r_001a88(regs.d0, regs.d1, regs.a6);
+            regs.n = (regs.d0 as u16 as i16) < 0;
         }
         0x001AA2 => {
-            (regs.d0, regs.d1, regs.n) = game.r_001aa2(regs.d0, regs.d1, regs.a6)
+            (regs.d0, regs.d1) = game.r_001aa2(regs.d0, regs.d1, regs.a6);
+            regs.n = (regs.d0 as u16 as i16) < 0;
         }
-        0x001ABC => (regs.d0, regs.n) = game.r_001abc(regs.d0, regs.a4),
-        0x001ACA => (regs.d0, regs.n) = game.r_001aca(regs.d0, regs.a6),
+        0x001ABC => {
+            regs.d0 = game.r_001abc(regs.d0, regs.a4);
+            regs.n = (regs.d0 as u8 as i8) < 0;
+        }
+        0x001ACA => {
+            regs.d0 = game.r_001aca(regs.d0, regs.a6);
+            regs.n = (regs.d0 as u8 as i8) < 0;
+        }
         0x001AD8 => game.r_001ad8(regs.a4),
         0x001AF6 => regs.d0 = game.r_001af6(regs.a4),
         0x001B14 => regs.d0 = game.r_001b14(regs.a6),

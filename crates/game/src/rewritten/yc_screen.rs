@@ -244,8 +244,12 @@ impl Game {
         if self.yc_waiting(r) {
             return;
         }
-        (r.d6, r.a6, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, TASKS_PRIORITY, SOUNDS_TASK);
-        (r.d6, r.a6, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, TASKS_PRIORITY, SQUARES_TASK);
+        let made = self.r_0003e8(r.d4, r.d5, r.d6, TASKS_PRIORITY, SOUNDS_TASK);
+        r.c = made.is_err();
+        (r.d6, r.a6) = made.unwrap_or_else(|left| left);
+        let made = self.r_0003e8(r.d4, r.d5, r.d6, TASKS_PRIORITY, SQUARES_TASK);
+        r.c = made.is_err();
+        (r.d6, r.a6) = made.unwrap_or_else(|left| left);
         self.yc_wait(r, WAIT_30, AFTER_TASKS);
     }
 
@@ -389,7 +393,9 @@ impl Game {
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn r_019200(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
         let mut r = regs_of(d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, 0);
-        (r.d6, r.a6, r.c) = self.r_0003e8(d4, d5, d6, EXIT_PRIORITY, EXIT_TASK);
+        let made = self.r_0003e8(d4, d5, d6, EXIT_PRIORITY, EXIT_TASK);
+        r.c = made.is_err();
+        (r.d6, r.a6) = made.unwrap_or_else(|left| left);
         self.yc_yield(&mut r, AFTER_EXIT_TASK);
         all_of(&r)
     }
@@ -470,7 +476,9 @@ impl Game {
         loop {
             self.write8(CELL_X, GRID_FIRST_X);
             loop {
-                (r.d5, r.d6, r.a5, r.a6, r.c) = self.r_001222(r.d4, r.d5, r.d6, r.a5, GRID_DEPTH, GRID_PRIORITY, GRID_TASK);
+                let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, GRID_DEPTH, GRID_PRIORITY, GRID_TASK);
+                r.c = made.is_err();
+                (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
                 self.write8(r.a5 + SPRITE_FRAME, GRID_FRAME);
                 self.write8(r.a5 + SPRITE_FLAGS, GRID_FLAGS);
                 self.write8(r.a5 + SPRITE_X, 0);
@@ -544,7 +552,9 @@ impl Game {
         }
         r.c = self.r_0094b2();
         self.write8(BYTE_ADD7, 0);
-        (r.d6, r.a6, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, EXIT_PRIORITY, EXIT_TASK);
+        let made = self.r_0003e8(r.d4, r.d5, r.d6, EXIT_PRIORITY, EXIT_TASK);
+        r.c = made.is_err();
+        (r.d6, r.a6) = made.unwrap_or_else(|left| left);
         self.yc_yield(r, AFTER_SCREEN);
     }
 

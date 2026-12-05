@@ -110,7 +110,7 @@ impl Game {
     /// back d0, d1, d5, d6, a0 and a5.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn r_016726(&mut self, d1: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32) {
-        let (d6, _, _) = self.r_0003e8(d4, d5, d6, 0x41, ROUTINE_167A2);
+        let (d6, _) = self.r_0003e8(d4, d5, d6, 0x41, ROUTINE_167A2).unwrap_or_else(|left| left);
         self.write8(NEXT_RATE, 0xFF);
         let (mut d0, mut d1, mut d5, mut a5) = (0, d1, d5, a5);
         loop {
@@ -121,7 +121,7 @@ impl Game {
             let next = rate.wrapping_sub(0x10) | 1;
             self.write8(NEXT_RATE, next);
             d0 = low_byte(d0, 0xFE);
-            (d5, a5, _) = self.r_000796(d0, d5, a5);
+            (d5, a5) = self.r_000796(d0).unwrap_or((d5, a5));
             self.write8(RECORDS.wrapping_add(at), d5 as u8);
             (d0, d1) = self.r_001be2(d1);
             self.write8(a5 + SPRITE_Y_LOW, d0 as u8);
@@ -264,8 +264,8 @@ impl Game {
         (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
         let speed = self.read16(r.a6 + TASK_SPEED);
         self.write16(VELOCITY_X, speed);
-        let negative;
-        (r.d0, r.d1, negative) = self.r_001a88(r.d0, r.d1, r.a6);
+        (r.d0, r.d1) = self.r_001a88(r.d0, r.d1, r.a6);
+        let negative = (r.d0 as u16 as i16) < 0;
         if negative {
             self.write16(r.a6 + TASK_X, 0x110);
             if self.read8(STOP) != 0 {
@@ -306,7 +306,7 @@ impl Game {
     /// `SPEED`, its sprite's flags 0.  Gives back d5, d6, a5 and a6.
     #[allow(clippy::too_many_arguments)]
     pub fn r_016ec4(&mut self, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32) {
-        let (d5, d6, a5, a6, _) = self.r_001222(d4, d5, d6, a5, 0xFB, 0x42, ROUTINE_16F2E);
+        let (d5, d6, a5, a6) = self.r_001222(d4, d5, d6, a5, 0xFB, 0x42, ROUTINE_16F2E).unwrap_or_else(|left| left);
         self.r_00152a(a6);
         let speed = self.read16(SPEED);
         self.write16(a6 + TASK_SPEED, speed);
@@ -325,8 +325,8 @@ impl Game {
         (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
         let speed = self.read16(r.a6 + TASK_SPEED);
         self.write16(VELOCITY_X, speed);
-        let negative;
-        (r.d0, r.d1, negative) = self.r_001a88(r.d0, r.d1, r.a6);
+        (r.d0, r.d1) = self.r_001a88(r.d0, r.d1, r.a6);
+        let negative = (r.d0 as u16 as i16) < 0;
         if negative {
             let low = self.read8(r.a6 + TASK_X_LOW);
             r.d0 = low_byte(r.d0, low);
@@ -360,7 +360,7 @@ impl Game {
     #[allow(clippy::too_many_arguments)]
     pub fn r_016f74(&mut self, d0: u32, d1: u32, d4: u32, d5: u32, d6: u32, a5: u32) {
         self.r_016efe(d0, d1);
-        let (_, _, a5, a6, _) = self.r_001222(d4, d5, d6, a5, 0xFD, 0x42, ROUTINE_16FC2);
+        let (_, _, a5, a6) = self.r_001222(d4, d5, d6, a5, 0xFD, 0x42, ROUTINE_16FC2).unwrap_or_else(|left| left);
         self.r_00152a(a6);
         let speed = self.read16(SPEED);
         self.write16(a6 + TASK_SPEED, speed);
@@ -390,9 +390,9 @@ impl Game {
         self.write8(VELOCITY_Y, vy);
         self.write8(VELOCITY_X_LOW, 0);
         self.write8(VELOCITY_Y_LOW, 0);
-        (r.d0, r.d1, _) = self.r_001a88(r.d0, r.d1, r.a6);
-        let negative;
-        (r.d0, r.d1, negative) = self.r_001aa2(r.d0, r.d1, r.a6);
+        (r.d0, r.d1) = self.r_001a88(r.d0, r.d1, r.a6);
+        (r.d0, r.d1) = self.r_001aa2(r.d0, r.d1, r.a6);
+        let negative = (r.d0 as u16 as i16) < 0;
         if !negative && self.read8(r.a6 + TASK_Y) != 0 && self.read8(r.a6 + TASK_Y_LOW) >= 0xF0 {
             r.d6 = self.r_00121a(r.d5, r.d6);
             return;

@@ -170,18 +170,24 @@ impl Game {
         let cell_y = row.wrapping_add(row).wrapping_add(2);
         r.d0 = low_byte(r.d0, cell_y);
         self.write8(CELL_Y, cell_y);
-        (r.d6, r.a6, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, SQUARE_PRIORITY, SQUARE_TASK);
+        let made = self.r_0003e8(r.d4, r.d5, r.d6, SQUARE_PRIORITY, SQUARE_TASK);
+        r.c = made.is_err();
+        (r.d6, r.a6) = made.unwrap_or_else(|left| left);
         // the first sprite's depth: !(y + CELL_TOP) & 0xFE | 2
         let (y, carry) = (self.read8(CELL_Y) << 4).overflowing_add(CELL_TOP);
         r.x = carry;
         r.d0 = low_byte(r.d0, (!y & 0xFE) | 2);
-        (r.d5, r.a5, r.c) = self.r_000796(r.d0, r.d5, r.a5);
+        let made = self.r_000796(r.d0);
+        r.c = made.is_none();
+        (r.d5, r.a5) = made.unwrap_or((r.d5, r.a5));
         self.write8(r.a6 + TASK_SPRITE, r.d5 as u8);
         self.write8(r.a5 + SPRITE_FRAME, FIRST_FRAME);
         self.write8(r.a5 + SPRITE_FLAGS, SPRITE_FLAGS_84);
         self.write16(r.a5 + SPRITE_Y, FIRST_Y);
         r.d0 = low_byte(r.d0, SECOND_DEPTH);
-        (r.d5, r.a5, r.c) = self.r_000796(r.d0, r.d5, r.a5);
+        let made = self.r_000796(r.d0);
+        r.c = made.is_none();
+        (r.d5, r.a5) = made.unwrap_or((r.d5, r.a5));
         self.write8(r.a6 + TASK_SPRITE_2, r.d5 as u8);
         self.write8(r.a5 + SPRITE_FRAME, SECOND_FRAME);
         self.write8(r.a5 + SPRITE_FLAGS, SPRITE_FLAGS_84);

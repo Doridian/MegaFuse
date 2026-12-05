@@ -118,8 +118,8 @@ impl Game {
     /// (C clear).  Gives back whether it stays.
     fn arrive(&mut self, r: &mut Regs, then: fn(&mut Game, &mut Regs)) -> bool {
         (r.d0, r.x, r.c) = self.r_0020b0(r.d0, r.a4, r.x);
-        let n;
-        (r.d0, n) = self.r_001abc(r.d0, r.a4);
+        r.d0 = self.r_001abc(r.d0, r.a4);
+        let n = (r.d0 as u8 as i8) < 0;
         if !n {
             self.write32(r.a4 + OBJ_ROUTINE, STAY);
             r.c = false;

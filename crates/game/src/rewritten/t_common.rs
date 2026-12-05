@@ -144,14 +144,17 @@ impl Game {
     /// `func_001222`: a task running `routine` with a sprite record
     /// (d5, d6, a5, a6 then the sprite's and the task's; C: none).
     pub(super) fn t_make_task(&mut self, r: &mut Regs, depth: u8, priority: u8, routine: u32) {
-        (r.d5, r.d6, r.a5, r.a6, r.c) =
-            self.r_001222(r.d4, r.d5, r.d6, r.a5, depth, priority, routine);
+        let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, depth, priority, routine);
+        r.c = made.is_err();
+        (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
     }
 
     /// `func_0003E8`: a task running `routine`, no sprite (d6, a6 then
     /// its; C: none).
     pub(super) fn t_make_bare_task(&mut self, r: &mut Regs, priority: u8, routine: u32) {
-        (r.d6, r.a6, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, priority, routine);
+        let made = self.r_0003e8(r.d4, r.d5, r.d6, priority, routine);
+        r.c = made.is_err();
+        (r.d6, r.a6) = made.unwrap_or_else(|left| left);
     }
 
     /// `func_00053E`: the running task's routine from now on.
@@ -211,12 +214,12 @@ impl Game {
 
     /// `func_001A88`: the task moved by the velocity's x.
     pub(super) fn t_move_x(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, _) = self.r_001a88(r.d0, r.d1, r.a6);
+        (r.d0, r.d1) = self.r_001a88(r.d0, r.d1, r.a6);
     }
 
     /// `func_001AA2`: the task moved by the velocity's y.
     pub(super) fn t_move_y(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, _) = self.r_001aa2(r.d0, r.d1, r.a6);
+        (r.d0, r.d1) = self.r_001aa2(r.d0, r.d1, r.a6);
     }
 
     /// `func_001B32`: the sprite placed for the object.

@@ -98,7 +98,7 @@ impl Game {
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn r_013508(&mut self, d0: u32, d4: u32, d5: u32, a5: u32) -> (u32, u32, u32, u32, u32, bool, bool) {
         let angle = d0;
-        let (free, _) = self.r_001456(d0);
+        let free = self.r_001456().unwrap_or(d0);
         let (d4, a4) = self.r_001cfa(low_byte(d4, free as u8));
         self.write32(OBJ_INIT_2, ROUTINE_01354C);
         let (_, d5, a5, _) = self.r_0012a0(free, d5, a4, a5);
@@ -233,9 +233,9 @@ impl Game {
         let (mut d1, mut d2, mut d5, mut d6, mut a0, mut a5) = (d1, d2, d5, d6, a0, a5);
         let mut a6;
         loop {
-            let made;
-            (d5, d6, a5, a6, made) = self.r_001222(d4, d5, d6, a5, 0x80, 0x42, ROUTINE_0136F6);
-            if !made {
+            let made = self.r_001222(d4, d5, d6, a5, 0x80, 0x42, ROUTINE_0136F6);
+            (d5, d6, a5, a6) = made.unwrap_or_else(|left| left);
+            if made.is_ok() {
                 let quarter = (self.read8(BURST_ANGLE) >> 5) & 3;
                 d0 = low_word(d0, u16::from(quarter));
                 a0 = BURST_FRAMES;
@@ -249,8 +249,8 @@ impl Game {
                 self.write16(SPEED, 0x300);
                 let angle = self.read8(BURST_ANGLE);
                 (d0, d1, d2, _) = self.r_00410c(low_byte(d0, angle), d1, d2, x);
-                (d0, d1, _) = self.r_001a88(d0, d1, a6);
-                (_, d1, _) = self.r_001aa2(d0, d1, a6);
+                (d0, d1) = self.r_001a88(d0, d1, a6);
+                (_, d1) = self.r_001aa2(d0, d1, a6);
                 let v = self.read8(VELOCITY_X_FRACTION);
                 self.write8(a6 + TASK_VELOCITY_X_FRACTION, v);
                 let v = self.read8(VELOCITY_X);
@@ -296,10 +296,10 @@ impl Game {
         self.write8(VELOCITY_Y_FRACTION, v);
         let v = self.read8(r.a6 + TASK_VELOCITY_Y);
         self.write8(VELOCITY_Y, v);
-        (r.d0, r.d1, _) = self.r_001a88(r.d0, r.d1, r.a6);
+        (r.d0, r.d1) = self.r_001a88(r.d0, r.d1, r.a6);
         let mut off = self.read8(r.a6 + TASK_X_HIGH) != 0;
         if !off {
-            (r.d0, r.d1, _) = self.r_001aa2(r.d0, r.d1, r.a6);
+            (r.d0, r.d1) = self.r_001aa2(r.d0, r.d1, r.a6);
             off = self.read8(r.a6 + TASK_Y_HIGH) != 0;
         }
         if off {

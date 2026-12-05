@@ -126,10 +126,10 @@ impl Game {
     /// The object (an index below `OBJECTS_COUNTED`) in the cell under
     /// the task (`func_0018C4`), if any.
     fn l_under(&mut self, r: &mut Regs) -> bool {
-        let found;
-        (r.d0, r.d1, r.a0, found) = self.r_0018c4(low_byte(r.d0, DOWN), r.d1, r.a0, r.a6);
-        r.c = found;
-        if !found {
+        let object = self.r_0018c4(low_byte(r.d0, DOWN), r.a6);
+        r.d0 = object.unwrap_or_else(|left| left);
+        r.c = object.is_ok();
+        if object.is_err() {
             return false;
         }
         r.c = (r.d0 as u8) < OBJECTS_COUNTED;
@@ -182,7 +182,9 @@ impl Game {
         self.r_00053e(r.d6, ROUTINE_C0D6);
         self.r_00153a(r.a6);
         self.write8(MADE_FRAME, 0xF3);
-        (r.d5, r.d6, r.a5, r.a6, r.c) = self.r_001222(r.d4, r.d5, r.d6, r.a5, MADE_DEPTH, MADE_PRIORITY, ROUTINE_C15A);
+        let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, MADE_DEPTH, MADE_PRIORITY, ROUTINE_C15A);
+        r.c = made.is_err();
+        (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
         (r.d0, r.c) = self.r_00ca06(r.d0, r.a5, r.a6);
         self.write8(r.a6 + TASK_COUNT, 0x48);
         r.c = false;
@@ -220,7 +222,9 @@ impl Game {
             return;
         }
         r.d6 = self.r_00121a(r.d5, r.d6);
-        (r.d6, r.a6, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, B8C0_PRIORITY, ROUTINE_B8C0);
+        let made = self.r_0003e8(r.d4, r.d5, r.d6, B8C0_PRIORITY, ROUTINE_B8C0);
+        r.c = made.is_err();
+        (r.d6, r.a6) = made.unwrap_or_else(|left| left);
         let task = r.a6;
         self.write16(task + NEW_10, 0x2F80);
         self.write16(task + NEW_12, 0x003F);
@@ -259,7 +263,9 @@ impl Game {
         loop {
             r.d0 = low_byte(r.d0, number);
             self.write8(PIECE_NUMBER, number);
-            (r.d5, r.d6, r.a5, r.a6, r.c) = self.r_001222(r.d4, r.d5, r.d6, r.a5, MADE_DEPTH, PIECE_PRIORITY, PIECE);
+            let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, MADE_DEPTH, PIECE_PRIORITY, PIECE);
+            r.c = made.is_err();
+            (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
             if r.c {
                 return;
             }

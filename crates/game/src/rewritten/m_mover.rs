@@ -372,8 +372,8 @@ impl Game {
         (regs.d1, regs.d5, regs.a5) = self.r_00d2de(regs.d0, regs.d1, regs.d5, a6);
         regs.d0 = 0x30;
         self.r_00c742(regs.d0, a6);
-        let up;
-        (regs.d0, up) = self.r_001aca(regs.d0, a6);
+        regs.d0 = self.r_001aca(regs.d0, a6);
+        let up = (regs.d0 as u8 as i8) < 0;
         if !up {
             let direction = self.read8(a6 + TASK_DIRECTION) & 3;
             self.write8(a6 + TASK_DIRECTION, direction);
@@ -406,8 +406,8 @@ impl Game {
         self.write8(VELOCITY_Y, y);
         let d5 = low_byte(d5, self.read8(SLOT_INDEX));
         let a5 = self.read32(SLOT_ADDR);
-        let (d0, d1, _) = self.r_001a88(d0, d1, a6);
-        let (_, d1, _) = self.r_001aa2(d0, d1, a6);
+        let (d0, d1) = self.r_001a88(d0, d1, a6);
+        let (_, d1) = self.r_001aa2(d0, d1, a6);
         (d1, d5, a5)
     }
 
@@ -642,8 +642,9 @@ impl Game {
     /// d0, a0, X and C.
     #[allow(clippy::type_complexity)]
     pub fn r_00d5e0(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a0: u32, a5: u32) -> (u32, u32, bool, bool) {
-        let (_, _, a5, a6, failed) =
-            self.r_001222(d4, d5, d6, a5, MADE_DEPTH, MADE_PRIORITY, MADE_ROUTINE);
+        let made = self.r_001222(d4, d5, d6, a5, MADE_DEPTH, MADE_PRIORITY, MADE_ROUTINE);
+        let failed = made.is_err();
+        let (_, _, a5, a6) = made.unwrap_or_else(|left| left);
         let x = false;
         if failed {
             return (d0, a0, x, true);

@@ -261,9 +261,9 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         r.d0 = RISE_STEP;
-        let n;
         (r.d0, r.x, _) = self.r_004424(r.d0, r.a4);
-        (r.d0, n) = self.r_001abc(r.d0, r.a4);
+        r.d0 = self.r_001abc(r.d0, r.a4);
+        let n = (r.d0 as u8 as i8) < 0;
         if n {
             self.s_place(r);
             return;
@@ -464,22 +464,24 @@ impl Game {
         self.write8(a4 + OBJ_TIMER, PIECE_EVERY);
         self.r_001542(a4);
         'made: {
-            let c;
-            (d5, d6, a5, a6, c) = self.r_001222(d4, d5, d6, a5, STILL_DEPTH, PIECE_PRIORITY, ROUTINE_14622);
+            let made = self.r_001222(d4, d5, d6, a5, STILL_DEPTH, PIECE_PRIORITY, ROUTINE_14622);
+            let c = made.is_err();
+            (d5, d6, a5, a6) = made.unwrap_or_else(|left| left);
             if c {
                 break 'made;
             }
             self.r_00152a(a6);
-            (d0, d1, _) = self.r_001a88(d0, d1, a6);
-            (_, d1, _) = self.r_001aa2(d0, d1, a6);
+            (d0, d1) = self.r_001a88(d0, d1, a6);
+            (_, d1) = self.r_001aa2(d0, d1, a6);
             self.r_00153a(a6);
             self.write8(a5 + SPRITE_FLAGS, PIECE_FLAGS);
             let v = self.read8(BYTE_A61C);
             self.write8(a6 + TASK_OFFSET, v);
             d0 = self.r_001b94(a5, a6);
             self.write32(a6 + TASK_OFFSET, STILL_ANIM);
-            let c;
-            (d5, d6, a5, a6, c) = self.r_001222(d4, d5, d6, a5, FALL_DEPTH, PIECE_PRIORITY, ROUTINE_14638);
+            let made = self.r_001222(d4, d5, d6, a5, FALL_DEPTH, PIECE_PRIORITY, ROUTINE_14638);
+            let c = made.is_err();
+            (d5, d6, a5, a6) = made.unwrap_or_else(|left| left);
             if c {
                 break 'made;
             }
@@ -545,13 +547,13 @@ impl Game {
         self.write16(VELOCITY_X, fall_x);
         r.d5 = low_byte(r.d5, self.read8(SLOT_INDEX));
         r.a5 = self.read32(SLOT_ADDR);
-        (r.d0, r.d1, _) = self.r_001a88(r.d0, r.d1, r.a6);
+        (r.d0, r.d1) = self.r_001a88(r.d0, r.d1, r.a6);
         self.write16(VELOCITY_Y, FALL_VELOCITY_Y);
-        (r.d0, r.d1, _) = self.r_001aa2(r.d0, r.d1, r.a6);
+        (r.d0, r.d1) = self.r_001aa2(r.d0, r.d1, r.a6);
         r.d0 = low_byte(r.d0, GRAVITY as u8);
         self.r_00c742(r.d0, r.a6);
-        let n;
-        (r.d0, n) = self.r_001aca(r.d0, r.a6);
+        r.d0 = self.r_001aca(r.d0, r.a6);
+        let n = (r.d0 as u8 as i8) < 0;
         if !n {
             self.write16(r.a6 + TASK_RATE, BOUNCE_RATE);
             self.write8(r.a6 + TASK_OFFSET, 0);
@@ -588,7 +590,9 @@ impl Game {
     /// sprite) for `SHAKE_FRAMES` frames, if one could be had; the
     /// running object put back.  Gives back d4, d6, a4, a6 and X.
     pub fn r_0146ce(&mut self, d4: u32, d5: u32, d6: u32) -> (u32, u32, u32, u32, bool) {
-        let (d6, a6, c) = self.r_0003e8(d4, d5, d6, SHAKE_PRIORITY, ROUTINE_146F2);
+        let made = self.r_0003e8(d4, d5, d6, SHAKE_PRIORITY, ROUTINE_146F2);
+        let c = made.is_err();
+        let (d6, a6) = made.unwrap_or_else(|left| left);
         let x = false;
         if !c {
             self.write8(a6 + TASK_COUNT, SHAKE_FRAMES);
@@ -635,10 +639,10 @@ impl Game {
     pub fn r_01472a(&mut self, d0: u32, d1: u32, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, bool) {
         self.write16(VELOCITY_Y, UP_VELOCITY);
         self.r_001542(a4);
-        let (d5, d6, a5, a6, _) = self.r_001222(d4, d5, d6, a5, UP_DEPTH, UP_PRIORITY, ROUTINE_14782);
+        let (d5, d6, a5, a6) = self.r_001222(d4, d5, d6, a5, UP_DEPTH, UP_PRIORITY, ROUTINE_14782).unwrap_or_else(|left| left);
         self.r_00152a(a6);
-        let (d0, d1, _) = self.r_001a88(d0, d1, a6);
-        let (_, d1, _) = self.r_001aa2(d0, d1, a6);
+        let (d0, d1) = self.r_001a88(d0, d1, a6);
+        let (_, d1) = self.r_001aa2(d0, d1, a6);
         self.write8(a5 + SPRITE_FLAGS, UP_FLAGS);
         self.write8(a5 + SPRITE_FRAME, UP_FRAME);
         self.write8(a6 + TASK_OFFSET, UP_OFFSET);
@@ -661,8 +665,8 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         r.d0 = self.r_001b14(r.a6);
-        let n;
-        (r.d0, n) = self.r_001aca(r.d0, r.a6);
+        r.d0 = self.r_001aca(r.d0, r.a6);
+        let n = (r.d0 as u8 as i8) < 0;
         if n {
             self.s_place_task(r);
             return;

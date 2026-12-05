@@ -194,13 +194,16 @@ impl Game {
 
     /// `func_001222`: a task running `routine` with a sprite record.
     fn z_sprite_task(&mut self, r: &mut Regs, depth: u8, priority: u8, routine: u32) {
-        (r.d5, r.d6, r.a5, r.a6, r.c) =
-            self.r_001222(r.d4, r.d5, r.d6, r.a5, depth, priority, routine);
+        let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, depth, priority, routine);
+        r.c = made.is_err();
+        (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
     }
 
     /// `func_0003E8`: a task running `routine`.
     fn z_task(&mut self, r: &mut Regs, priority: u8, routine: u32) {
-        (r.d6, r.a6, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, priority, routine);
+        let made = self.r_0003e8(r.d4, r.d5, r.d6, priority, routine);
+        r.c = made.is_err();
+        (r.d6, r.a6) = made.unwrap_or_else(|left| left);
     }
 
     /// The new sprite-task placed (`func_01B684`) at `x`, `y`, with
@@ -776,7 +779,7 @@ impl Game {
     /// `BYTE_AEC9` 0x31.  Gives back d6, a6 (the task's), X and C
     /// (clear).
     pub fn r_01b6b6(&mut self, d4: u32, d5: u32, d6: u32) -> (u32, u32, bool, bool) {
-        let (d6, a6, _) = self.r_0003e8(d4, d5, d6, 0x32, R_01B404);
+        let (d6, a6) = self.r_0003e8(d4, d5, d6, 0x32, R_01B404).unwrap_or_else(|left| left);
         let x = false;
         self.write8(BYTE_AECA, 2);
         self.write8(BYTE_AEC9, 0x31);

@@ -157,7 +157,9 @@ impl Game {
         let y = self.read16(POSITION_Y);
         self.write16(POSITION_Y, y.wrapping_add(0x18));
         self.write8(NEW_FRAME, THREE_FRAME);
-        (r.d5, r.d6, r.a5, r.a6, r.c) = self.r_001222(r.d4, r.d5, r.d6, r.a5, 0x10, 0x42, THREE);
+        let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, 0x10, 0x42, THREE);
+        r.c = made.is_err();
+        (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
         (r.d0, r.c) = self.r_00ca06(r.d0, r.a5, r.a6);
         self.write8(r.a6 + TASK_OFFSET, 0);
         let y = self.read16(POSITION_Y);
@@ -165,7 +167,9 @@ impl Game {
         r.x = y < 0x18;
         for (field, frame) in [(TASK_18, THREE_FRAME_2), (TASK_19, THREE_FRAME_3)] {
             r.d0 = low_byte(r.d0, 0x80);
-            (r.d5, r.a5, r.c) = self.r_000796(r.d0, r.d5, r.a5);
+            let made = self.r_000796(r.d0);
+            r.c = made.is_none();
+            (r.d5, r.a5) = made.unwrap_or((r.d5, r.a5));
             self.write8(r.a6 + field, r.d5 as u8);
             r.d0 = low_byte(r.d0, frame);
             self.r_00e21c(r.d0, r.a5);
@@ -229,8 +233,8 @@ impl Game {
         let r = &mut *regs;
         r.d0 = 0x30;
         self.r_00c742(r.d0, r.a6);
-        let up;
-        (r.d0, up) = self.r_001aca(r.d0, r.a6);
+        r.d0 = self.r_001aca(r.d0, r.a6);
+        let up = (r.d0 as u8 as i8) < 0;
         if !up {
             self.write16(r.a6 + TASK_OFFSET, 0);
             self.r_00053e(r.d6, THREE);
@@ -317,7 +321,9 @@ impl Game {
     pub fn r_00e228(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         self.write8(NEW_FRAME, FLASHER_FRAME);
-        (r.d5, r.d6, r.a5, r.a6, r.c) = self.r_001222(r.d4, r.d5, r.d6, r.a5, 0x80, 0x42, FLASHER);
+        let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, 0x80, 0x42, FLASHER);
+        r.c = made.is_err();
+        (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
         (r.d0, r.c) = self.r_00ca06(r.d0, r.a5, r.a6);
         self.r_00187c(r.a6);
         let low = self.read8(r.a6 + TASK_Y_LOW);
@@ -325,7 +331,9 @@ impl Game {
         self.write8(r.a6 + TASK_18, 0);
         let first = r.d6;
         self.write8(NEW_FRAME, WAITER_FRAME);
-        (r.d5, r.d6, r.a5, r.a6, r.c) = self.r_001222(r.d4, r.d5, r.d6, r.a5, 0x80, 0x43, WAITER);
+        let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, 0x80, 0x43, WAITER);
+        r.c = made.is_err();
+        (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
         (r.d0, r.c) = self.r_00ca06(r.d0, r.a5, r.a6);
         self.r_00187c(r.a6);
         self.write8(r.a6 + TASK_17, 0);
@@ -484,7 +492,7 @@ impl Game {
             r.d0 = (r.d0 & 0xFFFF_0000) | u32::from(rate);
             self.write16(r.a6 + TASK_RATE, rate);
             self.write16(VELOCITY_Y, rate);
-            (r.d0, r.d1, _) = self.r_001aa2(r.d0, r.d1, r.a6);
+            (r.d0, r.d1) = self.r_001aa2(r.d0, r.d1, r.a6);
             r.d0 = self.r_001b7e(r.a5, r.a6);
             return;
         }
@@ -499,7 +507,9 @@ impl Game {
         r.d0 = self.r_001b5c(d0, r.a5);
         self.r_00053e(r.d6, STOPPING);
         self.write8(NEW_FRAME, 0);
-        (r.d5, r.d6, r.a5, r.a6, r.c) = self.r_001222(r.d4, r.d5, r.d6, r.a5, 0xFE, 0xC3, LEFT_BEHIND);
+        let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, 0xFE, 0xC3, LEFT_BEHIND);
+        r.c = made.is_err();
+        (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
         (r.d0, r.c) = self.r_00ca06(r.d0, r.a5, r.a6);
         r.d0 = self.r_001550(r.d0, r.a6);
         self.write8(r.a6 + TASK_COUNT, 0x40);
@@ -519,7 +529,7 @@ impl Game {
         if count != 0 {
             (r.d0, r.d5, r.d6, r.a5, r.a6) = self.r_00e4ca(r.d0, r.d1, r.d4, r.d5, r.d6, r.a5, r.a6);
             self.write16(VELOCITY_Y, 0x400);
-            (r.d0, r.d1, _) = self.r_001aa2(r.d0, r.d1, r.a6);
+            (r.d0, r.d1) = self.r_001aa2(r.d0, r.d1, r.a6);
             r.d0 = self.r_001b7e(r.a5, r.a6);
             return;
         }
@@ -605,7 +615,9 @@ impl Game {
             self.r_00153a(a6);
             self.write8(NEW_FRAME, 0);
             let (sprite, task, failed);
-            (d5, d6, sprite, task, failed) = self.r_001222(d4, d5, d6, a5, 0x80, 0xC3, PUFF);
+            let made = self.r_001222(d4, d5, d6, a5, 0x80, 0xC3, PUFF);
+            failed = made.is_err();
+            (d5, d6, sprite, task) = made.unwrap_or_else(|left| left);
             if !failed {
                 self.r_00ca06(d0, sprite, task);
                 self.write8(sprite + SPRITE_FLAGS, 0x44);

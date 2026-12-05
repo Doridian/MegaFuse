@@ -179,12 +179,13 @@ impl Game {
     }
 
     /// `func_000796`: a new record at depth `depth` (d0's low byte), the
-    /// first free one from 2; C set (and nothing done) when `LIMIT` is
-    /// 0x44.  Gives back d5 (its index), a5 (its address) and C.
-    pub fn r_000796(&mut self, depth: u32, d5: u32, a5: u32) -> (u32, u32, bool) {
+    /// first free one from 2: its index and address (the original's d5
+    /// and a5), or None (C set, d5 and a5 kept, nothing else done) when
+    /// `LIMIT` is 0x44.
+    pub fn r_000796(&mut self, depth: u32) -> Option<(u32, u32)> {
         self.write8(DEPTH, depth as u8);
         if self.read8(LIMIT) == 0x44 {
-            return (d5, a5, true);
+            return None;
         }
         let mut index = 2u32;
         let mut record = self.sprite(index);
@@ -193,7 +194,7 @@ impl Game {
             record += 0x20;
         }
         let index = self.link_sprite(index, record);
-        (index, record, false)
+        Some((index, record))
     }
 
     /// `func_0007D2`: the task's record at depth `depth` (d0's low
@@ -567,7 +568,9 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x000752 => game.r_000752(regs.d0, regs.d1, regs.d2),
         0x000776 => regs.d0 = game.r_000776(regs.d0, regs.a0, regs.a1),
         0x000796 => {
-            (regs.d5, regs.a5, regs.c) = game.r_000796(regs.d0, regs.d5, regs.a5)
+            let made = game.r_000796(regs.d0);
+            regs.c = made.is_none();
+            (regs.d5, regs.a5) = made.unwrap_or((regs.d5, regs.a5));
         }
         0x0007D2 => game.r_0007d2(regs.d0),
         0x0007F4 => regs.d5 = game.r_0007f4(regs.d5, regs.a5),

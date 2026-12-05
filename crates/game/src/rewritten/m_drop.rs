@@ -106,8 +106,7 @@ impl Game {
     fn m_make_dropper(&mut self, regs: &mut Regs, kind: u8, routine: u32) {
         self.write8(SPRITE_KIND, kind);
         let r = &mut *regs;
-        (r.d5, r.d6, r.a5, r.a6, _) =
-            self.r_001222(r.d4, r.d5, r.d6, r.a5, DEPTH, PRIORITY, routine);
+        (r.d5, r.d6, r.a5, r.a6) = self.r_001222(r.d4, r.d5, r.d6, r.a5, DEPTH, PRIORITY, routine).unwrap_or_else(|left| left);
         (r.d0, _) = self.r_00ca06(r.d0, r.a5, r.a6);
         self.r_00187c(r.a6);
         r.unwound = false;
@@ -251,8 +250,8 @@ impl Game {
         self.write8(regs.a5 + SPRITE_FRAME, frame);
         regs.d0 = 0x20;
         self.r_00c742(regs.d0, a6);
-        let up;
-        (regs.d0, up) = self.r_001aca(regs.d0, a6);
+        regs.d0 = self.r_001aca(regs.d0, a6);
+        let up = (regs.d0 as u8 as i8) < 0;
         if !up {
             self.write16(a6 + TASK_RATE, 0xFE00);
             self.write8(a6 + TASK_20, 0);
@@ -261,7 +260,7 @@ impl Game {
         }
         self.write16(VELOCITY_Y, 0x200);
         let r = &mut *regs;
-        (r.d0, r.d1, _) = self.r_001aa2(r.d0, r.d1, a6);
+        (r.d0, r.d1) = self.r_001aa2(r.d0, r.d1, a6);
         (r.d2, r.d4, r.a4) = self.r_00df26(r.d0, r.d2, r.d4, r.d5, a6);
         r.d6 = low_byte(r.d6, self.read8(CURRENT_TASK));
         (r.d6, r.a6) = self.r_0005f8(r.d6);

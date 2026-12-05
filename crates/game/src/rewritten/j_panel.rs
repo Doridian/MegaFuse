@@ -465,10 +465,10 @@ impl Game {
         }
         let made = self.read8(LARGE_CLOCK_MADE);
         self.write8(LARGE_CLOCK_MADE, made.wrapping_add(1));
-        let (mut d5, d6, mut a5, task, _) = self.r_001222(d4, d5, d6, a5, LARGE_CLOCK_DEPTH, LARGE_CLOCK_PRIORITY, LARGE_CLOCK);
+        let (mut d5, d6, mut a5, task) = self.r_001222(d4, d5, d6, a5, LARGE_CLOCK_DEPTH, LARGE_CLOCK_PRIORITY, LARGE_CLOCK).unwrap_or_else(|left| left);
         let depth = u32::from(LARGE_CLOCK_DEPTH);
         for field in [LARGE_ONES, LARGE_MARK, LARGE_TENTHS] {
-            (d5, a5, _) = self.r_000796(depth, d5, a5);
+            (d5, a5) = self.r_000796(depth).unwrap_or((d5, a5));
             self.write8(task + field, d5 as u8);
             self.write8(a5 + SPRITE_FRAME, 0);
         }
@@ -611,7 +611,7 @@ impl Game {
             self.write8(MARKS_OTHER, 0xFF);
             x = true;
             if self.read8(MODE) & MODE_7 == 0 {
-                let (index, task, _) = self.r_0003e8(d4, d5, d6, AF26_TASK_PRIORITY, AF26_TASK);
+                let (index, task) = self.r_0003e8(d4, d5, d6, AF26_TASK_PRIORITY, AF26_TASK).unwrap_or_else(|left| left);
                 let task_x = false;
                 (d6, a6, x) = (index, task, task_x);
                 self.write8(a6 + AF26_TASK_FIELD, AF26_TASK_VALUE);

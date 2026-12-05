@@ -72,7 +72,9 @@ impl Game {
     /// `d0` frames (its low byte), and the sound `SOUND`, unless no task
     /// could be had.  Gives back d0 (its low byte `SOUND` then) and X.
     pub fn r_0043a8(&mut self, d0: u32, d4: u32, d5: u32, d6: u32) -> (u32, bool) {
-        let (_, task, failed) = self.r_0003e8(d4, d5, d6, TASK_PRIORITY, TASK_ROUTINE);
+        let made = self.r_0003e8(d4, d5, d6, TASK_PRIORITY, TASK_ROUTINE);
+        let failed = made.is_err();
+        let (_, task) = made.unwrap_or_else(|left| left);
         let x = false;
         if failed {
             return (d0, x);

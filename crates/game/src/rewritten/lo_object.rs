@@ -171,7 +171,7 @@ impl Game {
         let byte = self.read8(START_11);
         self.write8(a4 + OBJ_11, byte);
         let d0 = low_byte(d0, 0x80);
-        let (d5, a5, _) = self.r_000796(d0, d5, a5);
+        let (d5, a5) = self.r_000796(d0).unwrap_or((d5, a5));
         self.write8(a4 + COMPANION + OBJ_SPRITE, d5 as u8);
         self.write32(a4 + COMPANION + OBJ_SPRITE_ADDR, a5);
         self.write8(a5 + SPR_FRAME, 0x22);

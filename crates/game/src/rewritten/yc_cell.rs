@@ -71,8 +71,8 @@ impl Game {
         self.write16(A_Y, to_y);
         self.write16(SPEED, SPEED_1);
         self.r_00112c();
-        (r.d0, r.d1, _) = self.r_001a88(r.d0, r.d1, r.a6);
-        (r.d0, r.d1, _) = self.r_001aa2(r.d0, r.d1, r.a6);
+        (r.d0, r.d1) = self.r_001a88(r.d0, r.d1, r.a6);
+        (r.d0, r.d1) = self.r_001aa2(r.d0, r.d1, r.a6);
         (r.d0, r.x) = self.r_019fb6(r.d0, r.d5, r.a6);
         if self.read8(OBJECT_6_STATE) == GONE {
             self.yc_end(r);

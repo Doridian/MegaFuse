@@ -8,6 +8,8 @@
 //! along x (`VELOCITY_X`, by `SPEED_X`); each sets the object's
 //! `OBJ_FACING` to 0, 2, 1 and 3.
 
+use std::cmp::Ordering;
+
 use crate::{Game, Regs};
 
 /// The request (a byte): bits 0-3 the ways asked for, the high nibble
@@ -102,8 +104,8 @@ fn low_word(reg: u32, w: u16) -> u32 {
 type ObjFn = fn(&mut Game, u32);
 /// `func_001A4C`, `func_001A6A`: (d1, a4) -> d1.
 type CenterFn = fn(&mut Game, u32, u32) -> u32;
-/// `func_00182E`, `func_001840`: (d0, a4) -> (d0, Z, C).
-type TestFn = fn(&mut Game, u32, u32) -> (u32, bool, bool);
+/// `func_00182E`, `func_001840`: (d0, a4) -> (d0, against the middle).
+type TestFn = fn(&mut Game, u32, u32) -> (u32, Ordering);
 /// `func_0019C0`, `func_0019DA`: (d0, d1, a4) -> (d0, d1).
 type MoveFn = fn(&mut Game, u32, u32, u32) -> (u32, u32);
 /// The ways' tries and `func_002B84`'s kind: the registers they pass on.
@@ -228,13 +230,14 @@ impl Game {
     /// leaves them.
     pub fn r_0020b0(&mut self, d0: u32, obj: u32, x: bool) -> (u32, bool, bool) {
         let mut x = x;
-        let (d0, z, c) = self.r_00182e(d0, obj);
-        if !z {
-            x = self.step_byte(obj + OBJ_X_LOW, c);
+        let (d0, place) = self.r_00182e(d0, obj);
+        if place.is_ne() {
+            x = self.step_byte(obj + OBJ_X_LOW, place.is_gt());
         }
-        let (d0, z, mut c) = self.r_001840(d0, obj);
-        if !z {
-            x = self.step_byte(obj + OBJ_Y_LOW, c);
+        let (d0, place) = self.r_001840(d0, obj);
+        let mut c = place.is_ge();
+        if place.is_ne() {
+            x = self.step_byte(obj + OBJ_Y_LOW, place.is_gt());
             c = x;
         }
         (d0, x, c)
@@ -462,15 +465,16 @@ impl Game {
     }
 
     /// A slide's way in (`func_002602`, ...): d4 and a4 `CURRENT`'s;
-    /// not when `test` says the object is on its cell (Z) or gives 7;
+    /// not when `test` says the object is in the middle of its cell or
+    /// gives 7;
     /// else `velocity` from `speed` and the slide.
     fn slide_in(&mut self, regs: &mut Regs, test: TestFn, velocity: u32, speed: u32, slide: &Slide) {
         let (d4, a4) = self.current(regs.d4);
         regs.d4 = d4;
         regs.a4 = a4;
-        let (d0, z, _) = test(self, regs.d0, a4);
+        let (d0, place) = test(self, regs.d0, a4);
         regs.d0 = d0;
-        if z || d0 as u8 == 7 {
+        if place.is_eq() || d0 as u8 == 7 {
             regs.c = true;
             return;
         }
@@ -612,17 +616,17 @@ impl Game {
         let passed = self.read8(PASSED);
         self.write8(PASSED, passed.wrapping_add(1));
         let x = passed == 0xFF;
-        let (d0, _, c) = (s.side_test)(self, d0, a4);
-        if c == first {
+        let (d0, place) = (s.side_test)(self, d0, a4);
+        if place.is_ge() == first {
             (s.side_push)(self, a4);
         }
         (d0, d1, d4, a4, x, false)
     }
 
     /// `func_002B1A`: probe `d0` (its low byte): the cell at the
-    /// offsets `PROBE_X`, `PROBE_Y` from the object (`func_0017B8`,
-    /// C set: blocked); a kind 1 lets `WALKER` through if its
-    /// `OBJ_PASS` has bit 5, kinds 0, 2 and 3 if it has bit 6, others
+    /// offsets `PROBE_X`, `PROBE_Y` from the object (`func_0017B8`; a
+    /// cell 0 is blocked); a kind 1 lets `WALKER` through if its
+    /// `OBJ_PASS` has bit 5, kinds 2 and 3 if it has bit 6, others
     /// always.  d4 and a4 are `CURRENT`'s after.  Gives back d0, d1,
     /// d4, a4, X and C (set: blocked).
     pub fn r_002b1a(&mut self, d0: u32, d1: u32, d4: u32) -> (u32, u32, u32, u32, bool, bool) {
@@ -633,11 +637,11 @@ impl Game {
         let dx = self.read8(PROBE_X.wrapping_add(index as u32));
         let d0 = low_byte(d0, dx);
         let (d4, _) = self.current(d4);
-        let (mut d0, c) = self.r_0017b8(d0, d1);
+        let mut d0 = self.r_0017b8(d0, d1);
         let x = false;
-        let mut blocked = c;
+        let mut blocked = d0 as u8 == 0;
         let mut d4 = d4;
-        if !c {
+        if !blocked {
             let walker;
             let index = self.read8(WALKER);
             (d4, walker) = self.r_001cfa(low_byte(d4, index));
@@ -739,7 +743,7 @@ impl Game {
     /// `func_002C54`: `CELL_Y` a row up, unless `func_001840` gives 9
     /// or more or the row goes below 0 (C set).  Gives back d0, X, C.
     pub fn r_002c54(&mut self, regs: &mut Regs) {
-        let (d0, _, _) = self.r_001840(regs.d0, regs.a4);
+        let (d0, _) = self.r_001840(regs.d0, regs.a4);
         regs.d0 = d0;
         if (d0 as u8) < 9 {
             let row = self.read8(CELL_Y);
@@ -754,29 +758,29 @@ impl Game {
     /// `func_002C74`: `CELL_X` a column on if `func_00182E` sets C
     /// (else C set).  Gives back d0, X, C.
     pub fn r_002c74(&mut self, regs: &mut Regs) {
-        let (d0, _, c) = self.r_00182e(regs.d0, regs.a4);
+        let (d0, place) = self.r_00182e(regs.d0, regs.a4);
         regs.d0 = d0;
-        if c {
+        if place.is_ge() {
             regs.x = self.step_byte(CELL_X, false);
         }
-        regs.c = !c;
+        regs.c = place.is_lt();
     }
 
     /// `func_002C8C`: `CELL_Y` a row down if `func_001840` sets C
     /// (else C set).  Gives back d0, X, C.
     pub fn r_002c8c(&mut self, regs: &mut Regs) {
-        let (d0, _, c) = self.r_001840(regs.d0, regs.a4);
+        let (d0, place) = self.r_001840(regs.d0, regs.a4);
         regs.d0 = d0;
-        if c {
+        if place.is_ge() {
             regs.x = self.step_byte(CELL_Y, false);
         }
-        regs.c = !c;
+        regs.c = place.is_lt();
     }
 
     /// `func_002CA4`: `CELL_X` a column back, unless `func_00182E`
     /// gives 9 or more (C set).  Gives back d0, X, C.
     pub fn r_002ca4(&mut self, regs: &mut Regs) {
-        let (d0, _, _) = self.r_00182e(regs.d0, regs.a4);
+        let (d0, _) = self.r_00182e(regs.d0, regs.a4);
         regs.d0 = d0;
         if (d0 as u8) < 9 {
             regs.x = self.step_byte(CELL_X, true);

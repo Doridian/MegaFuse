@@ -116,7 +116,7 @@ impl Game {
             return (d5, d6, a5, a6, x);
         }
         self.write8(CALLS, 0);
-        let (d5, d6, sprite, task, _) = self.r_001222(d4, d5, d6, a5, MADE_DEPTH, MADE_PRIORITY, MADE_ROUTINE);
+        let (d5, d6, sprite, task) = self.r_001222(d4, d5, d6, a5, MADE_DEPTH, MADE_PRIORITY, MADE_ROUTINE).unwrap_or_else(|left| left);
         self.write32(task + TASK_ANIM, MADE_ANIM);
         self.write8(sprite + SPRITE_FLAGS, MADE_FLAGS);
         let d6 = low_byte(d6, self.read8(CURRENT_TASK));

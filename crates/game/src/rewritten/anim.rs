@@ -83,7 +83,7 @@ impl Game {
     /// sprite record's index and address) and X.
     pub fn r_0012a0(&mut self, d0: u32, d5: u32, obj: u32, a5: u32) -> (u32, u32, u32, bool) {
         let d0 = low_byte(d0, 0x80);
-        let (d5, sprite, _) = self.r_000796(d0, d5, a5);
+        let (d5, sprite) = self.r_000796(d0).unwrap_or((d5, a5));
         self.write8(obj + OBJ_SPRITE, d5 as u8);
         self.write32(obj + OBJ_SPRITE_ADDR, sprite);
         self.write8(sprite + SPRITE_FRAME, 0);
@@ -144,10 +144,11 @@ impl Game {
 
     /// `func_001336`: the object's animation, a frame on: while a
     /// pair's frames last its sprite frame is shown again; then the next
-    /// pair's, its sprite record `BUDGETED`.  C set when the animation
-    /// ended (its position back to the start).  Gives back d0, d1, d2,
-    /// d5 (the sprite record's index), a0 (the animation), a5 (the
-    /// sprite record), Z and C as the original leaves them.
+    /// pair's, its sprite record `BUDGETED`.  Gives back d0, d1, d2, d5
+    /// (the sprite record's index), a0 (the animation), a5 (the sprite
+    /// record), Z as the original leaves it (set when the frame shown
+    /// again, or at the end the sprite's index, is 0) and whether the
+    /// animation ended (C; its position back to the start).
     pub fn r_001336(&mut self, d0: u32, d1: u32, d2: u32, d5: u32, obj: u32) -> (u32, u32, u32, u32, u32, u32, bool, bool) {
         let anim = self.read32(obj + OBJ_ANIM);
         let timer = self.read8(obj + OBJ_TIMER);
@@ -206,7 +207,7 @@ impl Game {
     /// `func_0013D6`: the task's animation a frame on, as `func_001336`
     /// (the sprite record not made `BUDGETED`).  Gives back d0, d1, d2,
     /// d5 (the sprite record's index), a0 (the animation), a5 (the
-    /// sprite record) and C.
+    /// sprite record) and whether the animation ended (C).
     pub fn r_0013d6(&mut self, d0: u32, d1: u32, d2: u32, d5: u32, task: u32) -> (u32, u32, u32, u32, u32, u32, bool) {
         let anim = self.read32(task + TASK_ANIM);
         let timer = self.read8(task + TASK_TIMER);
@@ -256,23 +257,23 @@ impl Game {
     }
 
     /// `func_001456`: the first free entry of `func_001CFA`'s table from
-    /// 6 to 0x13 (its record's first byte 0), its index to d0; C set if
-    /// none is free.  Gives back d0 and C.
-    pub fn r_001456(&mut self, d0: u32) -> (u32, bool) {
+    /// 6 to 0x13 (its record's first byte 0): its index (the
+    /// original's d0), or None (C set, d0 kept) if none is free.
+    pub fn r_001456(&mut self) -> Option<u32> {
         for index in 6..0x14 {
             let (_, record) = self.r_001cfa(index);
             if self.read8(record) == 0 {
-                return (index, false);
+                return Some(index);
             }
         }
-        (d0, true)
+        None
     }
 
-    /// `func_001486`: C set if the map's cell above `CELL_X`, `CELL_Y`
+    /// `func_001486`: whether the map's cell above `CELL_X`, `CELL_Y`
     /// (`func_0016AC`) has a cell of kind 5 or 6 to its left or right
     /// or of kind 4 or 6 above or below it (bit 7 aside; the right one
     /// compared as a word, d1's bits 8-15 in it).  Nothing while
-    /// `STOPPED`.  Gives back C.
+    /// `STOPPED`.  The original gives it back in C.
     pub fn r_001486(&mut self, _d0: u32, d1: u32, _a0: u32) -> bool {
         if self.read8(STOPPED) != 0 {
             return false;
@@ -365,7 +366,11 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x0013D6 => {
             (regs.d0, regs.d1, regs.d2, regs.d5, regs.a0, regs.a5, regs.c) = game.r_0013d6(regs.d0, regs.d1, regs.d2, regs.d5, regs.a6)
         }
-        0x001456 => (regs.d0, regs.c) = game.r_001456(regs.d0),
+        0x001456 => {
+            let free = game.r_001456();
+            regs.c = free.is_none();
+            regs.d0 = free.unwrap_or(regs.d0);
+        }
         0x001486 => regs.c = game.r_001486(regs.d0, regs.d1, regs.a0),
         0x00152A => game.r_00152a(regs.a6),
         0x00153A => game.r_00153a(regs.a6),

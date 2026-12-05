@@ -525,7 +525,7 @@ impl Game {
         }
         self.write8(a5 + SPRITE_FRAME, 0x15);
         self.write8(COUNT_AD57, 0);
-        let (d6, a6, _) = self.r_0003e8(d4, d5, d6, 0x10, TASK_13750);
+        let (d6, a6) = self.r_0003e8(d4, d5, d6, 0x10, TASK_13750).unwrap_or_else(|left| left);
         let x = false;
         let d4 = low_byte(d4, self.read8(RUNNING));
         let a4 = self.read32(RUNNING_ADDR);
@@ -614,8 +614,9 @@ impl Game {
             if step == 0x0A {
                 (r.d6, r.a4) = self.r_0137d6(r.d4, r.d5, r.d6);
                 self.r_001542(r.a4);
-                (r.d5, r.d6, r.a5, r.a6, r.c) =
-                    self.r_001222(r.d4, r.d5, r.d6, r.a5, 1, 0x42, LATER_TASK);
+                let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, 1, 0x42, LATER_TASK);
+                r.c = made.is_err();
+                (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
                 let x_low = self.read8(POSITION_X_LOW);
                 self.write8(POSITION_X_LOW, x_low.wrapping_sub(0x10));
                 r.x = x_low < 0x10;
@@ -664,11 +665,11 @@ impl Game {
             r.d6 = self.r_00121a(r.d5, r.d6);
         } else {
             self.write16(VELOCITY_X, 0xFF00);
-            (r.d0, r.d1, _) = self.r_001a88(r.d0, r.d1, r.a6);
+            (r.d0, r.d1) = self.r_001a88(r.d0, r.d1, r.a6);
             r.d0 = 0x10;
             r.c = false;
             self.r_00c742(r.d0, r.a6);
-            (r.d0, _) = self.r_001aca(r.d0, r.a6);
+            r.d0 = self.r_001aca(r.d0, r.a6);
             r.d0 = self.r_001b94(r.a5, r.a6);
         }
         r.unwound = false;

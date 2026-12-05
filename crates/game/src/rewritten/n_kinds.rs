@@ -550,7 +550,9 @@ impl Game {
             return (d5, d6, a5, a6, x, c);
         }
         self.r_001542(a4);
-        let (d5, d6, a5, a6, failed) = self.r_001222(d4, d5, d6, a5, 2, 0xC2, LEFT_TASK);
+        let made = self.r_001222(d4, d5, d6, a5, 2, 0xC2, LEFT_TASK);
+        let failed = made.is_err();
+        let (d5, d6, a5, a6) = made.unwrap_or_else(|left| left);
         let x = false;
         if failed {
             return (d5, d6, a5, a6, x, true);
@@ -575,7 +577,9 @@ impl Game {
         if !r.c {
             return;
         }
-        (r.d6, r.a6, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, 0x42, MAKER);
+        let made = self.r_0003e8(r.d4, r.d5, r.d6, 0x42, MAKER);
+        r.c = made.is_err();
+        (r.d6, r.a6) = made.unwrap_or_else(|left| left);
         if !r.c {
             self.write8(r.a6 + TASK_COUNT, MAKER_COUNT);
             let index = self.read8(CURRENT);
@@ -606,12 +610,12 @@ impl Game {
         (r.d4, r.a4) = self.r_001cfa(low_byte(r.d4, index));
         self.r_001542(r.a4);
         loop {
-            let full;
-            (r.d0, full) = self.r_001456(r.d0);
-            r.c = full;
-            if full {
+            let free = self.r_001456();
+            r.c = free.is_none();
+            let Some(free) = free else {
                 break;
-            }
+            };
+            r.d0 = free;
             (r.d4, r.a4) = self.r_001cfa(low_byte(r.d4, r.d0 as u8));
             self.write32(OBJ_INIT_ANIMS, MADE_ANIMS);
             self.write32(OBJ_INIT_ROUTINE, MADE_ROUTINE);

@@ -143,7 +143,7 @@ impl Game {
         if self.read8(STAGE) != STAGE_FOLLOWER {
             return (d6, a6, x);
         }
-        let (_, d6, sprite, task, _) = self.r_001222(d4, d5, d6, a5, 4, 0x42, FOLLOWER);
+        let (_, d6, sprite, task) = self.r_001222(d4, d5, d6, a5, 4, 0x42, FOLLOWER).unwrap_or_else(|left| left);
         let x = false;
         self.write8(sprite + SPRITE_FLAGS, 4);
         self.write32(task + TASK_ANIM, FOLLOWER_ANIM);
@@ -328,11 +328,11 @@ impl Game {
         let (_, c) = self.r_00bfe4();
         if !c {
             self.write8(BYTE_AC91, 0xED);
-            (r.d5, r.d6, r.a5, r.a6, _) = self.r_001222(r.d4, r.d5, r.d6, r.a5, 3, 0x42, ROUTINE_C054);
+            (r.d5, r.d6, r.a5, r.a6) = self.r_001222(r.d4, r.d5, r.d6, r.a5, 3, 0x42, ROUTINE_C054).unwrap_or_else(|left| left);
             self.r_00ca06(r.d0, r.a5, r.a6);
         } else {
             (r.d0, r.d5, r.d6, r.a5, r.a6, _, _) = self.r_00c766(r.d0, r.d4, r.d5, r.d6, r.a5);
-            (r.d5, r.d6, r.a5, r.a6, _) = self.r_001222(r.d4, r.d5, r.d6, r.a5, 0x40, 0x42, ROUTINE_C028);
+            (r.d5, r.d6, r.a5, r.a6) = self.r_001222(r.d4, r.d5, r.d6, r.a5, 0x40, 0x42, ROUTINE_C028).unwrap_or_else(|left| left);
             self.r_00152a(r.a6);
             self.write8(r.a5 + SPRITE_FLAGS, 4);
             self.write8(r.a5 + SPRITE_FRAME, 0xFE);

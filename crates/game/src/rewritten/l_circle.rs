@@ -132,7 +132,7 @@ impl Game {
         self.write16(r.a6 + TASK_Y, y);
         if (self.read8(OBJECT_0_32) as i8) >= 0 {
             self.write16(VELOCITY_Y, 0xF500);
-            (r.d0, r.d1, _) = self.r_001aa2(r.d0, r.d1, r.a6);
+            (r.d0, r.d1) = self.r_001aa2(r.d0, r.d1, r.a6);
         }
         let low = self.read8(r.a6 + TASK_X_LOW);
         self.write8(r.a6 + TASK_X_LOW, low & 0xF0);
@@ -174,8 +174,9 @@ impl Game {
         loop {
             self.write8(r.a0, 0xFF);
             r.d0 = DEPTH;
-            let failed;
-            (r.d5, r.a5, failed) = self.r_000796(r.d0, r.d5, r.a5);
+            let made = self.r_000796(r.d0);
+            let failed = made.is_none();
+            (r.d5, r.a5) = made.unwrap_or((r.d5, r.a5));
             if !failed {
                 self.write8(r.a0, r.d5 as u8);
                 self.write8(r.a5 + SPRITE_FRAME, 0);
@@ -221,7 +222,7 @@ impl Game {
         }
         r.d0 = 0x10;
         self.r_00c742(r.d0, r.a6);
-        (r.d0, _) = self.r_001aca(r.d0, r.a6);
+        r.d0 = self.r_001aca(r.d0, r.a6);
         let offset = self.read8(r.a6 + TASK_OFFSET);
         self.write8(RADIUS, offset);
         self.write8(TURN, 1);

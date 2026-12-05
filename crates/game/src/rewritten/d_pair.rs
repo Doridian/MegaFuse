@@ -911,7 +911,9 @@ impl Game {
     /// back to the made one.  Gives back d4, d5, d6, a4, a6.
     #[allow(clippy::too_many_arguments)]
     pub fn r_004ca8(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
-        let (d5, d6, a5, task, failed) = self.r_001222(d4, d5, d6, a5, 0xF8, 0xC2, SHADOW);
+        let made = self.r_001222(d4, d5, d6, a5, 0xF8, 0xC2, SHADOW);
+        let failed = made.is_err();
+        let (d5, d6, a5, task) = made.unwrap_or_else(|left| left);
         let x = false;
         let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6: task, x, ..Regs::default() };
         if !failed {
@@ -999,7 +1001,8 @@ impl Game {
                 (r.d1, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6) = self.r_004dfe(r.d1, r.d2, r.d4, r.d5, r.d6, r.a6);
             }
             r.d0 = self.r_001af6(r.a4);
-            let (d0, negative) = self.r_001abc(r.d0, r.a4);
+            let d0 = self.r_001abc(r.d0, r.a4);
+            let negative = (d0 as u8 as i8) < 0;
             let x = false;
             (r.d0, r.x) = (d0, x);
             if !negative && self.read8(r.a4 + OBJ_RISE) & 0x80 == 0 {
@@ -1063,7 +1066,8 @@ impl Game {
             (r.d1, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6) = self.r_004ea6(r.d1, r.d2, r.d4, r.d5, r.d6, r.a4, r.a6);
         }
         r.d0 = self.r_001af6(r.a4);
-        let (d0, negative) = self.r_001abc(r.d0, r.a4);
+        let d0 = self.r_001abc(r.d0, r.a4);
+        let negative = (d0 as u8 as i8) < 0;
         let x = false;
         (r.d0, r.x) = (d0, x);
         let obj = r.a4;
@@ -1216,7 +1220,9 @@ impl Game {
     /// C (set if it couldn't be).
     #[allow(clippy::too_many_arguments)]
     fn d_sprite_task(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32, routine: u32, value: u32) -> (u32, bool, bool) {
-        let (_, _, sprite, task, failed) = self.r_001222(d4, d5, d6, a5, 0xFC, 0xC3, routine);
+        let made = self.r_001222(d4, d5, d6, a5, 0xFC, 0xC3, routine);
+        let failed = made.is_err();
+        let (_, _, sprite, task) = made.unwrap_or_else(|left| left);
         let x = false;
         if failed {
             return (d0, x, true);

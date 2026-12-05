@@ -118,13 +118,16 @@ pub(crate) fn low_word(reg: u32, w: u16) -> u32 {
 impl Game {
     /// `func_001222` with the registers: a task with a sprite record.
     pub(crate) fn y_make_task(&mut self, r: &mut Regs, depth: u8, priority: u8, routine: u32) {
-        (r.d5, r.d6, r.a5, r.a6, r.c) =
-            self.r_001222(r.d4, r.d5, r.d6, r.a5, depth, priority, routine);
+        let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, depth, priority, routine);
+        r.c = made.is_err();
+        (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
     }
 
     /// `func_0003E8` with the registers: a task.
     pub(crate) fn y_start_task(&mut self, r: &mut Regs, priority: u8, routine: u32) {
-        (r.d6, r.a6, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, priority, routine);
+        let made = self.r_0003e8(r.d4, r.d5, r.d6, priority, routine);
+        r.c = made.is_err();
+        (r.d6, r.a6) = made.unwrap_or_else(|left| left);
     }
 
     /// `func_01B684` with `PLACE_*` set: the task placed.
@@ -331,9 +334,13 @@ impl Game {
         }
         r.a0 = ROUTINE_1BD36;
         r.d0 = 0x1E;
-        (r.d6, r.a6, r.c) = self.r_000404(r.d0, r.d4, r.d5, r.d6, r.a0);
+        let made = self.r_000404(r.d0, r.d4, r.d5, r.d6, r.a0);
+        r.c = made.is_err();
+        (r.d6, r.a6) = made.unwrap_or_else(|left| left);
         r.d0 = 0xA;
-        (r.d5, r.a5, r.c) = self.r_000796(r.d0, r.d5, r.a5);
+        let made = self.r_000796(r.d0);
+        r.c = made.is_none();
+        (r.d5, r.a5) = made.unwrap_or((r.d5, r.a5));
         self.write8(r.a6 + TASK_SPRITE, r.d5 as u8);
         self.write8(r.a5 + SPRITE_FRAME, 0x7E);
         self.write16(r.a5 + SPRITE_X, 0x44);
@@ -344,10 +351,14 @@ impl Game {
         for i in 0..4u8 {
             r.a0 = ROUTINE_1C06A;
             r.d0 = 0x28;
-            (r.d6, r.a6, r.c) = self.r_000404(r.d0, r.d4, r.d5, r.d6, r.a0);
+            let made = self.r_000404(r.d0, r.d4, r.d5, r.d6, r.a0);
+            r.c = made.is_err();
+            (r.d6, r.a6) = made.unwrap_or_else(|left| left);
             self.write8(r.a6 + TASK_18, i);
             r.d0 = 0x14;
-            (r.d5, r.a5, r.c) = self.r_000796(r.d0, r.d5, r.a5);
+            let made = self.r_000796(r.d0);
+            r.c = made.is_none();
+            (r.d5, r.a5) = made.unwrap_or((r.d5, r.a5));
             self.write8(r.a6 + TASK_SPRITE, r.d5 as u8);
             self.write8(r.a5 + SPRITE_FRAME, 0x74);
             r.d1 = low_byte(r.d1, i << 3);

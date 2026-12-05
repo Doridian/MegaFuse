@@ -196,7 +196,7 @@ impl Game {
         let (mut d0, mut d5, mut a0, mut a5) = (0, d5, 0, a5);
         for i in 0..4u8 {
             d0 = u32::from(DIGIT_DEPTH);
-            (d5, a5, _) = self.r_000796(d0, d5, a5);
+            (d5, a5) = self.r_000796(d0).unwrap_or((d5, a5));
             let value = self.read8(SHOWN_X + u32::from(i));
             self.write8(a5 + SPRITE_X_LOW, value);
             self.write8(a5 + SPRITE_X_HIGH, 0);
@@ -381,7 +381,9 @@ impl Game {
         }
         self.r_00053e(r.d6, R_01BD36);
         r.d0 = u32::from(CURSOR_DEPTH);
-        (r.d5, r.a5, r.c) = self.r_000796(r.d0, r.d5, r.a5);
+        let made = self.r_000796(r.d0);
+        r.c = made.is_none();
+        (r.d5, r.a5) = made.unwrap_or((r.d5, r.a5));
         self.write8(r.a6 + TASK_SPRITE, r.d5 as u8);
         self.write8(r.a5 + SPRITE_FRAME, CURSOR_FRAME);
         let x = self.z_cursor_x(r);

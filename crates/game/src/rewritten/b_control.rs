@@ -183,11 +183,11 @@ impl Game {
         d4 = low_byte(d4, self.read8(CURRENT));
         let current = self.read32(CURRENT_ADDR);
         self.write8(current + OBJ_00, 0);
-        let c;
-        (d0, c) = self.r_00190a(current);
+        let object = self.r_00190a(current);
+        d0 = object.unwrap_or_else(|left| left);
         let n = self.read8(current + OBJ_00);
         self.write8(current + OBJ_00, n.wrapping_add(1));
-        if !c {
+        if object.is_err() {
             return (d0, d1, d4, a0, x);
         }
         if (d0 as u8) >= 5 {

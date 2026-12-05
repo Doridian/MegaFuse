@@ -109,7 +109,9 @@ impl Game {
     /// No script calls it: reviewed by reading.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn r_0055a0(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, bool) {
-        let (d5, d6, sprite, task, failed) = self.r_001222(d4, d5, d6, a5, TASK_DEPTH, TASK_PRIORITY, TASK_ROUTINE);
+        let made = self.r_001222(d4, d5, d6, a5, TASK_DEPTH, TASK_PRIORITY, TASK_ROUTINE);
+        let failed = made.is_err();
+        let (d5, d6, sprite, task) = made.unwrap_or_else(|left| left);
         let x = false;
         if failed {
             return (d0, d1, d5, d6, sprite, task, x);

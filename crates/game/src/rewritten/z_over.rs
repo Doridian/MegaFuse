@@ -82,8 +82,9 @@ impl Game {
     /// `func_001222` then `func_01B684`: a sprite-task running
     /// `routine` at `x`, `y`, flags `flags`, animation `anim`.
     fn z_over_sprite_task(&mut self, r: &mut Regs, depth: u8, priority: u8, routine: u32, at: (u16, u16, u16), anim: u32) {
-        (r.d5, r.d6, r.a5, r.a6, r.c) =
-            self.r_001222(r.d4, r.d5, r.d6, r.a5, depth, priority, routine);
+        let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, depth, priority, routine);
+        r.c = made.is_err();
+        (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
         self.write16(PLACE_X, at.0);
         self.write16(PLACE_Y, at.1);
         self.write16(PLACE_FLAGS, at.2);
@@ -131,7 +132,7 @@ impl Game {
         if self.restarted.is_none() {
             (r.d0, r.d6, r.a0, r.a1, r.a6, r.x) =
                 self.r_01c082(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x);
-            (r.d6, r.a6, _) = self.r_0003e8(r.d4, r.d5, r.d6, 0x32, R_01B89A);
+            (r.d6, r.a6) = self.r_0003e8(r.d4, r.d5, r.d6, 0x32, R_01B89A).unwrap_or_else(|left| left);
             r.d0 = low_byte(r.d0, SOUND_SCREEN);
             r.c = false;
             self.r_0034b6(r.d0);
@@ -276,7 +277,9 @@ impl Game {
         self.z_over_no_window(&r);
         self.write32(LONG_A40A, LONG_A40A_VALUE);
         let (d0, d1, d6, a0, _) = self.r_0003da(d2, d3, d4, d5, d7, a1, a2, a3, a4, a5);
-        let (d6, a6, c) = self.r_0003e8(d4, d5, d6, 0x1E, TITLE);
+        let made = self.r_0003e8(d4, d5, d6, 0x1E, TITLE);
+        let c = made.is_err();
+        let (d6, a6) = made.unwrap_or_else(|left| left);
         let x = false;
         (d0, d1, d6, a0, a6, x, c)
     }

@@ -280,8 +280,8 @@ impl Game {
         self.t_move_y(r);
         r.d0 = 0x30;
         self.r_00c742(r.d0, r.a6);
-        let up;
-        (r.d0, up) = self.r_001aca(r.d0, r.a6);
+        r.d0 = self.r_001aca(r.d0, r.a6);
+        let up = (r.d0 as u8 as i8) < 0;
         if !up {
             self.write8(r.a6 + TASK_OFFSET, 0);
             self.write16(r.a6 + TASK_RATE, 0xFF00);

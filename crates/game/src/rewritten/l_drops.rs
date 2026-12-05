@@ -113,7 +113,9 @@ impl Game {
 
     /// `func_001222` on the family's registers: a task of `routine`.
     fn l_make_task(&mut self, r: &mut Regs, depth: u8, priority: u8, routine: u32) {
-        (r.d5, r.d6, r.a5, r.a6, r.c) = self.r_001222(r.d4, r.d5, r.d6, r.a5, depth, priority, routine);
+        let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, depth, priority, routine);
+        r.c = made.is_err();
+        (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
     }
 
     /// `func_00CB4A`, a task's routine: each time its second count runs
@@ -228,8 +230,8 @@ impl Game {
         self.write8(VELOCITY_Y, y);
         r.d5 = low_byte(r.d5, self.read8(SLOT_INDEX));
         r.a5 = self.read32(SLOT_ADDR);
-        (r.d0, r.d1, _) = self.r_001a88(r.d0, r.d1, r.a6);
-        (r.d0, r.d1, _) = self.r_001aa2(r.d0, r.d1, r.a6);
+        (r.d0, r.d1) = self.r_001a88(r.d0, r.d1, r.a6);
+        (r.d0, r.d1) = self.r_001aa2(r.d0, r.d1, r.a6);
         self.r_00cc5e(r);
     }
 
@@ -245,8 +247,8 @@ impl Game {
         r.d0 = low_byte(r.d0, FALL);
         r.c = false;
         self.r_00c742(r.d0, r.a6);
-        let up;
-        (r.d0, up) = self.r_001aca(r.d0, r.a6);
+        r.d0 = self.r_001aca(r.d0, r.a6);
+        let up = (r.d0 as u8 as i8) < 0;
         if !up {
             r.d6 = self.r_00121a(r.d5, r.d6);
             return;
@@ -364,7 +366,7 @@ impl Game {
         r.unwound = false;
         if self.l_take_one(r.a6 + TASK_COUNT) != 1 {
             self.write16(VELOCITY_Y, 0xF800);
-            (r.d0, r.d1, _) = self.r_001aa2(r.d0, r.d1, r.a6);
+            (r.d0, r.d1) = self.r_001aa2(r.d0, r.d1, r.a6);
             r.d0 = self.r_001b7e(r.a5, r.a6);
             return;
         }
@@ -408,7 +410,7 @@ impl Game {
             (r.d0, r.d2, r.a0) = self.r_00cf42(r.d1, r.d2, r.d4, r.d5, r.d6, r.a5, r.a6);
         }
         self.write16(VELOCITY_Y, 0x0400);
-        (r.d0, r.d1, _) = self.r_001aa2(r.d0, r.d1, r.a6);
+        (r.d0, r.d1) = self.r_001aa2(r.d0, r.d1, r.a6);
         r.d0 = self.r_001b7e(r.a5, r.a6);
     }
 
@@ -517,9 +519,9 @@ impl Game {
             self.r_0052f0(d0);
         }
         let (d2, _) = self.r_0066fe(d0, d1, d2, d4, d5, d6, a5);
-        let hit;
-        (d0, hit) = self.r_00191c(a6);
-        if hit {
+        let object = self.r_00191c(a6);
+        d0 = object.unwrap_or_else(|left| left);
+        if object.is_ok() {
             (d0, a0) = self.r_002d3e(d0, d4, d5, a0);
         }
         (d0, d2, a0)

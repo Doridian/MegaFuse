@@ -71,8 +71,9 @@ impl Game {
 
     /// `func_001222` with the registers.
     fn q_make_task(&mut self, r: &mut Regs, depth: u8, priority: u8, routine: u32) {
-        (r.d5, r.d6, r.a5, r.a6, r.c) =
-            self.r_001222(r.d4, r.d5, r.d6, r.a5, depth, priority, routine);
+        let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, depth, priority, routine);
+        r.c = made.is_err();
+        (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
     }
 
     /// `func_0125EA`: a task (`func_001222`: depth 0xFC, priority 0x42,
@@ -187,12 +188,12 @@ impl Game {
         self.write16(SPEED, 0x200);
         r.d0 = low_byte(r.d0, self.read8(r.a6 + TASK_ANGLE));
         (r.d0, r.d1, r.d2, r.x) = self.r_00410c(r.d0, r.d1, r.d2, r.x);
-        (r.d0, r.d1, _) = self.r_001a88(r.d0, r.d1, r.a6);
-        (r.d0, r.d1, _) = self.r_001aa2(r.d0, r.d1, r.a6);
+        (r.d0, r.d1) = self.r_001a88(r.d0, r.d1, r.a6);
+        (r.d0, r.d1) = self.r_001aa2(r.d0, r.d1, r.a6);
         r.d0 = 0x40;
         self.r_00c742(r.d0, r.a6);
-        let negative;
-        (r.d0, negative) = self.r_001aca(r.d0, r.a6);
+        r.d0 = self.r_001aca(r.d0, r.a6);
+        let negative = (r.d0 as u8 as i8) < 0;
         if !negative {
             self.write8(r.a6 + TASK_OFFSET, 0);
             let count = self.read8(r.a6 + TASK_COUNT);

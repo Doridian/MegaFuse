@@ -171,7 +171,9 @@ impl Game {
         self.write32(a4 + OBJ_ANIM, ANIM_DE2F4);
         self.write8(a4 + OBJ_TIMER, 0x70);
         self.write32(a4 + OBJ_ROUTINE, FIRST_ANIM);
-        let (d6, a6, c) = self.r_0003e8(d4, d5, d6, 0x32, TASK_1A202);
+        let made = self.r_0003e8(d4, d5, d6, 0x32, TASK_1A202);
+        let c = made.is_err();
+        let (d6, a6) = made.unwrap_or_else(|left| left);
         (d6, a6, false, c)
     }
 
@@ -249,7 +251,7 @@ impl Game {
     pub fn r_01a0fc(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a4: u32) -> (u32, u32, u32, bool, bool) {
         self.write32(a4 + OBJ_ANIM, ANIM_DE306);
         self.write32(a4 + OBJ_ROUTINE, ENDING);
-        let (d6, a6, _) = self.r_0003e8(d4, d5, d6, 0x32, TASK_1A30A);
+        let (d6, a6) = self.r_0003e8(d4, d5, d6, 0x32, TASK_1A30A).unwrap_or_else(|left| left);
         let x = false;
         let d0 = low_byte(d0, 0x5F);
         self.r_0034b6(d0);
@@ -314,8 +316,9 @@ impl Game {
         self.write8(NEXT_ANGLE, if count & 1 != 0 { 0 } else { 0x10 });
         let (mut d5, mut d6, mut a5) = (d5, d6, a5);
         loop {
-            let (next_d5, next_d6, sprite, task, failed) =
-                self.r_001222(d4, d5, d6, a5, 6, 0x32, TASK_19ACE);
+            let made = self.r_001222(d4, d5, d6, a5, 6, 0x32, TASK_19ACE);
+            let failed = made.is_err();
+            let (next_d5, next_d6, sprite, task) = made.unwrap_or_else(|left| left);
             let x = false;
             (d5, d6, a5) = (next_d5, next_d6, sprite);
             if failed {
@@ -406,7 +409,7 @@ impl Game {
         self.write8(r.a5 + SPRITE_FRAME, frame);
         r.d0 = 0x28;
         self.r_00c742(r.d0, r.a6);
-        (r.d0, _) = self.r_001aca(r.d0, r.a6);
+        r.d0 = self.r_001aca(r.d0, r.a6);
         r.d0 = self.r_001b94(r.a5, r.a6);
         r.c = false;
         if self.read8(r.a6 + TASK_20) & 0x80 == 0 {
@@ -465,7 +468,7 @@ impl Game {
         self.write16(VELOCITY_Y, velocity);
         r.d0 = low_byte(r.d0, (velocity >> 8) as u8);
         r.d1 = low_byte(r.d1, 0);
-        (r.d0, r.d1, _) = self.r_001aa2(r.d0, r.d1, r.a6);
+        (r.d0, r.d1) = self.r_001aa2(r.d0, r.d1, r.a6);
         let angle = self.read8(r.a6 + TASK_ANGLE);
         let count = self.read8(r.a6 + TASK_COUNT);
         r.d0 = low_byte(r.d0, angle);

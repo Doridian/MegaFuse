@@ -237,8 +237,9 @@ impl Game {
         let r = regs;
         r.unwound = false;
         if self.q_next_pressed() {
-            (r.d5, r.d6, r.a5, r.a6, r.c) =
-                self.r_001222(r.d4, r.d5, r.d6, r.a5, 3, 0x80, STEP_012276);
+            let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, 3, 0x80, STEP_012276);
+            r.c = made.is_err();
+            (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
             if !r.c {
                 self.write8(TASK_INDEX, r.d6 as u8);
                 self.write16(r.a6 + TASK_X, 0x88);
@@ -261,7 +262,7 @@ impl Game {
     /// it got to 0.
     fn q_task_moved(&mut self, r: &mut Regs, velocity: u16) -> bool {
         self.write16(VELOCITY_Y, velocity);
-        (r.d0, r.d1, _) = self.r_001aa2(r.d0, r.d1, r.a6);
+        (r.d0, r.d1) = self.r_001aa2(r.d0, r.d1, r.a6);
         r.d0 = self.r_001b7e(r.a5, r.a6);
         let count = self.read8(r.a6 + TASK_COUNT);
         self.write8(r.a6 + TASK_COUNT, count.wrapping_sub(1));

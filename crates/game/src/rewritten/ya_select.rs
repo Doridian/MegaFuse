@@ -163,15 +163,18 @@ impl Game {
 
     /// A task of the sparks (`func_0175A4`, its count `SPARKS`).
     fn ya_sparks(&mut self, r: &mut Regs) {
-        (r.d6, r.a6, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, PRIORITY_32, ROUTINE_0175A4);
+        let made = self.r_0003e8(r.d4, r.d5, r.d6, PRIORITY_32, ROUTINE_0175A4);
+        r.c = made.is_err();
+        (r.d6, r.a6) = made.unwrap_or_else(|left| left);
         self.write8(r.a6 + TASK_0C, SPARKS);
     }
 
     /// The turning sprite's task (`func_001222` with `func_01868A`),
     /// its animation `ANIM_DE202`, its sprite's byte 5 0x81.
     fn ya_turning(&mut self, r: &mut Regs) {
-        (r.d5, r.d6, r.a5, r.a6, r.c) =
-            self.r_001222(r.d4, r.d5, r.d6, r.a5, PRIORITY_32, SPRITE_KIND_B4, ROUTINE_01868A);
+        let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, PRIORITY_32, SPRITE_KIND_B4, ROUTINE_01868A);
+        r.c = made.is_err();
+        (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
         self.write32(r.a6 + ANIM, ANIM_DE202);
         self.write8(r.a5 + SPRITE_05, 0x81);
     }
@@ -350,7 +353,9 @@ impl Game {
         r.unwound = false;
         self.write8(CHOICE, 0);
         self.write8(BITS, 0);
-        (r.d6, r.a6, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, SCREEN_PRIORITY, ROUTINE_0179EA);
+        let made = self.r_0003e8(r.d4, r.d5, r.d6, SCREEN_PRIORITY, ROUTINE_0179EA);
+        r.c = made.is_err();
+        (r.d6, r.a6) = made.unwrap_or_else(|left| left);
         self.ya_yield(r, AFTER_017D6C);
     }
 

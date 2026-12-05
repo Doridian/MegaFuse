@@ -50,7 +50,9 @@ impl Game {
     /// `DEPTH`; true if there was none.
     fn v_new_sprite(&mut self, r: &mut Regs) -> bool {
         r.d0 = low_byte(r.d0, DEPTH);
-        (r.d5, r.a5, r.c) = self.r_000796(r.d0, r.d5, r.a5);
+        let made = self.r_000796(r.d0);
+        r.c = made.is_none();
+        (r.d5, r.a5) = made.unwrap_or((r.d5, r.a5));
         r.c
     }
 
@@ -93,7 +95,9 @@ impl Game {
         self.write8(r.a6 + FRAMES, 0);
         r.a0 = ROUTINE_01768A;
         r.d0 = low_byte(r.d0, PRIORITY);
-        (r.d6, r.a6, r.c) = self.r_000404(r.d0, r.d4, r.d5, r.d6, r.a0);
+        let made = self.r_000404(r.d0, r.d4, r.d5, r.d6, r.a0);
+        r.c = made.is_err();
+        (r.d6, r.a6) = made.unwrap_or_else(|left| left);
         if r.c {
             return;
         }

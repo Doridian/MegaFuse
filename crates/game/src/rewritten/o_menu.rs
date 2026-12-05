@@ -157,10 +157,14 @@ impl Game {
     pub fn r_010662(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        (r.d5, r.d6, r.a5, r.a6, r.c) = self.r_001222(r.d4, r.d5, r.d6, r.a5, ARROW_DEPTH, TASK_PRIORITY, ARROW_LEFT);
+        let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, ARROW_DEPTH, TASK_PRIORITY, ARROW_LEFT);
+        r.c = made.is_err();
+        (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
         (r.d0, r.x) = self.r_0108f2(5, r.a5, r.a6);
         self.write8(r.a6 + TASK_PAGE, 0);
-        (r.d5, r.d6, r.a5, r.a6, r.c) = self.r_001222(r.d4, r.d5, r.d6, r.a5, ARROW_DEPTH, TASK_PRIORITY, ARROW_RIGHT);
+        let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, ARROW_DEPTH, TASK_PRIORITY, ARROW_RIGHT);
+        r.c = made.is_err();
+        (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
         (r.d0, r.x) = self.r_0108f2(low_byte(r.d0, 0xFF), r.a5, r.a6);
         self.write32(r.a6 + TASK_ANIM, ARROW_ANIM);
         self.write8(r.a5 + SPRITE_FLAGS, SHOWN);
@@ -193,7 +197,9 @@ impl Game {
     pub fn r_0106ec(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        (r.d5, r.d6, r.a5, r.a6, r.c) = self.r_001222(r.d4, r.d5, r.d6, r.a5, ARROW_DEPTH, TASK_PRIORITY, ARROW_2);
+        let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, ARROW_DEPTH, TASK_PRIORITY, ARROW_2);
+        r.c = made.is_err();
+        (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
         (r.d0, r.x) = self.r_0108f2(low_byte(r.d0, 0xFF), r.a5, r.a6);
         self.write32(r.a6 + TASK_ANIM, ARROW_ANIM);
         self.write8(r.a6 + TASK_PAGE, 1);
@@ -295,7 +301,7 @@ impl Game {
     /// sprite record's y 0x8080.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn r_0108ca(&mut self, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, bool) {
-        let (d5, d6, a5, a6, _) = self.r_001222(d4, d5, d6, a5, POINTER_DEPTH, TASK_PRIORITY, POINTER);
+        let (d5, d6, a5, a6) = self.r_001222(d4, d5, d6, a5, POINTER_DEPTH, TASK_PRIORITY, POINTER).unwrap_or_else(|left| left);
         let (d0, x) = self.r_0108f2(1, a5, a6);
         self.write8(a5 + SPRITE_Y_HIGH, 0x80);
         self.write8(a5 + SPRITE_Y_LOW, 0x80);
@@ -323,13 +329,13 @@ impl Game {
     /// `PAGE`.
     #[allow(clippy::too_many_arguments)]
     pub fn r_01091c(&mut self, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32) {
-        let (d5, d6, a5, a6, _) = self.r_001222(d4, d5, d6, a5, MARK_DEPTH, TASK_PRIORITY, PAGE_MARK);
+        let (d5, d6, a5, a6) = self.r_001222(d4, d5, d6, a5, MARK_DEPTH, TASK_PRIORITY, PAGE_MARK).unwrap_or_else(|left| left);
         let page = self.read8(PAGE);
         let d0 = u32::from(page.wrapping_add(4));
         self.write8(a5 + SPRITE_FRAME, d0 as u8);
         self.write8(a6 + TASK_PAGE, page);
         self.write8(a5 + SPRITE_FLAGS, SHOWN);
-        let (d5, d6, a5, a6, _) = self.r_001222(d4, d5, d6, a5, BAR_DEPTH, TASK_PRIORITY, PAGE_BAR);
+        let (d5, d6, a5, a6) = self.r_001222(d4, d5, d6, a5, BAR_DEPTH, TASK_PRIORITY, PAGE_BAR).unwrap_or_else(|left| left);
         self.write8(a5 + SPRITE_FRAME, BAR_FRAME);
         self.write8(a5 + SPRITE_FLAGS, SHOWN);
         self.write8(a6 + TASK_COUNT, 0);

@@ -184,7 +184,9 @@ impl Game {
         let (_, d1, _) = self.r_0011d2(CLEARED_9E88_BYTES, d1, CLEARED_9E88);
         let (d0, d1, a0) = self.r_0011d2(MAP_BYTES, d1, MAP);
         self.write8(SET_9EBD, 8);
-        let (d6, a6, c) = self.r_0003e8(d4, d5, d6, SCROLL_TASK_PRIORITY, SCROLL_TASK);
+        let made = self.r_0003e8(d4, d5, d6, SCROLL_TASK_PRIORITY, SCROLL_TASK);
+        let c = made.is_err();
+        let (d6, a6) = made.unwrap_or_else(|left| left);
         let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, c, ..Regs::default() };
         self.r_000e6c(&mut r);
         (r.d0, r.d1, r.d6, r.a6)
@@ -375,7 +377,9 @@ impl Game {
                 break;
             }
         }
-        (r.d6, r.a6, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, START_TASK_PRIORITY, START_TASK);
+        let made = self.r_0003e8(r.d4, r.d5, r.d6, START_TASK_PRIORITY, START_TASK);
+        r.c = made.is_err();
+        (r.d6, r.a6) = made.unwrap_or_else(|left| left);
         (r.d5, r.a5) = self.r_00355e(r.d1, r.d4, r.d5, r.a4, r.a5);
         // d0-d4, a0 and a4 put back
         (r.d0, r.d1, r.d2, r.d3, r.d4, r.a0, r.a4) = (d0, d1, d2, d3, d4, a0, a4);
@@ -542,7 +546,7 @@ impl Game {
             r.d0 = low_byte(r.d0, START_COMMAND);
             self.r_0034b6(r.d0);
         }
-        (r.d6, r.a6, _) = self.r_0003e8(r.d4, r.d5, r.d6, NEXT_TASK_PRIORITY, NEXT_TASK);
+        (r.d6, r.a6) = self.r_0003e8(r.d4, r.d5, r.d6, NEXT_TASK_PRIORITY, NEXT_TASK).unwrap_or_else(|left| left);
         self.write8(CLEARED_AC7C, 0);
         r.c = false;
     }

@@ -212,7 +212,8 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         r.d0 = self.r_001af6(r.a4);
-        (r.d0, r.n) = self.r_001abc(r.d0, r.a4);
+        r.d0 = self.r_001abc(r.d0, r.a4);
+        r.n = (r.d0 as u8 as i8) < 0;
         if r.n {
             self.r_013134(r);
         } else {
@@ -239,7 +240,9 @@ impl Game {
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn r_01313c(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, bool, bool) {
         self.r_001542(a4);
-        let (d5, d6, a5, a6, c) = self.r_001222(d4, d5, d6, a5, 0x80, 0x41, ROUTINE_01319E);
+        let made = self.r_001222(d4, d5, d6, a5, 0x80, 0x41, ROUTINE_01319E);
+        let c = made.is_err();
+        let (d5, d6, a5, a6) = made.unwrap_or_else(|left| left);
         let x = false;
         if !c {
             self.r_00152a(a6);
@@ -273,8 +276,8 @@ impl Game {
         self.write8(r.a5 + SPRITE_FRAME, 0xEA);
         r.d0 = 0x20;
         self.r_00c742(r.d0, r.a6);
-        let up;
-        (r.d0, up) = self.r_001aca(r.d0, r.a6);
+        r.d0 = self.r_001aca(r.d0, r.a6);
+        let up = (r.d0 as u8 as i8) < 0;
         if !up {
             (r.d0, r.a0, r.x, r.c) = self.r_0131b4(r.d6, r.a5, r.a6);
             return;
@@ -282,8 +285,8 @@ impl Game {
         self.write16(SPEED, 0x60);
         r.d0 = low_byte(r.d0, self.read8(r.a6 + TASK_DIRECTION));
         self.r_001620(r.d0);
-        (r.d0, r.d1, _) = self.r_001a88(r.d0, r.d1, r.a6);
-        (r.d0, r.d1, _) = self.r_001aa2(r.d0, r.d1, r.a6);
+        (r.d0, r.d1) = self.r_001a88(r.d0, r.d1, r.a6);
+        (r.d0, r.d1) = self.r_001aa2(r.d0, r.d1, r.a6);
         r.d0 = self.r_001b94(r.a5, r.a6);
         r.d0 = self.r_001b74(r.d0, r.a5, r.a6);
         let state = self.read8(ORBIT_STATE);
@@ -347,9 +350,9 @@ impl Game {
             return;
         }
         r.d0 = low_byte(r.d0, self.read8(r.a6 + TASK_DIRECTION));
-        let found;
-        (r.d0, r.d1, r.a0, found) = self.r_0018c4(r.d0, r.d1, r.a0, r.a6);
-        if found {
+        let object = self.r_0018c4(r.d0, r.a6);
+        r.d0 = object.unwrap_or_else(|left| left);
+        if object.is_ok() {
             let (object, address) = self.r_001cfa(low_byte(r.d4, r.d0 as u8));
             self.write8(RUNNING, object as u8);
             self.write32(RUNNING_ADDR, address);
@@ -371,8 +374,8 @@ impl Game {
         self.write16(SPEED, rate);
         r.d0 = low_byte(r.d0, self.read8(r.a6 + TASK_DIRECTION));
         self.r_001620(r.d0);
-        (r.d0, r.d1, _) = self.r_001a88(r.d0, r.d1, r.a6);
-        (r.d0, r.d1, _) = self.r_001aa2(r.d0, r.d1, r.a6);
+        (r.d0, r.d1) = self.r_001a88(r.d0, r.d1, r.a6);
+        (r.d0, r.d1) = self.r_001aa2(r.d0, r.d1, r.a6);
         (r.d0, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6, r.x, r.c) = self.r_0132e8(r.d0, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6, r.x);
         r.d0 = self.r_001b7e(r.a5, r.a6);
         r.d0 = self.r_001b5c(r.d0, r.a5);
@@ -397,8 +400,9 @@ impl Game {
         let offset = self.read8(a6 + TASK_OFFSET);
         self.write8(KEPT_OFFSET, offset);
         self.r_00153a(a6);
-        let (d5, d6, a5, a6, made) = self.r_001222(d4, d5, d6, a5, 0x80, 0xC2, ROUTINE_01337A);
-        if !made {
+        let made = self.r_001222(d4, d5, d6, a5, 0x80, 0xC2, ROUTINE_01337A);
+        let (d5, d6, a5, a6) = made.unwrap_or_else(|left| left);
+        if made.is_ok() {
             self.r_00152a(a6);
             self.write8(a6 + TASK_COUNT, 8);
             let offset = self.read8(KEPT_OFFSET);

@@ -254,7 +254,9 @@ impl Game {
         }
         r.a0 = SCREEN_5_TASK;
         r.d0 = u32::from(TASK_PRIORITY);
-        (r.d6, r.a6, r.c) = self.r_000404(r.d0, r.d4, r.d5, r.d6, r.a0);
+        let made = self.r_000404(r.d0, r.d4, r.d5, r.d6, r.a0);
+        r.c = made.is_err();
+        (r.d6, r.a6) = made.unwrap_or_else(|left| left);
         self.write8(r.a6 + TASK_COUNT, 0);
         self.write16(TILE, 0xA050);
         self.write16(TILE_2, 0xA0B2);
@@ -435,7 +437,9 @@ impl Game {
         }
         r.a0 = SCREEN_7_TASK;
         r.d0 = u32::from(TASK_PRIORITY);
-        (r.d6, r.a6, r.c) = self.r_000404(r.d0, r.d4, r.d5, r.d6, r.a0);
+        let made = self.r_000404(r.d0, r.d4, r.d5, r.d6, r.a0);
+        r.c = made.is_err();
+        (r.d6, r.a6) = made.unwrap_or_else(|left| left);
         self.write16(r.a6 + TASK_WORD, 0x2D0);
         r.d0 = low_byte(r.d0, SOUND_7);
         self.r_0034b6(r.d0);
@@ -462,7 +466,7 @@ impl Game {
         }
         if !self.p_buttons(r, Self::r_0102b6, BUTTONS) {
             self.write16(VELOCITY_X, 0xFF00);
-            (r.d0, r.d1, _) = self.r_001a88(r.d0, r.d1, r.a6);
+            (r.d0, r.d1) = self.r_001a88(r.d0, r.d1, r.a6);
             r.c = false;
             if self.read16(r.a6 + TASK_WORD) != 0 {
                 return;
@@ -589,7 +593,9 @@ impl Game {
         if self.p_load(r, LIST_8) {
             return;
         }
-        (r.d6, r.a6, r.c) = self.r_0003e8(r.d4, r.d5, r.d6, TASK_PRIORITY, SCREEN_8_TASK);
+        let made = self.r_0003e8(r.d4, r.d5, r.d6, TASK_PRIORITY, SCREEN_8_TASK);
+        r.c = made.is_err();
+        (r.d6, r.a6) = made.unwrap_or_else(|left| left);
         self.p_show(r);
         const TEXTS: [(u32, u16); 6] =
             [(0x0D9152, 0x68), (0x0D915A, 0x69), (0x0D9162, 0x6A), (0x0D916C, 0x6C), (0x0D9174, 0x6D), (0x0D917C, 0x6E)];

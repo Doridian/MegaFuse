@@ -80,7 +80,7 @@ impl Game {
     /// 4, 1.  Gives back d6 (the task's index) and a4 (the running
     /// object).
     pub fn r_0137d6(&mut self, d4: u32, d5: u32, d6: u32) -> (u32, u32) {
-        let (d6, a6, _) = self.r_0003e8(d4, d5, d6, TASK_PRIORITY, ROUTINE_01381E);
+        let (d6, a6) = self.r_0003e8(d4, d5, d6, TASK_PRIORITY, ROUTINE_01381E).unwrap_or_else(|left| left);
         self.write16(a6 + TASK_10, 0x4000);
         self.write16(a6 + TASK_12, 0x9F);
         self.write32(a6 + TASK_DATA, DATA_013838);
@@ -173,7 +173,7 @@ impl Game {
             return;
         }
         self.write8(VELOCITY_Y_FRACTION, 0xFF);
-        (r.d0, r.d1, _) = self.r_001aa2(r.d0, r.d1, r.a6);
+        (r.d0, r.d1) = self.r_001aa2(r.d0, r.d1, r.a6);
         self.write8(r.a5 + SPRITE_X, 0);
         self.write8(r.a5 + SPRITE_Y, 0);
         let x = self.read8(r.a6 + TASK_X_LOW);

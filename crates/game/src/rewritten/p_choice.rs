@@ -249,7 +249,7 @@ impl Game {
         d0 = low_byte(d0, START_SOUND);
         self.r_0034b6(d0);
         self.write8(CLEARED_80DF, 0);
-        let (d6, a6, _) = self.r_0003e8(d4, d5, d6, START_PRIORITY, START_ROUTINE);
+        let (d6, a6) = self.r_0003e8(d4, d5, d6, START_PRIORITY, START_ROUTINE).unwrap_or_else(|left| left);
         let x = false;
         self.write8(a6 + TASK_COUNT, 0x80);
         self.write32(a6 + TASK_KEPT, START_NEXT);
