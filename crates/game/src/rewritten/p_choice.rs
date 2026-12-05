@@ -70,65 +70,64 @@ fn low_word(reg: u32, w: u16) -> u32 {
 impl Game {
     /// `func_0110CA`: C set when every record from the first to the
     /// one before the last (`RECORDS` - 1 of them, at least one) is on
-    /// the same side as the next one, else clear.  Gives back X and C.
-    pub fn r_0110ca(&mut self, d4: u32) -> (bool, bool) {
+    /// the same side as the next one, else clear.  Gives back C.
+    pub fn r_0110ca(&mut self, d4: u32) -> bool {
         let last = self.read8(RECORDS).wrapping_sub(1);
         let mut d4 = low_word(d4, 0);
         loop {
             let (_, a4) = self.r_001cfa(d4);
-            let x = false;
             if self.read8(a4 + REC_FLAGS) & SIDE != self.read8(a4 + NEXT_REC_FLAGS) & SIDE {
-                return (x, false);
+                return false;
             }
-            let (index, x) = (d4 as u8).overflowing_add(1);
+            let index = (d4 as u8).wrapping_add(1);
             d4 = low_byte(d4, index);
             if index == last {
-                return (x, true);
+                return true;
             }
         }
     }
 
     /// `func_011294`: the choice counted up (9 to 0).  Gives back d0
-    /// (its low byte the choice) and X.
-    pub fn r_011294(&mut self, d0: u32) -> (u32, bool) {
-        let (mut choice, x) = self.read8(CHOICE).overflowing_add(1);
+    /// (its low byte the choice).
+    pub fn r_011294(&mut self, d0: u32) -> u32 {
+        let mut choice = self.read8(CHOICE).wrapping_add(1);
         if choice == CHOICES {
             choice = 0;
         }
         self.write8(CHOICE, choice);
-        (low_byte(d0, choice), x)
+        low_byte(d0, choice)
     }
 
     /// `func_0112AA`: the choice counted down (0 to 9; d0 then all 9).
-    /// Gives back d0 and X.
-    pub fn r_0112aa(&mut self, d0: u32) -> (u32, bool) {
-        let (choice, x) = self.read8(CHOICE).overflowing_sub(1);
+    /// Gives back d0.
+    pub fn r_0112aa(&mut self, d0: u32) -> u32 {
+        let choice = self.read8(CHOICE).wrapping_sub(1);
         let d0 = if (choice as i8) < 0 { u32::from(CHOICES - 1) } else { low_byte(d0, choice) };
         self.write8(CHOICE, d0 as u8);
-        (d0, x)
+        d0
     }
 
     /// `func_0112BC`: `CHOICE_CODE` and `CHOICE_PICK` by the choice.
-    /// Gives back X (the carry of the choice + 0x31) and C (clear).
-    pub fn r_0112bc(&mut self) -> (bool, bool) {
+    /// Gives back C (clear).
+    pub fn r_0112bc(&mut self) -> bool {
         let choice = self.read8(CHOICE);
-        let (code, x) = choice.overflowing_add(0x31);
+        let code = choice.wrapping_add(0x31);
         self.write8(CHOICE_CODE, code);
         let pick = self.read8(PICKS.wrapping_add(choice as i8 as u32));
         self.write8(CHOICE_PICK, pick);
-        (x, false)
+        false
     }
 
     /// `func_011A6E`: `func_011A72` by the number of records.
-    pub fn r_011a6e(&mut self, d0: u32) -> (u32, bool) {
+    pub fn r_011a6e(&mut self, d0: u32) -> u32 {
         let d0 = low_byte(d0, self.read8(RECORDS));
         self.r_011a72(d0)
     }
 
     /// `func_011A72`: `BY_NUMBER_1` and `BY_NUMBER_2` from their
     /// tables by d0's low byte (signed).  Gives back d0 (its low word
-    /// that byte extended) and C (clear).
-    pub fn r_011a72(&mut self, d0: u32) -> (u32, bool) {
+    /// that byte extended).
+    pub fn r_011a72(&mut self, d0: u32) -> u32 {
         let index = d0 as u8 as i8;
         let d0 = low_word(d0, index as u16);
         let offset = i32::from(index) as u32;
@@ -136,15 +135,13 @@ impl Game {
         self.write8(BY_NUMBER_1, first);
         let second = self.read8(TABLE_2.wrapping_add(offset));
         self.write8(BY_NUMBER_2, second);
-        (d0, false)
+        d0
     }
 
-    /// `func_011A82`: both bytes of `func_011A72` cleared.  Gives back
-    /// C (clear).
-    pub fn r_011a82(&mut self) -> bool {
+    /// `func_011A82`: both bytes of `func_011A72` cleared.
+    pub fn r_011a82(&mut self) {
         self.write8(BY_NUMBER_2, 0);
         self.write8(BY_NUMBER_1, 0);
-        false
     }
 
     /// `func_011F1C`: for the record at `RECORD_INDEX`, how many of the
@@ -181,15 +178,12 @@ impl Game {
     /// not out (`LAST_IN` the last of them).  If not, and not started
     /// yet, it starts: `STARTED` set, the sound sent, a task made with
     /// its count and kept routine.  Gives back d0, d4, d6, a4 (the last
-    /// record looked up), a6, X and C (set when too few are in, if
-    /// started already).
-    pub fn r_011fd4(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a6: u32) -> (u32, u32, u32, u32, u32, bool, bool) {
+    /// record looked up) and a6.
+    pub fn r_011fd4(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a6: u32) -> (u32, u32, u32, u32, u32) {
         let records = |game: &mut Self| game.read8(RECORDS);
         let mut d0 = d0;
         let mut d4 = low_word(d4, 0);
         let mut a4;
-        let mut x;
-        let c;
         if self.read8(FLAGS) & BY_SIDE != 0 {
             self.write8(COUNT, 0);
             self.write8(PLACE, 0);
@@ -206,19 +200,17 @@ impl Game {
                         self.write8(PLACE, place.wrapping_add(1));
                     }
                 }
-                let index;
-                (index, x) = (d4 as u8).overflowing_add(1);
+                let index = (d4 as u8).wrapping_add(1);
                 d4 = low_byte(d4, index);
                 if index == records(self) {
                     break;
                 }
             }
             d0 = low_byte(d0, self.read8(COUNT));
-            c = false;
             if d0 as u8 != 0 {
                 d0 = low_byte(d0, self.read8(PLACE));
                 if d0 as u8 != 0 {
-                    return (d0, d4, d6, a4, a6, x, c);
+                    return (d0, d4, d6, a4, a6);
                 }
             }
         } else {
@@ -229,31 +221,28 @@ impl Game {
                     d0 = low_byte(d0, (d0 as u8).wrapping_add(1));
                     self.write8(LAST_IN, d4 as u8);
                 }
-                let index;
-                (index, x) = (d4 as u8).overflowing_add(1);
+                let index = (d4 as u8).wrapping_add(1);
                 d4 = low_byte(d4, index);
                 if index == records(self) {
                     break;
                 }
             }
-            c = (d0 as u8) < 2;
-            if !c {
-                return (d0, d4, d6, a4, a6, x, c);
+            if (d0 as u8) >= 2 {
+                return (d0, d4, d6, a4, a6);
             }
         }
         let flags = self.read8(FLAGS);
         if flags & STARTED != 0 {
-            return (d0, d4, d6, a4, a6, x, c);
+            return (d0, d4, d6, a4, a6);
         }
         self.write8(FLAGS, flags | STARTED);
         d0 = low_byte(d0, START_SOUND);
         self.r_0034b6(d0);
         self.write8(CLEARED_80DF, 0);
         let (d6, a6) = self.r_0003e8(d4, d5, d6, START_PRIORITY, START_ROUTINE).unwrap_or_else(|left| left);
-        let x = false;
         self.write8(a6 + TASK_COUNT, 0x80);
         self.write32(a6 + TASK_KEPT, START_NEXT);
-        (d0, d4, d6, a4, a6, x, false)
+        (d0, d4, d6, a4, a6)
     }
 }
 
@@ -264,17 +253,16 @@ impl Game {
 /// (`Game::call_by_address`).  False when no routine here is at `entry`.
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
-        0x0110CA => (regs.x, regs.c) = game.r_0110ca(regs.d4),
-        0x011294 => (regs.d0, regs.x) = game.r_011294(regs.d0),
-        0x0112AA => (regs.d0, regs.x) = game.r_0112aa(regs.d0),
-        0x0112BC => (regs.x, regs.c) = game.r_0112bc(),
-        0x011A6E => (regs.d0, regs.c) = game.r_011a6e(regs.d0),
-        0x011A72 => (regs.d0, regs.c) = game.r_011a72(regs.d0),
-        0x011A82 => regs.c = game.r_011a82(),
+        0x0110CA => regs.c = game.r_0110ca(regs.d4),
+        0x011294 => regs.d0 = game.r_011294(regs.d0),
+        0x0112AA => regs.d0 = game.r_0112aa(regs.d0),
+        0x0112BC => regs.c = game.r_0112bc(),
+        0x011A6E => regs.d0 = game.r_011a6e(regs.d0),
+        0x011A72 => regs.d0 = game.r_011a72(regs.d0),
+        0x011A82 => game.r_011a82(),
         0x011F1C => game.r_011f1c(regs.d0, regs.d1, regs.d4),
         0x011FD4 => {
-            (regs.d0, regs.d4, regs.d6, regs.a4, regs.a6, regs.x, regs.c) =
-                game.r_011fd4(regs.d0, regs.d4, regs.d5, regs.d6, regs.a6)
+            (regs.d0, regs.d4, regs.d6, regs.a4, regs.a6) = game.r_011fd4(regs.d0, regs.d4, regs.d5, regs.d6, regs.a6)
         }
         _ => return false,
     }

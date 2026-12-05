@@ -112,7 +112,7 @@ impl Game {
 
     /// `func_00C73A` on the family's registers.
     fn l_shown(&mut self, r: &mut Regs) {
-        (r.d0, r.x, r.c) = self.r_00c73a(r.a5, r.a6);
+        r.d0 = self.r_00c73a(r.a5, r.a6);
     }
 
     /// `func_00C72E`, a piece's routine: its sprite placed
@@ -132,12 +132,10 @@ impl Game {
 
     /// `func_00C73A` (`.L00C73A`): the sprite placed up by the task's
     /// offset (`func_001B94`), its depth by its y (`func_001B5C`).
-    /// Gives back d0, X and C.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_00c73a(&mut self, a5: u32, a6: u32) -> (u32, bool, bool) {
+    /// Gives back d0.
+    pub fn r_00c73a(&mut self, a5: u32, a6: u32) -> u32 {
         let d0 = self.r_001b94(a5, a6);
-        let d0 = self.r_001b5c(d0, a5);
-        (d0, false, false)
+        self.r_001b5c(d0, a5)
     }
 
     /// `func_00C742`: the task's rate up by `d0`'s low byte (a word),
@@ -153,15 +151,13 @@ impl Game {
 
     /// `func_00C766`: a task of `ROUTINE_C78E` made where the position
     /// is (`func_00CA06`), in the middle of its cell, with animation
-    /// `C766_ANIM`.  Gives back d0, d5, d6, a5, a6, X and C (clear).
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_00c766(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, bool, bool) {
+    /// `C766_ANIM`.  Gives back d0, d5, d6, a5 and a6.
+    pub fn r_00c766(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
         let (d5, d6, a5, a6) = self.r_001222(d4, d5, d6, a5, C766_DEPTH, C766_PRIORITY, ROUTINE_C78E).unwrap_or_else(|left| left);
-        let x = false;
-        let (d0, _) = self.r_00ca06(d0, a5, a6);
+        let d0 = self.r_00ca06(d0, a5, a6);
         self.r_00187c(a6);
         self.write32(a6 + TASK_ANIM, C766_ANIM);
-        (d0, d5, d6, a5, a6, x, false)
+        (d0, d5, d6, a5, a6)
     }
 
     /// `func_00C78E`, a task's routine: its sprite placed
@@ -170,7 +166,7 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         r.d0 = self.r_001b7e(r.a5, r.a6);
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, _) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
     }
 }
 
@@ -183,11 +179,10 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
     match entry {
         0x00C6AE => game.r_00c6ae(regs),
         0x00C72E => game.r_00c72e(regs),
-        0x00C73A => (regs.d0, regs.x, regs.c) = game.r_00c73a(regs.a5, regs.a6),
+        0x00C73A => regs.d0 = game.r_00c73a(regs.a5, regs.a6),
         0x00C742 => game.r_00c742(regs.d0, regs.a6),
         0x00C766 => {
-            (regs.d0, regs.d5, regs.d6, regs.a5, regs.a6, regs.x, regs.c) =
-                game.r_00c766(regs.d0, regs.d4, regs.d5, regs.d6, regs.a5)
+            (regs.d0, regs.d5, regs.d6, regs.a5, regs.a6) = game.r_00c766(regs.d0, regs.d4, regs.d5, regs.d6, regs.a5)
         }
         0x00C78E => game.r_00c78e(regs),
         _ => return false,

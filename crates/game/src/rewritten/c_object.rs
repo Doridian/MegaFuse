@@ -248,8 +248,7 @@ impl Game {
             }
             self.write8(BYTE_AC7C, 0xF0);
             self.r_006802(regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5);
-            let (d0, d4, d6, a4, a6, x, c) = self.r_011fd4(regs.d0, regs.d4, regs.d5, regs.d6, regs.a6);
-            (regs.d0, regs.d4, regs.d6, regs.a4, regs.a6, regs.x, regs.c) = (d0, d4, d6, a4, a6, x, c);
+            (regs.d0, regs.d4, regs.d6, regs.a4, regs.a6) = self.r_011fd4(regs.d0, regs.d4, regs.d5, regs.d6, regs.a6);
         } else {
             regs.d0 = 0x10;
             self.write8(BYTE_AC7D, 0x10);

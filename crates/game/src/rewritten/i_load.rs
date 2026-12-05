@@ -350,7 +350,7 @@ impl Game {
         let place = (d0 as u16).wrapping_mul(2).wrapping_add(PLANE_A);
         self.write16(PLACE, place);
         let d1 = low_word(d1, self.read16(LENGTH));
-        let (d0, d1, d3, d4, d5, d6, d7, a1, a2, a3, a5, a6, _) =
+        let (d0, d1, d3, d4, d5, d6, d7, a1, a2, a3, a5, a6) =
             self.r_0100ae(low_word(d0, place), d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, a6);
         (d0, d1, d3, d4, d5, d6, d7, a1, a2, a3, a5, a6)
     }

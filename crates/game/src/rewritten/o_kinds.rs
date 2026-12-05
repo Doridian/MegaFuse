@@ -202,11 +202,11 @@ impl Game {
     }
 
     fn o_puff(&mut self, r: &mut Regs) {
-        (r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_00f1d0(r.d4, r.d5, r.d6, r.a4, r.a5, r.a6, r.x, r.c);
+        (r.d5, r.d6, r.a5, r.a6) = self.r_00f1d0(r.d4, r.d5, r.d6, r.a4, r.a5, r.a6, r.c);
     }
 
     fn o_puff_2(&mut self, r: &mut Regs) {
-        (r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_00f4ae(r.d4, r.d5, r.d6, r.a4, r.a5, r.a6, r.x, r.c);
+        (r.d5, r.d6, r.a5, r.a6) = self.r_00f4ae(r.d4, r.d5, r.d6, r.a4, r.a5, r.a6, r.c);
     }
 
     /// `func_00F000`, a kind's routine: set up the first time (its
@@ -310,7 +310,7 @@ impl Game {
 
     /// `func_00F082` on the routines' registers.
     fn o_end_hold(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6, r.x, r.c) = self.r_00f082(r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6);
+        (r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6) = self.r_00f082(r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6);
         r.unwound = false;
     }
 
@@ -318,12 +318,12 @@ impl Game {
     /// carrying the object before, that one's height by the sprite
     /// frame (`HEIGHTS_BY_FRAME`) and both moved (`func_00725A`); a
     /// puff when they say so.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_00f082(&mut self, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a0: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
+    #[allow(clippy::too_many_arguments)]
+    pub fn r_00f082(&mut self, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a0: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
         let used = self.read8(a4 + OBJ_USED);
         if used != CARRYING {
-            let (d0, d1, d2, d5, d6, a0, a5, a6, x, c) = self.r_00f0b4(d1, d2, d4, d5, d6, a0, a4, a5, a6);
-            return (d0, d1, d2, d4, d5, d6, a0, a4, a5, a6, x, c);
+            let (d0, d1, d2, d5, d6, a0, a5, a6) = self.r_00f0b4(d1, d2, d4, d5, d6, a0, a4, a5, a6);
+            return (d0, d1, d2, d4, d5, d6, a0, a4, a5, a6);
         }
         let frame = self.read8(a5 + SPRITE_FRAME);
         let height = self.read8(HEIGHTS_BY_FRAME + u32::from(frame));
@@ -332,19 +332,17 @@ impl Game {
         let a5 = self.read32(SLOT_ADDR);
         self.r_0015e6(a4);
         let (d0, d1, d2, d4, d5, a0, a4, a5, falls) = self.r_00725a(d1, d2, d4, d5, HEIGHTS_BY_FRAME, a4, a5);
-        let x = false;
-        let (d5, d6, a5, a6, x, c) = self.r_00f1d0(d4, d5, d6, a4, a5, a6, x, falls);
-        (d0, d1, d2, d4, d5, d6, a0, a4, a5, a6, x, c)
+        let (d5, d6, a5, a6) = self.r_00f1d0(d4, d5, d6, a4, a5, a6, falls);
+        (d0, d1, d2, d4, d5, d6, a0, a4, a5, a6)
     }
 
     /// `func_00F0B4`: `func_0071A0`, then a puff when it says so.
     /// Only `func_00F082` calls it; checked through it.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_00f0b4(&mut self, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a0: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
+    #[allow(clippy::too_many_arguments)]
+    pub fn r_00f0b4(&mut self, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a0: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32) {
         let (d0, d1, d2, a0, falls) = self.r_0071a0(d1, d2, a0, a4, a5);
-        let x = false;
-        let (d5, d6, a5, a6, x, c) = self.r_00f1d0(d4, d5, d6, a4, a5, a6, x, falls);
-        (d0, d1, d2, d5, d6, a0, a5, a6, x, c)
+        let (d5, d6, a5, a6) = self.r_00f1d0(d4, d5, d6, a4, a5, a6, falls);
+        (d0, d1, d2, d5, d6, a0, a5, a6)
     }
 
     /// `func_00F102`: when bits 0-1 of `OBJ_COUNT` are both set, a shot
@@ -353,7 +351,7 @@ impl Game {
     /// `TASK_VELOCITY`) from a step on; the object's sprite record
     /// given `SHOT_COMMAND`.  d4, a4, d5, a5 come back the object being
     /// run and its sprite record.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
+    #[allow(clippy::too_many_arguments)]
     pub fn r_00f102(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32) {
         let count = self.read8(a4 + OBJ_COUNT);
         let mut d0 = low_byte(d0, count & 3);
@@ -423,25 +421,22 @@ impl Game {
 
     /// `func_00F1D0`: with C, a puff task (`PUFF`, depth `PUFF_DEPTH`)
     /// with `PUFF_ANIM` and `PUFF_COUNT`, the object's sprite record
-    /// hidden first (`func_001542`).  C: none made (or none asked).
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_00f1d0(&mut self, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32, a6: u32, x: bool, c: bool) -> (u32, u32, u32, u32, bool, bool) {
+    /// hidden first (`func_001542`).  Gives back d5, d6, a5 and a6.
+    #[allow(clippy::too_many_arguments)]
+    pub fn r_00f1d0(&mut self, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32, a6: u32, c: bool) -> (u32, u32, u32, u32) {
         if !c {
-            return (d5, d6, a5, a6, x, c);
+            return (d5, d6, a5, a6);
         }
         self.r_001542(a4);
-        let made = self.r_001222(d4, d5, d6, a5, PUFF_DEPTH, PUFF_PRIORITY, PUFF);
-        let failed = made.is_err();
-        let (d5, d6, a5, a6) = made.unwrap_or_else(|left| left);
-        let x = false;
-        if failed {
-            return (d5, d6, a5, a6, x, true);
-        }
+        let (d5, d6, a5, a6) = match self.r_001222(d4, d5, d6, a5, PUFF_DEPTH, PUFF_PRIORITY, PUFF) {
+            Ok(made) => made,
+            Err(left) => return left,
+        };
         self.r_00152a(a6);
         self.write32(a6 + TASK_ANIM, PUFF_ANIM);
         self.write8(a6 + TASK_COUNT, PUFF_COUNT);
         self.write8(a5 + SPRITE_FLAGS, 1);
-        (d5, d6, a5, a6, x, false)
+        (d5, d6, a5, a6)
     }
 
     /// `func_00F20E`, a kind's routine: set up the first time (kind
@@ -696,24 +691,21 @@ impl Game {
 
     /// `func_00F4AE`: as `func_00F1D0` with depth `PUFF_DEPTH_2` and
     /// `PUFF_ANIM_2`.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_00f4ae(&mut self, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32, a6: u32, x: bool, c: bool) -> (u32, u32, u32, u32, bool, bool) {
+    #[allow(clippy::too_many_arguments)]
+    pub fn r_00f4ae(&mut self, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32, a6: u32, c: bool) -> (u32, u32, u32, u32) {
         if !c {
-            return (d5, d6, a5, a6, x, c);
+            return (d5, d6, a5, a6);
         }
         self.r_001542(a4);
-        let made = self.r_001222(d4, d5, d6, a5, PUFF_DEPTH_2, PUFF_PRIORITY, PUFF);
-        let failed = made.is_err();
-        let (d5, d6, a5, a6) = made.unwrap_or_else(|left| left);
-        let x = false;
-        if failed {
-            return (d5, d6, a5, a6, x, true);
-        }
+        let (d5, d6, a5, a6) = match self.r_001222(d4, d5, d6, a5, PUFF_DEPTH_2, PUFF_PRIORITY, PUFF) {
+            Ok(made) => made,
+            Err(left) => return left,
+        };
         self.write32(a6 + TASK_ANIM, PUFF_ANIM_2);
         self.r_00152a(a6);
         self.write8(a5 + SPRITE_FLAGS, 1);
         self.write8(a6 + TASK_COUNT, PUFF_COUNT);
-        (d5, d6, a5, a6, x, false)
+        (d5, d6, a5, a6)
     }
 }
 
@@ -729,18 +721,12 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x00F048 => game.r_00f048(regs),
         0x00F072 => game.r_00f072(regs),
         0x00F082 => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5,
-                regs.a6, regs.x, regs.c,
-            ) = game.r_00f082(
+            (regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5, regs.a6) = game.r_00f082(
                 regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5, regs.a6,
             )
         }
         0x00F0B4 => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d5, regs.d6, regs.a0, regs.a5, regs.a6, regs.x,
-                regs.c,
-            ) = game.r_00f0b4(
+            (regs.d0, regs.d1, regs.d2, regs.d5, regs.d6, regs.a0, regs.a5, regs.a6) = game.r_00f0b4(
                 regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5, regs.a6,
             )
         }
@@ -754,9 +740,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x00F192 => game.r_00f192(regs),
         0x00F1CC => game.r_00f1cc(regs),
         0x00F1D0 => {
-            (regs.d5, regs.d6, regs.a5, regs.a6, regs.x, regs.c) = game.r_00f1d0(
-                regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6, regs.x, regs.c,
-            )
+            (regs.d5, regs.d6, regs.a5, regs.a6) = game.r_00f1d0(regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6, regs.c)
         }
         0x00F20E => game.r_00f20e(regs),
         0x00F23A => game.r_00f23a(regs),
@@ -766,9 +750,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x00F3FC => game.r_00f3fc(regs),
         0x00F4AA => game.r_00f4aa(regs),
         0x00F4AE => {
-            (regs.d5, regs.d6, regs.a5, regs.a6, regs.x, regs.c) = game.r_00f4ae(
-                regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6, regs.x, regs.c,
-            )
+            (regs.d5, regs.d6, regs.a5, regs.a6) = game.r_00f4ae(regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6, regs.c)
         }
         _ => return false,
     }

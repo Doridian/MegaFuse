@@ -107,7 +107,7 @@ impl Game {
         self.write8(SPRITE_KIND, kind);
         let r = &mut *regs;
         (r.d5, r.d6, r.a5, r.a6) = self.r_001222(r.d4, r.d5, r.d6, r.a5, DEPTH, PRIORITY, routine).unwrap_or_else(|left| left);
-        (r.d0, _) = self.r_00ca06(r.d0, r.a5, r.a6);
+        r.d0 = self.r_00ca06(r.d0, r.a5, r.a6);
         self.r_00187c(r.a6);
         r.unwound = false;
     }
@@ -135,7 +135,7 @@ impl Game {
         r.d0 = self.r_001b7e(r.a5, r.a6);
         r.d0 = self.r_001b5c(r.d0, r.a5);
         let stopped;
-        (r.c, stopped) = self.r_001bb4();
+        (_, stopped) = self.r_001bb4();
         if stopped {
             return;
         }
@@ -222,7 +222,7 @@ impl Game {
         regs.unwound = false;
         if self.read8(regs.a6 + TASK_BITS) != BOTH {
             let r = &mut *regs;
-            (r.d0, r.x, r.c) = self.r_00df1e(r.a5, r.a6);
+            r.d0 = self.r_00df1e(r.a5, r.a6);
             return;
         }
         self.write8(regs.a6 + TASK_COUNT, 0x80);
@@ -266,16 +266,14 @@ impl Game {
         (r.d6, r.a6) = self.r_0005f8(r.d6);
         r.d5 = low_byte(r.d5, self.read8(SLOT_INDEX));
         r.a5 = self.read32(SLOT_ADDR);
-        (r.d0, r.x, r.c) = self.r_00df1e(r.a5, r.a6);
+        r.d0 = self.r_00df1e(r.a5, r.a6);
     }
 
     /// `func_00DEA2`'s end (0xDF1E): drawn (`func_001B94`,
-    /// `func_001B74`).  Gives back d0, X and C.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_00df1e(&mut self, a5: u32, a6: u32) -> (u32, bool, bool) {
+    /// `func_001B74`).  Gives back d0.
+    pub fn r_00df1e(&mut self, a5: u32, a6: u32) -> u32 {
         let d0 = self.r_001b94(a5, a6);
-        let d0 = self.r_001b74(d0, a5, a6);
-        (d0, false, false)
+        self.r_001b74(d0, a5, a6)
     }
 
     /// `func_00DF26`: each object in use with `OBJ_11` set and not bit
@@ -411,7 +409,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x00DE62 => game.r_00de62(regs),
         0x00DEA2 => game.r_00dea2(regs),
         0x00DEBE => game.r_00debe(regs),
-        0x00DF1E => (regs.d0, regs.x, regs.c) = game.r_00df1e(regs.a5, regs.a6),
+        0x00DF1E => regs.d0 = game.r_00df1e(regs.a5, regs.a6),
         0x00DF26 => {
             (regs.d2, regs.d4, regs.a4) = game.r_00df26(regs.d0, regs.d2, regs.d4, regs.d5, regs.a6)
         }

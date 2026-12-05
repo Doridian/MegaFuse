@@ -83,16 +83,13 @@ fn low_byte(reg: u32, b: u8) -> u32 {
 
 impl Game {
     /// `func_001336`: the object's animation a frame on (C: it ended).
-    /// Gives back its Z.
-    fn q_animate(&mut self, r: &mut Regs) -> bool {
-        let z;
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, z, r.c) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4);
-        z
+    fn q_animate(&mut self, r: &mut Regs) {
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, _, r.c) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4);
     }
 
     /// `func_001B32` and `func_001B50`: the sprite placed, its depth.
     fn q_place(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.x, r.c) = self.r_0123bc(r.d1, r.a4, r.a5);
+        (r.d0, r.d1) = self.r_0123bc(r.d1, r.a4, r.a5);
     }
 
     /// `func_012338` and `q_place` (`loc_0124BE`).
@@ -144,16 +141,16 @@ impl Game {
     }
 
     /// `loc_012356`: the animation from its start, `func_012366` from
-    /// now on.  Gives back d0, d1, d2, d5, a0, a5, X and C.
+    /// now on.  Gives back d0, d1, d2, d5, a0 and a5.
     /// No script calls it: reviewed by reading.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_012356(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32, x: bool) -> (u32, u32, u32, u32, u32, u32, bool, bool) {
+    pub fn r_012356(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32) {
         self.write8(a4 + OBJ_TIMER, 0);
         self.write8(a4 + OBJ_STEP, 0);
         self.write32(a4 + OBJ_ROUTINE, ANIMATING);
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, x, n: false, z: false, v: false, c: false, unwound: false };
+        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
         self.r_012366(&mut r);
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, r.c)
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5)
     }
 
     /// `func_012366`: the animation a frame on; when it ends, the
@@ -200,28 +197,24 @@ impl Game {
     }
 
     /// `func_0123BC` (the end of several routines here): `func_001B32`
-    /// and `func_001B50`.  Gives back d0, d1, X and C.
+    /// and `func_001B50`.  Gives back d0 and d1.
     /// No script calls it: reviewed by reading.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_0123bc(&mut self, d1: u32, a4: u32, a5: u32) -> (u32, u32, bool, bool) {
+    pub fn r_0123bc(&mut self, d1: u32, a4: u32, a5: u32) -> (u32, u32) {
         let (d0, d1) = self.r_001b32(d1, a4, a5);
         let d0 = self.r_001b50(d0, a4, a5);
-        let x = false;
-        let c = false;
-        (d0, d1, x, c)
+        (d0, d1)
     }
 
     /// `func_0124C4`: the same as `func_0123BC`.
     /// No script calls it: reviewed by reading.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_0124c4(&mut self, d1: u32, a4: u32, a5: u32) -> (u32, u32, bool, bool) {
+    pub fn r_0124c4(&mut self, d1: u32, a4: u32, a5: u32) -> (u32, u32) {
         self.r_0123bc(d1, a4, a5)
     }
 
     /// `func_0123C4`: the animation a frame on, then `func_004E5C`.
     /// No script calls it: reviewed by reading.
     pub fn r_0123c4(&mut self, regs: &mut Regs) {
-        regs.z = self.q_animate(regs);
+        self.q_animate(regs);
         self.r_004e5c(regs);
         regs.unwound = false;
     }
@@ -312,7 +305,7 @@ impl Game {
     pub fn r_01245e(&mut self, regs: &mut Regs) {
         let r = regs;
         self.write32(r.a4 + OBJ_ANIM, ANIM_ECA3A);
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, r.c) = self.r_012356(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5) = self.r_012356(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
         r.unwound = false;
     }
 
@@ -405,7 +398,7 @@ impl Game {
     fn q_animation(&mut self, r: &mut Regs, anim: u32, after: u32) {
         self.write32(r.a4 + OBJ_ANIM, anim);
         self.write32(r.a4 + OBJ_SAVED, after);
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, r.c) = self.r_012356(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5) = self.r_012356(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
     }
 
     /// `func_012502`: `ANIM_125C2`, then `func_012518`.
@@ -420,7 +413,7 @@ impl Game {
     fn q_cue_then(&mut self, r: &mut Regs, routine: u32) {
         self.q_cue(r);
         self.write32(r.a4 + OBJ_ROUTINE, routine);
-        (r.d0, r.d1, r.x, r.c) = self.r_0124c4(r.d1, r.a4, r.a5);
+        (r.d0, r.d1) = self.r_0124c4(r.d1, r.a4, r.a5);
     }
 
     /// `func_012518`: `CUE` counted up, `func_012526` next; placed.
@@ -440,7 +433,7 @@ impl Game {
             self.write8(CUE, 0);
             self.q_animation(r, ANIM_125CA, AFTER_012526);
         } else {
-            (r.d0, r.d1, r.x, r.c) = self.r_0124c4(r.d1, r.a4, r.a5);
+            (r.d0, r.d1) = self.r_0124c4(r.d1, r.a4, r.a5);
         }
         r.unwound = false;
     }
@@ -462,7 +455,7 @@ impl Game {
             self.q_sprite_flagged(r, 0x26);
             self.q_animation(r, ANIM_125DC, AFTER_012556);
         } else {
-            (r.d0, r.d1, r.x, r.c) = self.r_0124c4(r.d1, r.a4, r.a5);
+            (r.d0, r.d1) = self.r_0124c4(r.d1, r.a4, r.a5);
         }
         r.unwound = false;
     }
@@ -509,17 +502,12 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
     match entry {
         0x012338 => game.r_012338(regs.a4),
         0x012356 => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d5, regs.a0, regs.a5, regs.x, regs.c,
-            ) = game.r_012356(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x,
-            )
+            (regs.d0, regs.d1, regs.d2, regs.d5, regs.a0, regs.a5) = game.r_012356(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6)
         }
         0x012366 => game.r_012366(regs),
         0x01237C => game.r_01237c(regs),
         0x012388 => game.r_012388(regs),
-        0x0123BC => (regs.d0, regs.d1, regs.x, regs.c) = game.r_0123bc(regs.d1, regs.a4, regs.a5),
+        0x0123BC => (regs.d0, regs.d1) = game.r_0123bc(regs.d1, regs.a4, regs.a5),
         0x0123C4 => game.r_0123c4(regs),
         0x0123CC => game.r_0123cc(regs),
         0x0123D8 => game.r_0123d8(regs),
@@ -534,7 +522,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x0124A0 => game.r_0124a0(regs),
         0x0124A8 => game.r_0124a8(regs),
         0x0124BE => game.r_0124be(regs),
-        0x0124C4 => (regs.d0, regs.d1, regs.x, regs.c) = game.r_0124c4(regs.d1, regs.a4, regs.a5),
+        0x0124C4 => (regs.d0, regs.d1) = game.r_0124c4(regs.d1, regs.a4, regs.a5),
         0x0124CC => game.r_0124cc(regs),
         0x012502 => game.r_012502(regs),
         0x012518 => game.r_012518(regs),

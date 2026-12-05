@@ -57,7 +57,7 @@ impl Game {
         if self.read8(STAGE) == LAST_STAGE {
             self.ya_command_fe(r, 0x20);
             self.r_0099a2(r.d4);
-            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x, r.c) =
+            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
                 self.r_0127c2(r.d2, r.d3, r.d4, r.d5, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
             return;
         }
@@ -96,13 +96,10 @@ impl Game {
     }
 
     /// `loc_00D074`: the sprite at a5 placed for the task at a6
-    /// (`func_001B7E`) and its depth (`func_001B5C`).  Gives back d0, X
-    /// and C.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_00d074(&mut self, a5: u32, a6: u32) -> (u32, bool, bool) {
+    /// (`func_001B7E`) and its depth (`func_001B5C`).  Gives back d0.
+    pub fn r_00d074(&mut self, a5: u32, a6: u32) -> u32 {
         let d0 = self.r_001b7e(a5, a6);
-        let d0 = self.r_001b5c(d0, a5);
-        (d0, false, false)
+        self.r_001b5c(d0, a5)
     }
 
     /// `func_00E29E`, a task's routine: while bit 0 of `FLAGS` is clear,
@@ -118,7 +115,7 @@ impl Game {
             return;
         }
         self.write8(r.a5 + SPRITE_FRAME, 0);
-        (r.d0, r.x, r.c) = self.r_00e2f2(r.a5, r.a6);
+        r.d0 = self.r_00e2f2(r.a5, r.a6);
         self.ya_yield(r, AFTER_E29E);
     }
 
@@ -173,7 +170,7 @@ impl Game {
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
         0x00C8C8 => game.r_00c8c8(regs),
-        0x00D074 => (regs.d0, regs.x, regs.c) = game.r_00d074(regs.a5, regs.a6),
+        0x00D074 => regs.d0 = game.r_00d074(regs.a5, regs.a6),
         0x00E29E => game.r_00e29e(regs),
         0x011246 => game.r_011246(regs),
         0x01127A => game.r_01127a(regs),

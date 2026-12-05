@@ -55,15 +55,16 @@ impl Game {
         self.write8(SPRITE_KIND, kind);
         let r = &mut *regs;
         (r.d5, r.d6, r.a5, r.a6) = self.r_001222(r.d4, r.d5, r.d6, r.a5, depth, PRIORITY, routine).unwrap_or_else(|left| left);
-        (r.d0, r.c) = self.r_00ca06(r.d0, r.a5, r.a6);
+        r.d0 = self.r_00ca06(r.d0, r.a5, r.a6);
         r.unwound = false;
     }
 
     /// `func_00D910`, a cell routine: `SPRITE_KIND` 0x8F, a task
     /// running `loc_00CAE8` (by the code at 0xC9F2, before `func_00CA06`).
-    /// d0 and C are `func_00CA06`'s.
+    /// d0 is `func_00CA06`'s; C clear.
     pub fn r_00d910(&mut self, regs: &mut Regs) {
         self.m_make(regs, 0x8F, DEPTH_3, ROUTINE_CAE8);
+        regs.c = false;
     }
 
     /// `func_00D91A`, a cell routine: `SPRITE_KIND` 0x9B (0x9C when the
@@ -111,7 +112,6 @@ impl Game {
         regs.unwound = false;
         self.r_00053e(regs.d6, OPENING_ROUTINE);
         regs.d0 = low_byte(regs.d0, 0x54);
-        regs.c = false;
         self.r_0034b6(regs.d0);
     }
 

@@ -105,8 +105,8 @@ impl Game {
     /// `func_01031A`: two settings stepped by `INPUT` (the list at
     /// `list`, two entries, `func_0103B0`): the first up by bit 9, else
     /// down by bit 8; the second up by bit 11, else down by bit 10.
-    /// C and X: one changed.
-    pub fn r_01031a(&mut self, a1: u32, list: u32) -> (bool, bool) {
+    /// Gives back whether one changed (C).
+    pub fn r_01031a(&mut self, a1: u32, list: u32) -> bool {
         let mut d1 = 0u32;
         let (mut list, mut a1) = (list, a1);
         for (up, down) in [(1, 0), (3, 2)] {
@@ -121,8 +121,7 @@ impl Game {
                 }
             }
         }
-        let changed = d1 as u8 & 0x80 != 0;
-        (changed, changed)
+        d1 as u8 & 0x80 != 0
     }
 
     /// `func_01037C`: the byte at a1 a step up, past `SETTING_MAX` to
@@ -167,8 +166,8 @@ impl Game {
     }
 
     /// `func_0103D4`: `PAD_LIST`: the first four pad records whose word
-    /// is below 2 (`PADS` for the rest).  X clear.
-    pub fn r_0103d4(&mut self) -> bool {
+    /// is below 2 (`PADS` for the rest).
+    pub fn r_0103d4(&mut self) {
         for i in 0..u32::from(LISTED) {
             self.write32(PAD_LIST + 4 * i, PADS);
         }
@@ -185,7 +184,6 @@ impl Game {
                 }
             }
         }
-        false
     }
 
     /// `func_01041A`: the listed pads' words and bytes 2-3 copied to
@@ -224,7 +222,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x010394 => game.r_010394(regs.d0, regs.a1),
         0x010398 => regs.d1 = game.r_010398(regs.d1, regs.a1),
         0x0103B0 => (regs.a0, regs.a1, regs.c) = game.r_0103b0(regs.a0, regs.a1),
-        0x0103D4 => regs.x = game.r_0103d4(),
+        0x0103D4 => game.r_0103d4(),
         0x01041A => (regs.d1, regs.a1, regs.a2) = game.r_01041a(regs.d1),
         _ => return false,
     }

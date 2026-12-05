@@ -113,13 +113,13 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         if self.read8(BYTE_80D8) & 0x10 == 0 {
-            (r.d0, r.x, r.c) = self.r_00c310(r.a5, r.a6);
+            r.d0 = self.r_00c310(r.a5, r.a6);
             return;
         }
         let offset = self.read8(r.a6 + TASK_OFFSET).wrapping_add(1);
         self.write8(r.a6 + TASK_OFFSET, offset);
         if offset != 0x18 {
-            (r.d0, r.x, r.c) = self.r_00c310(r.a5, r.a6);
+            r.d0 = self.r_00c310(r.a5, r.a6);
             return;
         }
         r.d0 = self.r_001b5c(r.d0, r.a5);
@@ -160,7 +160,7 @@ impl Game {
             self.write8(r.a6 + TASK_OFFSET, offset);
             r.d5 = low_byte(r.d5, self.read8(SLOT_INDEX));
             r.a5 = self.read32(SLOT_ADDR);
-            (r.d0, r.x, r.c) = self.r_00c310(r.a5, r.a6);
+            r.d0 = self.r_00c310(r.a5, r.a6);
             return;
         }
         self.write8(r.a6 + TASK_COUNT, 0x30);
@@ -190,21 +190,17 @@ impl Game {
             self.write8(TURN, angle.wrapping_add(APART));
             let left = self.read8(LEFT);
             self.write8(LEFT, left.wrapping_sub(1));
-            r.x = left == 0;
             if left == 1 {
                 break;
             }
         }
         r.d0 = low_byte(r.d0, 0x0B);
-        r.c = false;
         self.r_0034b6(r.d0);
     }
 
-    /// `func_00C310` (`.L00C310`): `func_001B94`.  Gives back d0, X and
-    /// C.
-    pub fn r_00c310(&mut self, a5: u32, a6: u32) -> (u32, bool, bool) {
-        let d0 = self.r_001b94(a5, a6);
-        (d0, false, false)
+    /// `func_00C310` (`.L00C310`): `func_001B94`.  Gives back d0.
+    pub fn r_00c310(&mut self, a5: u32, a6: u32) -> u32 {
+        self.r_001b94(a5, a6)
     }
 
     /// `func_00C380`, a task's routine: after 0x30 frames it goes on as
@@ -231,7 +227,7 @@ impl Game {
 
     /// `func_00C5AE` on the family's registers.
     fn l_circle(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.a0, r.a1, r.a4, r.a5, r.x, r.c) = self.r_00c5ae(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.a4, r.a5, r.a6);
+        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.a0, r.a1, r.a4, r.a5) = self.r_00c5ae(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.a4, r.a5, r.a6);
     }
 
     /// `func_00C3B6`, a task's routine: after 0x30 frames it goes on as
@@ -318,7 +314,6 @@ impl Game {
         self.write32(LOOK_LAST, r.a0);
         let flags = self.read8(FLAGS);
         self.write8(FLAGS, flags & 0xBF);
-        r.c = false;
     }
 
     /// `func_00C496`: objects 6-19 (`func_001CFA`) in use are taken out:
@@ -361,9 +356,9 @@ impl Game {
     /// `BYTE_80D8`) and placed `RADIUS` out from object 0's sprite at
     /// their angle (`func_01777C` for y, `func_00C66C`; `func_017780`
     /// for x); they show only from radius 0x12, but for the first two.
-    /// Gives back d0, d1, d2, d3, d4, d5, a0, a1, a4, a5, X and C.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_00c5ae(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
+    /// Gives back d0, d1, d2, d3, d4, d5, a0, a1, a4 and a5.
+    #[allow(clippy::too_many_arguments)]
+    pub fn r_00c5ae(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
         let (mut d0, mut d1, mut d2, mut d3, mut d4, mut d5, mut a4, mut a5) = (d0, d1, d2, d3, d4, d5, a4, a5);
         self.write8(LEFT, COUNT);
         let step = self.read8(a6 + TASK_COUNT_2).wrapping_add(1);
@@ -405,8 +400,7 @@ impl Game {
             let left = self.read8(LEFT);
             self.write8(LEFT, left.wrapping_sub(1));
             if left == 1 {
-                let borrow = left == 0;
-                return (d0, d1, d2, d3, d4, d5, SPRITES, ANGLES, a4, a5, borrow, borrow);
+                return (d0, d1, d2, d3, d4, d5, SPRITES, ANGLES, a4, a5);
             }
         }
     }
@@ -439,16 +433,13 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
     match entry {
         0x00C292 => game.r_00c292(regs),
         0x00C2F2 => game.r_00c2f2(regs),
-        0x00C310 => (regs.d0, regs.x, regs.c) = game.r_00c310(regs.a5, regs.a6),
+        0x00C310 => regs.d0 = game.r_00c310(regs.a5, regs.a6),
         0x00C380 => game.r_00c380(regs),
         0x00C3B6 => game.r_00c3b6(regs),
         0x00C3E4 => game.r_00c3e4(regs),
         0x00C496 => (regs.d0, regs.d4, regs.d5, regs.a4, regs.a5) = game.r_00c496(regs.d0, regs.d5),
         0x00C5AE => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.a0, regs.a1, regs.a4,
-                regs.a5, regs.x, regs.c,
-            ) = game.r_00c5ae(
+            (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.a0, regs.a1, regs.a4, regs.a5) = game.r_00c5ae(
                 regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.a4, regs.a5, regs.a6,
             )
         }

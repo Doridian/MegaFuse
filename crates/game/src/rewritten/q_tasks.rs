@@ -136,8 +136,7 @@ impl Game {
                         break;
                     }
                 }
-                (r.d0, r.d1, r.d4, r.d5, r.a4, r.a5, r.x, r.c) =
-                    self.r_013f14(r.d0, r.d1, r.d4, r.d5, r.a5);
+                (r.d0, r.d1, r.d4, r.d5, r.a4, r.a5) = self.r_013f14(r.d0, r.d1, r.d4, r.d5, r.a5);
                 return;
             }
             if self.read8(r.a6 + TASK_TIMER) == 0 {
@@ -198,7 +197,6 @@ impl Game {
             self.write8(r.a6 + TASK_OFFSET, 0);
             let count = self.read8(r.a6 + TASK_COUNT);
             self.write8(r.a6 + TASK_COUNT, count.wrapping_sub(1));
-            r.x = count == 0;
             if count != 1 {
                 self.write16(r.a6 + TASK_RATE, 0xFD00);
             } else {
@@ -207,18 +205,16 @@ impl Game {
                 self.r_00053e(r.d6, LEADER_END);
             }
         }
-        (r.d0, r.x, r.c) = self.r_012776(r.a5, r.a6);
+        r.d0 = self.r_012776(r.a5, r.a6);
         r.unwound = false;
     }
 
     /// `func_012776` (the end of the leaders' routines): the sprite
     /// placed (`func_001B94`), its depth (`func_001B74`).  Gives back
-    /// d0, X and C.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_012776(&mut self, a5: u32, a6: u32) -> (u32, bool, bool) {
+    /// d0.
+    pub fn r_012776(&mut self, a5: u32, a6: u32) -> u32 {
         let d0 = self.r_001b94(a5, a6);
-        let d0 = self.r_001b74(d0, a5, a6);
-        (d0, false, false)
+        self.r_001b74(d0, a5, a6)
     }
 
     /// `func_01277E` (a leader, landed): the count down, placed
@@ -228,13 +224,11 @@ impl Game {
         let r = regs;
         let count = self.read8(r.a6 + TASK_COUNT);
         self.write8(r.a6 + TASK_COUNT, count.wrapping_sub(1));
-        r.x = count == 0;
         if count != 1 {
-            (r.d0, r.x, r.c) = self.r_012776(r.a5, r.a6);
+            r.d0 = self.r_012776(r.a5, r.a6);
         } else {
             let n = self.read8(ENDED_AD57);
             self.write8(ENDED_AD57, n.wrapping_add(1));
-            r.x = n == 0xFF;
             r.d6 = self.r_00121a(r.d5, r.d6);
         }
         r.unwound = false;
@@ -282,7 +276,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x01262C => game.r_01262c(regs),
         0x0126E2 => (regs.d5, regs.a5) = game.r_0126e2(regs.d5, regs.a5, regs.a6),
         0x012722 => game.r_012722(regs),
-        0x012776 => (regs.d0, regs.x, regs.c) = game.r_012776(regs.a5, regs.a6),
+        0x012776 => regs.d0 = game.r_012776(regs.a5, regs.a6),
         0x01277E => game.r_01277e(regs),
         0x01278C => game.r_01278c(regs),
         _ => return false,

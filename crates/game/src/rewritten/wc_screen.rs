@@ -77,7 +77,7 @@ impl Game {
         if stopped {
             return;
         }
-        (r.d0, r.d4, r.d6, r.a4, r.a6, r.x, r.c) = self.r_011fd4(r.d0, r.d4, r.d5, r.d6, r.a6);
+        (r.d0, r.d4, r.d6, r.a4, r.a6) = self.r_011fd4(r.d0, r.d4, r.d5, r.d6, r.a6);
         let screen_6 = if self.read8(FLAGS) & BY_SIDE != 0 {
             self.write8(CLEARED_80DF, 0);
             self.write8(LAST_IN, 0);
@@ -130,8 +130,7 @@ impl Game {
     /// load if the game restarted.
     fn wc_screen_6(&mut self, r: &mut Regs) {
         self.write8(CLEARED_80DF, 0);
-        (r.d0, r.d1, r.d6, r.a0, r.a6, r.x) =
-            self.r_01052e(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x);
+        (r.d0, r.d1, r.d6, r.a0, r.a6) = self.r_01052e(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
         self.write8(SCREEN, 6);
         if self.wc_load(r, LIST_6) {
             return;
@@ -170,11 +169,10 @@ impl Game {
         self.write16(TILE, 0xA01E);
         self.write16(TILE_2, 0x8011);
         self.write8(AT_LOW, 0x4C);
-        (r.d0, r.d1, r.a0, r.a6, r.x) = self.r_0113a2(r.d0, r.d1, r.a0, r.a6);
+        (r.d0, r.d1, r.a0, r.a6) = self.r_0113a2(r.d0, r.d1, r.a0, r.a6);
         self.wc_family(r, Self::r_00b4c6);
         self.write32(LINES, NO_LINES);
-        (r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a1, r.a4, r.a5, r.a6, r.x, r.c) =
-            self.r_011360(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x);
+        (r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a1, r.a4, r.a5, r.a6) = self.r_011360(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
     }
 }
 

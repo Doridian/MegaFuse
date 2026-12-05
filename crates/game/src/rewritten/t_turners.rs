@@ -34,20 +34,18 @@ impl Game {
     /// (`FIRST_ANIMS`) and `SECOND_INDEX` (`SECOND_ANIMS`), each
     /// `func_0158CA`; sound 0x65.
     /// Gives back d4 and d5.
-    #[allow(clippy::too_many_arguments)]
     pub fn r_015884(&mut self, d0: u32, d4: u32, d5: u32, a4: u32, a5: u32) -> (u32, u32) {
         self.r_001542(a4);
         let x = self.read16(POSITION_X).wrapping_sub(0x1C);
         self.write16(POSITION_X, x);
         let (d4, a4) = self.r_001cfa(low_byte(d4, FIRST_INDEX));
-        let x = false;
         self.write32(OBJ_INIT_ANIMS, FIRST_ANIMS);
-        let (d5, a5) = self.r_0158ca(d0, d5, a4, a5, x);
+        let (d5, a5) = self.r_0158ca(d0, d5, a4, a5);
         let (d4, a4) = self.r_001cfa(low_byte(d4, SECOND_INDEX));
-        let (x, carry) = self.read16(POSITION_X).overflowing_add(0x38);
+        let x = self.read16(POSITION_X).wrapping_add(0x38);
         self.write16(POSITION_X, x);
         self.write32(OBJ_INIT_ANIMS, SECOND_ANIMS);
-        let (d5, _) = self.r_0158ca(d0, d5, a4, a5, carry);
+        let (d5, _) = self.r_0158ca(d0, d5, a4, a5);
         self.r_0034b6(low_byte(d0, 0x65));
         (d4, d5)
     }
@@ -56,8 +54,7 @@ impl Game {
     /// `POSITION_Y` (`func_0012A0`) running `FLY`: `OBJ_10` 0xFF, low
     /// byte 0x21, angle 0x80, 0x20 frames.  Gives back d5 and a5 (its
     /// sprite record).
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_0158ca(&mut self, d0: u32, d5: u32, a4: u32, a5: u32, _x: bool) -> (u32, u32) {
+    pub fn r_0158ca(&mut self, d0: u32, d5: u32, a4: u32, a5: u32) -> (u32, u32) {
         self.write32(OBJ_INIT_ROUTINE, FLY);
         let (_, d5, a5, _) = self.r_0012a0(d0, d5, a4, a5);
         self.write8(a4 + OBJ_10, 0xFF);
@@ -87,17 +84,16 @@ impl Game {
 
     /// `loc_015904` on the registers.
     fn t_fly(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, r.c) = self.r_015904(r.d0, r.d1, r.d2, r.d5, r.a4, r.x);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5) = self.r_015904(r.d0, r.d1, r.d2, r.d5, r.a4);
     }
 
     /// `loc_015904`: the object moves at its angle (`OBJ_NEXT_DIRECTION`,
     /// `func_00410C`) at its rate (`SPEED`), `func_0034DE` with 8 at
     /// it, its kind the angle / 32 with its animation (`func_00130E`,
     /// `func_001336`), the sprite placed and its depth.  Gives back d0,
-    /// d1, d2, d5, a0, a5, X and C.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_015904(&mut self, d0: u32, d1: u32, d2: u32, d5: u32, a4: u32, x: bool) -> (u32, u32, u32, u32, u32, u32, bool, bool) {
-        let mut r = Regs { d0, d1, d2, d5, a4, x, ..Regs::default() };
+    /// d1, d2, d5, a0 and a5.
+    pub fn r_015904(&mut self, d0: u32, d1: u32, d2: u32, d5: u32, a4: u32) -> (u32, u32, u32, u32, u32, u32) {
+        let mut r = Regs { d0, d1, d2, d5, a4, ..Regs::default() };
         let rate = self.read8(a4 + OBJ_RATE_LOW);
         self.write8(SPEED_LOW, rate);
         let rate = self.read8(a4 + OBJ_RATE);
@@ -116,7 +112,7 @@ impl Game {
         self.t_animate(&mut r);
         self.t_place(&mut r);
         self.t_depth(&mut r);
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.x, r.c)
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5)
     }
 
     /// `func_015948`, `TURN`: every 16 frames of `OBJ_26`'s the angle
@@ -156,11 +152,10 @@ impl Game {
         self.t_fly(r);
     }
 
-    /// `loc_015986`: `loc_015904`.  Gives back d0, d1, d2, d5, a0, a5,
-    /// X and C.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_015986(&mut self, d0: u32, d1: u32, d2: u32, d5: u32, a4: u32, x: bool) -> (u32, u32, u32, u32, u32, u32, bool, bool) {
-        self.r_015904(d0, d1, d2, d5, a4, x)
+    /// `loc_015986`: `loc_015904`.  Gives back d0, d1, d2, d5, a0 and
+    /// a5.
+    pub fn r_015986(&mut self, d0: u32, d1: u32, d2: u32, d5: u32, a4: u32) -> (u32, u32, u32, u32, u32, u32) {
+        self.r_015904(d0, d1, d2, d5, a4)
     }
 
     /// `func_015992`, `LAST`: it flies (`loc_015904`) for `OBJ_26`'s
@@ -187,18 +182,14 @@ impl Game {
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
         0x015884 => (regs.d4, regs.d5) = game.r_015884(regs.d0, regs.d4, regs.d5, regs.a4, regs.a5),
-        0x0158CA => (regs.d5, regs.a5) = game.r_0158ca(regs.d0, regs.d5, regs.a4, regs.a5, regs.x),
+        0x0158CA => (regs.d5, regs.a5) = game.r_0158ca(regs.d0, regs.d5, regs.a4, regs.a5),
         0x0158F6 => game.r_0158f6(regs),
         0x015904 => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d5, regs.a0, regs.a5, regs.x, regs.c,
-            ) = game.r_015904(regs.d0, regs.d1, regs.d2, regs.d5, regs.a4, regs.x)
+            (regs.d0, regs.d1, regs.d2, regs.d5, regs.a0, regs.a5) = game.r_015904(regs.d0, regs.d1, regs.d2, regs.d5, regs.a4)
         }
         0x015948 => game.r_015948(regs),
         0x015986 => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d5, regs.a0, regs.a5, regs.x, regs.c,
-            ) = game.r_015986(regs.d0, regs.d1, regs.d2, regs.d5, regs.a4, regs.x)
+            (regs.d0, regs.d1, regs.d2, regs.d5, regs.a0, regs.a5) = game.r_015986(regs.d0, regs.d1, regs.d2, regs.d5, regs.a4)
         }
         0x015992 => game.r_015992(regs),
         _ => return false,

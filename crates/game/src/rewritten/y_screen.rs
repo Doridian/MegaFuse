@@ -294,7 +294,7 @@ impl Game {
         self.write8(BYTE_AECD, 1);
         let choice = self.read8(CHOICE);
         if choice == 1 {
-            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, _, _) =
+            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
                 self.r_010450(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5, r.a6);
         } else if choice == 0 {
             self.r_01c258();

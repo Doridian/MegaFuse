@@ -40,7 +40,7 @@ impl Game {
     /// which waits a frame), and a yield.
     pub fn r_00821c(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
-        r.x = self.r_0103d4();
+        self.r_0103d4();
         (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a4, r.a5, r.a6) =
             self.r_0082fa(r.d4);
         self.h_yield(r, AFTER_SET_UP, Game::r_00822a);

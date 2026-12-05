@@ -222,10 +222,9 @@ impl Game {
     /// when not on `ONE_SIDE`'s side; else place 0 for the object
     /// `ONE_SIDE`, the others (kind 0xD) from the first place by the
     /// objects' number on, past `STILL_SIDE_PLACES`.  Then placed
-    /// (`func_011C92`).  Gives back d0, d1, d2, d4, d5, a0, a4, a5 and
-    /// X.
+    /// (`func_011C92`).  Gives back d0, d1, d2, d4, d5, a0, a4 and a5.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_011bc0(&mut self, d0: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, bool) {
+    pub fn r_011bc0(&mut self, d0: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32) {
         let mut r = Regs { d0, d2, d3, d4: low_word(d4, 0), d5, d6, d7, a1, a2, a3, a5, a6, ..Regs::default() };
         self.write8(OTHERS, 0);
         loop {
@@ -242,8 +241,7 @@ impl Game {
                 // d0's word: the count unsigned
                 let count = self.read8(STEPS);
                 let first = self.read8(STILL_FIRST - 1 + u32::from(count));
-                let place;
-                (place, r.x) = first.overflowing_add(self.read8(STEP));
+                let place = first.wrapping_add(self.read8(STEP));
                 r.d0 = low_word(r.d0, place as i8 as u16);
                 r.d2 = low_byte(r.d2, self.read8(ONE_SIDE));
                 r.d1 = low_byte(r.d1, self.read8(r.a4 + OBJ_FLAGS) ^ r.d2 as u8);
@@ -261,8 +259,7 @@ impl Game {
             };
             if other {
                 self.write8(r.a4 + OBJ_KIND, KIND_SIDE);
-                let place;
-                (place, r.x) = (r.d0 as u8).overflowing_add(STILL_SIDE_PLACES);
+                let place = (r.d0 as u8).wrapping_add(STILL_SIDE_PLACES);
                 r.d0 = low_byte(r.d0, place);
             }
             let place = r.d0 as u8;
@@ -277,11 +274,10 @@ impl Game {
             r.a5 = self.read32(SLOT_ADDR);
             r.c = false;
             self.r_011c92(&mut r);
-            let index;
-            (index, r.x) = self.read8(SETTING_UP).overflowing_add(1);
+            let index = self.read8(SETTING_UP).wrapping_add(1);
             r.d4 = low_byte(r.d4, index);
             if index == self.read8(OBJECTS) {
-                return (r.d0, r.d1, r.d2, r.d4, r.d5, r.a0, r.a4, r.a5, r.x);
+                return (r.d0, r.d1, r.d2, r.d4, r.d5, r.a0, r.a4, r.a5);
             }
         }
     }
@@ -295,7 +291,7 @@ impl Game {
         (r.d0, r.d1) = self.r_001b32(r.d1, r.a4, r.a5);
         r.d0 = self.r_001b5c(r.d0, r.a5);
         r.a0 = self.r_00130e(r.d0, r.a4);
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.z, r.c) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.z, _) = self.r_001336(r.d0, r.d1, r.d2, r.d5, r.a4);
     }
 
     /// `func_011CCA`: for each object a task with a sprite
@@ -349,7 +345,7 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         let unwound;
-        (r.d0, r.d6, r.x, r.c, unwound) = self.r_0109fa(r.d0, r.d5, r.d6, r.a6, r.x, 0x011D52);
+        (r.d0, r.d6, unwound) = self.r_0109fa(r.d0, r.d5, r.d6, r.a6, 0x011D52);
         if unwound {
             return;
         }
@@ -546,7 +542,6 @@ impl Game {
         self.write16(r.a5 + SPRITE_Y, y);
         let x = self.read16(r.a6 + SPRITE_X);
         self.write16(r.a5 + SPRITE_X, x);
-        r.c = false;
     }
 
     /// `func_01179C`: the picker: `RUNNING` set, a task with a sprite
@@ -620,15 +615,13 @@ impl Game {
     pub fn r_01185a(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, _) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
         self.write16(VELOCITY_Y, 0xFE00);
         (r.d0, r.d1) = self.r_001aa2(r.d0, r.d1, r.a6);
         r.n = (r.d0 as u16 as i16) < 0;
         r.d0 = self.r_001b7e(r.a5, r.a6);
         let count = self.read8(r.a6 + TASK_COUNT);
         self.write8(r.a6 + TASK_COUNT, count.wrapping_sub(1));
-        r.x = count == 0;
-        r.c = r.x;
         if count != 1 {
             return;
         }
@@ -637,7 +630,6 @@ impl Game {
         self.r_0034b6(r.d0);
         let (routine, priority, depth) = PICKED;
         let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, depth, priority, routine);
-        r.c = made.is_err();
         (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
         self.r_00152a(r.a6);
         self.write32(r.a6 + TASK_ANIM, PICKED_ANIM);
@@ -652,7 +644,7 @@ impl Game {
     pub fn r_0118c0(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, r.c) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
+        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, _) = self.r_0013d6(r.d0, r.d1, r.d2, r.d5, r.a6);
     }
 }
 
@@ -681,9 +673,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
             )
         }
         0x011BC0 => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.a0, regs.a4, regs.a5, regs.x,
-            ) = game.r_011bc0(
+            (regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.a0, regs.a4, regs.a5) = game.r_011bc0(
                 regs.d0, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2,
                 regs.a3, regs.a5, regs.a6,
             )

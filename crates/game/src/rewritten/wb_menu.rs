@@ -72,14 +72,14 @@ const FADE_SPEED: u32 = 1;
 /// The page `func_011A38` shows.
 const CHOICES_PAGE: u8 = 4;
 
-type Out = (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool, bool);
+type Out = (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32);
 
 fn out(r: &Regs) -> Out {
-    (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x, r.c)
+    (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6)
 }
 
 fn set_out(r: &mut Regs, o: Out) {
-    (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x, r.c) = o;
+    (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) = o;
 }
 
 fn low_byte(reg: u32, b: u8) -> u32 {
@@ -101,7 +101,7 @@ impl Game {
         (r.d0, r.d1, r.a0) = self.r_0011d2(CLEARED_LEN, r.d1, CLEARED_AT);
         self.write8(SETTINGS, 0);
         self.r_010b38(r.d0, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6);
-        (r.d0, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6, r.x) = self.r_010b8c(r.d0, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6);
+        (r.d0, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6) = self.r_010b8c(r.d0, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6);
         self.write8(CHOICE, 0);
         self.write8(LINE, 0);
         self.write8(COUNT, 2);
@@ -110,7 +110,7 @@ impl Game {
         self.write16(POSITION_Y, FIRST_Y);
         self.write16(V_VALUE, FIRST_Y);
         self.r_008664(&mut r);
-        (r.d0, r.d1, r.d6, r.a0, r.a6, r.x) = self.r_01052e(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x);
+        (r.d0, r.d1, r.d6, r.a0, r.a6) = self.r_01052e(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
         self.r_0104ae(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, PAGE_0_TASK, r.a1, r.a2, r.a3, r.a4, r.a5)
     }
 
@@ -120,13 +120,11 @@ impl Game {
     /// `MENU_LIST` loaded, `MENU_SOUND`, the scroll's task, the page
     /// drawn (`func_010578`, which waits for the frame), the objects
     /// (`func_011B62`), the page's mark and bar (`func_01091C`), and a
-    /// fade in (`func_00A506`).  Gives back every register, X and C.
+    /// fade in (`func_00A506`).  Gives back every register.
     #[allow(clippy::too_many_arguments)]
     pub fn r_0104ae(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> Out {
         let mut r = Regs { d0: PAGE_TASK_PRIORITY, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, ..Regs::default() };
-        let made = self.r_000404(r.d0, r.d4, r.d5, r.d6, r.a0);
-        r.c = made.is_err();
-        (r.d6, r.a6) = made.unwrap_or_else(|left| left);
+        (r.d6, r.a6) = self.r_000404(r.d0, r.d4, r.d5, r.d6, r.a0).unwrap_or_else(|left| left);
         self.write8(BYTE_AD40, 0);
         self.write8(DIRECTION, NO_SLIDE);
         self.write16(POSITION_X, 0);
@@ -143,12 +141,10 @@ impl Game {
         }
         r.d0 = low_byte(r.d0, MENU_SOUND);
         self.r_0034b6(r.d0);
-        let made = self.r_0003e8(r.d4, r.d5, r.d6, SCROLL_TASK_PRIORITY, SCROLL_TASK);
-        r.c = made.is_err();
-        (r.d6, r.a6) = made.unwrap_or_else(|left| left);
+        (r.d6, r.a6) = self.r_0003e8(r.d4, r.d5, r.d6, SCROLL_TASK_PRIORITY, SCROLL_TASK).unwrap_or_else(|left| left);
         self.write8(FAST_ALWAYS, 0);
         self.write8(CHANGING, 0);
-        r.c = self.r_011a82();
+        self.r_011a82();
         let o = self.r_010578(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
         set_out(&mut r, o);
         if self.restarted.is_some() {
@@ -170,14 +166,14 @@ impl Game {
         r.unwound = false;
         let settings = self.read8(SETTINGS);
         self.write8(SETTINGS, settings & BY_SIDE);
-        (r.d0, r.d1, r.d6, r.a0, r.a6, r.x) = self.r_01052e(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x);
-        (r.d0, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6, r.x) = self.r_010b74(r.d0, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6);
+        (r.d0, r.d1, r.d6, r.a0, r.a6) = self.r_01052e(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        (r.d0, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6) = self.r_010b74(r.d0, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6);
         self.write8(SLIDES, 1);
         self.write16(V_VALUE, 0);
         // A copy, so the caller's N, Z and V are kept.
         let mut scroll = *r;
         self.r_008664(&mut scroll);
-        (r.d0, r.x) = (scroll.d0, scroll.x);
+        r.d0 = scroll.d0;
         self.write16(POSITION_Y, 0);
         self.write8(PAGE, CHOICES_PAGE);
         let o = self.r_0104ae(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, CHOICES_TASK, r.a1, r.a2, r.a3, r.a4, r.a5);
@@ -186,24 +182,24 @@ impl Game {
 
     /// The offset of the page's long in `PAGE_LISTS` and `PAGE_SETUPS`
     /// (`PAGE` x 4, added to itself twice as a byte), into d0's low
-    /// word (extended).  Gives back the carry of the second add.
-    fn wb_page_offset(&mut self, r: &mut Regs) -> (u32, bool) {
+    /// word (extended).
+    fn wb_page_offset(&mut self, r: &mut Regs) -> u32 {
         let page = self.read8(PAGE);
         let twice = page.wrapping_add(page);
-        let (offset, carry) = twice.overflowing_add(twice);
+        let offset = twice.wrapping_add(twice);
         r.d0 = (r.d0 & 0xFFFF_0000) | u32::from(offset as i8 as i16 as u16);
-        (i32::from(offset as i8) as u32, carry)
+        i32::from(offset as i8) as u32
     }
 
     /// `func_010578`: the page `PAGE` drawn: `PLACE` from the plane's
     /// position (`func_0105B0`), its list loaded (`PAGE_LISTS`) and its
     /// setup run (`PAGE_SETUPS`); then the frame waited for and
-    /// `DRAWN` set.  Gives back every register, X and C (clear).
+    /// `DRAWN` set.  Gives back every register.
     #[allow(clippy::too_many_arguments)]
     pub fn r_010578(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> Out {
         let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
-        (r.d0, _) = self.r_0105b0(r.d0);
-        let (offset, _) = self.wb_page_offset(&mut r);
+        r.d0 = self.r_0105b0(r.d0);
+        let offset = self.wb_page_offset(&mut r);
         let list = self.read32(PAGE_LISTS.wrapping_add(offset));
         self.write32(LOAD_LIST, list);
         (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
@@ -211,20 +207,17 @@ impl Game {
         if self.restarted.is_some() {
             return out(&r);
         }
-        let (offset, carry) = self.wb_page_offset(&mut r);
+        let offset = self.wb_page_offset(&mut r);
         r.a0 = self.read32(PAGE_SETUPS.wrapping_add(offset));
-        (r.x, r.c) = (carry, carry);
         let mut setup = r;
         setup.unwound = false;
         self.call_family_5(r.a0, &mut setup);
-        // The setup's C isn't kept: the carry stays until the end.
-        set_out(&mut r, (setup.d0, setup.d1, setup.d2, setup.d3, setup.d4, setup.d5, setup.d6, setup.d7, setup.a0, setup.a1, setup.a2, setup.a3, setup.a4, setup.a5, setup.a6, setup.x, carry));
+        set_out(&mut r, out(&setup));
         if setup.unwound || self.restarted.is_some() {
             return out(&r);
         }
         self.r_007dfa();
         self.write8(DRAWN, 1);
-        r.c = false;
         out(&r)
     }
 
@@ -247,7 +240,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x010450 => {
             (
                 regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x, regs.c,
+                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
             ) = game.r_010450(
                 regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a2, regs.a3,
                 regs.a4, regs.a5, regs.a6,
@@ -256,7 +249,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x0104AE => {
             (
                 regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x, regs.c,
+                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
             ) = game.r_0104ae(
                 regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1,
                 regs.a2, regs.a3, regs.a4, regs.a5,
@@ -265,7 +258,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x010578 => {
             (
                 regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x, regs.c,
+                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
             ) = game.r_010578(
                 regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
                 regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
@@ -275,7 +268,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x011A9C => {
             (
                 regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6, regs.x, regs.c,
+                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
             ) = game.r_011a9c(
                 regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
                 regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,

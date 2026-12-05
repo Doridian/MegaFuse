@@ -124,25 +124,24 @@ impl Game {
     /// (`func_00CA06`).
     fn l_make_at(&mut self, r: &mut Regs, depth: u8, priority: u8, routine: u32) {
         self.l_make(r, depth, priority, routine);
-        (r.d0, r.c) = self.r_00ca06(r.d0, r.a5, r.a6);
+        r.d0 = self.r_00ca06(r.d0, r.a5, r.a6);
     }
 
-    /// `func_00C796`: `func_00C79C` with frame 0x35.
+    /// `func_00C796`: `func_00C79C` with frame 0x35.  C clear.
     pub fn r_00c796(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
         self.write8(MADE_FRAME, 0x35);
-        (r.d0, r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_00c79c(r.d0, r.d4, r.d5, r.d6, r.a5);
+        (r.d0, r.d5, r.d6, r.a5, r.a6) = self.r_00c79c(r.d0, r.d4, r.d5, r.d6, r.a5);
+        r.c = false;
     }
 
     /// `func_00C79C`: a task of `func_00C7C0` (depth 3) made at the
-    /// position.  Gives back d0 (0), d5, d6, a5, a6, X and C (clear).
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_00c79c(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, bool, bool) {
+    /// position.  Gives back d0 (0), d5, d6, a5 and a6.
+    pub fn r_00c79c(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
         let (d5, d6, a5, a6) = self.r_001222(d4, d5, d6, a5, 3, PRIORITY, ROUTINE_C7C0).unwrap_or_else(|left| left);
-        let x = false;
-        let (d0, _) = self.r_00ca06(d0, a5, a6);
-        (low_byte(d0, 0), d5, d6, a5, a6, x, false)
+        let d0 = self.r_00ca06(d0, a5, a6);
+        (low_byte(d0, 0), d5, d6, a5, a6)
     }
 
     /// `func_00C7C0`, a task's routine: its sprite placed
@@ -152,31 +151,29 @@ impl Game {
         r.unwound = false;
         r.d0 = self.r_001b7e(r.a5, r.a6);
         let y = self.read8(r.a5 + SPRITE_Y_LOW);
-        let (less, borrow) = y.overflowing_sub(8);
-        r.x = borrow;
+        let less = y.wrapping_sub(8);
         r.d0 = low_byte(r.d0, (!less & 0xFE) | 2);
         self.r_0007d2(r.d0);
     }
 
-    /// `func_00C7DA`: `func_00C7E0` with frame 0x34.
+    /// `func_00C7DA`: `func_00C7E0` with frame 0x34.  C clear.
     pub fn r_00c7da(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
         self.write8(MADE_FRAME, 0x34);
-        (r.d0, r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_00c7e0(r.d0, r.d4, r.d5, r.d6, r.a5);
+        (r.d0, r.d5, r.d6, r.a5, r.a6) = self.r_00c7e0(r.d0, r.d4, r.d5, r.d6, r.a5);
+        r.c = false;
     }
 
     /// `func_00C7E0` (`.L00C7E0`): a task of `func_00C80C` (depth 0xFE)
     /// made at the position, its offset and count 0.  Gives back d0
-    /// (0x74), d5, d6, a5, a6, X and C (clear).
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_00c7e0(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, bool, bool) {
+    /// (0x74), d5, d6, a5 and a6.
+    pub fn r_00c7e0(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
         let (d5, d6, a5, a6) = self.r_001222(d4, d5, d6, a5, 0xFE, PRIORITY, ROUTINE_C80C).unwrap_or_else(|left| left);
-        let x = false;
-        let (d0, _) = self.r_00ca06(d0, a5, a6);
+        let d0 = self.r_00ca06(d0, a5, a6);
         self.write8(a6 + TASK_OFFSET, 0);
         self.write8(a6 + TASK_COUNT, 0);
-        (low_byte(d0, 0x74), d5, d6, a5, a6, x, false)
+        (low_byte(d0, 0x74), d5, d6, a5, a6)
     }
 
     /// `func_00C80C`, a task's routine: its sprite placed
@@ -186,7 +183,7 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         if self.read8(FLAGS) & 0x20 == 0 {
-            (r.d0, r.x, r.c) = self.r_00c864(r.a5, r.a6);
+            r.d0 = self.r_00c864(r.a5, r.a6);
             return;
         }
         self.r_00053e(r.d6, ROUTINE_C822);
@@ -206,7 +203,7 @@ impl Game {
         let offset = self.read8(r.a6 + TASK_OFFSET);
         r.d0 = low_byte(r.d0, offset);
         if offset == 0xE0 {
-            (r.d0, r.d6, r.a0, r.x, r.c) = self.r_00c86e(r.d5, r.d6, r.a6);
+            (r.d0, r.d6, r.a0) = self.r_00c86e(r.d5, r.d6, r.a6);
             return;
         }
         r.d0 = low_byte(r.d0, count);
@@ -223,20 +220,18 @@ impl Game {
                 r.a5 = self.read32(SLOT_ADDR);
             }
         }
-        (r.d0, r.x, r.c) = self.r_00c864(r.a5, r.a6);
+        r.d0 = self.r_00c864(r.a5, r.a6);
     }
 
-    /// `func_00C864` (`.L00C864`): `func_001B94`.  Gives back d0, X and
-    /// C.
-    pub fn r_00c864(&mut self, a5: u32, a6: u32) -> (u32, bool, bool) {
-        let d0 = self.r_001b94(a5, a6);
-        (d0, false, false)
+    /// `func_00C864` (`.L00C864`): `func_001B94`.  Gives back d0.
+    pub fn r_00c864(&mut self, a5: u32, a6: u32) -> u32 {
+        self.r_001b94(a5, a6)
     }
 
     /// `func_00C86E` (`.L00C86E`): the cell two rows under the task's
     /// becomes 4, its second byte 0, and the task ends
-    /// (`func_00121A`).  Gives back d0, d6, a0, X and C.
-    pub fn r_00c86e(&mut self, d5: u32, d6: u32, a6: u32) -> (u32, u32, u32, bool, bool) {
+    /// (`func_00121A`).  Gives back d0, d6 and a0.
+    pub fn r_00c86e(&mut self, d5: u32, d6: u32, a6: u32) -> (u32, u32, u32) {
         let d0 = self.r_0015f8(a6);
         let row = self.read8(CELL_Y);
         self.write8(CELL_Y, row.wrapping_add(2));
@@ -244,9 +239,7 @@ impl Game {
         self.write8(a0, 4);
         self.write8(a0.wrapping_add(SECOND), 0);
         let d6 = self.r_00121a(d5, d6);
-        let x = false;
-        let c = false;
-        (d0, d6, a0, x, c)
+        (d0, d6, a0)
     }
 
     /// `func_00C886`: a task of `func_00C89E` made (`func_0003E8`) and
@@ -257,7 +250,6 @@ impl Game {
         (r.d6, r.a6) = self.r_0003e8(r.d4, r.d5, r.d6, C886_PRIORITY, ROUTINE_C89E).unwrap_or_else(|left| left);
         let flags = self.read8(FLAGS);
         self.write8(FLAGS, flags | 0x08);
-        r.c = false;
     }
 
     /// `func_00C89E`, a task's routine: its routine `func_00C8C8` from
@@ -274,42 +266,41 @@ impl Game {
         (r.d0, r.a1) = self.r_00a686(4, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
     }
 
-    /// `func_00C8F4`: `func_00C904` with frame 0x37.
+    /// `func_00C8F4`: `func_00C904` with frame 0x37.  C clear.
     pub fn r_00c8f4(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
         self.write8(MADE_FRAME, 0x37);
-        (r.d0, r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_00c904(r.d0, r.d4, r.d5, r.d6, r.a5);
+        (r.d0, r.d5, r.d6, r.a5, r.a6) = self.r_00c904(r.d0, r.d4, r.d5, r.d6, r.a5);
+        r.c = false;
     }
 
-    /// `func_00C8FE`: `func_00C904` with frame 0x36.
+    /// `func_00C8FE`: `func_00C904` with frame 0x36.  C clear.
     pub fn r_00c8fe(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
         self.write8(MADE_FRAME, 0x36);
-        (r.d0, r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_00c904(r.d0, r.d4, r.d5, r.d6, r.a5);
+        (r.d0, r.d5, r.d6, r.a5, r.a6) = self.r_00c904(r.d0, r.d4, r.d5, r.d6, r.a5);
+        r.c = false;
     }
 
     /// `func_00C904` (`.L00C904`): a task of `func_00C938` (depth 3) at
-    /// the position, its y 0x80.  Gives back d0 (0), d5, d6, a5, a6, X
-    /// and C (clear).
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_00c904(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, bool, bool) {
+    /// the position, its y 0x80.  Gives back d0 (0), d5, d6, a5 and a6.
+    pub fn r_00c904(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
         let (d5, d6, a5, a6) = self.r_001222(d4, d5, d6, a5, 3, PRIORITY, ROUTINE_C938).unwrap_or_else(|left| left);
-        let x = false;
         self.r_00152a(a6);
         self.write16(a6 + TASK_Y, 0x80);
-        let (d0, c) = self.r_00c922(d0, a5);
-        (d0, d5, d6, a5, a6, x, c)
+        let d0 = self.r_00c922(d0, a5);
+        (d0, d5, d6, a5, a6)
     }
 
     /// `func_00C922` (`.L00C922`): the sprite at a5's frame
-    /// `MADE_FRAME`, its flags 4.  Gives back d0 (0) and C (clear).
-    pub fn r_00c922(&mut self, d0: u32, a5: u32) -> (u32, bool) {
+    /// `MADE_FRAME`, its flags 4.  Gives back d0 (0).
+    pub fn r_00c922(&mut self, d0: u32, a5: u32) -> u32 {
         let frame = self.read8(MADE_FRAME);
         self.write8(a5 + SPRITE_FRAME, frame);
         self.write8(a5 + SPRITE_FLAGS, 4);
-        (low_byte(d0, 0), false)
+        low_byte(d0, 0)
     }
 
     /// `func_00C938`, a task's routine: its sprite placed
@@ -359,7 +350,6 @@ impl Game {
             self.write8(r.a6 + TASK_12, most);
             let left = self.read8(LEFT);
             self.write8(LEFT, left.wrapping_sub(1));
-            (r.x, r.c) = (left == 0, left == 0);
             if left == 1 {
                 break;
             }
@@ -372,8 +362,8 @@ impl Game {
 
     /// `func_00CA06`: the task at a6 put at the position
     /// (`func_00152A`) and its sprite given its frame
-    /// (`func_00C922`).  Gives back d0 (0) and C (clear).
-    pub fn r_00ca06(&mut self, d0: u32, a5: u32, a6: u32) -> (u32, bool) {
+    /// (`func_00C922`).  Gives back d0 (0).
+    pub fn r_00ca06(&mut self, d0: u32, a5: u32, a6: u32) -> u32 {
         self.r_00152a(a6);
         self.r_00c922(d0, a5)
     }
@@ -401,8 +391,7 @@ impl Game {
     /// `NEAR_TABLE`'s for row `d0` (1-3) and the quarter of its byte
     /// 0x19's low nibble (0 at once when that is 0); a nearness as high
     /// as `NEAREST` becomes it, its bits (`NEAR_BITS_TABLE`) put in
-    /// `NEAR_BITS`.  d1 is kept.  Gives back d0, d4, a4, X and C (set
-    /// when lower than `NEAREST`).
+    /// `NEAR_BITS`.  d1 is kept.  Gives back d0, d4 and a4.
     /// No script calls it: reviewed by reading.
     pub fn r_00ca38(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
@@ -413,10 +402,8 @@ impl Game {
         r.d0 = low_byte(r.d0, row);
         self.write8(ROW, row);
         let quarter = (self.read8(r.a4 + OBJ_19) & 0xF) >> 2;
-        let (entry, carry) = quarter.overflowing_add(row);
-        r.x = carry;
+        let entry = quarter.wrapping_add(row);
         let at = entry as i8 as i16 as u32;
-        r.c = false;
         if (self.read8(r.a4 + OBJ_FLAGS) as i8) < 0 {
             return;
         }
@@ -428,16 +415,13 @@ impl Game {
             let near = self.read8(r.a4 + OBJ_NEAR);
             if want > near {
                 self.write8(r.a4 + OBJ_NEAR, near.wrapping_add(1));
-                r.x = near == 0xFF;
             } else if want < near {
                 self.write8(r.a4 + OBJ_NEAR, near.wrapping_sub(1));
-                r.x = near == 0;
             }
         }
         let near = self.read8(r.a4 + OBJ_NEAR);
         r.d0 = low_byte(r.d0, near);
         if near < self.read8(NEAREST) {
-            r.c = true;
             return;
         }
         self.write8(NEAREST, near);
@@ -445,7 +429,6 @@ impl Game {
         r.d0 = low_byte(r.d0, bits);
         let have = self.read8(NEAR_BITS);
         self.write8(NEAR_BITS, have | bits);
-        r.c = false;
     }
 
     /// `func_00CAC2`, a task's routine: frame 0x31, or 0x32 when
@@ -499,20 +482,22 @@ impl Game {
         regs.unwound = false;
     }
 
-    /// `func_00CB2C`: `func_00C7E0` with frame 0x3A.
+    /// `func_00CB2C`: `func_00C7E0` with frame 0x3A.  C clear.
     pub fn r_00cb2c(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
         self.write8(MADE_FRAME, 0x3A);
-        (r.d0, r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_00c7e0(r.d0, r.d4, r.d5, r.d6, r.a5);
+        (r.d0, r.d5, r.d6, r.a5, r.a6) = self.r_00c7e0(r.d0, r.d4, r.d5, r.d6, r.a5);
+        r.c = false;
     }
 
-    /// `func_00CB36`: `func_00C79C` with frame 0x3B.
+    /// `func_00CB36`: `func_00C79C` with frame 0x3B.  C clear.
     pub fn r_00cb36(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
         self.write8(MADE_FRAME, 0x3B);
-        (r.d0, r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_00c79c(r.d0, r.d4, r.d5, r.d6, r.a5);
+        (r.d0, r.d5, r.d6, r.a5, r.a6) = self.r_00c79c(r.d0, r.d4, r.d5, r.d6, r.a5);
+        r.c = false;
     }
 
     /// `func_00CB40`: nothing made.  Gives back d0 (0) and C (clear).
@@ -569,7 +554,6 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         let found = self.r_00191c(r.a6);
-        r.c = found.is_ok();
         r.d0 = found.unwrap_or_else(|left| left);
         let object = r.d0 as u8;
         if found.is_ok() && object < 6 {
@@ -593,7 +577,7 @@ impl Game {
             self.write8(r.a6 + TASK_COUNT, 0x1A);
             self.r_00053e(r.d6, ROUTINE_D07C);
         }
-        (r.d0, r.x, r.c) = self.r_00d074(r.a5, r.a6);
+        r.d0 = self.r_00d074(r.a5, r.a6);
     }
 }
 
@@ -606,33 +590,39 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
     match entry {
         0x00C796 => game.r_00c796(regs),
         0x00C79C => {
-            (regs.d0, regs.d5, regs.d6, regs.a5, regs.a6, regs.x, regs.c) =
-                game.r_00c79c(regs.d0, regs.d4, regs.d5, regs.d6, regs.a5)
+            (regs.d0, regs.d5, regs.d6, regs.a5, regs.a6) = game.r_00c79c(regs.d0, regs.d4, regs.d5, regs.d6, regs.a5);
+            regs.c = false;
         }
         0x00C7C0 => game.r_00c7c0(regs),
         0x00C7DA => game.r_00c7da(regs),
         0x00C7E0 => {
-            (regs.d0, regs.d5, regs.d6, regs.a5, regs.a6, regs.x, regs.c) =
-                game.r_00c7e0(regs.d0, regs.d4, regs.d5, regs.d6, regs.a5)
+            (regs.d0, regs.d5, regs.d6, regs.a5, regs.a6) = game.r_00c7e0(regs.d0, regs.d4, regs.d5, regs.d6, regs.a5);
+            regs.c = false;
         }
         0x00C80C => game.r_00c80c(regs),
         0x00C822 => game.r_00c822(regs),
-        0x00C864 => (regs.d0, regs.x, regs.c) = game.r_00c864(regs.a5, regs.a6),
+        0x00C864 => regs.d0 = game.r_00c864(regs.a5, regs.a6),
         0x00C86E => {
-            (regs.d0, regs.d6, regs.a0, regs.x, regs.c) = game.r_00c86e(regs.d5, regs.d6, regs.a6)
+            (regs.d0, regs.d6, regs.a0) = game.r_00c86e(regs.d5, regs.d6, regs.a6)
         }
         0x00C886 => game.r_00c886(regs),
         0x00C89E => game.r_00c89e(regs),
         0x00C8F4 => game.r_00c8f4(regs),
         0x00C8FE => game.r_00c8fe(regs),
         0x00C904 => {
-            (regs.d0, regs.d5, regs.d6, regs.a5, regs.a6, regs.x, regs.c) =
-                game.r_00c904(regs.d0, regs.d4, regs.d5, regs.d6, regs.a5)
+            (regs.d0, regs.d5, regs.d6, regs.a5, regs.a6) = game.r_00c904(regs.d0, regs.d4, regs.d5, regs.d6, regs.a5);
+            regs.c = false;
         }
-        0x00C922 => (regs.d0, regs.c) = game.r_00c922(regs.d0, regs.a5),
+        0x00C922 => {
+            regs.d0 = game.r_00c922(regs.d0, regs.a5);
+            regs.c = false;
+        }
         0x00C938 => game.r_00c938(regs),
         0x00C93C => game.r_00c93c(regs),
-        0x00CA06 => (regs.d0, regs.c) = game.r_00ca06(regs.d0, regs.a5, regs.a6),
+        0x00CA06 => {
+            regs.d0 = game.r_00ca06(regs.d0, regs.a5, regs.a6);
+            regs.c = false;
+        }
         0x00CA0E => game.r_00ca0e(regs),
         0x00CA1E => game.r_00ca1e(regs),
         0x00CA38 => game.r_00ca38(regs),

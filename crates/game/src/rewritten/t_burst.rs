@@ -56,7 +56,6 @@ impl Game {
         }
         self.write32(r.a4 + OBJ_ROUTINE, BURSTING);
         self.write8(r.a4 + OBJ_26, 0x80);
-        r.c = false;
     }
 
     /// `func_0159F4`, `BURSTING`: bursts and its animation for
@@ -99,15 +98,13 @@ impl Game {
         self.t_reload_object(r);
         self.r_000890();
         self.write8(r.a4 + OBJ_ID, 0);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6, r.x) =
-            self.r_015ab8(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.a4, r.a5);
+        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6) = self.r_015ab8(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.a4, r.a5);
         self.t_reload_object(r);
         self.r_001542(r.a4);
         self.write16(SPEED, 0x200);
         // d0 is kept around each call (movem), the dbra's count
         for _ in 0..16 {
-            (_, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6, r.x, r.c) =
-                self.r_015b16(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.a5);
+            (_, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6) = self.r_015b16(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.a5);
         }
         r.d0 = 0xFFFF;
     }
@@ -126,20 +123,19 @@ impl Game {
 
     /// `func_015AAA` on the registers.
     fn t_burst_now(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.a4, r.a6, r.x) =
-            self.r_015aaa(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6, r.x);
+        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.a4, r.a6) = self.r_015aaa(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6);
     }
 
     /// `func_015AAA`: on frames whose low 3 bits are 0, a burst
-    /// (`func_015AB8`).  Gives back d0-d6, a4, a6 and X.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_015aaa(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32, a6: u32, x: bool) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, bool) {
+    /// (`func_015AB8`).  Gives back d0-d6, a4 and a6.
+    #[allow(clippy::too_many_arguments)]
+    pub fn r_015aaa(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32) {
         let phase = self.read8(FRAME) & 7;
         if phase != 0 {
-            return (low_byte(d0, phase), d1, d2, d3, d4, d5, d6, a4, a6, x);
+            return (low_byte(d0, phase), d1, d2, d3, d4, d5, d6, a4, a6);
         }
-        let (d0, d1, d2, d3, d4, d5, d6, a4, _, a6, x) = self.r_015ab8(d1, d2, d3, d4, d5, d6, a4, a5);
-        (d0, d1, d2, d3, d4, d5, d6, a4, a6, x)
+        let (d0, d1, d2, d3, d4, d5, d6, a4, _, a6) = self.r_015ab8(d1, d2, d3, d4, d5, d6, a4, a5);
+        (d0, d1, d2, d3, d4, d5, d6, a4, a6)
     }
 
     /// `func_015AB8`: a task running `BURST` (priority 0xC2, sprite
@@ -147,9 +143,9 @@ impl Game {
     /// pixels or less either way along x, 0x10 along y; then, at speed
     /// a random byte, a piece (`func_015B16`).  If no task can be had,
     /// d4, a4, d5 and a5 back to the running object.  Gives back d0-d6,
-    /// a4, a5, a6 and X.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_015ab8(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool) {
+    /// a4, a5 and a6.
+    #[allow(clippy::too_many_arguments)]
+    pub fn r_015ab8(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
         let mut r = Regs { d1, d2, d3, d4, d5, d6, a4, a5, ..Regs::default() };
         self.r_001542(a4);
         let x = self.read8(POSITION_X_LOW).wrapping_sub(0x20);
@@ -166,8 +162,8 @@ impl Game {
         self.write8(POSITION_Y_LOW, y);
         self.t_make_task(&mut r, 1, 0xC2, BURST);
         if r.c {
-            (r.d4, r.d5, r.a4, r.a5, r.c) = self.r_015b30(r.d4, r.d5);
-            return (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6, r.x);
+            (r.d4, r.d5, r.a4, r.a5) = self.r_015b30(r.d4, r.d5);
+            return (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6);
         }
         self.r_00152a(r.a6);
         self.write32(r.a6 + TASK_ANIM, ANIM_BURST);
@@ -175,18 +171,16 @@ impl Game {
         self.write16(SPEED, 0);
         let speed = self.t_random(&mut r);
         self.write8(SPEED_LOW, speed);
-        let (d0, d1, d2, d3, d4, d5, d6, a4, a5, a6, x, _) =
-            self.r_015b16(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.a5);
-        (d0, d1, d2, d3, d4, d5, d6, a4, a5, a6, x)
+        self.r_015b16(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.a5)
     }
 
     /// `func_015B16`: a piece (`func_015B56`) of frame 0x1F-0x21 at
     /// random (`func_001BC0`), sound 0x5E; d4, a4, d5 and a5 back to
-    /// the running object.  Gives back d0-d6, a4, a5, a6, X and C
-    /// (clear).  Differs in the check as its translation does, in
-    /// `func_015A20`'s calls (an interrupt during them).
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_015b16(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool, bool) {
+    /// the running object.  Gives back d0-d6, a4, a5 and a6.  Differs
+    /// in the check as its translation does, in `func_015A20`'s calls
+    /// (an interrupt during them).
+    #[allow(clippy::too_many_arguments)]
+    pub fn r_015b16(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
         let mut r = Regs { d1, d2, d3, d4, d5, d6, a5, ..Regs::default() };
         r.d0 = self.r_001bc0(2, r.d1);
         let frame = (r.d0 as u8).wrapping_add(0x1F);
@@ -194,17 +188,17 @@ impl Game {
         r.d3 = low_byte(r.d3, frame);
         self.t_piece(&mut r);
         self.t_sound(&mut r, 0x5E);
-        (r.d4, r.d5, r.a4, r.a5, r.c) = self.r_015b30(r.d4, r.d5);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6, r.x, r.c)
+        (r.d4, r.d5, r.a4, r.a5) = self.r_015b30(r.d4, r.d5);
+        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6)
     }
 
     /// `loc_015B30`: d4, a4, d5 and a5 back to the running object.
-    /// Gives back those and C (clear).
-    pub fn r_015b30(&mut self, d4: u32, d5: u32) -> (u32, u32, u32, u32, bool) {
+    /// Gives back those.
+    pub fn r_015b30(&mut self, d4: u32, d5: u32) -> (u32, u32, u32, u32) {
         let mut r = Regs { d4, d5, ..Regs::default() };
         self.t_reload_object(&mut r);
         self.t_reload_sprite(&mut r);
-        (r.d4, r.d5, r.a4, r.a5, false)
+        (r.d4, r.d5, r.a4, r.a5)
     }
 
     /// `func_015B42`, `BURST`: the task rises a pixel a frame with its
@@ -224,8 +218,7 @@ impl Game {
 
     /// `func_015B56` on the registers.
     fn t_piece(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6, r.x) =
-            self.r_015b56(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.a5);
+        (r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6) = self.r_015b56(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.a5);
     }
 
     /// `func_015B56`: a task running `PIECE` (priority 0xC2, sprite
@@ -234,10 +227,10 @@ impl Game {
     /// velocity kept), offset 0 going up (rate 0xFB and a random low
     /// byte), to bounce once or twice (`TASK_12`); then d4, a4, d5 and
     /// a5 back to the running object.  Gives back d0, d1, d2, d4, d5,
-    /// d6, a4, a5, a6 and X.  Differs in the check as its translation
+    /// d6, a4, a5 and a6.  Differs in the check as its translation
     /// does, in `func_015A20`'s calls (an interrupt during them).
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_015b56(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, bool) {
+    #[allow(clippy::too_many_arguments)]
+    pub fn r_015b56(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32) {
         let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, a5, ..Regs::default() };
         self.t_make_task(&mut r, 1, 0xC2, PIECE);
         if !r.c {
@@ -261,7 +254,7 @@ impl Game {
         }
         self.t_reload_object(&mut r);
         self.t_reload_sprite(&mut r);
-        (r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6, r.x)
+        (r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6)
     }
 
     /// `func_015BC6`, `PIECE`: the task moves by its velocity, falls
@@ -300,17 +293,14 @@ impl Game {
 
     /// `loc_015BFC` on the registers.
     fn t_piece_place(&mut self, r: &mut Regs) {
-        (r.d0, r.x, r.c) = self.r_015bfc(r.a5, r.a6);
+        r.d0 = self.r_015bfc(r.a5, r.a6);
     }
 
     /// `loc_015BFC`: the sprite placed for the task with its offset
-    /// (`func_001B94`) and its depth (`func_001B74`).  Gives back d0, X
-    /// and C.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_015bfc(&mut self, a5: u32, a6: u32) -> (u32, bool, bool) {
+    /// (`func_001B94`) and its depth (`func_001B74`).  Gives back d0.
+    pub fn r_015bfc(&mut self, a5: u32, a6: u32) -> u32 {
         let d0 = self.r_001b94(a5, a6);
-        let d0 = self.r_001b74(d0, a5, a6);
-        (d0, false, false)
+        self.r_001b74(d0, a5, a6)
     }
 
     /// `func_015C1C`, `PIECE_FADING`: placed (`loc_015BFC`) for its
@@ -338,42 +328,27 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x015A20 => game.r_015a20(regs),
         0x015A8C => game.r_015a8c(regs),
         0x015AAA => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.a4, regs.a6,
-                regs.x,
-            ) = game.r_015aaa(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5,
-                regs.a6, regs.x,
-            )
+            (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.a4, regs.a6) = game.r_015aaa(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6)
         }
         0x015AB8 => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5,
-                regs.a6, regs.x,
-            ) = game.r_015ab8(
+            (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6) = game.r_015ab8(
                 regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5,
             )
         }
         0x015B16 => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5,
-                regs.a6, regs.x, regs.c,
-            ) = game.r_015b16(
+            (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6) = game.r_015b16(
                 regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.a5,
             )
         }
-        0x015B30 => (regs.d4, regs.d5, regs.a4, regs.a5, regs.c) = game.r_015b30(regs.d4, regs.d5),
+        0x015B30 => (regs.d4, regs.d5, regs.a4, regs.a5) = game.r_015b30(regs.d4, regs.d5),
         0x015B42 => game.r_015b42(regs),
         0x015B56 => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6,
-                regs.x,
-            ) = game.r_015b56(
+            (regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6) = game.r_015b56(
                 regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.a5,
             )
         }
         0x015BC6 => game.r_015bc6(regs),
-        0x015BFC => (regs.d0, regs.x, regs.c) = game.r_015bfc(regs.a5, regs.a6),
+        0x015BFC => regs.d0 = game.r_015bfc(regs.a5, regs.a6),
         0x015C1C => game.r_015c1c(regs),
         _ => return false,
     }

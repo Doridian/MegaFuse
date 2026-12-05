@@ -142,7 +142,7 @@ impl Game {
     /// `func_0109FA` on the routines' registers: true if the task ended.
     fn o_leaves(&mut self, r: &mut Regs, ret: u32) -> bool {
         let ended;
-        (r.d0, r.d6, r.x, r.c, ended) = self.r_0109fa(r.d0, r.d5, r.d6, r.a6, r.x, ret);
+        (r.d0, r.d6, ended) = self.r_0109fa(r.d0, r.d5, r.d6, r.a6, ret);
         ended
     }
 
@@ -159,22 +159,20 @@ impl Game {
             if leaving != 0 {
                 let page = self.read8(PAGE);
                 self.write8(r.a6 + TASK_PAGE, page);
-                let (frame, carry) = page.overflowing_add(4);
+                let frame = page.wrapping_add(4);
                 r.d0 = low_byte(r.d0, frame);
-                r.x = carry;
                 self.write8(r.a5 + SPRITE_FRAME, frame);
             }
         }
-        r.c = self.r_010996(r.a5);
+        self.r_010996(r.a5);
     }
 
-    /// `func_010996`: the sprite record at a5 at (0x80, 0x56).  C clear.
-    pub fn r_010996(&mut self, a5: u32) -> bool {
+    /// `func_010996`: the sprite record at a5 at (0x80, 0x56).
+    pub fn r_010996(&mut self, a5: u32) {
         self.write8(a5 + SPRITE_Y_LOW, 0x56);
         self.write8(a5 + SPRITE_X_LOW, 0x80);
         self.write8(a5 + SPRITE_X_HIGH, 0);
         self.write8(a5 + SPRITE_Y_HIGH, 0);
-        false
     }
 
     /// `func_0109AC`, the page's bar: its count grows by 2 to 0x20
@@ -192,7 +190,6 @@ impl Game {
         r.d0 = low_byte(r.d0, page);
         let count = self.read8(r.a6 + TASK_COUNT);
         r.d0 = low_byte(r.d0, count);
-        r.c = false;
         if page == self.read8(PAGE) {
             if count == 0x20 {
                 return;
@@ -201,9 +198,8 @@ impl Game {
             self.write8(r.a6 + TASK_COUNT, count);
             self.r_010996(r.a5);
             r.d0 = low_byte(r.d0, count);
-            let (y, carry) = self.read8(r.a5 + SPRITE_Y_LOW).overflowing_add(count);
+            let y = self.read8(r.a5 + SPRITE_Y_LOW).wrapping_add(count);
             self.write8(r.a5 + SPRITE_Y_LOW, y);
-            (r.x, r.c) = (carry, carry);
         } else {
             if count == 0 {
                 return;
@@ -212,31 +208,28 @@ impl Game {
             self.write8(r.a6 + TASK_COUNT, count);
             self.r_010996(r.a5);
             r.d0 = low_byte(r.d0, count);
-            let (y, borrow) = self.read8(r.a5 + SPRITE_Y_LOW).overflowing_sub(count);
+            let y = self.read8(r.a5 + SPRITE_Y_LOW).wrapping_sub(count);
             self.write8(r.a5 + SPRITE_Y_LOW, y);
-            (r.x, r.c) = (borrow, borrow);
         }
     }
 
     /// `func_0109FA`: while `LEAVING`, a task whose page isn't `PAGE`
     /// ends (`func_00121A`), and its caller with it: d0 the caller's
     /// return address `ret`, and true.
-    pub fn r_0109fa(&mut self, d0: u32, d5: u32, d6: u32, a6: u32, x: bool, ret: u32) -> (u32, u32, bool, bool, bool) {
+    pub fn r_0109fa(&mut self, d0: u32, d5: u32, d6: u32, a6: u32, ret: u32) -> (u32, u32, bool) {
         let leaving = self.read8(LEAVING);
         let d0 = low_byte(d0, leaving);
         if leaving == 0 {
-            return (d0, d6, x, false, false);
+            return (d0, d6, false);
         }
         let page = self.read8(PAGE);
         let d0 = low_byte(d0, page);
         let own = self.read8(a6 + TASK_PAGE);
         if page == own {
-            return (d0, d6, x, false, false);
+            return (d0, d6, false);
         }
         let d6 = self.r_00121a(d5, d6);
-        let x = false;
-        let c = false;
-        (ret, d6, x, c, true)
+        (ret, d6, true)
     }
 
     /// `func_010A18`, page 0's task: unless the objects are stopped
@@ -257,10 +250,9 @@ impl Game {
         }
         r.d0 = low_byte(r.d0, TICK);
         self.r_00349e(r.d0);
-        let changed;
-        (r.x, changed) = self.r_01031a(r.a1, PAGE_0_LIST);
+        let changed = self.r_01031a(r.a1, PAGE_0_LIST);
         if changed {
-            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x) = self.r_0106b2(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) = self.r_0106b2(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
             if self.restarted.is_some() {
                 return;
             }
@@ -344,8 +336,6 @@ impl Game {
         if self.read8(INPUT) & ON_NOW == 0 {
             let count = self.read8(r.a6 + TASK_COUNT);
             self.write8(r.a6 + TASK_COUNT, count.wrapping_sub(1));
-            r.x = count == 0;
-            r.c = r.x;
             if count != 1 {
                 return;
             }
@@ -361,11 +351,9 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         self.write8(LEAVING, 0);
-        let changed;
-        (r.x, changed) = self.r_01031a(r.a1, PAGE_1_LIST);
-        r.c = changed;
+        let changed = self.r_01031a(r.a1, PAGE_1_LIST);
         if changed {
-            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x) = self.r_010718(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) = self.r_010718(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
             if self.restarted.is_some() {
                 return;
             }
@@ -373,7 +361,7 @@ impl Game {
         }
         if self.read8(INPUT) & BACK != 0 {
             self.write32(r.a6 + TASK_NEXT, PAGE_0);
-            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x, r.c) = self.r_010c04(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) = self.r_010c04(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
             return;
         }
         self.o_go_on(r, PAGE_1_ON);
@@ -433,7 +421,7 @@ impl Game {
             r.d0 = low_byte(r.d0, flag);
             self.write8(KEPT_FLAG, flag);
         }
-        let (x, changed) = self.r_01031a(r.a1, LIST);
+        let changed = self.r_01031a(r.a1, LIST);
         let index = self.read8(KEPT_INDEX);
         self.o_line_object(r, index);
         if index != 0 {
@@ -441,9 +429,8 @@ impl Game {
             r.d0 = low_byte(r.d0, flags);
             self.write8(r.a4.wrapping_add(BEFORE_FLAGS), flags);
         }
-        (r.x, r.c) = (x, changed);
         if changed {
-            (r.d0, r.d1, r.a0, r.x) = self.r_0107b6(r.d0, r.d1, r.a0, r.x);
+            (r.d0, r.d1, r.a0) = self.r_0107b6(r.d0, r.d1, r.a0);
             let sound = if self.read8(INPUT) & DIRECTIONS_UP_DOWN != 0 { LINE_SOUND } else { STEP_SOUND };
             self.o_sound(r, sound);
         }
@@ -454,9 +441,9 @@ impl Game {
         if input & BACK != 0 {
             self.write32(r.a6 + TASK_NEXT, PAGE_1);
             self.write8(LINE, 0);
-            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x, r.c) = self.r_010c04(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) = self.r_010c04(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
             if self.restarted.is_none() {
-                r.c = self.r_011a82();
+                self.r_011a82();
             }
             return;
         }
@@ -472,18 +459,16 @@ impl Game {
         if self.read8(SETTINGS) & 2 != 0 {
             self.write32(r.a6 + TASK_NEXT, PAGE_3);
             self.write8(LINE, 0);
-            r.c = false;
-            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x) = self.r_010a92(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) = self.r_010a92(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
             if self.restarted.is_none() {
-                r.c = self.r_011a82();
+                self.r_011a82();
             }
             return;
         }
         self.r_011a82();
-        let (page, carry) = self.read8(PAGE).overflowing_add(1);
+        let page = self.read8(PAGE).wrapping_add(1);
         self.write8(PAGE, page);
-        r.x = carry;
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x, r.c) = self.r_01109a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) = self.r_01109a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
     }
 
     /// `func_010CC6`'s cell chooser: `CELL` from the line's object, the
@@ -561,8 +546,7 @@ impl Game {
     pub fn r_010ea2(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        let changed;
-        (r.x, changed) = self.r_01031a(r.a1, CELL_LIST);
+        let changed = self.r_01031a(r.a1, CELL_LIST);
         if changed {
             r.c = false;
             self.o_sound(r, STEP_SOUND);
@@ -642,14 +626,12 @@ impl Game {
         self.write8(r.a5 + SPRITE_Y_HIGH, 0);
         self.write8(r.a5 + SPRITE_X_HIGH, 0);
         let cell = self.read8(CELL);
-        r.x = cell & 1 != 0;
         let index = cell >> 1;
         r.d0 = low_word(r.d0, u16::from(index));
         let x = self.read8(CELL_X + u32::from(index));
         self.write8(r.a5 + SPRITE_X_LOW, x);
         let y = self.read8(CELL_Y + u32::from(index));
         self.write8(r.a5 + SPRITE_Y_LOW, y);
-        r.c = false;
     }
 
     /// `func_010FEE`, page 3's task: `LINE` (0-`COUNT`) and
@@ -669,7 +651,7 @@ impl Game {
         let flag = self.read8(r.a4.wrapping_add(BEFORE_FLAGS)) & 0x40;
         r.d0 = low_byte(r.d0, flag);
         self.write8(KEPT_FLAG, flag);
-        let (_, changed) = self.r_01031a(r.a1, LIST);
+        let changed = self.r_01031a(r.a1, LIST);
         let index = self.read8(KEPT_INDEX);
         self.o_line_object(r, index);
         let flags = (self.read8(r.a4.wrapping_add(BEFORE_FLAGS)) & !0x40) | self.read8(KEPT_FLAG);
@@ -684,9 +666,9 @@ impl Game {
         r.d0 = low_byte(r.d0, input);
         if input & BACK != 0 {
             self.write32(r.a6 + TASK_NEXT, PAGE_2);
-            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x, r.c) = self.r_010c04(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) = self.r_010c04(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
             if self.restarted.is_none() {
-                (r.d0, r.c) = self.r_011a6e(r.d0);
+                r.d0 = self.r_011a6e(r.d0);
             }
             return;
         }
@@ -695,10 +677,9 @@ impl Game {
         if input & ON == 0 {
             return;
         }
-        let refused;
-        (r.x, refused) = self.r_0110ca(r.d4);
+        let refused = self.r_0110ca(r.d4);
         if !refused {
-            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.x, r.c) = self.r_01109a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) = self.r_01109a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
             return;
         }
         r.c = false;
@@ -714,7 +695,7 @@ impl Game {
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
         0x010974 => game.r_010974(regs),
-        0x010996 => regs.c = game.r_010996(regs.a5),
+        0x010996 => game.r_010996(regs.a5),
         0x0109AC => game.r_0109ac(regs),
         0x010A18 => game.r_010a18(regs),
         0x010AB8 => game.r_010ab8(regs),

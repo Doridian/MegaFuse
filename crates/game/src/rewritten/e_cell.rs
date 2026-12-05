@@ -319,7 +319,7 @@ impl Game {
                     let at = self.read16(ROW) | u16::from(byte);
                     let at = at.wrapping_mul(2).wrapping_add(self.read16(PLANE));
                     self.write16(OBJ_INIT_AT, at);
-                    (d0, d1, _, a6, _) = self.r_0101c0(low_word(d0, at), d1, cell, a6);
+                    (d0, d1, _, a6) = self.r_0101c0(low_word(d0, at), d1, cell, a6);
                 }
                 let x = self.read8(CELL_X).wrapping_add(1);
                 self.write8(CELL_X, x);

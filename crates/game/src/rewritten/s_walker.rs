@@ -162,7 +162,7 @@ impl Game {
 
     /// `func_01479A` on the family's registers.
     fn s_copy_leader(&mut self, r: &mut Regs) {
-        (r.d0, r.d5, r.a5, r.c) = self.r_01479a(r.d0, r.d5);
+        (r.d0, r.d5, r.a5) = self.r_01479a(r.d0, r.d5);
     }
 
     /// `func_01401A`, an object's routine: its animation a frame on
@@ -179,7 +179,7 @@ impl Game {
         (r.d0, _) = self.r_004424(r.d0, r.a4);
         r.d0 = self.r_001abc(r.d0, r.a4);
         if r.d0 as u8 >= OFFSET_LANDED {
-            (r.d0, r.d1, r.x, r.c) = self.r_013f98(r.d1, r.a4, r.a5);
+            (r.d0, r.d1) = self.r_013f98(r.d1, r.a4, r.a5);
             return;
         }
         self.write8(r.a4 + OBJ_2B, 0);
@@ -247,7 +247,7 @@ impl Game {
         r.d0 = low_byte(r.d0, self.read8(r.a4 + OBJ_DIRECTION));
         self.r_001620(r.d0);
         (r.d0, r.d1) = self.r_0019c0(r.d0, r.d1, r.a4);
-        (r.d0, r.d5, r.a5, r.x) = self.r_012a8c(r.d0, r.d5, r.a4);
+        (r.d0, r.d5, r.a5) = self.r_012a8c(r.d0, r.d5, r.a4);
         (r.d0, r.d1) = self.r_001b32(r.d1, r.a4, r.a5);
         r.d0 = self.r_001b50(r.d0, r.a4, r.a5);
         self.s_copy_leader(r);
@@ -312,7 +312,7 @@ impl Game {
             let step = self.read8(r.a4 + OBJ_ANIM_STEP);
             r.d0 = low_byte(r.d0, step);
             if (MAKE_FROM..MAKE_TO).contains(&step) {
-                (r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a6, r.x) = self.r_014188(r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a5);
+                (r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a4, r.a6) = self.r_014188(r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a5);
                 r.d0 = low_byte(r.d0, MAKE_SOUND);
                 self.r_0034b6(r.d0);
             }
@@ -329,14 +329,13 @@ impl Game {
     /// `BYTE_A61C`, moved by the y step, its velocity at `MADE_SPEED`
     /// by the angle (`func_00410C`).  The running object and sprite
     /// record are put back.  Gives back d0, d1, d2, d4, d5, d6, a0
-    /// (`FRAMES`), a4, a6 and X.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_014188(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, bool) {
+    /// (`FRAMES`), a4 and a6.
+    #[allow(clippy::too_many_arguments)]
+    pub fn r_014188(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32) {
         let (mut d0, mut d1, mut d2, mut d4, mut d5, mut d6) = (d0, d1, d2, d4, d5, d6);
         let mut a4;
         let mut a5 = a5;
         let mut a6;
-        let mut x;
         d0 = low_byte(d0, (d0 as u8) >> 1);
         d0 = low_word(d0, d0 as u8 as i8 as u16);
         let v = self.read8(MADE_FIRST.wrapping_add(d0 as u16 as i16 as u32));
@@ -399,7 +398,6 @@ impl Game {
             self.write8(a6 + TASK_COUNT, MADE_COUNT);
             let was = self.read8(MADE);
             self.write8(MADE, was.wrapping_add(1));
-            x = was == 0xFF;
             if was.wrapping_add(1) & 1 == 0 {
                 break;
             }
@@ -407,7 +405,7 @@ impl Game {
         d4 = low_byte(d4, self.read8(RUNNING));
         a4 = self.read32(RUNNING_ADDR);
         d5 = low_byte(d5, self.read8(SLOT_INDEX));
-        (d0, d1, d2, d4, d5, d6, FRAMES, a4, a6, x)
+        (d0, d1, d2, d4, d5, d6, FRAMES, a4, a6)
     }
 
     /// `func_0142B2`, the routine of `func_014188`'s tasks: at count 0
@@ -455,7 +453,6 @@ impl Game {
         r.d4 = u32::from(OBJECT_1);
         (r.d4, r.a4) = self.r_001cfa(r.d4);
         self.r_001300(r.a4);
-        r.c = false;
         loop {
             (r.d0, r.d1) = self.r_0019c0(r.d0, r.d1, r.a4);
             if self.read8(r.a4 + OBJ_X_HIGH) != 0 {
@@ -476,23 +473,21 @@ impl Game {
             }
             let moves = self.read8(MOVES).wrapping_sub(1);
             self.write8(MOVES, moves);
-            r.x = false;
             if moves == 0 {
                 break;
             }
         }
-        r.c = false;
     }
 
     /// `func_01479A`: the running object's sprite record gets byte 3
-    /// of `LEADER`'s.  Gives back d0 (that byte), d5 (`SLOT_INDEX`), a5
-    /// (`SLOT_ADDR`) and C (clear).
-    pub fn r_01479a(&mut self, d0: u32, d5: u32) -> (u32, u32, u32, bool) {
+    /// of `LEADER`'s.  Gives back d0 (that byte), d5 (`SLOT_INDEX`) and
+    /// a5 (`SLOT_ADDR`).
+    pub fn r_01479a(&mut self, d0: u32, d5: u32) -> (u32, u32, u32) {
         let leader = self.read32(LEADER_ADDR);
         let byte = self.read8(leader + SPRITE_BYTE_3);
         let a5 = self.read32(SLOT_ADDR);
         self.write8(a5 + SPRITE_BYTE_3, byte);
-        (low_byte(d0, byte), low_byte(d5, self.read8(SLOT_INDEX)), a5, false)
+        (low_byte(d0, byte), low_byte(d5, self.read8(SLOT_INDEX)), a5)
     }
 }
 
@@ -509,15 +504,12 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x01412A => game.r_01412a(regs),
         0x014142 => game.r_014142(regs),
         0x014188 => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a6,
-                regs.x,
-            ) = game.r_014188(
+            (regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a6) = game.r_014188(
                 regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a5,
             )
         }
         0x0142B2 => game.r_0142b2(regs),
-        0x01479A => (regs.d0, regs.d5, regs.a5, regs.c) = game.r_01479a(regs.d0, regs.d5),
+        0x01479A => (regs.d0, regs.d5, regs.a5) = game.r_01479a(regs.d0, regs.d5),
         _ => return false,
     }
     true

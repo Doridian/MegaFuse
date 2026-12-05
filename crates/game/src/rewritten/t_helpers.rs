@@ -33,15 +33,14 @@ const CELL_PUT: u8 = 1;
 
 impl Game {
     /// `func_0151B2`: a task running `DROPPED` (priority 0x42, sprite
-    /// depth 4) at `POSITION_X`, `POSITION_Y`.  Gives back d5, d6, a5,
-    /// a6 and X.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_0151b2(&mut self, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, bool) {
+    /// depth 4) at `POSITION_X`, `POSITION_Y`.  Gives back d5, d6, a5
+    /// and a6.
+    pub fn r_0151b2(&mut self, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32) {
         let mut r = Regs { d4, d5, d6, a5, ..Regs::default() };
         self.t_make_task(&mut r, 4, 0x42, DROPPED);
         self.r_00152a(r.a6);
         self.write8(r.a5 + SPRITE_FLAGS, 0x81);
-        (r.d5, r.d6, r.a5, r.a6, r.x)
+        (r.d5, r.d6, r.a5, r.a6)
     }
 
     /// `func_0151D2`, `DROPPED`: the task's animation; when it ends,
@@ -115,7 +114,6 @@ impl Game {
         self.t_next_task(r, DONE);
         self.t_sound(r, 0x66);
         self.write8(r.a6 + TASK_18, 0);
-        r.c = false;
     }
 
     /// `func_015298`, `DONE`: the task ends (`func_00121A`).
@@ -136,30 +134,28 @@ impl Game {
 
     /// `func_0152AE`: two `func_0152D4` tasks below the object at a4
     /// (`func_01529C`), 0x38 apart, with `ANIM_THROWN_1` and
-    /// `ANIM_THROWN_2`.  Gives back d5, d6, a5, a6, X and C (clear).
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_0152ae(&mut self, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, bool, bool) {
+    /// `ANIM_THROWN_2`.  Gives back d5, d6, a5 and a6.
+    pub fn r_0152ae(&mut self, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32) {
         self.r_01529c(a4);
-        let (d5, d6, a5, a6, _) = self.r_0152d4(d4, d5, d6, a5);
+        let (d5, d6, a5, a6) = self.r_0152d4(d4, d5, d6, a5);
         self.write32(a6 + TASK_ANIM, ANIM_THROWN_1);
         let x = self.read16(POSITION_X).wrapping_add(0x38);
         self.write16(POSITION_X, x);
-        let (d5, d6, a5, a6, x) = self.r_0152d4(d4, d5, d6, a5);
+        let (d5, d6, a5, a6) = self.r_0152d4(d4, d5, d6, a5);
         self.write32(a6 + TASK_ANIM, ANIM_THROWN_2);
-        (d5, d6, a5, a6, x, false)
+        (d5, d6, a5, a6)
     }
 
     /// `func_0152D4`: a task running `THROWN` (priority 0x42, sprite
     /// depth 5) at `POSITION_X`, `POSITION_Y`, going up (rate -0x600).
-    /// Gives back d5, d6, a5, a6 and X.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_0152d4(&mut self, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, bool) {
+    /// Gives back d5, d6, a5 and a6.
+    pub fn r_0152d4(&mut self, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32) {
         let mut r = Regs { d4, d5, d6, a5, ..Regs::default() };
         self.t_make_task(&mut r, 5, 0x42, THROWN);
         self.r_00152a(r.a6);
         self.write8(r.a5 + SPRITE_FLAGS, 0x81);
         self.write16(r.a6 + TASK_RATE, 0xFA00);
-        (r.d5, r.d6, r.a5, r.a6, r.x)
+        (r.d5, r.d6, r.a5, r.a6)
     }
 
     /// `func_0152FA`, `THROWN`: the task's animation, its rate up by
@@ -241,7 +237,6 @@ impl Game {
             self.r_00152a(r.a6);
             self.write8(r.a6 + TASK_COUNT, 0x40);
             self.write8(r.a5 + SPRITE_FLAGS, 0x84);
-            r.c = false;
         }
     }
 
@@ -292,8 +287,6 @@ impl Game {
             self.write8(r.a6 + TASK_15, way);
             way += 1;
             r.d1 = low_byte(r.d1, way);
-            r.x = false;
-            r.c = false;
             if way == 4 {
                 return;
             }
@@ -329,7 +322,6 @@ impl Game {
     /// (`func_001550`), `ANIM_PIECE`, and sound 0x5D; then d6, a6, d5
     /// and a5 back to the running task.  Gives back d0, d5, d6, a5 and
     /// a6.
-    #[allow(clippy::too_many_arguments)]
     pub fn r_0156b6(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
         let mut r = Regs { d0, d4, d5, d6, a5, ..Regs::default() };
         self.t_make_task(&mut r, 0x80, 0x42, RUNNER_PIECE);
@@ -378,8 +370,7 @@ impl Game {
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
         0x0151B2 => {
-            (regs.d5, regs.d6, regs.a5, regs.a6, regs.x) =
-                game.r_0151b2(regs.d4, regs.d5, regs.d6, regs.a5)
+            (regs.d5, regs.d6, regs.a5, regs.a6) = game.r_0151b2(regs.d4, regs.d5, regs.d6, regs.a5)
         }
         0x0151D2 => game.r_0151d2(regs),
         0x015216 => game.r_015216(regs),
@@ -388,12 +379,10 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x015298 => game.r_015298(regs),
         0x01529C => game.r_01529c(regs.a4),
         0x0152AE => {
-            (regs.d5, regs.d6, regs.a5, regs.a6, regs.x, regs.c) =
-                game.r_0152ae(regs.d4, regs.d5, regs.d6, regs.a4, regs.a5)
+            (regs.d5, regs.d6, regs.a5, regs.a6) = game.r_0152ae(regs.d4, regs.d5, regs.d6, regs.a4, regs.a5)
         }
         0x0152D4 => {
-            (regs.d5, regs.d6, regs.a5, regs.a6, regs.x) =
-                game.r_0152d4(regs.d4, regs.d5, regs.d6, regs.a5)
+            (regs.d5, regs.d6, regs.a5, regs.a6) = game.r_0152d4(regs.d4, regs.d5, regs.d6, regs.a5)
         }
         0x0152FA => game.r_0152fa(regs),
         0x01551A => {

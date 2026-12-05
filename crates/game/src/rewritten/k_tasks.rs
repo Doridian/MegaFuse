@@ -411,7 +411,7 @@ impl Game {
         let at = offset.wrapping_mul(2).wrapping_add(0xE100);
         self.write16(PLANE_AT, at);
         let r = &mut *regs;
-        (r.d0, r.d1, r.a0, r.a6, _) = self.r_0101c0(low_word(r.d0, at), r.d1, other, task);
+        (r.d0, r.d1, r.a0, r.a6) = self.r_0101c0(low_word(r.d0, at), r.d1, other, task);
         self.write16(ROW, row);
         self.write8(COLUMN, column);
         self.r_0052f0(regs.d0);

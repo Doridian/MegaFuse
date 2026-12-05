@@ -70,11 +70,10 @@ fn low_word(reg: u32, w: u16) -> u32 {
 impl Game {
     /// `func_00E6D6`: the first four objects' `PER_OBJECT` routines set
     /// to `GIVE_PUSH`.  Gives back d0 ((d0 less 9) times 16, or 6), d1,
-    /// a0 (after the routines), X (from the shift) and C (clear).
+    /// a0 (after the routines) and C (clear).
     pub fn r_00e6d6(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         let less = (r.d0 as u8).wrapping_sub(9);
-        r.x = less & 0x10 != 0;
         let shifted = less << 4;
         r.d1 = GIVE_PUSH;
         for i in 0..PER_OBJECT_COUNT {

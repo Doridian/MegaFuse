@@ -328,7 +328,7 @@ impl Game {
             (r.d5, r.d6, r.a5, r.a6) = self.r_001222(r.d4, r.d5, r.d6, r.a5, 3, 0x42, ROUTINE_C054).unwrap_or_else(|left| left);
             self.r_00ca06(r.d0, r.a5, r.a6);
         } else {
-            (r.d0, r.d5, r.d6, r.a5, r.a6, _, _) = self.r_00c766(r.d0, r.d4, r.d5, r.d6, r.a5);
+            (r.d0, r.d5, r.d6, r.a5, r.a6) = self.r_00c766(r.d0, r.d4, r.d5, r.d6, r.a5);
             (r.d5, r.d6, r.a5, r.a6) = self.r_001222(r.d4, r.d5, r.d6, r.a5, 0x40, 0x42, ROUTINE_C028).unwrap_or_else(|left| left);
             self.r_00152a(r.a6);
             self.write8(r.a5 + SPRITE_FLAGS, 4);

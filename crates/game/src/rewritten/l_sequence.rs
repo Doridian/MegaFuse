@@ -149,7 +149,7 @@ impl Game {
         let flags = self.read8(FLAGS);
         self.write8(FLAGS, flags | UNDER_SET);
         self.write8(BYTE_954F, 0);
-        (r.d0, r.x, r.c) = self.r_00c4fc(r.d0, r.d6, r.a6, r.x);
+        r.d0 = self.r_00c4fc(r.d0, r.d6, r.a6);
     }
 
     /// `func_00C054`, a task's routine: it bobs (its offset from `BOB`
@@ -174,7 +174,6 @@ impl Game {
         if self.read8(FLAGS) & 0x20 == 0 {
             return;
         }
-        r.c = false;
         if self.read8(r.a6 + TASK_OFFSET) != 0 {
             return;
         }
@@ -183,11 +182,9 @@ impl Game {
         self.r_00153a(r.a6);
         self.write8(MADE_FRAME, 0xF3);
         let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, MADE_DEPTH, MADE_PRIORITY, ROUTINE_C15A);
-        r.c = made.is_err();
         (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
-        (r.d0, r.c) = self.r_00ca06(r.d0, r.a5, r.a6);
+        r.d0 = self.r_00ca06(r.d0, r.a5, r.a6);
         self.write8(r.a6 + TASK_COUNT, 0x48);
-        r.c = false;
     }
 
     /// `func_00C0D6`, a task's routine: its sprite placed and its
@@ -216,14 +213,12 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         self.l_place(r);
-        let (left, borrow) = self.l_count_down(r.a6 + TASK_COUNT);
-        (r.x, r.c) = (borrow, borrow);
+        let (left, _) = self.l_count_down(r.a6 + TASK_COUNT);
         if left != 0 {
             return;
         }
         r.d6 = self.r_00121a(r.d5, r.d6);
         let made = self.r_0003e8(r.d4, r.d5, r.d6, B8C0_PRIORITY, ROUTINE_B8C0);
-        r.c = made.is_err();
         (r.d6, r.a6) = made.unwrap_or_else(|left| left);
         let task = r.a6;
         self.write16(task + NEW_10, 0x2F80);
@@ -234,7 +229,6 @@ impl Game {
         self.write8(task + NEW_16, 0);
         self.write8(task + NEW_14, 0);
         self.write8(task + NEW_18, 3);
-        r.c = false;
     }
 
     /// `func_00C15A`, a task's routine: its sprite placed; when its
@@ -248,7 +242,7 @@ impl Game {
         r.unwound = false;
         self.l_place(r);
         let (left, borrow) = self.l_count_down(r.a6 + TASK_COUNT);
-        (r.x, r.c) = (borrow, borrow);
+        r.c = borrow;
         if left != 0 {
             return;
         }
@@ -278,7 +272,7 @@ impl Game {
                 break;
             }
         }
-        (r.d0, r.d5, r.d6, r.a5, r.a6, r.x, r.c) = self.r_00c766(r.d0, r.d4, r.d5, r.d6, r.a5);
+        (r.d0, r.d5, r.d6, r.a5, r.a6) = self.r_00c766(r.d0, r.d4, r.d5, r.d6, r.a5);
     }
 
     /// A piece's fields as `func_00C15A` makes it: where the position
@@ -348,7 +342,6 @@ impl Game {
             let second = self.read8(r.a0.wrapping_add(SECOND));
             r.d0 = low_byte(r.d0, second);
             if second == STOP_AT {
-                r.c = false;
                 if self.read8(FLAGS) & 0x04 == 0 {
                     return;
                 }
@@ -360,18 +353,18 @@ impl Game {
             r.a0 = r.a0.wrapping_add(1);
             self.write32(LOOK_AT, r.a0);
         }
-        (r.d0, r.x, r.c) = self.r_00c4fc(r.d0, r.d6, r.a6, r.x);
+        r.d0 = self.r_00c4fc(r.d0, r.d6, r.a6);
     }
 
     /// `func_00C4FC` (`.L00C4FC`): unless `OBJECT_0_11` is 0,
     /// `COUNT_A957` counted, bit 2 of `FLAGS` and bit 0 of `SPARED`
     /// set, the task's count 0x80 and its routine `func_00C544` from
     /// the next frame; the Z80 gets 0x7F unless its byte
-    /// (`func_0034CE`) is not 0.  Gives back d0, X and C (clear).
+    /// (`func_0034CE`) is not 0.  Gives back d0.
     /// No script calls it: reviewed by reading.
-    pub fn r_00c4fc(&mut self, d0: u32, d6: u32, a6: u32, x: bool) -> (u32, bool, bool) {
+    pub fn r_00c4fc(&mut self, d0: u32, d6: u32, a6: u32) -> u32 {
         if self.read8(OBJECT_0_11) == 0 {
-            return (d0, x, false);
+            return d0;
         }
         let count = self.read8(COUNT_A957);
         self.write8(COUNT_A957, count.wrapping_add(1));
@@ -381,13 +374,12 @@ impl Game {
         self.write8(SPARED, spared | 0x01);
         self.write8(a6 + TASK_COUNT, 0x80);
         self.r_00053e(d6, ROUTINE_C544);
-        let x = false;
         let mut d0 = self.r_0034ce(d0);
         if d0 as u8 == 0 {
             d0 = low_byte(d0, 0x7F);
             self.r_0034b6(d0);
         }
-        (d0, x, false)
+        d0
     }
 
     /// `func_00C544`, a task's routine: when its count runs out its
@@ -397,8 +389,7 @@ impl Game {
     pub fn r_00c544(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        let (left, borrow) = self.l_count_down(r.a6 + TASK_COUNT);
-        (r.x, r.c) = (borrow, borrow);
+        let (left, _) = self.l_count_down(r.a6 + TASK_COUNT);
         if left != 0 {
             return;
         }
@@ -417,9 +408,8 @@ impl Game {
     pub fn r_00c568(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        let (c, stop) = self.r_001bb4();
+        let (_, stop) = self.r_001bb4();
         if stop {
-            r.c = c;
             return;
         }
         let spared = self.read8(SPARED);
@@ -455,7 +445,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x00C15A => game.r_00c15a(regs),
         0x00C1F6 => game.r_00c1f6(regs),
         0x00C4DA => game.r_00c4da(regs),
-        0x00C4FC => (regs.d0, regs.x, regs.c) = game.r_00c4fc(regs.d0, regs.d6, regs.a6, regs.x),
+        0x00C4FC => regs.d0 = game.r_00c4fc(regs.d0, regs.d6, regs.a6),
         0x00C544 => game.r_00c544(regs),
         0x00C568 => game.r_00c568(regs),
         _ => return false,

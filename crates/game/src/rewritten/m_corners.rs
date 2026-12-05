@@ -121,7 +121,6 @@ impl Game {
         regs.a0 = MARKS;
         self.write8(MARKS.wrapping_add(index(place)), 0);
         let next = place.wrapping_add(1);
-        regs.x = next & 0x10 != 0;
         regs.d0 = low_byte(d0, (next << 4) | 6);
         regs.c = false;
         regs.unwound = false;
@@ -143,29 +142,24 @@ impl Game {
             let frame = self.read8(FRAME) & 3;
             regs.d0 = low_byte(regs.d0, frame);
             if frame != 3 {
-                regs.c = true;
                 return;
             }
             if step == LAST_STEP {
                 self.write8(mark, 0);
             } else {
-                let (next, carry) = step.overflowing_add(1);
+                let next = step.wrapping_add(1);
                 self.write8(a6 + TASK_STEP, next);
-                regs.x = carry;
             }
         } else {
             if step == 0 {
-                regs.c = false;
                 return;
             }
             let frame = self.read8(FRAME) & 3;
             regs.d0 = low_byte(regs.d0, frame);
             if frame != 3 {
-                regs.c = true;
                 return;
             }
             self.write8(a6 + TASK_STEP, step - 1);
-            regs.x = false;
         }
         let place = self.read8(a6 + TASK_PLACE);
         let column = self.read8(CORNER_X.wrapping_add(index(place)));
@@ -390,31 +384,28 @@ impl Game {
             r.d0 = low_byte(d0, 0x37);
             self.r_0034b6(r.d0);
         }
-        (r.d0, r.d1, r.a0, r.x, r.c) = self.r_00dd6c(r.d0, r.d1, r.d4, r.d5, r.d6, r.a5);
+        (r.d0, r.d1, r.a0) = self.r_00dd6c(r.d0, r.d1, r.d4, r.d5, r.d6, r.a5);
     }
 
     /// `func_00DD4A`: the mark of place d0 less 1 set, and a task made
     /// there (`func_00D5E0`, `MARK_ANIM`).  d5, a0 and a5 are kept.
     /// Gives back d0.
-    #[allow(clippy::too_many_arguments)]
     pub fn r_00dd4a(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> u32 {
         let place = index(d0 as u8);
         let d0 = low_word(d0, place as u16);
         self.write8(MARKS.wrapping_sub(1).wrapping_add(place), 1);
-        let (d0, _, _, _) = self.r_00d5e0(d0, d4, d5, d6, MARK_ANIM, a5);
+        let (d0, _) = self.r_00d5e0(d0, d4, d5, d6, MARK_ANIM, a5);
         d0
     }
 
     /// `func_00DD6C`: the mark of place d1 set, and a task made there
-    /// (`func_00D5E0`, `MARK_AGAIN_ANIM`).  Gives back d0, d1, a0, X
-    /// and C.
-    #[allow(clippy::type_complexity, clippy::too_many_arguments)]
-    pub fn r_00dd6c(&mut self, d0: u32, d1: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, bool, bool) {
+    /// (`func_00D5E0`, `MARK_AGAIN_ANIM`).  Gives back d0, d1 and a0.
+    pub fn r_00dd6c(&mut self, d0: u32, d1: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32) {
         let place = index(d1 as u8);
         let d1 = low_word(d1, place as u16);
         self.write8(MARKS.wrapping_add(place), 1);
-        let (d0, a0, x, c) = self.r_00d5e0(d0, d4, d5, d6, MARK_AGAIN_ANIM, a5);
-        (d0, d1, a0, x, c)
+        let (d0, a0) = self.r_00d5e0(d0, d4, d5, d6, MARK_AGAIN_ANIM, a5);
+        (d0, d1, a0)
     }
 }
 
@@ -434,8 +425,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x00DC5E => game.r_00dc5e(regs),
         0x00DD4A => regs.d0 = game.r_00dd4a(regs.d0, regs.d4, regs.d5, regs.d6, regs.a5),
         0x00DD6C => {
-            (regs.d0, regs.d1, regs.a0, regs.x, regs.c) =
-                game.r_00dd6c(regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a5)
+            (regs.d0, regs.d1, regs.a0) = game.r_00dd6c(regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a5)
         }
         _ => return false,
     }

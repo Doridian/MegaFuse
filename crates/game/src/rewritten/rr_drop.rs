@@ -68,9 +68,8 @@ impl Game {
     /// the animations `D_00FCF8` and routine `func_013F58`, at y 0x18
     /// (`func_0012A0`), flags 0x81, byte 0xF 0x21, frame 0xA, rate
     /// 0x200, its sprite placed (`func_001B32`).  Gives back d0, d1, d4,
-    /// d5, a4, a5, X and C.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_013f14(&mut self, d0: u32, d1: u32, d4: u32, d5: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, bool, bool) {
+    /// d5, a4 and a5.
+    pub fn r_013f14(&mut self, d0: u32, d1: u32, d4: u32, d5: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32) {
         self.write8(ORBIT_STATE, 0);
         let (d4, a4) = self.r_001cfa(low_byte(d4, OBJECT_7 as u8));
         self.write16(POSITION_Y, 0x18);
@@ -82,9 +81,7 @@ impl Game {
         self.write8(a5 + SPRITE_FRAME, 0xA);
         self.write16(a4 + OBJ_RATE, 0x200);
         let (d0, d1) = self.r_001b32(d1, a4, a5);
-        let x = false;
-        let c = false;
-        (d0, d1, d4, d5, a4, a5, x, c)
+        (d0, d1, d4, d5, a4, a5)
     }
 
     /// `func_013F58`, an object's routine: its rate slowed (`SLOWING`,
@@ -111,21 +108,16 @@ impl Game {
         self.write8(VELOCITY_Y_FRACTION, fraction);
         let pixels = self.read8(r.a4 + OBJ_RATE);
         self.write8(VELOCITY_Y, pixels);
-        r.c = false;
         (r.d0, r.d1) = self.r_0019da(r.d0, r.d1, r.a4);
-        (r.d0, r.d1, r.x, r.c) = self.r_013f98(r.d1, r.a4, r.a5);
+        (r.d0, r.d1) = self.r_013f98(r.d1, r.a4, r.a5);
     }
 
     /// `.L013F98`: the object's sprite placed (`func_001B32`) and its
-    /// depth with its offset (`func_001B50`).  Gives back d0, d1, X
-    /// and C.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_013f98(&mut self, d1: u32, a4: u32, a5: u32) -> (u32, u32, bool, bool) {
+    /// depth with its offset (`func_001B50`).  Gives back d0 and d1.
+    pub fn r_013f98(&mut self, d1: u32, a4: u32, a5: u32) -> (u32, u32) {
         let (d0, d1) = self.r_001b32(d1, a4, a5);
         let d0 = self.r_001b50(d0, a4, a5);
-        let x = false;
-        let c = false;
-        (d0, d1, x, c)
+        (d0, d1)
     }
 
     /// The animation run (`func_001336`) unless `COUNT_AD57` is set;
@@ -138,7 +130,7 @@ impl Game {
                 return true;
             }
         }
-        (r.d0, r.d1, r.x, r.c) = self.r_013f98(r.d1, r.a4, r.a5);
+        (r.d0, r.d1) = self.r_013f98(r.d1, r.a4, r.a5);
         false
     }
 
@@ -180,7 +172,7 @@ impl Game {
         self.r_0002da();
         r.d6 = self.r_014842(r.d4, r.d5, r.d6);
         (r.d5, r.d6, r.a5) = self.r_0147b4(r.d4, r.d5, r.d6, r.a5);
-        (r.d0, r.d1, r.d4, r.d5, r.d6, r.a0, r.a6, r.x) = self.r_014886(r.d1, r.d4, r.d5, r.d6, r.a5);
+        (r.d0, r.d1, r.d4, r.d5, r.d6, r.a0, r.a6) = self.r_014886(r.d1, r.d4, r.d5, r.d6, r.a5);
         r.d4 = low_byte(r.d4, self.read8(RUNNING));
         r.a4 = self.read32(RUNNING_ADDR);
         r.d5 = low_byte(r.d5, self.read8(SLOT_INDEX));
@@ -200,12 +192,10 @@ impl Game {
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
         0x013F14 => {
-            (
-                regs.d0, regs.d1, regs.d4, regs.d5, regs.a4, regs.a5, regs.x, regs.c,
-            ) = game.r_013f14(regs.d0, regs.d1, regs.d4, regs.d5, regs.a5)
+            (regs.d0, regs.d1, regs.d4, regs.d5, regs.a4, regs.a5) = game.r_013f14(regs.d0, regs.d1, regs.d4, regs.d5, regs.a5)
         }
         0x013F58 => game.r_013f58(regs),
-        0x013F98 => (regs.d0, regs.d1, regs.x, regs.c) = game.r_013f98(regs.d1, regs.a4, regs.a5),
+        0x013F98 => (regs.d0, regs.d1) = game.r_013f98(regs.d1, regs.a4, regs.a5),
         0x013FA0 => game.r_013fa0(regs),
         0x013FC0 => game.r_013fc0(regs),
         _ => return false,

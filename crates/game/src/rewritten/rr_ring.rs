@@ -94,9 +94,8 @@ impl Game {
     /// sprite record (`func_0012A0`, routine `func_01354C`; flags 0x81,
     /// bytes 0xF 0x21 and 0x11 3), its number the next of `PIECES`.
     /// Gives back d0 (the number), d4, d5, a4, a5 (the object and its
-    /// sprite record), X and C (clear).
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_013508(&mut self, d0: u32, d4: u32, d5: u32, a5: u32) -> (u32, u32, u32, u32, u32, bool, bool) {
+    /// sprite record).
+    pub fn r_013508(&mut self, d0: u32, d4: u32, d5: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
         let angle = d0;
         let free = self.r_001456().unwrap_or(d0);
         let (d4, a4) = self.r_001cfa(low_byte(d4, free as u8));
@@ -106,10 +105,10 @@ impl Game {
         self.write8(a4 + OBJ_0F, 0x21);
         self.write8(a4 + OBJ_11, 3);
         self.write8(a4 + OBJ_ANGLE, angle as u8);
-        let (number, carry) = self.read8(PIECES).overflowing_add(1);
+        let number = self.read8(PIECES).wrapping_add(1);
         self.write8(a4 + OBJ_NUMBER, number);
         self.write8(PIECES, number);
-        (low_byte(angle, number), d4, d5, a4, a5, carry, false)
+        (low_byte(angle, number), d4, d5, a4, a5)
     }
 
     /// `func_01354C`, a piece's first routine: drawn at its angle
@@ -122,11 +121,9 @@ impl Game {
         let angle = self.read8(r.a4 + OBJ_ANGLE);
         self.write8(ANGLE, angle);
         (r.d0, r.d1, r.d5, r.a5) = self.r_0135e8(r.d0, r.d3, r.d5, r.a4, r.a5);
-        let (angle, carry) = self.read8(r.a4 + OBJ_ANGLE).overflowing_add(4);
+        let angle = self.read8(r.a4 + OBJ_ANGLE).wrapping_add(4);
         self.write8(r.a4 + OBJ_ANGLE, angle);
-        r.x = carry;
         r.d0 = low_byte(r.d0, angle & 0x3F);
-        r.c = false;
         if angle & 0x3F != 0 {
             return;
         }
@@ -136,7 +133,7 @@ impl Game {
         if angle == 0 {
             return;
         }
-        (r.d0, r.d4, r.d5, r.a4, r.a5, r.x, r.c) = self.r_013508(r.d0, r.d4, r.d5, r.a5);
+        (r.d0, r.d4, r.d5, r.a4, r.a5) = self.r_013508(r.d0, r.d4, r.d5, r.a5);
     }
 
     /// `func_013584`, a piece's routine: drawn at its angle plus the
@@ -161,12 +158,10 @@ impl Game {
         r.d0 = self.r_0015e6(r.a4);
         (r.d0, r.d1, r.d2, r.a0, r.c) = self.r_006e28(r.d0, r.d1, r.d2, r.a0, r.a4, r.a5);
         if r.c {
-            let (pieces, borrow) = self.read8(PIECES).overflowing_sub(1);
+            let pieces = self.read8(PIECES).wrapping_sub(1);
             self.write8(PIECES, pieces);
-            r.x = borrow;
             self.write32(r.a4 + OBJ_ROUTINE, ROUTINE_0135D0);
             self.write32(r.a4 + OBJ_ANIM, ANIM_GONE);
-            r.c = false;
         }
     }
 
@@ -192,7 +187,6 @@ impl Game {
     /// the routine's sprite record placed for it (`func_001B32`,
     /// `func_001B5C`).  Gives back d0, d1, d5 and a5 (the sprite
     /// record).
-    #[allow(clippy::too_many_arguments)]
     pub fn r_0135e8(&mut self, d0: u32, d3: u32, d5: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32) {
         self.write8(a5 + SPRITE_FRAME, 1);
         if self.read8(ANGLE) & 0x20 != 0 {
@@ -221,7 +215,7 @@ impl Game {
     /// at speed 0x300 in its angle (`func_00410C`) kept, moved a frame
     /// and placed.  The running object and the routine's sprite record
     /// are taken back.  Gives back d1, d2, d4, d5, d6, a0, a4, a5, a6.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
+    #[allow(clippy::too_many_arguments)]
     pub fn r_013638(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a0: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32) {
         self.r_001542(a4);
         let start = self.read8(ANGLE).wrapping_neg();
@@ -313,7 +307,6 @@ impl Game {
         r.a0 = self.r_00167a();
         let cell = self.read8(r.a0);
         r.d0 = low_byte(r.d0, cell);
-        r.c = cell < 1;
         if cell == 1 {
             self.r_005e0e(r.d6, r.a6);
         }
@@ -328,8 +321,7 @@ impl Game {
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
         0x013508 => {
-            (regs.d0, regs.d4, regs.d5, regs.a4, regs.a5, regs.x, regs.c) =
-                game.r_013508(regs.d0, regs.d4, regs.d5, regs.a5)
+            (regs.d0, regs.d4, regs.d5, regs.a4, regs.a5) = game.r_013508(regs.d0, regs.d4, regs.d5, regs.a5)
         }
         0x01354C => game.r_01354c(regs),
         0x013584 => game.r_013584(regs),

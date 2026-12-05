@@ -121,7 +121,7 @@ impl Game {
     /// `func_01208E`: bit 3 of `MODE` set, `func_0120B4` the running
     /// task's routine (`func_00053E`), `func_00A51A` with 4, d1 0x10 and the Z80's
     /// command 0xFE.  Gives back the registers as the original leaves
-    /// them (C clear).
+    /// them.
     pub fn r_01208e(&mut self, regs: &mut Regs) {
         let r = regs;
         let mode = self.read8(MODE);
@@ -131,7 +131,6 @@ impl Game {
         (r.d0, r.a1) = self.r_00a51a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5);
         r.d1 = 0x10;
         r.d0 = low_byte(r.d0, 0xFE);
-        r.c = false;
         self.r_00349e(r.d0);
         r.unwound = false;
     }
