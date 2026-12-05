@@ -227,7 +227,7 @@ impl Game {
         let (mut d1, mut d2, mut d5, mut d6, mut a0, mut a5) = (d1, d2, d5, d6, a0, a5);
         let mut a6;
         loop {
-            let made = self.r_001222(d4, d5, d6, a5, 0x80, 0x42, ROUTINE_0136F6);
+            let made = self.r_001222(d5, d6, a5, 0x80, 0x42, ROUTINE_0136F6);
             (d5, d6, a5, a6) = made.unwrap_or_else(|left| left);
             if made.is_ok() {
                 let quarter = (self.read8(BURST_ANGLE) >> 5) & 3;

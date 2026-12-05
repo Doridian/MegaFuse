@@ -460,7 +460,7 @@ impl Game {
         loop {
             self.write8(CELL_X, GRID_FIRST_X);
             loop {
-                (r.d5, r.d6, r.a5, r.a6) = self.r_001222(r.d4, r.d5, r.d6, r.a5, GRID_DEPTH, GRID_PRIORITY, GRID_TASK).unwrap_or_else(|left| left);
+                (r.d5, r.d6, r.a5, r.a6) = self.r_001222(r.d5, r.d6, r.a5, GRID_DEPTH, GRID_PRIORITY, GRID_TASK).unwrap_or_else(|left| left);
                 self.write8(r.a5 + SPRITE_FRAME, GRID_FRAME);
                 self.write8(r.a5 + SPRITE_FLAGS, GRID_FLAGS);
                 self.write8(r.a5 + SPRITE_X, 0);

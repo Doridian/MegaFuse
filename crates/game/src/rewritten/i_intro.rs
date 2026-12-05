@@ -87,12 +87,12 @@ impl Game {
     /// frame), the second (`SECOND`) at (0x180, 0x80), frame 0x16; both
     /// with 0x40 frames to count.  Gives back d0, d5, d6, a5 and a6 (the
     /// second task's).
-    pub fn r_009c7a(&mut self, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
+    pub fn r_009c7a(&mut self, _d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
         let kind = self.read8(KIND);
         let sound = self.read8(SOUNDS + u32::from(kind));
         let d0 = u32::from(sound);
         self.r_0034b6(d0);
-        let (d5, d6, a5, a6) = self.r_001222(d4, d5, d6, a5, OPENING_DEPTH, OPENING_PRIORITY, FIRST).unwrap_or_else(|left| left);
+        let (d5, d6, a5, a6) = self.r_001222(d5, d6, a5, OPENING_DEPTH, OPENING_PRIORITY, FIRST).unwrap_or_else(|left| left);
         self.write16(a6 + TASK_X, 0xFF80);
         self.write16(a6 + TASK_Y, 0x60);
         self.write8(a6 + TASK_COUNT, 0x40);
@@ -102,7 +102,7 @@ impl Game {
         let (d5, a5) = self.r_000796(1).unwrap_or((d5, a5));
         self.write8(a6 + TASK_SPRITE_3, d5 as u8);
         self.write8(a5 + SPRITE_FRAME, 0);
-        let (d5, d6, a5, a6) = self.r_001222(d4, d5, d6, a5, OPENING_DEPTH, OPENING_PRIORITY, SECOND).unwrap_or_else(|left| left);
+        let (d5, d6, a5, a6) = self.r_001222(d5, d6, a5, OPENING_DEPTH, OPENING_PRIORITY, SECOND).unwrap_or_else(|left| left);
         self.write8(a5 + SPRITE_FRAME, 0x16);
         self.write8(a5 + SPRITE_FLAGS, FLAGS_SHOWN);
         self.write16(a6 + TASK_X, 0x180);

@@ -106,7 +106,7 @@ impl Game {
     fn m_make_dropper(&mut self, regs: &mut Regs, kind: u8, routine: u32) {
         self.write8(SPRITE_KIND, kind);
         let r = &mut *regs;
-        (r.d5, r.d6, r.a5, r.a6) = self.r_001222(r.d4, r.d5, r.d6, r.a5, DEPTH, PRIORITY, routine).unwrap_or_else(|left| left);
+        (r.d5, r.d6, r.a5, r.a6) = self.r_001222(r.d5, r.d6, r.a5, DEPTH, PRIORITY, routine).unwrap_or_else(|left| left);
         r.d0 = self.r_00ca06(r.d0, r.a5, r.a6);
         self.r_00187c(r.a6);
         r.unwound = false;

@@ -100,7 +100,8 @@ impl Game {
         for at in [STEP_RESULT, RUNNING, CLEARED_45, CLEARED_44] {
             self.write8(at, 0);
         }
-        let (d0, ..) = self.r_000372(d2, d3, d4, d5, d7, a1, a2, a3, a4, a5);
+        let _ = (d2, d3, d4, d5, d7, a1, a2, a3, a4, a5); // (func_000372 reads none of them)
+        let (d0, ..) = self.r_000372();
         self.r_0004fe(HEAD_ROUTINE);
         self.r_001c16();
         self.r_000704(d0);
@@ -163,7 +164,7 @@ impl Game {
         let r = &mut *regs;
         self.write8(CLEARED_45, 0);
         self.write8(RUNNING, 0);
-        (r.d0, r.d1, r.d6, r.a0, r.a6) = self.r_0003da(r.d2, r.d3, r.d4, r.d5, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.d1, r.d6, r.a6) = self.r_0003da();
         self.write32(LONG_8A5E, 0xFE00);
         (r.d0, r.d1, r.a0) = self.r_000704(r.d0);
         self.r_009822();

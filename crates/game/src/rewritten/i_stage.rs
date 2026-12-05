@@ -163,7 +163,8 @@ impl Game {
     /// (`func_009966`), then `func_0099E6`.
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     pub fn r_0098fc(&mut self, d2: u32, d3: u32, d4: u32, d5: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
-        let (d0, _, d6, _, _) = self.r_0003da(d2, d3, d4, d5, d7, a1, a2, a3, a4, a5);
+        let _ = (d2, d3, d7, a1, a2, a3, a4, a5); // (func_0003DA reads none of them)
+        let (d0, _, d6, _) = self.r_0003da();
         let (d0, d1, a0) = self.r_000704(d0);
         let (d6, a6) = self.r_001c56(d4, d5, d6);
         self.write8(MODE, 0);
@@ -218,7 +219,7 @@ impl Game {
         self.r_0002e6();
         self.r_00b49a(&mut r);
         self.r_0103d4();
-        (r.d0, r.d1, r.d6, r.a6) = self.r_000e3e(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        self.r_000e3e(r.d1, r.d5, r.d6).put(&mut r);
         (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
             self.r_001030(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
         if self.restarted.is_some() {
@@ -256,8 +257,7 @@ impl Game {
                 return i_all(&r);
             }
         }
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
-            self.r_000e9e(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        self.r_000e9e(&mut r);
         if self.restarted.is_some() {
             return i_all(&r);
         }
@@ -322,7 +322,7 @@ impl Game {
         r.d4 = 0;
         r.a4 = OBJECT_0;
         r.d1 = 0;
-        (r.d6, r.a6) = self.r_001d6e(r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a5, r.a6);
+        (r.d6, r.a6) = self.r_001d6e(r.d1 as u8, r.d4, r.d5, r.d6, r.a5, r.a6);
         self.write8(WALKER, 0);
         r.c = false;
         let picked = self.read8(PICKED);
@@ -375,7 +375,7 @@ impl Game {
             let y = self.read8(PLACES_Y + u32::from(index));
             self.write8(PLACE_Y_LOW, y);
             r.d1 = low_byte(r.d1, self.read8(object + OBJ_LOOK));
-            (r.d6, r.a6) = self.r_001d6e(r.d0, r.d1, r.d2, low_byte(d4, index), r.d5, r.d6, r.a5, r.a6);
+            (r.d6, r.a6) = self.r_001d6e(r.d1 as u8, low_byte(d4, index), r.d5, r.d6, r.a5, r.a6);
             index = index.wrapping_add(1);
             r.d0 = u32::from(index);
             if index == self.read8(PLACED) {

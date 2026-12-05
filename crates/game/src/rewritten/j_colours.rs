@@ -305,10 +305,10 @@ impl Game {
     /// (`func_00AAC4`); the objects stop.  Gives back d0 (0xA), d6 and
     /// a6 (the task's index and record) and a1 (`SAVED`).
     #[allow(clippy::too_many_arguments)]
-    pub fn r_00a6c0(&mut self, d0: u32, _d1: u32, _d2: u32, _d3: u32, d4: u32, d5: u32, d6: u32, _d7: u32, routine: u32, _a2: u32, _a3: u32, _a4: u32, _a5: u32) -> (u32, u32, u32, u32) {
+    pub fn r_00a6c0(&mut self, d0: u32, _d1: u32, _d2: u32, _d3: u32, _d4: u32, d5: u32, d6: u32, _d7: u32, routine: u32, _a2: u32, _a3: u32, _a4: u32, _a5: u32) -> (u32, u32, u32, u32) {
         self.write8(LINES_LEFT, d0 as u8);
         let d0 = u32::from(FADE_PRIORITY);
-        let (d6, task) = self.r_000404(d0, d4, d5, d6, routine).unwrap_or_else(|left| left);
+        let (d6, task) = self.r_000404(d0, d5, d6, routine).unwrap_or_else(|left| left);
         self.r_00aae2(COLOURS, SAVED);
         let speed = self.read8(LINES_LEFT);
         self.write8(task + FADE_SPEED, speed);

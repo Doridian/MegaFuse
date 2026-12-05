@@ -161,3 +161,38 @@ mod yc_screen;
 mod yc_squares;
 mod yc_round;
 mod yc_cell;
+
+impl crate::Regs {
+    /// The data and address registers, the flags clear: what a routine
+    /// that hands its registers on to a family's routines (on `Regs`
+    /// until step 4 of the interfaces, docs/ROADMAP.md) starts them
+    /// from.
+    pub(crate) fn bare(&self) -> crate::Regs {
+        let r = self;
+        crate::Regs {
+            d0: r.d0,
+            d1: r.d1,
+            d2: r.d2,
+            d3: r.d3,
+            d4: r.d4,
+            d5: r.d5,
+            d6: r.d6,
+            d7: r.d7,
+            a0: r.a0,
+            a1: r.a1,
+            a2: r.a2,
+            a3: r.a3,
+            a4: r.a4,
+            a5: r.a5,
+            a6: r.a6,
+            ..crate::Regs::default()
+        }
+    }
+
+    /// d0-d7 and a0-a6 from `from`; the flags kept.
+    pub(crate) fn set_registers(&mut self, from: &crate::Regs) {
+        let flags = (self.x, self.n, self.z, self.v, self.c, self.unwound);
+        *self = from.bare();
+        (self.x, self.n, self.z, self.v, self.c, self.unwound) = flags;
+    }
+}

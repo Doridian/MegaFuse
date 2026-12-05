@@ -142,7 +142,7 @@ impl Game {
         if self.read8(STAGE) != STAGE_FOLLOWER {
             return (d6, a6);
         }
-        let (_, d6, sprite, task) = self.r_001222(d4, d5, d6, a5, 4, 0x42, FOLLOWER).unwrap_or_else(|left| left);
+        let (_, d6, sprite, task) = self.r_001222(d5, d6, a5, 4, 0x42, FOLLOWER).unwrap_or_else(|left| left);
         self.write8(sprite + SPRITE_FLAGS, 4);
         self.write32(task + TASK_ANIM, FOLLOWER_ANIM);
         self.write8(task + TASK_12, 1);
@@ -206,7 +206,9 @@ impl Game {
             self.r_000296(0xFFFF);
         }
         if self.read8(MODE) & MODE_ENDED == 0 {
-            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.a0, r.a1, r.a2, r.a3) = self.r_0062c0(r.d1, r.d2, r.d3, r.d4, r.d5, r.a0, r.a1);
+            let mut left = super::f_cell_timers::Marks::of(r);
+            (r.d0, r.a2, r.a3) = self.r_0062c0(&mut left);
+            left.put(r);
         }
     }
 
@@ -232,10 +234,11 @@ impl Game {
         (r.d0, r.a0, r.a1) = self.r_009874(r.a1);
         self.r_0002e0();
         self.r_0002e6();
-        (r.d0, r.d1, r.d6, r.a6) = self.r_000e3e(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        self.r_000e3e(r.d1, r.d5, r.d6).put(&mut r);
         let number = self.read8(NUMBER);
         self.write8(NUMBER, 6);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) = self.r_001030(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
+            self.r_001030(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
         if self.restarted.is_some() {
             return all!(r);
         }
@@ -245,7 +248,7 @@ impl Game {
         if self.restarted.is_some() {
             return all!(r);
         }
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) = self.r_000e9e(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        self.r_000e9e(&mut r);
         if self.restarted.is_some() {
             return all!(r);
         }
@@ -325,11 +328,11 @@ impl Game {
         let r = &mut *regs;
         if !self.r_00bfe4() {
             self.write8(BYTE_AC91, 0xED);
-            (r.d5, r.d6, r.a5, r.a6) = self.r_001222(r.d4, r.d5, r.d6, r.a5, 3, 0x42, ROUTINE_C054).unwrap_or_else(|left| left);
+            (r.d5, r.d6, r.a5, r.a6) = self.r_001222(r.d5, r.d6, r.a5, 3, 0x42, ROUTINE_C054).unwrap_or_else(|left| left);
             self.r_00ca06(r.d0, r.a5, r.a6);
         } else {
             (r.d0, r.d5, r.d6, r.a5, r.a6) = self.r_00c766(r.d0, r.d4, r.d5, r.d6, r.a5);
-            (r.d5, r.d6, r.a5, r.a6) = self.r_001222(r.d4, r.d5, r.d6, r.a5, 0x40, 0x42, ROUTINE_C028).unwrap_or_else(|left| left);
+            (r.d5, r.d6, r.a5, r.a6) = self.r_001222(r.d5, r.d6, r.a5, 0x40, 0x42, ROUTINE_C028).unwrap_or_else(|left| left);
             self.r_00152a(r.a6);
             self.write8(r.a5 + SPRITE_FLAGS, 4);
             self.write8(r.a5 + SPRITE_FRAME, 0xFE);

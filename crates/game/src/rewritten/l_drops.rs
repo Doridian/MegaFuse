@@ -113,7 +113,7 @@ impl Game {
 
     /// `func_001222` on the family's registers: a task of `routine`.
     fn l_make_task(&mut self, r: &mut Regs, depth: u8, priority: u8, routine: u32) {
-        let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, depth, priority, routine);
+        let made = self.r_001222(r.d5, r.d6, r.a5, depth, priority, routine);
         r.c = made.is_err();
         (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
     }
@@ -497,7 +497,7 @@ impl Game {
     /// (`func_0066FE`), and an object there hit (`func_002D3E`).
     /// Gives back d0, d2 and a0.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_00cf42(&mut self, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a5: u32, a6: u32) -> (u32, u32, u32) {
+    pub fn r_00cf42(&mut self, _d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, _a5: u32, a6: u32) -> (u32, u32, u32) {
         let d0 = self.r_0015f8(a6);
         let mut a0 = self.r_00167a();
         let byte = self.read8(a0);
@@ -511,7 +511,7 @@ impl Game {
             self.r_001278();
             self.r_0052f0(d0);
         }
-        let d2 = self.r_0066fe(d0, d1, d2, d4, d5, d6, a5);
+        let d2 = self.r_0066fe(d0, d2);
         let object = self.r_00191c(a6);
         d0 = object.unwrap_or_else(|left| left);
         if object.is_ok() {

@@ -441,7 +441,9 @@ impl Game {
         };
         r.d2 = low_byte(r.d2, quarter);
         r.d0 = low_byte(r.d0, quarter);
-        (r.d1, r.a0) = self.r_00334c(r.d0, r.d1, r.d2, r.d5, r.d6, r.a0, r.a6);
+        if let Some(left) = self.r_00334c(r.d0 as u8, r.d1, r.d2, r.d5, r.d6, r.a6) {
+            (r.d1, r.a0) = left;
+        }
         let count = self.read8(TURN_COUNT) & 0xF;
         r.d0 = low_byte(r.d0, count);
         if count == 0 {

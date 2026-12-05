@@ -108,14 +108,14 @@ impl Game {
     /// `MADE_ANIM`, the sprite's flags `MADE_FLAGS` and its x and y
     /// (words) the current task's `TASK_X_BYTE`, `TASK_Y_BYTE`.  Gives
     /// back d5, d6, a5 and a6 (the current task).
-    pub fn r_01900e(&mut self, d4: u32, d5: u32, d6: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32) {
+    pub fn r_01900e(&mut self, _d4: u32, d5: u32, d6: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32) {
         let calls = self.read8(CALLS).wrapping_add(1);
         self.write8(CALLS, calls);
         if calls < EVERY {
             return (d5, d6, a5, a6);
         }
         self.write8(CALLS, 0);
-        let (d5, d6, sprite, task) = self.r_001222(d4, d5, d6, a5, MADE_DEPTH, MADE_PRIORITY, MADE_ROUTINE).unwrap_or_else(|left| left);
+        let (d5, d6, sprite, task) = self.r_001222(d5, d6, a5, MADE_DEPTH, MADE_PRIORITY, MADE_ROUTINE).unwrap_or_else(|left| left);
         self.write32(task + TASK_ANIM, MADE_ANIM);
         self.write8(sprite + SPRITE_FLAGS, MADE_FLAGS);
         let d6 = low_byte(d6, self.read8(CURRENT_TASK));

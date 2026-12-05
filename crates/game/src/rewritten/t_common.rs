@@ -144,7 +144,7 @@ impl Game {
     /// `func_001222`: a task running `routine` with a sprite record
     /// (d5, d6, a5, a6 then the sprite's and the task's; C: none).
     pub(super) fn t_make_task(&mut self, r: &mut Regs, depth: u8, priority: u8, routine: u32) {
-        let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, depth, priority, routine);
+        let made = self.r_001222(r.d5, r.d6, r.a5, depth, priority, routine);
         r.c = made.is_err();
         (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
     }

@@ -231,15 +231,15 @@ impl Game {
         r.unwound = false;
         if over {
             self.write8(LANDED, 0x10);
-            (r.d0, r.d1) = self.r_006f1a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+            (r.d0, r.d1) = self.r_006f1a(r.d0, r.d1, r.a4, r.a5);
         }
     }
 
     /// `func_006F1A`: the object (flags bit 7) given the sprite frame of
     /// `func_00389E`, sprite flags 3, a count of 0x20, y 16 less, and
-    /// `RISING_ROUTINE`, run at once.  Gives back d0 and d1.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_006f1a(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32) {
+    /// `RISING_ROUTINE`, run at once (it reads d0, d1, a4 and a5).
+    /// Gives back d0 and d1.
+    pub fn r_006f1a(&mut self, d0: u32, d1: u32, a4: u32, a5: u32) -> (u32, u32) {
         let value = self.read8(a4 + OBJ_FLAGS) | 0x80;
         self.write8(a4 + OBJ_FLAGS, value);
         let d0 = self.r_00389e(d0, a4);
@@ -249,9 +249,9 @@ impl Game {
         let y = self.read16(a4 + OBJ_Y).wrapping_add(0xFFF0);
         self.write16(a4 + OBJ_Y, y);
         self.write32(a4 + OBJ_ROUTINE, RISING_ROUTINE);
-        let mut regs = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
-        self.r_006f42(&mut regs);
-        (regs.d0, regs.d1)
+        let mut r = Regs { d0, d1, a4, a5, ..Regs::default() };
+        self.r_006f42(&mut r);
+        (r.d0, r.d1)
     }
 
     /// One of the object's count's frames (`OBJ_COUNT` one less): X
@@ -390,12 +390,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
             (regs.d0, regs.a0, regs.c) = game.r_006e82(regs.d0, regs.a0, regs.a4, regs.a5)
         }
         0x006EE0 => game.r_006ee0(regs),
-        0x006F1A => {
-            (regs.d0, regs.d1) = game.r_006f1a(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            )
-        }
+        0x006F1A => (regs.d0, regs.d1) = game.r_006f1a(regs.d0, regs.d1, regs.a4, regs.a5),
         0x006F42 => game.r_006f42(regs),
         0x006F66 => game.r_006f66(regs),
         0x006F9E => game.r_006f9e(regs),

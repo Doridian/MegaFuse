@@ -178,25 +178,23 @@ impl Game {
     }
 
     /// `func_005336`: routine `d0` (its low 6 bits) of the table at
-    /// `ROUTINES` run, with d0 those bits; d1 and a0 are kept.  Gives
-    /// back the other registers as the routine leaves them and whether
-    /// to draw the cell (its C, which `lo_cell_maps` reads as `draw`).
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_005336(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, bool) {
-        let which = d0 as u8 & 0x3F;
+    /// `ROUTINES` (a family on `Regs`, handed `regs`) run, with d0 those
+    /// bits; d1 and a0 are kept.  The other registers changed as the
+    /// routine leaves them; gives back whether to draw the cell (its C,
+    /// which `lo_cell_maps` reads as `draw`).
+    pub fn r_005336(&mut self, regs: &mut Regs) -> bool {
+        let which = regs.d0 as u8 & 0x3F;
         let offset = u16::from(which) * 4;
         let table = self.read32(ROUTINES);
         let routine = self.read32(table.wrapping_add(u32::from(offset)));
-        let mut r = Regs {
-            d0: low_byte(d0, which),
-            d1: low_word(d1, offset),
-            d2, d3, d4, d5, d6, d7,
-            a0: routine,
-            a1, a2, a3, a4, a5, a6,
-            ..Regs::default()
-        };
+        let mut r = regs.bare();
+        r.d0 = low_byte(r.d0, which);
+        r.d1 = low_word(r.d1, offset);
+        r.a0 = routine;
         self.call_family_16(routine, &mut r);
-        (r.d0, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, r.c)
+        (r.d1, r.a0) = (regs.d1, regs.a0);
+        regs.set_registers(&r);
+        r.c
     }
 
     /// `func_005356` (one of the routines by kind): the middle of the
@@ -249,13 +247,14 @@ impl Game {
     /// `func_0053A6`: the routine for an object of the kind of the cell
     /// of the object at a4 run (`FOR_OBJECT`); with none, the `CHOSEN`
     /// object's `OBJ_3A` cleared.  Then d4 and a4 the running object
-    /// again.  Gives back every register.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_0053a6(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
+    /// again.  The routines are a family on `Regs`, handed `regs`:
+    /// every register of it changed.
+    pub fn r_0053a6(&mut self, regs: &mut Regs) {
+        let Regs { d1, d4, a4, .. } = *regs;
         let d0 = self.r_0015e6(a4);
         let cell = self.r_00167a();
         let (kind, offset) = self.e_kind(cell);
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0: cell, a1, a2, a3, a4, a5, a6, ..Regs::default() };
+        let mut r = Regs { d0, a0: cell, ..regs.bare() };
         if kind == 0 {
             r.d0 = low_byte(d0, 0);
             let byte = self.read8(CHOSEN);
@@ -269,12 +268,13 @@ impl Game {
             r.x = false;
             self.call_family_4(routine, &mut r);
             if r.unwound || self.restarted.is_some() {
-                return (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+                regs.set_registers(&r);
+                return;
             }
         }
         r.d4 = low_byte(r.d4, self.read8(RUNNING));
         r.a4 = self.read32(RUNNING_ADDR);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6)
+        regs.set_registers(&r);
     }
 
     /// `func_0053EC`: the cells within `d0` (its low byte) cells of
@@ -374,29 +374,13 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x0052E6 => game.r_0052e6(regs),
         0x0052EA => game.r_0052ea(regs),
         0x0052F0 => game.r_0052f0(regs.d0),
-        0x005336 => {
-            (
-                regs.d0, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2,
-                regs.a3, regs.a4, regs.a5, regs.a6, regs.c,
-            ) = game.r_005336(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1,
-                regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            )
-        }
+        0x005336 => regs.c = game.r_005336(regs),
         0x005356 => game.r_005356(regs),
         0x005378 => {
             (regs.d1, regs.d6, regs.a6) =
                 game.r_005378(regs.d0, regs.d1, regs.d6, regs.a6)
         }
-        0x0053A6 => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0,
-                regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
-            ) = game.r_0053a6(
-                regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2,
-                regs.a3, regs.a4, regs.a5, regs.a6,
-            )
-        }
+        0x0053A6 => game.r_0053a6(regs),
         0x0053EC => regs.a6 = game.r_0053ec(regs.d0, regs.d4, regs.a4, regs.a6),
         0x005516 => regs.c = game.r_005516(),
         _ => return false,

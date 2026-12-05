@@ -130,8 +130,8 @@ impl Game {
 
     /// `func_00E5A2`: a task `RISER` whose kind is d0's low byte.  Gives
     /// back d0 (`RISER_GIVES` in its low byte), d5, d6, a5 and a6.
-    pub fn r_00e5a2(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
-        let (d5, d6, a5, a6) = self.r_001222(d4, d5, d6, a5, 0xF0, 0x42, RISER).unwrap_or_else(|left| left);
+    pub fn r_00e5a2(&mut self, d0: u32, _d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
+        let (d5, d6, a5, a6) = self.r_001222(d5, d6, a5, 0xF0, 0x42, RISER).unwrap_or_else(|left| left);
         self.r_00ca06(d0, a5, a6);
         self.write8(a6 + TASK_KIND, d0 as u8);
         (low_byte(d0, RISER_GIVES), d5, d6, a5, a6)
@@ -249,7 +249,7 @@ impl Game {
         let r = &mut *regs;
         let kept = low_byte(r.d0, (r.d0 as u8).wrapping_sub(8));
         self.write8(NEW_FRAME, STEPPER_FRAME);
-        let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, 0x80, 0x42, STEPPER);
+        let made = self.r_001222(r.d5, r.d6, r.a5, 0x80, 0x42, STEPPER);
         r.c = made.is_err();
         (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
         self.r_00ca06(kept, r.a5, r.a6);
@@ -369,7 +369,7 @@ impl Game {
         let r = &mut *regs;
         let kept = low_byte(r.d0, (r.d0 as u8).wrapping_sub(2).wrapping_mul(4));
         self.write8(NEW_FRAME, WAITER_FRAME);
-        let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, 0x80, 0x43, WAITER);
+        let made = self.r_001222(r.d5, r.d6, r.a5, 0x80, 0x43, WAITER);
         r.c = made.is_err();
         (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
         self.r_00ca06(kept, r.a5, r.a6);
@@ -421,7 +421,7 @@ impl Game {
         self.r_0013c0(low_byte(direction, 0x5B), r.a5);
         r.d0 = self.r_0015f8(r.a6);
         self.write8(NEW_FRAME, 0);
-        let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, 0x10, 0x43, HITTER);
+        let made = self.r_001222(r.d5, r.d6, r.a5, 0x10, 0x43, HITTER);
         let failed = made.is_err();
         (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
         r.d0 = direction;

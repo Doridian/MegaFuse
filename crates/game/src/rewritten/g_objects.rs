@@ -217,8 +217,7 @@ impl Game {
 
     /// `func_0053A6` (with `FOR_53A6` written first).
     fn g_53a6(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
-            self.r_0053a6(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        self.r_0053a6(r);
     }
 
     /// `func_004FD0`.
@@ -229,7 +228,7 @@ impl Game {
     /// `func_001222`: a task running `routine` with a sprite record
     /// (d5, d6, a5, a6 then the sprite's and the task's; C: none).
     fn g_make_task(&mut self, r: &mut Regs, depth: u8, priority: u8, routine: u32) {
-        let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, depth, priority, routine);
+        let made = self.r_001222(r.d5, r.d6, r.a5, depth, priority, routine);
         r.c = made.is_err();
         (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
     }
@@ -366,8 +365,8 @@ impl Game {
             self.r_0052f0(r.d0);
             let n = self.read8(ENDED);
             self.write8(ENDED, n.wrapping_add(1));
-            (r.d0, r.d1) = self.r_006f1a(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
-            (r.d0, r.d1, r.d2, r.a0) = self.r_006766(r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a0, r.a5);
+            (r.d0, r.d1) = self.r_006f1a(r.d0, r.d1, r.a4, r.a5);
+            (r.d0, r.d1, r.d2) = self.r_006766(r.d0, r.d1, r.d2);
         }
         r.unwound = false;
     }
@@ -1361,7 +1360,9 @@ impl Game {
         if same && ahead {
             self.write16(WORD_9EEC, 0xA0);
             let direction = self.read8(r.a4 + OBJ_DIRECTION) & 3;
-            (r.d1, r.a0) = self.r_00334c(low_byte(r.d0, direction), r.d1, r.d2, r.d5, r.d6, r.a0, r.a6);
+            if let Some(left) = self.r_00334c(direction, r.d1, r.d2, r.d5, r.d6, r.a6) {
+                (r.d1, r.a0) = left;
+            }
         }
         (r.d1, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6)
     }

@@ -338,7 +338,7 @@ impl Game {
         self.write16(AT_Y, y);
         self.write8(LEFT, 0);
         loop {
-            (r.d5, r.d6, r.a5, r.a6) = self.r_001222(r.d4, r.d5, r.d6, r.a5, TASK_DEPTH, TASK_PRIORITY, ROUTINE_01DC60).unwrap_or_else(|left| left);
+            (r.d5, r.d6, r.a5, r.a6) = self.r_001222(r.d5, r.d6, r.a5, TASK_DEPTH, TASK_PRIORITY, ROUTINE_01DC60).unwrap_or_else(|left| left);
             self.r_01dec4();
             self.r_00152a(r.a6);
             self.write8(r.a5 + SPRITE_FLAGS, FLAGS);

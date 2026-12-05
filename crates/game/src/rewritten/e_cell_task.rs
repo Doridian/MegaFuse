@@ -77,8 +77,7 @@ impl Game {
     /// byte is 2 and no such task is there (`func_005516`).  The
     /// registers but d7 are kept.
     /// No script calls it: reviewed by reading.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_00555e(&mut self, d0: u32, d1: u32, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32) {
+    pub fn r_00555e(&mut self, d0: u32, d1: u32, d5: u32, d6: u32, a4: u32, a5: u32) {
         self.write8(DIRECTION, d0 as u8);
         let d0 = self.r_0015e6(a4);
         let direction = self.read8(DIRECTION);
@@ -92,7 +91,7 @@ impl Game {
         if byte != 2 || self.r_005516() {
             return;
         }
-        let (d0, _, _, _, _, _) = self.r_0055a0(d0, d1, d4, d5, d6, a5);
+        let (d0, _, _, _, _, _) = self.r_0055a0(d0, d1, d5, d6, a5);
         self.r_0034b6(low_byte(d0, MADE_SOUND));
     }
 
@@ -101,8 +100,8 @@ impl Game {
     /// `func_0066BE` if it gives one.  Gives back d0, d1, d5, d6, a5,
     /// a6 (the task's slot and record).
     /// No script calls it: reviewed by reading.
-    pub fn r_0055a0(&mut self, d0: u32, d1: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32) {
-        let (d5, d6, sprite, task) = match self.r_001222(d4, d5, d6, a5, TASK_DEPTH, TASK_PRIORITY, TASK_ROUTINE) {
+    pub fn r_0055a0(&mut self, d0: u32, d1: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32) {
+        let (d5, d6, sprite, task) = match self.r_001222(d5, d6, a5, TASK_DEPTH, TASK_PRIORITY, TASK_ROUTINE) {
             Ok(made) => made,
             Err((d5, d6, sprite, task)) => return (d0, d1, d5, d6, sprite, task),
         };
@@ -186,8 +185,11 @@ impl Game {
         let at = self.read32(TABLE_1A0_AT);
         self.write8(at, 0);
         r.a0 = at;
-        let c;
-        (r.d0, r.d2, r.d5, r.d6, r.a5, r.a6, c) = self.r_0065b6(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        let shown = self.r_0065b6(r.d0, r.d1, r.d2, r.d5, r.d6, r.a5);
+        let c = shown.is_some();
+        if let Some(shown) = shown {
+            shown.put(r);
+        }
         if !c {
             let at = self.read32(TABLE_0_AT);
             self.write8(at, 7);
@@ -274,7 +276,7 @@ impl Game {
             let there = self.r_005516();
             r.c = there;
             if !there {
-                (r.d0, r.d1, r.d5, r.d6, r.a5, r.a6) = self.r_0055a0(r.d0, r.d1, r.d4, r.d5, r.d6, r.a5);
+                (r.d0, r.d1, r.d5, r.d6, r.a5, r.a6) = self.r_0055a0(r.d0, r.d1, r.d5, r.d6, r.a5);
             }
         }
         self.e_cell_task_ends(r);
@@ -289,13 +291,11 @@ impl Game {
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
         0x00555E => {
-            game.r_00555e(
-                regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5,
-            )
+            game.r_00555e(regs.d0, regs.d1, regs.d5, regs.d6, regs.a4, regs.a5)
         }
         0x0055A0 => {
             (regs.d0, regs.d1, regs.d5, regs.d6, regs.a5, regs.a6) = game.r_0055a0(
-                regs.d0, regs.d1, regs.d4, regs.d5, regs.d6, regs.a5,
+                regs.d0, regs.d1, regs.d5, regs.d6, regs.a5,
             )
         }
         0x00560A => game.r_00560a(regs),

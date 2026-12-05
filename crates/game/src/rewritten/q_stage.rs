@@ -178,7 +178,7 @@ impl Game {
         self.write8(BYTE_A94C, 0);
         self.write8(MODE, 0xC0);
         self.write8(SPARED, 1);
-        (r.d0, r.d1, r.d6, r.a0, r.a6) = self.r_0003da(r.d2, r.d3, r.d4, r.d5, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.d1, r.d6, r.a6) = self.r_0003da();
         self.r_0002e6();
         (r.d0, r.d1, r.a0) = self.r_000704(r.d0);
         (r.d6, r.a6) = self.r_001c56(r.d4, r.d5, r.d6);
@@ -188,7 +188,7 @@ impl Game {
         r.d0 = 1;
         r.d0 = self.r_000776(r.d0, r.a0, r.a1);
         self.r_0002e0();
-        (r.d0, r.d1, r.d6, r.a6) = self.r_000e3e(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        self.r_000e3e(r.d1, r.d5, r.d6).put(r);
         let kept = self.read8(BYTE_953A);
         self.write8(BYTE_953A, 0x0C);
         (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
@@ -204,8 +204,7 @@ impl Game {
             return;
         }
         self.write8(BYTE_953F, 0x30);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
-            self.r_000e9e(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        self.r_000e9e(r);
         if self.restarted.is_some() {
             return;
         }
@@ -601,7 +600,7 @@ impl Game {
             if step == 0x0A {
                 (r.d6, r.a4) = self.r_0137d6(r.d4, r.d5, r.d6);
                 self.r_001542(r.a4);
-                let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, 1, 0x42, LATER_TASK);
+                let made = self.r_001222(r.d5, r.d6, r.a5, 1, 0x42, LATER_TASK);
                 r.c = made.is_err();
                 (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
                 let x_low = self.read8(POSITION_X_LOW);

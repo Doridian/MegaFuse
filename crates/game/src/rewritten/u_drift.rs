@@ -299,8 +299,8 @@ impl Game {
     /// `func_016EC4`: a task of `func_016F2E` (depth 0xFB, priority
     /// 0x42; not checked for being made) at the place, its speed
     /// `SPEED`, its sprite's flags 0.  Gives back d5, d6, a5 and a6.
-    pub fn r_016ec4(&mut self, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32) {
-        let (d5, d6, a5, a6) = self.r_001222(d4, d5, d6, a5, 0xFB, 0x42, ROUTINE_16F2E).unwrap_or_else(|left| left);
+    pub fn r_016ec4(&mut self, _d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32) {
+        let (d5, d6, a5, a6) = self.r_001222(d5, d6, a5, 0xFB, 0x42, ROUTINE_16F2E).unwrap_or_else(|left| left);
         self.r_00152a(a6);
         let speed = self.read16(SPEED);
         self.write16(a6 + TASK_SPEED, speed);
@@ -349,9 +349,9 @@ impl Game {
     /// sprite's flags 0, with animation D_0D8F8A and count 0xFD, or
     /// D_0D8F92 and 0xFC when `CHOICE` isn't 0.
     /// No script calls it: reviewed by reading.
-    pub fn r_016f74(&mut self, d0: u32, d1: u32, d4: u32, d5: u32, d6: u32, a5: u32) {
+    pub fn r_016f74(&mut self, d0: u32, d1: u32, _d4: u32, d5: u32, d6: u32, a5: u32) {
         self.r_016efe(d0, d1);
-        let (_, _, a5, a6) = self.r_001222(d4, d5, d6, a5, 0xFD, 0x42, ROUTINE_16FC2).unwrap_or_else(|left| left);
+        let (_, _, a5, a6) = self.r_001222(d5, d6, a5, 0xFD, 0x42, ROUTINE_16FC2).unwrap_or_else(|left| left);
         self.r_00152a(a6);
         let speed = self.read16(SPEED);
         self.write16(a6 + TASK_SPEED, speed);

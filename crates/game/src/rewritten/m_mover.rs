@@ -264,7 +264,7 @@ impl Game {
                 (r.d0, r.a0) = self.r_00d5e0(r.d0, r.d4, r.d5, r.d6, CELL_2_ANIM, r.a5);
             }
             let r = &mut *regs;
-            r.d2 = self.r_0066fe(r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a5);
+            r.d2 = self.r_0066fe(r.d0, r.d2);
         }
         (regs.d1, regs.d5, regs.a5) = self.r_00d314(regs.d1, regs.d5, regs.a5, a6);
         regs.d0 = self.r_001b7e(regs.a5, a6);
@@ -514,8 +514,9 @@ impl Game {
         let d0 = low_byte(d0, bit);
         self.write8(BYTE_A933, bit);
         self.write8(BYTE_A932, 0);
-        let (mut d0, d4, mut d5, d6, mut a0, _, _) =
-            self.r_005776(d0, d4, d5, d6, RECORDS_AD0A, a5, a6);
+        let mut left = super::e_placed::Placing { d0, d4, d5, d6, a0: RECORDS_AD0A, a6 };
+        self.r_005776(a5, &mut left);
+        let super::e_placed::Placing { mut d0, d4, mut d5, d6, mut a0, .. } = left;
         let current = self.read8(CURRENT_TASK);
         let (d6, a6) = self.r_0005f8(low_byte(d6, current));
         let other = self.read8(a6 + TASK_OBJECT);
@@ -634,8 +635,8 @@ impl Game {
     /// depth `MADE_DEPTH`, priority `MADE_PRIORITY`), placed
     /// (`func_00CA06`, `func_001550`) with the animation at a0, if one
     /// can be made.  d4-d6 and a4-a6 are kept.  Gives back d0 and a0.
-    pub fn r_00d5e0(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a0: u32, a5: u32) -> (u32, u32) {
-        let Ok((_, _, a5, a6)) = self.r_001222(d4, d5, d6, a5, MADE_DEPTH, MADE_PRIORITY, MADE_ROUTINE) else {
+    pub fn r_00d5e0(&mut self, d0: u32, _d4: u32, d5: u32, d6: u32, a0: u32, a5: u32) -> (u32, u32) {
+        let Ok((_, _, a5, a6)) = self.r_001222(d5, d6, a5, MADE_DEPTH, MADE_PRIORITY, MADE_ROUTINE) else {
             return (d0, a0);
         };
         let d0 = self.r_00ca06(d0, a5, a6);

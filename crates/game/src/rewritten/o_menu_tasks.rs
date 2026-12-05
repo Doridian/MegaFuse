@@ -481,7 +481,7 @@ impl Game {
         self.write8(CELL, cell);
         self.r_00053e(r.d6, CHOOSER);
         self.o_sound(r, ON_SOUND);
-        let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, CELL_MARK_DEPTH, CELL_MARK_PRIORITY, CELL_MARK);
+        let made = self.r_001222(r.d5, r.d6, r.a5, CELL_MARK_DEPTH, CELL_MARK_PRIORITY, CELL_MARK);
         r.c = made.is_err();
         (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
         self.write8(r.a5 + SPRITE_FRAME, CELL_MARK_FRAME);

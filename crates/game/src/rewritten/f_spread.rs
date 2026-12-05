@@ -101,8 +101,14 @@ impl Game {
                     break;
                 }
                 2 => {
-                    let stop;
-                    (d0, d2, d5, d6, a5, a6, stop) = self.r_0065b6(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, a6);
+                    let shown = self.r_0065b6(d0, d1, d2, d5, d6, a5);
+                    let stop = shown.is_some();
+                    if let Some(shown) = shown {
+                        d0 = shown.d0;
+                        if let Some(t) = shown.task {
+                            (d2, d5, d6, a5, a6) = (t.d2, t.d5, t.d6, t.a5, t.a6);
+                        }
+                    }
                     if !stop {
                         a0 = self.r_001998();
                         d0 = low_byte(d0, 7);
@@ -114,7 +120,7 @@ impl Game {
                     break;
                 }
                 5 => {
-                    d2 = self.r_0066fe(d0, d1, d2, d4, d5, d6, a5);
+                    d2 = self.r_0066fe(d0, d2);
                     break;
                 }
                 _ => {}

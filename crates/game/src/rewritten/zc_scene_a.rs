@@ -263,7 +263,7 @@ impl Game {
         self.write32(KEPT_5810, kept);
         self.r_0094b2();
         self.write8(STATE, 0);
-        let (d5, d6, a5, a6) = self.r_001222(d4, d5, d6, a5, SPRITE_TASK_DEPTH, SPRITE_TASK_PRIORITY, SPRITE_TASK).unwrap_or_else(|left| left);
+        let (d5, d6, a5, a6) = self.r_001222(d5, d6, a5, SPRITE_TASK_DEPTH, SPRITE_TASK_PRIORITY, SPRITE_TASK).unwrap_or_else(|left| left);
         self.write16(ARG_X, 0x88);
         self.write16(ARG_Y, 0x37);
         self.write16(ARG_FLAGS, 0x186);
@@ -733,7 +733,7 @@ impl Game {
         let y = self.read8(r.a5 + SPRITE_Y_LOW).wrapping_sub(0x28);
         r.d0 = low_byte(r.d0, y);
         self.write8(ARG_Y_LOW, y);
-        (r.d5, r.d6, r.a5, r.a6) = self.r_001222(r.d4, r.d5, r.d6, r.a5, LEAVE_TASK_DEPTH, LEAVE_TASK_PRIORITY, LEAVE_TASK).unwrap_or_else(|left| left);
+        (r.d5, r.d6, r.a5, r.a6) = self.r_001222(r.d5, r.d6, r.a5, LEAVE_TASK_DEPTH, LEAVE_TASK_PRIORITY, LEAVE_TASK).unwrap_or_else(|left| left);
         self.write16(ARG_X, 0x18);
         self.write8(ARG_Y, 0);
         self.write16(ARG_FLAGS, 0x1186);

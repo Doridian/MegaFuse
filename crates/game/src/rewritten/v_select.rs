@@ -181,7 +181,8 @@ impl Game {
     #[allow(clippy::too_many_arguments)]
     pub fn r_01797a(&mut self, d2: u32, d3: u32, d4: u32, d5: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
         self.write8(RUNNING, 0);
-        let (d0, d1, d6, a0, _) = self.r_0003da(d2, d3, d4, d5, d7, a1, a2, a3, a4, a5);
+        let _ = (d2, d3, d7, a1, a2, a3, a4, a5); // (func_0003DA reads none of them)
+        let ((d0, d1, d6, _), a0) = (self.r_0003da(), 0x3D8); // (a0: as func_0003DA leaves it)
         let routine = if self.read8(LAST) == LAST_5 { ROUTINE_017C2A } else { ROUTINE_0179EA };
         let (d6, a6) = self.r_0003e8(d4, d5, d6, SCREEN_PRIORITY, routine).unwrap_or_else(|left| left);
         (d0, d1, d6, a0, a6)
@@ -191,14 +192,15 @@ impl Game {
     /// (`func_0003DA`) and a task of the routine for `LAST` (`BY_LAST`)
     /// started.  Gives back d0, d1, d6, a0 and a6.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_0179b0(&mut self, d2: u32, d3: u32, d4: u32, d5: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
+    pub fn r_0179b0(&mut self, d2: u32, d3: u32, _d4: u32, d5: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
         self.write8(RUNNING, 0);
-        let (d0, d1, d6, _, _) = self.r_0003da(d2, d3, d4, d5, d7, a1, a2, a3, a4, a5);
+        let _ = (d2, d3, d7, a1, a2, a3, a4, a5); // (func_0003DA reads none of them)
+        let (d0, d1, d6, _) = self.r_0003da();
         let offset = self.read8(LAST).wrapping_mul(4);
         let d0 = low_word(d0, offset as i8 as i16 as u16);
         let a0 = self.read32(BY_LAST.wrapping_add(offset as i8 as u32));
         let d0 = low_byte(d0, BY_LAST_PRIORITY);
-        let (d6, a6) = self.r_000404(d0, d4, d5, d6, a0).unwrap_or_else(|left| left);
+        let (d6, a6) = self.r_000404(d0, d5, d6, a0).unwrap_or_else(|left| left);
         (d0, d1, d6, a0, a6)
     }
 
@@ -370,7 +372,7 @@ impl Game {
         if self.v_stopped() {
             return;
         }
-        (r.d0, r.d1, r.d6, r.a0, r.a6) = self.r_0003da(r.d2, r.d3, r.d4, r.d5, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.d1, r.d6, r.a6) = self.r_0003da();
         (r.d6, r.a6) = self.r_0003e8(r.d4, r.d5, r.d6, PRIORITY_32, ROUTINE_018876).unwrap_or_else(|left| left);
     }
 

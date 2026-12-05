@@ -139,7 +139,7 @@ impl Game {
         r.a5 = self.read32(SLOT_ADDR);
         self.write8(NO_SLIDE, 1);
         self.write8(FAST, 0);
-        (r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a4, r.a5, r.a6, r.c) = self.r_001fe6(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        r.c = self.r_001fe6(r);
         if r.c {
             return;
         }

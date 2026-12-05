@@ -342,7 +342,7 @@ impl Game {
         self.write8(MADE, v);
         self.write16(SPEED, MADE_SPEED);
         loop {
-            (d5, d6, a5, a6) = self.r_001222(d4, d5, d6, a5, MADE_DEPTH, MADE_PRIORITY, ROUTINE_142B2).unwrap_or_else(|left| left);
+            (d5, d6, a5, a6) = self.r_001222(d5, d6, a5, MADE_DEPTH, MADE_PRIORITY, ROUTINE_142B2).unwrap_or_else(|left| left);
             self.write8(a5 + SPRITE_FLAGS, MADE_FLAGS);
             let made = self.read8(MADE);
             d0 = low_word(d0, made as i8 as u16);

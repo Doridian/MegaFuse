@@ -135,8 +135,7 @@ impl Game {
         (r.d1, r.d2, r.d3, r.a6) = self.r_00846c();
         self.wa_checksum(r);
         let _ = self.read8(DATA_3);
-        (r.d2, r.d3, r.d4, r.d5, r.a1, r.a2, r.a3, r.a4, r.a5) =
-            self.r_003486(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a2, r.a3, r.a4, r.a5, r.a6);
+        r.a1 = self.r_003486(r.d0);
         for k in 0..WORK_LONGS {
             self.write32(WORK + 4 * k, 0);
             self.spend(CLEAR_LONG);
@@ -304,14 +303,14 @@ impl Game {
             return;
         }
         if self.read8(STEP_RESULT) == 0 {
-            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d6, r.d7, r.a3, r.a4, r.a6) =
-                self.r_0005c0(r.d1, r.d2, r.d3, r.d4, r.d7, r.a1, r.a2, r.a3, r.a4);
+            self.r_0005c0(r);
             if self.restarted.is_some() {
                 return;
             }
         }
-        (r.d0, r.d1, r.d3, r.d6, r.d7, r.a3, r.a4, r.a6) =
-            self.r_0008b2(r.d0, r.d1, r.d3, r.d6, r.d7, r.a3, r.a4, r.a6);
+        let mut left = super::sprite::Left::of(r);
+        self.r_0008b2(&mut left);
+        left.put(r);
         (r.d0, r.d1, r.d2, r.d5) = self.r_0096ce(r.d0, r.d1, r.d2);
         let ready = self.read8(READY);
         self.write8(READY, ready.wrapping_add(1));

@@ -225,8 +225,8 @@ impl Game {
     /// random place: across 0x100 + 0-0x3F + `H_OFFSET_LOW`, down 0xD0 +
     /// 0-0x1F - `V_OFFSET_LOW` (`func_001BE2`; the high bytes by the
     /// borrows).  Gives back d0, d1, d5, d6, a5 and a6.
-    pub fn r_0183b8(&mut self, d1: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32) {
-        let (d5, d6, sprite, task) = self.r_001222(d4, d5, d6, a5, 0x32, 0xB4, RANDOM_TASK).unwrap_or_else(|left| left);
+    pub fn r_0183b8(&mut self, d1: u32, _d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32) {
+        let (d5, d6, sprite, task) = self.r_001222(d5, d6, a5, 0x32, 0xB4, RANDOM_TASK).unwrap_or_else(|left| left);
         self.write32(task + TASK_ANIM, ANIM_DE228);
         self.write8(sprite + SPRITE_FLAGS, SHOWN);
         // across: the random number less the negated offset
@@ -403,7 +403,7 @@ impl Game {
             let d0 = (d2 & 0xFFFF) * 6;
             let depth = self.read8(word_at(TABLE, d0));
             let task;
-            (d5, d6, a5, task) = self.r_001222(d4, d5, d6, a5, depth, 0x64, TABLE_TASK).unwrap_or_else(|left| left);
+            (d5, d6, a5, task) = self.r_001222(d5, d6, a5, depth, 0x64, TABLE_TASK).unwrap_or_else(|left| left);
             self.write8(a5 + SPRITE_FLAGS, SHOWN);
             self.write8(task + TASK_INDEX, index);
             let angle = self.read8(word_at(TABLE_ANGLE, d0));
@@ -425,8 +425,8 @@ impl Game {
     /// `func_01865E`: a task running `PLACED` (priority 0x64, sprite
     /// depth 0x64) at angle 0x4D, radius 0; its sprite's frame 0x10.
     /// Gives back d5, d6, a5 and a6.
-    pub fn r_01865e(&mut self, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32) {
-        let (d5, d6, sprite, task) = self.r_001222(d4, d5, d6, a5, 0x64, 0x64, PLACED).unwrap_or_else(|left| left);
+    pub fn r_01865e(&mut self, _d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32) {
+        let (d5, d6, sprite, task) = self.r_001222(d5, d6, a5, 0x64, 0x64, PLACED).unwrap_or_else(|left| left);
         self.write8(task + TASK_ANGLE, 0x4D);
         self.write8(task + TASK_RADIUS, 0);
         self.write8(sprite + SPRITE_FRAME, 0x10);
@@ -497,11 +497,11 @@ impl Game {
     /// animation in `ANIM_80C8`, the index, and its angle from
     /// `ANGLES_1882A` by it (5 on for the `CHOSEN` one).
     /// Nothing in the code calls it: reviewed by reading.
-    pub fn r_018712(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32) {
+    pub fn r_018712(&mut self, d0: u32, _d4: u32, d5: u32, d6: u32, a5: u32) {
         let (mut d0, mut d5, mut d6, mut a5) = (d0, d5, d6, a5);
         while (d0 as u8) < 1 {
             let task;
-            (d5, d6, a5, task) = self.r_001222(d4, d5, d6, a5, 0x32, 0xC8, ANGLE_TASK).unwrap_or_else(|left| left);
+            (d5, d6, a5, task) = self.r_001222(d5, d6, a5, 0x32, 0xC8, ANGLE_TASK).unwrap_or_else(|left| left);
             let anim = self.read32(ANIM_80C8);
             self.write32(task + TASK_ANIM, anim);
             self.write8(a5 + SPRITE_FLAGS, SHOWN);

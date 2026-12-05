@@ -84,7 +84,7 @@ impl Game {
     /// `func_001222` then `func_01B684`: a sprite-task running
     /// `routine` at `x`, `y`, flags `flags`, animation `anim`.
     fn z_over_sprite_task(&mut self, r: &mut Regs, depth: u8, priority: u8, routine: u32, at: (u16, u16, u16), anim: u32) {
-        (r.d5, r.d6, r.a5, r.a6) = self.r_001222(r.d4, r.d5, r.d6, r.a5, depth, priority, routine).unwrap_or_else(|left| left);
+        (r.d5, r.d6, r.a5, r.a6) = self.r_001222(r.d5, r.d6, r.a5, depth, priority, routine).unwrap_or_else(|left| left);
         self.write16(PLACE_X, at.0);
         self.write16(PLACE_Y, at.1);
         self.write16(PLACE_FLAGS, at.2);
@@ -118,7 +118,7 @@ impl Game {
         self.z_over_no_window(&r);
         self.r_008624();
         (r.d6, r.a6) = self.r_001c56(r.d4, r.d5, r.d6);
-        (r.d0, r.d1, r.d6, r.a0, r.a6) = self.r_0003da(r.d2, r.d3, r.d4, r.d5, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.d1, r.d6, r.a6) = self.r_0003da();
         (r.d0, r.d1, r.a0) = self.r_000704(r.d0);
         self.z_over_no_window(&r);
         self.write32(LONG_A40A, LONG_A40A_VALUE);
@@ -249,7 +249,7 @@ impl Game {
         }
         self.z_over_no_window(r);
         self.write32(LONG_A40A, LONG_A40A_VALUE);
-        (r.d0, r.d1, r.d6, r.a0, r.a6) = self.r_0003da(r.d2, r.d3, r.d4, r.d5, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.d1, r.d6, r.a6) = self.r_0003da();
         self.r_01c258();
         (r.d0, r.d1, r.d6, r.a0, r.a6) = self.r_01797a(r.d2, r.d3, r.d4, r.d5, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
     }
@@ -266,7 +266,7 @@ impl Game {
         let r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
         self.z_over_no_window(&r);
         self.write32(LONG_A40A, LONG_A40A_VALUE);
-        let (d0, d1, d6, a0, _) = self.r_0003da(d2, d3, d4, d5, d7, a1, a2, a3, a4, a5);
+        let ((d0, d1, d6, _), a0) = (self.r_0003da(), 0x3D8); // (a0: as func_0003DA leaves it)
         let (d6, a6) = self.r_0003e8(d4, d5, d6, 0x1E, TITLE).unwrap_or_else(|left| left);
         (d0, d1, d6, a0, a6)
     }

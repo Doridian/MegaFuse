@@ -62,16 +62,15 @@ impl Game {
             return;
         }
         self.r_0099a2(r.d4);
-        (r.d0, r.d1, r.d6, r.a0, r.a6) = self.r_0003da(r.d2, r.d3, r.d4, r.d5, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.d1, r.d6, r.a6) = self.r_0003da();
         (r.d0, r.d1, r.a0) = self.r_000704(r.d0);
         (r.d6, r.a6) = self.r_001c56(r.d4, r.d5, r.d6);
         self.r_0002e6();
         let stage = self.read8(STAGE);
         self.write8(STAGE, stage.wrapping_add(1));
         (r.d0, r.d1) = self.r_009966(r.d0, r.d1);
-        (r.d0, r.d1, r.d6, r.a6) = self.r_000e3e(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
-            self.r_000e9e(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+        self.r_000e3e(r.d1, r.d5, r.d6).put(r);
+        self.r_000e9e(r);
         if self.restarted.is_some() {
             return;
         }

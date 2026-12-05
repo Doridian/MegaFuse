@@ -157,7 +157,7 @@ impl Game {
         let y = self.read16(POSITION_Y);
         self.write16(POSITION_Y, y.wrapping_add(0x18));
         self.write8(NEW_FRAME, THREE_FRAME);
-        let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, 0x10, 0x42, THREE);
+        let made = self.r_001222(r.d5, r.d6, r.a5, 0x10, 0x42, THREE);
         r.c = made.is_err();
         (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
         r.d0 = self.r_00ca06(r.d0, r.a5, r.a6);
@@ -311,7 +311,7 @@ impl Game {
     pub fn r_00e228(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         self.write8(NEW_FRAME, FLASHER_FRAME);
-        let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, 0x80, 0x42, FLASHER);
+        let made = self.r_001222(r.d5, r.d6, r.a5, 0x80, 0x42, FLASHER);
         r.c = made.is_err();
         (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
         r.d0 = self.r_00ca06(r.d0, r.a5, r.a6);
@@ -321,7 +321,7 @@ impl Game {
         self.write8(r.a6 + TASK_18, 0);
         let first = r.d6;
         self.write8(NEW_FRAME, WAITER_FRAME);
-        let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, 0x80, 0x43, WAITER);
+        let made = self.r_001222(r.d5, r.d6, r.a5, 0x80, 0x43, WAITER);
         r.c = made.is_err();
         (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
         r.d0 = self.r_00ca06(r.d0, r.a5, r.a6);
@@ -487,7 +487,7 @@ impl Game {
         r.d0 = self.r_001b5c(d0, r.a5);
         self.r_00053e(r.d6, STOPPING);
         self.write8(NEW_FRAME, 0);
-        let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, 0xFE, 0xC3, LEFT_BEHIND);
+        let made = self.r_001222(r.d5, r.d6, r.a5, 0xFE, 0xC3, LEFT_BEHIND);
         (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
         r.d0 = self.r_00ca06(r.d0, r.a5, r.a6);
         r.d0 = self.r_001550(r.d0, r.a6);
@@ -580,7 +580,7 @@ impl Game {
     /// its sprite again after (`func_0005F8`, `func_000B5A`).  Gives
     /// back d0, d5, d6, a5, a6.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_00e4ca(&mut self, d0: u32, d1: u32, d4: u32, d5: u32, d6: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32) {
+    pub fn r_00e4ca(&mut self, d0: u32, d1: u32, _d4: u32, d5: u32, d6: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32) {
         let count = self.read8(a6 + TASK_COUNT) & 7;
         let mut d0 = low_byte(d0, count);
         let (mut d5, mut d6) = (d5, d6);
@@ -590,7 +590,7 @@ impl Game {
             self.r_00153a(a6);
             self.write8(NEW_FRAME, 0);
             let (sprite, task, failed);
-            let made = self.r_001222(d4, d5, d6, a5, 0x80, 0xC3, PUFF);
+            let made = self.r_001222(d5, d6, a5, 0x80, 0xC3, PUFF);
             failed = made.is_err();
             (d5, d6, sprite, task) = made.unwrap_or_else(|left| left);
             if !failed {

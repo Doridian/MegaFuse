@@ -236,7 +236,7 @@ impl Game {
     /// and a6.
     pub fn r_01313c(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32) {
         self.r_001542(a4);
-        let made = self.r_001222(d4, d5, d6, a5, 0x80, 0x41, ROUTINE_01319E);
+        let made = self.r_001222(d5, d6, a5, 0x80, 0x41, ROUTINE_01319E);
         let (d5, d6, a5, a6) = made.unwrap_or_else(|left| left);
         if made.is_ok() {
             self.r_00152a(a6);
@@ -254,7 +254,7 @@ impl Game {
         if made.is_err() {
             return (d0, d4, d5, d6, a4, a5, a6);
         }
-        let d0 = self.r_004ff4(d0, d4, d5, d6, a5);
+        let d0 = self.r_004ff4(d0, d5, d6, a5);
         (d0, d4, d5, d6, a4, a5, a6)
     }
 
@@ -393,7 +393,7 @@ impl Game {
         let offset = self.read8(a6 + TASK_OFFSET);
         self.write8(KEPT_OFFSET, offset);
         self.r_00153a(a6);
-        let made = self.r_001222(d4, d5, d6, a5, 0x80, 0xC2, ROUTINE_01337A);
+        let made = self.r_001222(d5, d6, a5, 0x80, 0xC2, ROUTINE_01337A);
         let (d5, d6, a5, a6) = made.unwrap_or_else(|left| left);
         if made.is_ok() {
             self.r_00152a(a6);

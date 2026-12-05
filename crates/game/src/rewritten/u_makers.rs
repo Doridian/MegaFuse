@@ -90,7 +90,7 @@ impl Game {
     /// `func_001222` on the family's registers: a task of `routine`
     /// with a sprite record.  True when none was made.
     fn u_make(&mut self, r: &mut Regs, depth: u8, priority: u8, routine: u32) -> bool {
-        match self.r_001222(r.d4, r.d5, r.d6, r.a5, depth, priority, routine) {
+        match self.r_001222(r.d5, r.d6, r.a5, depth, priority, routine) {
             Ok(made) => {
                 (r.d5, r.d6, r.a5, r.a6) = made;
                 false

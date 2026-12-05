@@ -488,7 +488,7 @@ impl Game {
             self.write8(TO_MAKE, 4);
             self.write8(NEXT_ANGLE, 0);
             loop {
-                let made = self.r_001222(d4, d5, d6, a5, 0x80, 0x41, CIRCLING);
+                let made = self.r_001222(d5, d6, a5, 0x80, 0x41, CIRCLING);
                 let c = made.is_err();
                 (d5, d6, a5, a6) = made.unwrap_or_else(|left| left);
                 if c {
@@ -500,7 +500,7 @@ impl Game {
                 self.write8(a6 + TASK_ANGLE, angle);
                 d0 = low_byte(d0, angle.wrapping_add(0x40));
                 self.write8(NEXT_ANGLE, d0 as u8);
-                d0 = self.r_004ff4(d0, d4, d5, d6, a5);
+                d0 = self.r_004ff4(d0, d5, d6, a5);
                 let n = self.read8(TO_MAKE).wrapping_sub(1);
                 self.write8(TO_MAKE, n);
                 if n == 0 {

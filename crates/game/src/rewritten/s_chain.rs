@@ -306,8 +306,8 @@ impl Game {
 
     /// `func_0147B4`: a task of `func_0147DC` (`func_001222`) for
     /// object 7 with frame `SHOW_1_FRAME`.  Gives back d5, d6 and a5.
-    pub fn r_0147b4(&mut self, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32) {
-        let (d5, d6, a5, a6) = self.r_001222(d4, d5, d6, a5, SHOW_DEPTH, SHOW_PRIORITY, ROUTINE_147DC).unwrap_or_else(|left| left);
+    pub fn r_0147b4(&mut self, _d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32) {
+        let (d5, d6, a5, a6) = self.r_001222(d5, d6, a5, SHOW_DEPTH, SHOW_PRIORITY, ROUTINE_147DC).unwrap_or_else(|left| left);
         self.write8(a5 + SPRITE_FLAGS, SHOW_1_FLAGS);
         self.write8(a6 + TASK_SHOWN, SHOW_1_FRAME);
         self.write8(a6 + TASK_OBJECT, OBJECT_7);
@@ -406,7 +406,7 @@ impl Game {
             d4 = d4_;
             (d0, d5, a5) = self.r_014912(d0, d5, a4, a5);
             self.write32(a4 + OBJ_ROUTINE, FOLLOW);
-            (d5, d6, a5, a6) = self.r_001222(d4, d5, d6, a5, SHOW_DEPTH, SHOW_PRIORITY, ROUTINE_147DC).unwrap_or_else(|left| left);
+            (d5, d6, a5, a6) = self.r_001222(d5, d6, a5, SHOW_DEPTH, SHOW_PRIORITY, ROUTINE_147DC).unwrap_or_else(|left| left);
             self.write8(a5 + SPRITE_FLAGS, SHOW_FLAGS);
             self.write8(a6 + TASK_SHOWN, SHOW_FRAME);
             self.write8(a6 + TASK_OBJECT, d4 as u8);
@@ -712,7 +712,7 @@ impl Game {
         let turn = self.read8(r.a4 + OBJ_TURN).wrapping_neg();
         self.write8(r.a4 + OBJ_TURN, turn);
         self.write32(r.a4 + OBJ_ROUTINE, ROUTINE_14CCC);
-        let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, FOLLOWER_DEPTH, FOLLOWER_PRIORITY, ROUTINE_14DD4);
+        let made = self.r_001222(r.d5, r.d6, r.a5, FOLLOWER_DEPTH, FOLLOWER_PRIORITY, ROUTINE_14DD4);
         r.c = made.is_err();
         (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
         self.write8(r.a5 + SPRITE_FLAGS, FOLLOWER_FLAGS);
@@ -759,13 +759,13 @@ impl Game {
     /// if one could be had.  The running object and sprite record put
     /// back.  Gives back d0, d2, d5, d6, a4, a5 and a6.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_014d18(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32) {
+    pub fn r_014d18(&mut self, d0: u32, d1: u32, d2: u32, _d4: u32, d5: u32, d6: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32) {
         self.r_001542(a4);
         self.write16(SPEED, PIECE_SPEED);
         let angle = self.read8(a4 + OBJ_ANGLE).wrapping_neg();
         let mut d0 = low_byte(d0, angle);
         let mut d2 = d2;
-        let made = self.r_001222(d4, d5, d6, a5, PIECE_DEPTH, PIECE_PRIORITY, ROUTINE_14D88);
+        let made = self.r_001222(d5, d6, a5, PIECE_DEPTH, PIECE_PRIORITY, ROUTINE_14D88);
         let c = made.is_err();
         let (d5, d6, a5, a6) = made.unwrap_or_else(|left| left);
         if !c {

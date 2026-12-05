@@ -18,10 +18,8 @@ impl Game {
     /// (the reset sets the status register only on the power-on path),
     /// so the vertical blank's handler runs some 74 times in the
     /// pause: it passes turn by turn, an instruction at a time
-    /// ([`Game::tick`]).  Gives back d2-d5 and a2-a5 as they came and
-    /// a1 past the program's copy.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_003486(&mut self, d0: u32, _d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, _d6: u32, _d7: u32, a2: u32, a3: u32, a4: u32, a5: u32, _a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32) {
+    /// ([`Game::tick`]).  Gives back a1, past the program's copy.
+    pub fn r_003486(&mut self, d0: u32) -> u32 {
         // the jsr
         self.tick(20);
         let (_, a1) = self.r_00b7f4(d0);
@@ -36,7 +34,7 @@ impl Game {
         }
         // the rts
         self.tick(16);
-        (d2, d3, d4, d5, a1, a2, a3, a4, a5)
+        a1
     }
 }
 
@@ -47,14 +45,7 @@ impl Game {
 /// (`Game::call_by_address`).  False when no routine here is at `entry`.
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
-        0x003486 => {
-            (
-                regs.d2, regs.d3, regs.d4, regs.d5, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5,
-            ) = game.r_003486(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a2,
-                regs.a3, regs.a4, regs.a5, regs.a6,
-            )
-        }
+        0x003486 => regs.a1 = game.r_003486(regs.d0),
         _ => return false,
     }
     true

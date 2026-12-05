@@ -210,7 +210,7 @@ impl Game {
         self.write32(obj + OBJ_ANIM, ANIM_DE288);
         let (d0, d1, d2, d5, a0, a5, _, _) = self.r_001336(d0, d1, d2, d5, obj);
         self.write8(COUNT, 0x10);
-        let (d5, d6, sprite, task) = self.r_001222(d4, d5, d6, a5, 0xF0, 0x32, COUNT_TASK).unwrap_or_else(|left| left);
+        let (d5, d6, sprite, task) = self.r_001222(d5, d6, a5, 0xF0, 0x32, COUNT_TASK).unwrap_or_else(|left| left);
         self.write8(sprite + SPRITE_FLAGS, 0xC1);
         self.write8(sprite + SPRITE_FRAME, 0xA9);
         self.write8(sprite + SPRITE_X_LOW, 0x80);
@@ -328,9 +328,10 @@ impl Game {
             self.write8(r.a4 + OBJ_26, 0);
             self.write16(SPEED, speed << 1);
         }
+        let mut left = super::d_object::Hit::of(r);
         let hit;
-        (r.d0, r.d1, r.d2, r.d4, r.d5, r.a0, r.a4, r.a5, hit) =
-            self.r_004096(r.d0, r.d1, r.d2, r.d4, r.d5, r.a4, r.a5);
+        (r.a0, hit) = self.r_004096(r.a4, &mut left);
+        left.put(r);
         if hit {
             (r.d6, r.a6) = self.r_01a04c(r.d4, r.d5, r.d6, r.a4);
             return;
@@ -422,7 +423,7 @@ impl Game {
         self.write8(BYTE_80C4, which);
         self.r_001a10(r.a4);
         self.r_001a18(r.a4);
-        (r.d5, r.d6, r.a5, r.a6) = self.r_001222(r.d4, r.d5, r.d6, r.a5, 7, 0x32, CELL_TASK).unwrap_or_else(|left| left);
+        (r.d5, r.d6, r.a5, r.a6) = self.r_001222(r.d5, r.d6, r.a5, 7, 0x32, CELL_TASK).unwrap_or_else(|left| left);
         let (d5, a5) = (r.d5, r.a5);
         r.d0 = 9;
         let (index, sprite) = self.r_000796(r.d0).unwrap_or((r.d5, r.a5));
@@ -494,7 +495,7 @@ impl Game {
     /// (`func_0041D0`).  The registers are kept but d0 (its low byte
     /// the next angle).
     #[allow(clippy::too_many_arguments)]
-    pub fn r_019a48(&mut self, d0: u32, d1: u32, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32) -> u32 {
+    pub fn r_019a48(&mut self, d0: u32, d1: u32, _d4: u32, d5: u32, d6: u32, a4: u32, a5: u32) -> u32 {
         self.r_001a10(a4);
         let y = self.read8(a4 + OBJ_Y_LOW).wrapping_add(8);
         self.write8(B_Y_LOW, y);
@@ -513,7 +514,7 @@ impl Game {
         let (mut d5, mut d6, mut a5) = (d5, d6, a5);
         loop {
             let task;
-            (d5, d6, a5, task) = self.r_001222(d4, d5, d6, a5, 6, 0x32, ROUND_TASK).unwrap_or_else(|left| left);
+            (d5, d6, a5, task) = self.r_001222(d5, d6, a5, 6, 0x32, ROUND_TASK).unwrap_or_else(|left| left);
             self.write8(a5 + SPRITE_FLAGS, 0x81);
             self.write8(task + TASK_RADIUS, 0);
             angle = self.read8(BYTE_80C5);

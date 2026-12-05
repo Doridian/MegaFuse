@@ -663,13 +663,13 @@ impl Game {
     /// `func_01E5C2`: `PIECES` tasks of `func_01E60A` (`func_001222`) at
     /// random places (`func_01E648`), animation `PIECE_ANIM`, flags
     /// 0x81, count 0x14.  Gives back d0, d1, d5, d6 and a5.
-    pub fn r_01e5c2(&mut self, d1: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
+    pub fn r_01e5c2(&mut self, d1: u32, _d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
         let mut d0;
         let (mut d1, mut d5, mut d6, mut a5) = (d1, d5, d6, a5);
         self.write8(LEFT, PIECES);
         loop {
             let a6;
-            (d5, d6, a5, a6) = self.r_001222(d4, d5, d6, a5, TASK_DEPTH, TASK_PRIORITY, ROUTINE_01E60A).unwrap_or_else(|left| left);
+            (d5, d6, a5, a6) = self.r_001222(d5, d6, a5, TASK_DEPTH, TASK_PRIORITY, ROUTINE_01E60A).unwrap_or_else(|left| left);
             (d0, d1) = self.r_01e648(d1);
             self.r_00152a(a6);
             self.write32(a6 + TASK_ANIM, PIECE_ANIM);
@@ -728,12 +728,12 @@ impl Game {
     /// `func_01E66E`: a ring: `RING` tasks of `func_01E6CC`
     /// (`func_001222`) at the angles of `func_01E6AC`, animation
     /// `RING_ANIM`, flags 0x81.  Gives back d5, d6, a5 and a6.
-    pub fn r_01e66e(&mut self, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32) {
+    pub fn r_01e66e(&mut self, _d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32) {
         let (mut d5, mut d6, mut a5) = (d5, d6, a5);
         self.write8(LEFT, RING);
         loop {
             let a6;
-            (d5, d6, a5, a6) = self.r_001222(d4, d5, d6, a5, TASK_DEPTH, TASK_PRIORITY, ROUTINE_01E6CC).unwrap_or_else(|left| left);
+            (d5, d6, a5, a6) = self.r_001222(d5, d6, a5, TASK_DEPTH, TASK_PRIORITY, ROUTINE_01E6CC).unwrap_or_else(|left| left);
             self.r_01e6ac(a6);
             self.write32(a6 + TASK_ANIM, RING_ANIM);
             self.write8(a6 + TASK_TIMER, 0);

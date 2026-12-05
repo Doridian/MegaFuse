@@ -213,9 +213,10 @@ impl Game {
         let speed = if self.read8(r.a4 + OBJ_FACING) & 0x01 != 0 { 0xD0 } else { 0x90 };
         self.write16(SPEED, speed);
         self.write8(r.a4 + OBJ_26, 0);
+        let mut left = super::d_object::Hit::of(r);
         let hit;
-        (r.d0, r.d1, r.d2, r.d4, r.d5, r.a0, r.a4, r.a5, hit) =
-            self.r_004096(r.d0, r.d1, r.d2, r.d4, r.d5, r.a4, r.a5);
+        (r.a0, hit) = self.r_004096(r.a4, &mut left);
+        left.put(r);
         if hit {
             (r.d0, r.d6, r.a6) = self.r_01a0fc(r.d0, r.d4, r.d5, r.d6, r.a4);
             return;
@@ -291,7 +292,7 @@ impl Game {
     /// 0x20 apart from 0 or 0x10 by the parity of `WAIT_ADE4` (one up
     /// first), until one can't be had.  d4-d6, a4-a6 kept (movem).
     /// Gives back d0.
-    pub fn r_01a18c(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32) -> u32 {
+    pub fn r_01a18c(&mut self, d0: u32, _d4: u32, d5: u32, d6: u32, a4: u32, a5: u32) -> u32 {
         self.write8(TO_MAKE, 8);
         self.r_001a10(a4);
         self.r_001a18(a4);
@@ -301,7 +302,7 @@ impl Game {
         self.write8(NEXT_ANGLE, if count & 1 != 0 { 0 } else { 0x10 });
         let (mut d5, mut d6, mut a5) = (d5, d6, a5);
         loop {
-            let Ok((next_d5, next_d6, sprite, task)) = self.r_001222(d4, d5, d6, a5, 6, 0x32, TASK_19ACE) else {
+            let Ok((next_d5, next_d6, sprite, task)) = self.r_001222(d5, d6, a5, 6, 0x32, TASK_19ACE) else {
                 return d0;
             };
             (d5, d6, a5) = (next_d5, next_d6, sprite);

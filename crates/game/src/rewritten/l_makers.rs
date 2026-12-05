@@ -115,7 +115,7 @@ fn low_word(reg: u32, w: u16) -> u32 {
 impl Game {
     /// `func_001222` on the family's registers: a task of `routine`.
     fn l_make(&mut self, r: &mut Regs, depth: u8, priority: u8, routine: u32) {
-        let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, depth, priority, routine);
+        let made = self.r_001222(r.d5, r.d6, r.a5, depth, priority, routine);
         r.c = made.is_err();
         (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
     }
@@ -138,8 +138,8 @@ impl Game {
 
     /// `func_00C79C`: a task of `func_00C7C0` (depth 3) made at the
     /// position.  Gives back d0 (0), d5, d6, a5 and a6.
-    pub fn r_00c79c(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
-        let (d5, d6, a5, a6) = self.r_001222(d4, d5, d6, a5, 3, PRIORITY, ROUTINE_C7C0).unwrap_or_else(|left| left);
+    pub fn r_00c79c(&mut self, d0: u32, _d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
+        let (d5, d6, a5, a6) = self.r_001222(d5, d6, a5, 3, PRIORITY, ROUTINE_C7C0).unwrap_or_else(|left| left);
         let d0 = self.r_00ca06(d0, a5, a6);
         (low_byte(d0, 0), d5, d6, a5, a6)
     }
@@ -168,8 +168,8 @@ impl Game {
     /// `func_00C7E0` (`.L00C7E0`): a task of `func_00C80C` (depth 0xFE)
     /// made at the position, its offset and count 0.  Gives back d0
     /// (0x74), d5, d6, a5 and a6.
-    pub fn r_00c7e0(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
-        let (d5, d6, a5, a6) = self.r_001222(d4, d5, d6, a5, 0xFE, PRIORITY, ROUTINE_C80C).unwrap_or_else(|left| left);
+    pub fn r_00c7e0(&mut self, d0: u32, _d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
+        let (d5, d6, a5, a6) = self.r_001222(d5, d6, a5, 0xFE, PRIORITY, ROUTINE_C80C).unwrap_or_else(|left| left);
         let d0 = self.r_00ca06(d0, a5, a6);
         self.write8(a6 + TASK_OFFSET, 0);
         self.write8(a6 + TASK_COUNT, 0);
@@ -286,8 +286,8 @@ impl Game {
 
     /// `func_00C904` (`.L00C904`): a task of `func_00C938` (depth 3) at
     /// the position, its y 0x80.  Gives back d0 (0), d5, d6, a5 and a6.
-    pub fn r_00c904(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
-        let (d5, d6, a5, a6) = self.r_001222(d4, d5, d6, a5, 3, PRIORITY, ROUTINE_C938).unwrap_or_else(|left| left);
+    pub fn r_00c904(&mut self, d0: u32, _d4: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
+        let (d5, d6, a5, a6) = self.r_001222(d5, d6, a5, 3, PRIORITY, ROUTINE_C938).unwrap_or_else(|left| left);
         self.r_00152a(a6);
         self.write16(a6 + TASK_Y, 0x80);
         let d0 = self.r_00c922(d0, a5);

@@ -162,7 +162,7 @@ impl Game {
     /// original returns to the address d0 was made from (pushed on the
     /// stack and left there, docs/PORT.md, "Bugs"); this returns.
     /// Reviewed by reading.
-    pub fn r_00d652(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32, a6: u32) {
+    pub fn r_00d652(&mut self, d0: u32, _d4: u32, d5: u32, d6: u32, a5: u32, a6: u32) {
         let d0 = low_byte(d0, (d0 as u8).wrapping_add(2)).wrapping_add(2);
         let d0 = low_byte(d0, (d0 as u8).wrapping_sub(2));
         let frames = self.read8(a6 + TASK_FRAMES).wrapping_sub(1);
@@ -177,7 +177,7 @@ impl Game {
             let side = flyers & 1;
             let d0 = low_byte(d0, side);
             self.write8(SPRITE_KIND, 0);
-            let made = self.r_001222(d4, d5, d6, a5, FLYER_DEPTH, PRIORITY_C2, FLYER_ROUTINE);
+            let made = self.r_001222(d5, d6, a5, FLYER_DEPTH, PRIORITY_C2, FLYER_ROUTINE);
             let failed = made.is_err();
             let (_, _, a5, a6) = made.unwrap_or_else(|left| left);
             if failed {
@@ -283,7 +283,7 @@ impl Game {
         }
         self.write8(regs.a6 + TASK_COUNT, 1);
         let r = &mut *regs;
-        let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, RISER_DEPTH, PRIORITY_C2, RISER_ROUTINE);
+        let made = self.r_001222(r.d5, r.d6, r.a5, RISER_DEPTH, PRIORITY_C2, RISER_ROUTINE);
         let failed = made.is_err();
         (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
         if failed {
@@ -347,7 +347,7 @@ impl Game {
     pub fn r_00d820(&mut self, regs: &mut Regs) {
         self.write8(SPRITE_KIND, 0x7E);
         let r = &mut *regs;
-        (r.d5, r.d6, r.a5, r.a6) = self.r_001222(r.d4, r.d5, r.d6, r.a5, SIGN_DEPTH, PRIORITY_42, SIGN_ROUTINE).unwrap_or_else(|left| left);
+        (r.d5, r.d6, r.a5, r.a6) = self.r_001222(r.d5, r.d6, r.a5, SIGN_DEPTH, PRIORITY_42, SIGN_ROUTINE).unwrap_or_else(|left| left);
         r.d0 = self.r_00ca06(r.d0, r.a5, r.a6);
         Self::m_command(regs, 0x74);
     }
@@ -367,7 +367,7 @@ impl Game {
         self.write8(r.a6 + TASK_COUNT, SIGN_COUNT);
         self.r_00153a(r.a6);
         self.write8(SPRITE_KIND, 0);
-        (r.d5, r.d6, r.a5, r.a6) = self.r_001222(r.d4, r.d5, r.d6, r.a5, SIGN_MADE_DEPTH, PRIORITY_42, SIGN_MADE_ROUTINE).unwrap_or_else(|left| left);
+        (r.d5, r.d6, r.a5, r.a6) = self.r_001222(r.d5, r.d6, r.a5, SIGN_MADE_DEPTH, PRIORITY_42, SIGN_MADE_ROUTINE).unwrap_or_else(|left| left);
         r.d0 = self.r_00ca06(r.d0, r.a5, r.a6);
         self.write32(r.a6 + TASK_ANIM, SIGN_MADE_ANIM);
         r.d0 = low_byte(r.d0, 0x50);
@@ -397,7 +397,7 @@ impl Game {
     #[allow(clippy::type_complexity)]
     #[allow(clippy::too_many_arguments)]
     pub fn r_00d8be(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32) {
-        let made = self.r_001222(d4, d5, d6, a5, SHOWN_DEPTH, PRIORITY_C2, SHOWN_ROUTINE);
+        let made = self.r_001222(d5, d6, a5, SHOWN_DEPTH, PRIORITY_C2, SHOWN_ROUTINE);
         let failed = made.is_err();
         let (d5, d6, a5, a6) = made.unwrap_or_else(|left| left);
         if failed {

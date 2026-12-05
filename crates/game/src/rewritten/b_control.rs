@@ -88,6 +88,32 @@ fn at(table: u32, index: u32) -> u32 {
     table.wrapping_add(index as u16 as i16 as u32)
 }
 
+/// The registers `func_00211C` changes, as they come in: d0, d1, d4 and
+/// a0 by the request and the effect, d5 and a5 the slot's (outside the
+/// mode with bit 0), d7 as `func_0087F6` leaves it.
+#[derive(Clone, Copy)]
+pub struct Request {
+    pub d0: u32,
+    pub d1: u32,
+    pub d4: u32,
+    pub d5: u32,
+    pub d7: u32,
+    pub a0: u32,
+    pub a5: u32,
+}
+
+impl Request {
+    /// Taken from `regs`.
+    pub fn of(r: &Regs) -> Request {
+        Request { d0: r.d0, d1: r.d1, d4: r.d4, d5: r.d5, d7: r.d7, a0: r.a0, a5: r.a5 }
+    }
+
+    /// Put in `regs` as the original leaves them.
+    pub fn put(self, r: &mut Regs) {
+        (r.d0, r.d1, r.d4, r.d5, r.d7, r.a0, r.a5) = (self.d0, self.d1, self.d4, self.d5, self.d7, self.a0, self.a5);
+    }
+}
+
 impl Game {
     /// `func_00211C`: `WALKER`'s request and speeds for the frame.
     /// The request from its `PADS` bytes (or `ALL_REQUEST` in that
@@ -97,10 +123,10 @@ impl Game {
     /// its `EFFECT`'s routine; an effect with counts left, or kept
     /// (`EFFECT_LEFT`), goes to the object `func_00190A` finds (C set)
     /// if that has none (sound 0x2B).  `FAST` makes them 0x600.  d4 and
-    /// a4 are `CURRENT`'s after.  Gives back d0, d1, d4, d5, d7, a0, a4
-    /// and a5.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_00211c(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, d7: u32, a0: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32) {
+    /// a4 are `CURRENT`'s after.  `d2` goes to `func_0087F6`.  Changes
+    /// `left` ([`Request`]); gives back a4.
+    pub fn r_00211c(&mut self, d2: u32, left: &mut Request) -> u32 {
+        let Request { d0, d1, d4, d5, d7, a0, a5 } = *left;
         let (mut d0, mut d1, mut d5, mut d7, mut a0, mut a5) = (d0, d1, d5, d7, a0, a5);
         let index = self.read8(WALKER);
         let (mut d4, a4) = self.r_001cfa(low_byte(d4, index));
@@ -153,7 +179,8 @@ impl Game {
         }
         let d4 = low_byte(d4, self.read8(CURRENT));
         let a4 = self.read32(CURRENT_ADDR);
-        (d0, d1, d4, d5, d7, a0, a4, a5)
+        *left = Request { d0, d1, d4, d5, d7, a0, a5 };
+        a4
     }
 
     /// `func_00211C`'s effect `d0` (its low byte, 1 on) run (a routine
@@ -304,11 +331,9 @@ impl Game {
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
         0x00211C => {
-            (
-                regs.d0, regs.d1, regs.d4, regs.d5, regs.d7, regs.a0, regs.a4, regs.a5,
-            ) = game.r_00211c(
-                regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d7, regs.a0, regs.a5,
-            )
+            let mut left = Request::of(regs);
+            regs.a4 = game.r_00211c(regs.d2, &mut left);
+            left.put(regs);
         }
         0x0022DC => game.r_0022dc(regs),
         0x0022EA => game.r_0022ea(regs),

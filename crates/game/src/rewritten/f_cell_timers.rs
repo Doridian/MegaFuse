@@ -5,7 +5,42 @@
 //! through each time, drawing each mark's step (`func_005294`) and
 //! clearing it after its last.
 
-use crate::Game;
+use crate::{Game, Regs};
+
+/// The registers `func_0062C0` changes, as they come in: d1, d2 the
+/// cell's row and column, a0, a1 its row in `MARKS` and `STEPS`, d3,
+/// d4, d5 as `func_0062C4` leaves them.
+#[derive(Clone, Copy)]
+pub struct Marks {
+    pub d1: u32,
+    pub d2: u32,
+    pub d3: u32,
+    pub d4: u32,
+    pub d5: u32,
+    pub a0: u32,
+    pub a1: u32,
+}
+
+impl Marks {
+    /// Taken from `regs`.
+    pub fn of(r: &Regs) -> Marks {
+        Marks { d1: r.d1, d2: r.d2, d3: r.d3, d4: r.d4, d5: r.d5, a0: r.a0, a1: r.a1 }
+    }
+
+    /// Put in `regs` as the original leaves them.
+    pub fn put(self, r: &mut Regs) {
+        (r.d1, r.d2, r.d3, r.d4, r.d5, r.a0, r.a1) = (self.d1, self.d2, self.d3, self.d4, self.d5, self.a0, self.a1);
+    }
+}
+
+/// What `func_0062C4` leaves in d3 (the word drawn), d4 (the new byte
+/// in `STEPS`) and d5 (the step), their high bits as they came.
+#[derive(Clone, Copy)]
+pub struct Drawn {
+    pub d3: u32,
+    pub d4: u32,
+    pub d5: u32,
+}
 
 /// The marks and their steps, a byte a cell by the map's index
 /// (`func_0016B0` keeps the cell's addresses in them: `STEPS_AT`).
@@ -95,16 +130,17 @@ impl Game {
     /// `func_0062C0`: each cell in `LIST`: one whose mark is gone is
     /// taken out (`func_0063D2`); one whose step has frames to go has
     /// one fewer; the others go to their next step (`func_0062C4`).
-    /// Gives back d0 (0), d1, d2, d3, d4, d5, a0, a1, a2 (the end of
+    /// Changes `left` ([`Marks`]); gives back d0 (0), a2 (the end of
     /// the list) and a3 (`MARKS`).
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_0062c0(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, a0: u32, a1: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
+    pub fn r_0062c0(&mut self, left: &mut Marks) -> (u32, u32, u32) {
+        let Marks { d1, d2, d3, d4, d5, a0, a1 } = *left;
         let (mut d1, mut d2, mut d3, mut d4, mut d5, mut a0, mut a1) = (d1, d2, d3, d4, d5, a0, a1);
         let mut entry = LIST;
         loop {
             let index = self.read32(entry);
             if index == 0 {
-                return (0, d1, d2, d3, d4, d5, a0, a1, entry, MARKS);
+                *left = Marks { d1, d2, d3, d4, d5, a0, a1 };
+                return (0, entry, MARKS);
             }
             if self.read8(MARKS.wrapping_add(word_index(index as u16))) == 0 {
                 self.r_0063d2(entry);
@@ -125,7 +161,9 @@ impl Game {
                 self.write8(steps_at, steps - 1);
             } else {
                 let d0 = low_byte(low_word(index, row_start as u16), frames);
-                (d3, d4, d5, a0) = self.r_0062c4(d0, d1, d2, d3, d4, d5, a0, a1);
+                let mut drawn = Drawn { d3, d4, d5 };
+                self.r_0062c4(d0, d1, d2, a0, a1, &mut drawn);
+                Drawn { d3, d4, d5 } = drawn;
             }
             entry += ENTRY_SIZE;
         }
@@ -134,11 +172,9 @@ impl Game {
     /// `func_0062C4`: the mark at column `d2`, row `d1` (a0, a1 the
     /// row's first cell in `MARKS` and `STEPS`) drawn at its step
     /// (`func_005294`) and put at the next, with its frames; past its
-    /// last the mark is cleared (`func_0052F0`).  Gives back d3 (the
-    /// word drawn), d4 (the new byte in `STEPS`), d5 (the step) and
-    /// a0.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_0062c4(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, a0: u32, a1: u32) -> (u32, u32, u32, u32) {
+    /// last the mark is cleared (`func_0052F0`).  Changes `left`.
+    pub fn r_0062c4(&mut self, d0: u32, d1: u32, d2: u32, a0: u32, a1: u32, left: &mut Drawn) {
+        let Drawn { d3, d4, d5 } = *left;
         let column = word_index(d2 as u16);
         self.write8(CELL_X, d2 as u8);
         self.write8(CELL_Y, d1 as u8);
@@ -157,7 +193,8 @@ impl Game {
                 self.write8(a0.wrapping_add(column), 0);
                 self.r_0052f0(d0);
                 let d4 = low_byte(d4, steps);
-                return (low_word(d3, drawn), d4, d5, a0);
+                *left = Drawn { d3: low_word(d3, drawn), d4, d5 };
+                return;
             }
             adds &= STEP_ADDS_MASK;
             self.r_00167a();
@@ -169,7 +206,7 @@ impl Game {
         self.write8(a1.wrapping_add(column), next);
         let d0 = low_word(d0, d3 as u16);
         self.r_005294(d0, d1);
-        (d3, d4, d5, a0)
+        *left = Drawn { d3, d4, d5 };
     }
 
     /// `func_006386`: the cell at `MAP_AT` put in `LIST` (its column
@@ -223,17 +260,14 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
     match entry {
         0x00625C => game.r_00625c(regs.d0),
         0x0062C0 => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.a0, regs.a1, regs.a2,
-                regs.a3,
-            ) = game.r_0062c0(
-                regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.a0, regs.a1,
-            )
+            let mut left = Marks::of(regs);
+            (regs.d0, regs.a2, regs.a3) = game.r_0062c0(&mut left);
+            left.put(regs);
         }
         0x0062C4 => {
-            (regs.d3, regs.d4, regs.d5, regs.a0) = game.r_0062c4(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.a0, regs.a1,
-            )
+            let mut drawn = Drawn { d3: regs.d3, d4: regs.d4, d5: regs.d5 };
+            game.r_0062c4(regs.d0, regs.d1, regs.d2, regs.a0, regs.a1, &mut drawn);
+            (regs.d3, regs.d4, regs.d5) = (drawn.d3, drawn.d4, drawn.d5);
         }
         0x006386 => game.r_006386(),
         0x0063D2 => game.r_0063d2(regs.a2),

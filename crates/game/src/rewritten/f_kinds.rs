@@ -307,11 +307,11 @@ impl Game {
         d0 = low_byte(d0, flags);
         let mut d1 = low_byte(regs.d1, flags_5 & 0x80);
         let mut d2 = regs.d2;
-        let a0 = self.r_00130e(d0, a4);
-        (d0, d1, d2) = self.r_006cd2(d0, d1, d2, regs.d3, d4, d5, regs.d6, regs.d7, a0, regs.a1, regs.a2, regs.a3, a4, a5);
+        self.r_00130e(d0, a4);
+        (d0, d1, d2) = self.r_006cd2(d0, d1, d2);
         self.r_001542(a4);
-        let a0 = self.r_00130e(d0, a5);
-        (_, d1, d2) = self.r_006cd2(d0, d1, d2, regs.d3, d5, d4, regs.d6, regs.d7, a0, regs.a1, regs.a2, regs.a3, a5, a4);
+        self.r_00130e(d0, a5);
+        (_, d1, d2) = self.r_006cd2(d0, d1, d2);
         regs.d4 = low_byte(d5, self.read8(RUNNING));
         let running = self.read32(RUNNING_ADDR);
         let d0 = self.r_0015e6(running);

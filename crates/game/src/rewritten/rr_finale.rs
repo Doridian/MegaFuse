@@ -252,7 +252,7 @@ impl Game {
         if stopped {
             return;
         }
-        (r.d0, r.d1, r.d6, r.a0, r.a6) = self.r_0003da(r.d2, r.d3, r.d4, r.d5, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.d1, r.d6, r.a6) = self.r_0003da();
         (r.d6, r.a6) = self.r_001c56(r.d4, r.d5, r.d6);
         let made = self.r_0003e8(r.d4, r.d5, r.d6, PRIORITY, ROUTINE_013E3E);
         r.c = made.is_err();

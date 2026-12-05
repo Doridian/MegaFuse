@@ -460,7 +460,7 @@ impl Game {
         self.write8(a4 + OBJ_TIMER, PIECE_EVERY);
         self.r_001542(a4);
         'made: {
-            let made = self.r_001222(d4, d5, d6, a5, STILL_DEPTH, PIECE_PRIORITY, ROUTINE_14622);
+            let made = self.r_001222(d5, d6, a5, STILL_DEPTH, PIECE_PRIORITY, ROUTINE_14622);
             let c = made.is_err();
             (d5, d6, a5, a6) = made.unwrap_or_else(|left| left);
             if c {
@@ -475,7 +475,7 @@ impl Game {
             self.write8(a6 + TASK_OFFSET, v);
             d0 = self.r_001b94(a5, a6);
             self.write32(a6 + TASK_OFFSET, STILL_ANIM);
-            let made = self.r_001222(d4, d5, d6, a5, FALL_DEPTH, PIECE_PRIORITY, ROUTINE_14638);
+            let made = self.r_001222(d5, d6, a5, FALL_DEPTH, PIECE_PRIORITY, ROUTINE_14638);
             let c = made.is_err();
             (d5, d6, a5, a6) = made.unwrap_or_else(|left| left);
             if c {
@@ -630,7 +630,7 @@ impl Game {
     pub fn r_01472a(&mut self, d0: u32, d1: u32, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32) {
         self.write16(VELOCITY_Y, UP_VELOCITY);
         self.r_001542(a4);
-        let (d5, d6, a5, a6) = self.r_001222(d4, d5, d6, a5, UP_DEPTH, UP_PRIORITY, ROUTINE_14782).unwrap_or_else(|left| left);
+        let (d5, d6, a5, a6) = self.r_001222(d5, d6, a5, UP_DEPTH, UP_PRIORITY, ROUTINE_14782).unwrap_or_else(|left| left);
         self.r_00152a(a6);
         let (d0, d1) = self.r_001a88(d0, d1, a6);
         let (_, d1) = self.r_001aa2(d0, d1, a6);

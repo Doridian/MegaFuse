@@ -196,7 +196,7 @@ impl Game {
 
     /// `func_001222`: a task running `routine` with a sprite record.
     fn z_sprite_task(&mut self, r: &mut Regs, depth: u8, priority: u8, routine: u32) {
-        (r.d5, r.d6, r.a5, r.a6) = self.r_001222(r.d4, r.d5, r.d6, r.a5, depth, priority, routine).unwrap_or_else(|left| left);
+        (r.d5, r.d6, r.a5, r.a6) = self.r_001222(r.d5, r.d6, r.a5, depth, priority, routine).unwrap_or_else(|left| left);
     }
 
     /// `func_0003E8`: a task running `routine`.
@@ -688,7 +688,7 @@ impl Game {
     pub fn r_01b616(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        (r.d0, r.d1, r.d6, r.a0, r.a6) = self.r_0003da(r.d2, r.d3, r.d4, r.d5, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.d1, r.d6, r.a6) = self.r_0003da();
         (r.d0, r.d1, r.a0) = self.r_000704(r.d0);
         if self.z_load(r, LIST_1B78A) {
             return;

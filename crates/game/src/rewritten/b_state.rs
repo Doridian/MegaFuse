@@ -276,7 +276,9 @@ impl Game {
         r.c = self.r_002e24(r.a4);
         r.d0 = self.r_0015e6(r.a4);
         r.a0 = self.r_00167a();
-        (r.d0, r.d1, r.d4, r.d5, r.a0, r.a4, r.a5, r.c) = self.r_003032(r.d0, r.d1, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5);
+        let mut left = super::c_object::Ending::of(r);
+        r.c = self.r_003032(r.d6, &mut left);
+        left.put(r);
     }
 
     /// `func_002E24`: the object's `OBJ_TIMER_29` down by `TICK`; when

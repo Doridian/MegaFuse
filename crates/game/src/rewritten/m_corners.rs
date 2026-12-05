@@ -243,7 +243,7 @@ impl Game {
         let d0 = low_byte(d0, 0x37);
         self.r_0034b6(d0);
         let r = &mut *regs;
-        r.d0 = self.r_004ff4(d0, r.d4, r.d5, r.d6, r.a5);
+        r.d0 = self.r_004ff4(d0, r.d5, r.d6, r.a5);
     }
 
     /// `func_00DBBA`, in `LIST_A996` (d0 the place plus 1): unless the

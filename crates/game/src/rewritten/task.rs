@@ -61,6 +61,10 @@ const FLAG_1B: u32 = 0x1B;
 /// A routine kept to be the task's routine again (`loc_000558`).
 const KEPT_ROUTINE: u32 = 0x1C;
 
+/// What `func_000372` leaves in the registers its callers read: d0
+/// 0xFF, d1 0, d6 1 (the tail's index) and a6 the tail's record.
+pub type Cleared = (u32, u32, u32, u32);
+
 /// `func_001222`'s registers: d5, d6, a5, a6 (the sprite's index, the
 /// task's, the sprite's record, the task's).
 type WithSprite = (u32, u32, u32, u32);
@@ -72,10 +76,10 @@ impl Game {
     }
 
     /// `func_000372`: no tasks but the head and the tail, their routines
-    /// the `rts` at 0x3D8; then `func_001C3A`.  Gives back the registers
-    /// as it leaves them.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_000372(&mut self, _d2: u32, _d3: u32, _d4: u32, _d5: u32, _d7: u32, _a1: u32, _a2: u32, _a3: u32, _a4: u32, _a5: u32) -> (u32, u32, u32, u32, u32) {
+    /// the `rts` at 0x3D8; then `func_001C3A`.  Gives back what its
+    /// callers read of the registers it leaves, always the same:
+    /// [`Cleared`].
+    pub fn r_000372(&mut self) -> Cleared {
         const NOTHING: u32 = 0x3D8;
         for k in 0..AREA_LONGS {
             self.write32(AREA + 4 * k, 0);
@@ -95,8 +99,8 @@ impl Game {
         self.r_0006f6(1, NOTHING);
         self.write8(COUNT, 0);
         self.r_001c3a();
-        // d0, d1, d6, a0, a6
-        (0xFF, 0, 1, NOTHING, TAIL)
+        // (a0 is left `NOTHING`, which no caller reads)
+        (0xFF, 0, 1, TAIL)
     }
 
     /// `func_0003D8` (the `rts` that ends `func_000372`): the routine of
@@ -104,18 +108,17 @@ impl Game {
     pub fn r_0003d8(&mut self, _regs: &mut Regs) {}
 
     /// `func_0003DA`: `func_000372`, the head's routine kept.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_0003da(&mut self, d2: u32, d3: u32, d4: u32, d5: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
+    pub fn r_0003da(&mut self) -> Cleared {
         let head_routine = self.read32(HEAD + ROUTINE);
-        let out = self.r_000372(d2, d3, d4, d5, d7, a1, a2, a3, a4, a5);
+        let out = self.r_000372();
         self.write32(HEAD + ROUTINE, head_routine);
         out
     }
 
     /// `func_0003E8`: `func_000404` with its arguments on the stack (the
     /// priority, a byte, then the routine).
-    pub fn r_0003e8(&mut self, d4: u32, d5: u32, d6: u32, priority: u8, routine: u32) -> Result<(u32, u32), (u32, u32)> {
-        self.r_000404(u32::from(priority), d4, d5, d6, routine)
+    pub fn r_0003e8(&mut self, _d4: u32, d5: u32, d6: u32, priority: u8, routine: u32) -> Result<(u32, u32), (u32, u32)> {
+        self.r_000404(u32::from(priority), d5, d6, routine)
     }
 
     /// `func_000404`: a new task running `routine` (a0) at `priority`
@@ -126,7 +129,7 @@ impl Game {
     /// task's index) and a6 (its record); or, when there is none to end
     /// (the original's C), Err with d6 0xFF and a6 the last record looked
     /// at, which callers that don't look use as the task.
-    pub fn r_000404(&mut self, d0: u32, _d4: u32, d5: u32, d6: u32, routine: u32) -> Result<(u32, u32), (u32, u32)> {
+    pub fn r_000404(&mut self, d0: u32, d5: u32, d6: u32, routine: u32) -> Result<(u32, u32), (u32, u32)> {
         let priority = d0 as u8;
         let made = self.read8(MADE);
         self.write8(MADE, made.wrapping_add(1));
@@ -281,10 +284,12 @@ impl Game {
     /// the head to the tail.  A routine is called with d0 0, d5 its
     /// slot's index and a5 its address (kept in `SLOT_INDEX`,
     /// `SLOT_ADDR` too), a6 its record and d6 its index; the other
-    /// registers go from one task to the next.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_0005c0(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
-        let mut regs = Regs { d1, d2, d3, d4, d7, a1, a2, a3, a4, ..Regs::default() };
+    /// registers go from one task to the next (the tasks are a family
+    /// on `Regs`): d1-d4, d7 and a1-a4 from `outer`, and d0-d4, d6, d7,
+    /// a3, a4 and a6 back to it as the last task leaves them.
+    pub fn r_0005c0(&mut self, outer: &mut Regs) {
+        let o = *outer;
+        let mut regs = Regs { d1: o.d1, d2: o.d2, d3: o.d3, d4: o.d4, d7: o.d7, a1: o.a1, a2: o.a2, a3: o.a3, a4: o.a4, ..Regs::default() };
         let mut index = 0u8;
         loop {
             self.write8(CURRENT, index);
@@ -317,7 +322,8 @@ impl Game {
             index = next;
         }
         let r = regs;
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d6, r.d7, r.a3, r.a4, r.a6)
+        (outer.d0, outer.d1, outer.d2, outer.d3, outer.d4, outer.d6, outer.d7, outer.a3, outer.a4, outer.a6) =
+            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d6, r.d7, r.a3, r.a4, r.a6);
     }
 
     /// `func_00060A`: a5 = task `d5`'s record; d5 is kept.
@@ -362,12 +368,11 @@ impl Game {
     /// (the sprite's index and record), d6 and a6 (the task's); Err
     /// (the original's C) with the registers as left when either can't
     /// be had (the task ended again if it was).
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_001222(&mut self, d4: u32, d5: u32, d6: u32, a5: u32, depth: u8, priority: u8, routine: u32) -> Result<WithSprite, WithSprite> {
+    pub fn r_001222(&mut self, d5: u32, d6: u32, a5: u32, depth: u8, priority: u8, routine: u32) -> Result<WithSprite, WithSprite> {
         /// The sprite record's frame, and the long written at its y.
         const FRAME: u32 = 0x04;
         const Y: u32 = 0x0A;
-        let (d6, task) = match self.r_000404(u32::from(priority), d4, d5, d6, routine) {
+        let (d6, task) = match self.r_000404(u32::from(priority), d5, d6, routine) {
             Ok(made) => made,
             Err((d6, task)) => return Err((d5, d6, a5, task)),
         };
@@ -392,21 +397,11 @@ impl Game {
 /// (`Game::call_by_address`).  False when no routine here is at `entry`.
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
-        0x000372 => {
-            (regs.d0, regs.d1, regs.d6, regs.a0, regs.a6) = game.r_000372(
-                regs.d2, regs.d3, regs.d4, regs.d5, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4,
-                regs.a5,
-            )
-        }
+        0x000372 => (regs.d0, regs.d1, regs.d6, regs.a6) = game.r_000372(),
         0x0003D8 => game.r_0003d8(regs),
-        0x0003DA => {
-            (regs.d0, regs.d1, regs.d6, regs.a0, regs.a6) = game.r_0003da(
-                regs.d2, regs.d3, regs.d4, regs.d5, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4,
-                regs.a5,
-            )
-        }
+        0x0003DA => (regs.d0, regs.d1, regs.d6, regs.a6) = game.r_0003da(),
         0x000404 => {
-            let made = game.r_000404(regs.d0, regs.d4, regs.d5, regs.d6, regs.a0);
+            let made = game.r_000404(regs.d0, regs.d5, regs.d6, regs.a0);
             regs.c = made.is_err();
             (regs.d6, regs.a6) = made.unwrap_or_else(|left| left);
         }
@@ -415,14 +410,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x000558 => game.r_000558(regs.a6),
         0x000560 => regs.d6 = game.r_000560(regs.d5, regs.d6),
         0x000564 => game.r_000564(regs.d5, regs.d6),
-        0x0005C0 => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d6, regs.d7, regs.a3, regs.a4,
-                regs.a6,
-            ) = game.r_0005c0(
-                regs.d1, regs.d2, regs.d3, regs.d4, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4,
-            )
-        }
+        0x0005C0 => game.r_0005c0(regs),
         0x00060A => (regs.d5, regs.a5) = game.r_00060a(regs.d5),
         0x00061C => (regs.d4, regs.a4) = game.r_00061c(regs.d4),
         0x0006F6 => regs.d6 = game.r_0006f6(regs.d6, regs.a0),

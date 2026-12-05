@@ -236,7 +236,7 @@ impl Game {
         let r = regs;
         r.unwound = false;
         if self.q_next_pressed() {
-            let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, 3, 0x80, STEP_012276);
+            let made = self.r_001222(r.d5, r.d6, r.a5, 3, 0x80, STEP_012276);
             r.c = made.is_err();
             (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
             if !r.c {

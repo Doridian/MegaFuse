@@ -145,9 +145,7 @@ impl Game {
     /// they are stopped.
     pub fn r_001c96(&mut self, regs: &mut Regs) {
         if self.read8(STOPPED) == 0 {
-            let r = &mut *regs;
-            (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
-                self.r_001ca0(r.d0, r.d1, r.d2, r.d3, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a5, r.a6);
+            self.r_001ca0(regs);
         }
         regs.unwound = false;
     }
@@ -156,11 +154,11 @@ impl Game {
     /// its index, a4 its address, d5 and a5 its sprite record's index
     /// and address (kept in `SLOT_INDEX`, `SLOT_ADDR`; the object's in
     /// `RUNNING`, `RUNNING_ADDR`); the other registers go from one to
-    /// the next.  The backdrop is `BACKDROP_BUSY` meanwhile.  Gives back
-    /// every register.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_001ca0(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
-        let mut r = Regs { d0, d1, d2, d3, d5, d6, d7, a0, a1, a2, a3, a5, a6, ..Regs::default() };
+    /// the next (the objects' routines are a family on `Regs`: `regs`
+    /// in, every register of it changed).  The backdrop is
+    /// `BACKDROP_BUSY` meanwhile.
+    pub fn r_001ca0(&mut self, regs: &mut Regs) {
+        let mut r = Regs { d4: 0, a4: 0, ..regs.bare() };
         self.r_000296(BACKDROP_BUSY);
         self.write8(CLEARED_EACH_FRAME, 0);
         let mut d4 = 0u32;
@@ -183,7 +181,8 @@ impl Game {
                 let routine = r.a0;
                 self.call_family_4(routine, &mut r);
                 if r.unwound || self.restarted.is_some() {
-                    return (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+                    regs.set_registers(&r);
+                    return;
                 }
             }
             d4 += 1;
@@ -192,7 +191,8 @@ impl Game {
             }
         }
         self.r_000296(BACKDROP_DEFAULT);
-        (r.d0, r.d1, r.d2, r.d3, d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6)
+        r.d4 = d4;
+        regs.set_registers(&r);
     }
 }
 
@@ -217,12 +217,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x001BB4 => (regs.c, regs.unwound) = game.r_001bb4(),
         0x001C56 => (regs.d6, regs.a6) = game.r_001c56(regs.d4, regs.d5, regs.d6),
         0x001C96 => game.r_001c96(regs),
-        0x001CA0 => {
-            (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6) = game.r_001ca0(
-                regs.d0, regs.d1, regs.d2, regs.d3, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1,
-                regs.a2, regs.a3, regs.a5, regs.a6,
-            )
-        }
+        0x001CA0 => game.r_001ca0(regs),
         _ => return false,
     }
     true

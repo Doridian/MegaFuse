@@ -443,7 +443,7 @@ impl Game {
     /// `LARGE_X`, `LARGE_Y`; at 59 seconds a sound first
     /// (`LAST_MINUTE_SOUND`).  Gives back d0, d5, a5 (the last record's
     /// index and address), d6 and a6 (the task's).
-    pub fn r_00adf2(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32) {
+    pub fn r_00adf2(&mut self, d0: u32, _d4: u32, d5: u32, d6: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32) {
         if self.read8(LARGE_CLOCK_MADE) != 0 || self.read8(MODE) & MODE_7 != 0 {
             return (d0, d5, d6, a5, a6);
         }
@@ -454,7 +454,7 @@ impl Game {
         }
         let made = self.read8(LARGE_CLOCK_MADE);
         self.write8(LARGE_CLOCK_MADE, made.wrapping_add(1));
-        let (mut d5, d6, mut a5, task) = self.r_001222(d4, d5, d6, a5, LARGE_CLOCK_DEPTH, LARGE_CLOCK_PRIORITY, LARGE_CLOCK).unwrap_or_else(|left| left);
+        let (mut d5, d6, mut a5, task) = self.r_001222(d5, d6, a5, LARGE_CLOCK_DEPTH, LARGE_CLOCK_PRIORITY, LARGE_CLOCK).unwrap_or_else(|left| left);
         let depth = u32::from(LARGE_CLOCK_DEPTH);
         for field in [LARGE_ONES, LARGE_MARK, LARGE_TENTHS] {
             (d5, a5) = self.r_000796(depth).unwrap_or((d5, a5));

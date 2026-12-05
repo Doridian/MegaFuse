@@ -181,7 +181,7 @@ impl Game {
         self.r_00053e(r.d6, ROUTINE_C0D6);
         self.r_00153a(r.a6);
         self.write8(MADE_FRAME, 0xF3);
-        let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, MADE_DEPTH, MADE_PRIORITY, ROUTINE_C15A);
+        let made = self.r_001222(r.d5, r.d6, r.a5, MADE_DEPTH, MADE_PRIORITY, ROUTINE_C15A);
         (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
         r.d0 = self.r_00ca06(r.d0, r.a5, r.a6);
         self.write8(r.a6 + TASK_COUNT, 0x48);
@@ -257,7 +257,7 @@ impl Game {
         loop {
             r.d0 = low_byte(r.d0, number);
             self.write8(PIECE_NUMBER, number);
-            let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, MADE_DEPTH, PIECE_PRIORITY, PIECE);
+            let made = self.r_001222(r.d5, r.d6, r.a5, MADE_DEPTH, PIECE_PRIORITY, PIECE);
             r.c = made.is_err();
             (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
             if r.c {

@@ -59,7 +59,7 @@ impl Game {
         self.write8(r.a6 + TASK_OFFSET, 0xEB);
         self.write16(r.a6 + TASK_RATE, 0xFF00);
         self.write8(r.a6 + TASK_18, 0xFF);
-        r.d0 = self.r_004ff4(r.d0, r.d4, r.d5, r.d6, r.a5);
+        r.d0 = self.r_004ff4(r.d0, r.d5, r.d6, r.a5);
         self.t_next_task(r, BOUNCED);
         self.r_015216(r);
     }

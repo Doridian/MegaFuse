@@ -174,22 +174,39 @@ fn lo_dbra(reg: &mut u32) -> bool {
     w == 0xFFFF
 }
 
+/// What `func_000E3E` leaves in the registers its callers read: d0 as
+/// the scroll's task leaves it, d1 (0), d6 and a6 the task's index and
+/// record.
+#[derive(Clone, Copy)]
+pub struct ScrollMade {
+    pub d0: u32,
+    pub d1: u32,
+    pub d6: u32,
+    pub a6: u32,
+}
+
+impl ScrollMade {
+    /// Put in `regs` as the original leaves them.
+    pub fn put(self, r: &mut Regs) {
+        (r.d0, r.d1, r.d6, r.a6) = (self.d0, self.d1, self.d6, self.a6);
+    }
+}
+
 impl Game {
     /// `func_000E3E`: the map (`MAP_BYTES` from `MAP`) and 0x38 bytes
     /// from 0xFF9E88 cleared, `SET_9EBD` 8, the scroll's task
     /// (`func_000E6C`, priority 0x30) made; then it goes on into that
-    /// task's routine.  Gives back d0, d1, d6 and a6.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_000e3e(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32) {
+    /// task's routine (a task's, on `Regs`: of them it reads d0).  d1
+    /// is cleared by the clearing, d5 and d6 go to `func_0003E8`.
+    pub fn r_000e3e(&mut self, d1: u32, d5: u32, d6: u32) -> ScrollMade {
         let (_, d1, _) = self.r_0011d2(CLEARED_9E88_BYTES, d1, CLEARED_9E88);
-        let (d0, d1, a0) = self.r_0011d2(MAP_BYTES, d1, MAP);
+        let (d0, d1, _) = self.r_0011d2(MAP_BYTES, d1, MAP);
         self.write8(SET_9EBD, 8);
-        let made = self.r_0003e8(d4, d5, d6, SCROLL_TASK_PRIORITY, SCROLL_TASK);
-        let c = made.is_err();
+        let made = self.r_0003e8(0, d5, d6, SCROLL_TASK_PRIORITY, SCROLL_TASK);
         let (d6, a6) = made.unwrap_or_else(|left| left);
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, c, ..Regs::default() };
+        let mut r = Regs { d0, ..Regs::default() };
         self.r_000e6c(&mut r);
-        (r.d0, r.d1, r.d6, r.a6)
+        ScrollMade { d0: r.d0, d1, d6, a6 }
     }
 
     /// `func_000E6C` (the scroll's task, a frame at a time): `SCROLL_X` +
@@ -210,14 +227,15 @@ impl Game {
         regs.d0 = self.r_002cc0(regs.d0);
     }
 
-    /// `func_000E98`: the routine in `ENTRY_ROUTINE` run, a0 its
-    /// address.  Gives back the registers as it leaves them.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_000e98(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
-        let a0 = self.read32(ENTRY_ROUTINE);
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
-        self.call_family_4(a0, &mut r);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6)
+    /// `func_000E98`: the routine in `ENTRY_ROUTINE` run (one of a
+    /// family on `Regs`), a0 its address.  Changes the registers of
+    /// `regs` as it leaves them, but a0.
+    pub fn r_000e98(&mut self, regs: &mut Regs) {
+        let mut r = regs.bare();
+        r.a0 = self.read32(ENTRY_ROUTINE);
+        self.call_family_4(r.a0, &mut r);
+        r.a0 = regs.a0;
+        regs.set_registers(&r);
     }
 
     /// `func_000E9E`: `CLEARED_A936` cleared, the entry's routine run
@@ -227,16 +245,17 @@ impl Game {
     /// The map is unpacked to `MAP` and drawn a cell at a time
     /// (`func_000FBE`); a `NARROW` map has its first column drawn again
     /// at column 16 and two columns of the plane cleared
-    /// (`NARROW_CLEAR`).  Then `func_00108C`.  Gives back the registers
+    /// (`NARROW_CLEAR`).  Then `func_00108C`.  Changes the registers of
+    /// `regs` (handed on to the entry's routine, of a family on `Regs`)
     /// as that leaves them.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_000e9e(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
+    pub fn r_000e9e(&mut self, regs: &mut Regs) {
         self.write8(CLEARED_A936, 0);
-        let mut r = Regs { a1, a2, a3, a4, a5, a6, ..Regs::default() };
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
-            self.r_000e98(d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, a6);
+        let mut r = regs.bare();
+        r.a0 = 0;
+        self.r_000e98(&mut r);
         if self.restarted.is_some() {
-            return (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+            regs.set_registers(&r);
+            return;
         }
         r.a0 = MAP_TABLE;
         r.d0 = low_byte(r.d0, self.read8(MAP_INDEX));
@@ -309,7 +328,8 @@ impl Game {
             let reg15 = self.read16(REG15);
             self.write16(CONTROL, reg15);
         }
-        self.r_00108c(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6)
+        self.r_00108c(&mut r);
+        regs.set_registers(&r);
     }
 
     /// `ROW` a row of cells down.
@@ -358,13 +378,14 @@ impl Game {
     /// stage's objects (`func_00355E`); d0-d4, a0 and a4 put back.
     /// Then (the code at 0x50EE): the cells' routines set to none, and
     /// the cell maps made from the map, a cell at a time
-    /// (`lo_cell_maps`).  Gives back the registers.
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    pub fn r_00108c(&mut self, d0: u32, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) {
+    /// (`lo_cell_maps`; the cells' routines, on `Regs`, are handed the
+    /// registers).  Changes all of `regs`.
+    pub fn r_00108c(&mut self, regs: &mut Regs) {
         let source = self.read32(CELL_BYTES_SOURCE);
         self.write32(SOURCE, source);
         self.r_000cba();
-        let mut r = Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, ..Regs::default() };
+        let Regs { d0, d1, d2, d3, d4, a0, a4, .. } = *regs;
+        let mut r = regs.bare();
         r.d4 = low_word(d4, 0xFF);
         r.a4 = CELL_BYTES;
         r.c = false;
@@ -384,7 +405,7 @@ impl Game {
         // d0-d4, a0 and a4 put back
         (r.d0, r.d1, r.d2, r.d3, r.d4, r.a0, r.a4) = (d0, d1, d2, d3, d4, a0, a4);
         self.lo_cell_maps(&mut r);
-        (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6)
+        regs.set_registers(&r);
     }
 
     /// The code at 0x50EE (`func_00108C`'s end): the counts cleared, the
@@ -437,9 +458,7 @@ impl Game {
                 let byte = self.read8(CELL_BYTES + u32::from(cell));
                 r.d0 = low_byte(r.d0, byte);
                 let draw = if byte & BY_ROUTINE != 0 {
-                    let c;
-                    (r.d0, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6, c) =
-                        self.r_005336(r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
+                    let c = self.r_005336(r);
                     if self.restarted.is_some() {
                         return;
                     }
@@ -557,28 +576,17 @@ impl Game {
 /// (`Game::call_by_address`).  False when no routine here is at `entry`.
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
-        0x000E3E => {
-            (regs.d0, regs.d1, regs.d6, regs.a6) = game.r_000e3e(
-                regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2,
-                regs.a3, regs.a4, regs.a5,
-            )
-        }
+        0x000E3E => game.r_000e3e(regs.d1, regs.d5, regs.d6).put(regs),
         0x000E6C => game.r_000e6c(regs),
-        0x000E98 => {
-            (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6) = game.r_000e98(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6)
-        }
-        0x000E9E => {
-            (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6) = game.r_000e9e(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6)
-        }
+        0x000E98 => game.r_000e98(regs),
+        0x000E9E => game.r_000e9e(regs),
         0x001030 => {
             (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6) = game.r_001030(
                 regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a1,
                 regs.a2, regs.a3, regs.a4, regs.a5, regs.a6,
             )
         }
-        0x00108C => {
-            (regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6) = game.r_00108c(regs.d0, regs.d1, regs.d2, regs.d3, regs.d4, regs.d5, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2, regs.a3, regs.a4, regs.a5, regs.a6)
-        }
+        0x00108C => game.r_00108c(regs),
         0x0010C8 => game.r_0010c8(regs),
         _ => return false,
     }

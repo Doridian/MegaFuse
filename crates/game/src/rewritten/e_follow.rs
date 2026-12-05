@@ -176,7 +176,7 @@ impl Game {
         r.a0 = cell;
         self.r_001278();
         self.r_0052f0(d0);
-        let Ok((_, _, sprite, task)) = self.r_001222(r.d4, r.d5, r.d6, r.a5, CELL_TASK_DEPTH, CELL_TASK_PRIORITY, CELL_TASK) else {
+        let Ok((_, _, sprite, task)) = self.r_001222(r.d5, r.d6, r.a5, CELL_TASK_DEPTH, CELL_TASK_PRIORITY, CELL_TASK) else {
             r.c = true;
             return;
         };

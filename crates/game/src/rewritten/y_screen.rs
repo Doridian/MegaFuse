@@ -118,7 +118,7 @@ pub(crate) fn low_word(reg: u32, w: u16) -> u32 {
 impl Game {
     /// `func_001222` with the registers: a task with a sprite record.
     pub(crate) fn y_make_task(&mut self, r: &mut Regs, depth: u8, priority: u8, routine: u32) {
-        (r.d5, r.d6, r.a5, r.a6) = self.r_001222(r.d4, r.d5, r.d6, r.a5, depth, priority, routine).unwrap_or_else(|left| left);
+        (r.d5, r.d6, r.a5, r.a6) = self.r_001222(r.d5, r.d6, r.a5, depth, priority, routine).unwrap_or_else(|left| left);
     }
 
     /// `func_0003E8` with the registers: a task.
@@ -192,7 +192,7 @@ impl Game {
         r.unwound = false;
         self.write8(COPY_ON, 0);
         self.write8(BYTE_80DF, 0);
-        (r.d0, r.d1, r.d6, r.a0, r.a6) = self.r_0003da(r.d2, r.d3, r.d4, r.d5, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.d1, r.d6, r.a6) = self.r_0003da();
         self.write32(LONG_8A5E, 0xFE00);
         r.a0 = TILE_SET;
         r.d0 = low_word(r.d0, 0);
@@ -317,7 +317,7 @@ impl Game {
     /// `func_01C1C0` (0x28, 0x82; at (0xB8, 0xA0), frame 0x81), a fade
     /// in (`func_00A506` with 4) and sound 0x15.
     fn y_bbe0(&mut self, r: &mut Regs) {
-        (r.d0, r.d1, r.d6, r.a0, r.a6) = self.r_0003da(r.d2, r.d3, r.d4, r.d5, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.d1, r.d6, r.a6) = self.r_0003da();
         (r.d0, r.d1, r.a0) = self.r_000704(r.d0);
         (r.d0, r.d6, r.a0, r.a1, r.a6) =
             self.r_01c082(r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6);
@@ -328,7 +328,7 @@ impl Game {
         }
         r.a0 = ROUTINE_1BD36;
         r.d0 = 0x1E;
-        (r.d6, r.a6) = self.r_000404(r.d0, r.d4, r.d5, r.d6, r.a0).unwrap_or_else(|left| left);
+        (r.d6, r.a6) = self.r_000404(r.d0, r.d5, r.d6, r.a0).unwrap_or_else(|left| left);
         r.d0 = 0xA;
         (r.d5, r.a5) = self.r_000796(r.d0).unwrap_or((r.d5, r.a5));
         self.write8(r.a6 + TASK_SPRITE, r.d5 as u8);
@@ -341,7 +341,7 @@ impl Game {
         for i in 0..4u8 {
             r.a0 = ROUTINE_1C06A;
             r.d0 = 0x28;
-            (r.d6, r.a6) = self.r_000404(r.d0, r.d4, r.d5, r.d6, r.a0).unwrap_or_else(|left| left);
+            (r.d6, r.a6) = self.r_000404(r.d0, r.d5, r.d6, r.a0).unwrap_or_else(|left| left);
             self.write8(r.a6 + TASK_18, i);
             r.d0 = 0x14;
             (r.d5, r.a5) = self.r_000796(r.d0).unwrap_or((r.d5, r.a5));

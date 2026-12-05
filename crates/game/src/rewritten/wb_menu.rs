@@ -124,7 +124,7 @@ impl Game {
     #[allow(clippy::too_many_arguments)]
     pub fn r_0104ae(&mut self, d1: u32, d2: u32, d3: u32, d4: u32, d5: u32, d6: u32, d7: u32, a0: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> Out {
         let mut r = Regs { d0: PAGE_TASK_PRIORITY, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, ..Regs::default() };
-        (r.d6, r.a6) = self.r_000404(r.d0, r.d4, r.d5, r.d6, r.a0).unwrap_or_else(|left| left);
+        (r.d6, r.a6) = self.r_000404(r.d0, r.d5, r.d6, r.a0).unwrap_or_else(|left| left);
         self.write8(BYTE_AD40, 0);
         self.write8(DIRECTION, NO_SLIDE);
         self.write16(POSITION_X, 0);

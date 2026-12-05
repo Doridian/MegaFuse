@@ -540,12 +540,12 @@ impl Game {
     /// (`func_001222`; animation `LEFT_ANIM`, sprite flags 1, count
     /// `LEFT_COUNT`).  Gives back d5, d6, a5 and a6.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_00ee12(&mut self, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32, a6: u32, falls: bool) -> (u32, u32, u32, u32) {
+    pub fn r_00ee12(&mut self, _d4: u32, d5: u32, d6: u32, a4: u32, a5: u32, a6: u32, falls: bool) -> (u32, u32, u32, u32) {
         if !falls {
             return (d5, d6, a5, a6);
         }
         self.r_001542(a4);
-        let (d5, d6, a5, a6) = match self.r_001222(d4, d5, d6, a5, 2, 0xC2, LEFT_TASK) {
+        let (d5, d6, a5, a6) = match self.r_001222(d5, d6, a5, 2, 0xC2, LEFT_TASK) {
             Ok(made) => made,
             Err(left) => return left,
         };

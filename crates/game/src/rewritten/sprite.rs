@@ -107,17 +107,31 @@ const PRIORITY: u8 = 1 << 7;
 const Y_RANGE: std::ops::Range<u16> = 0x70..0x170;
 const X_RANGE: std::ops::Range<u16> = 0x60..0x1A0;
 
-/// What the drawing leaves in the registers the main loop's next pass
+/// The registers the drawing changes, which the main loop's next pass
 /// reads (they go on to the tasks: tools/recomp sees them read there).
-struct Left {
-    d0: u32,
-    d1: u32,
-    d3: u32,
-    d6: u32,
-    d7: u32,
-    a3: u32,
-    a4: u32,
-    a6: u32,
+#[derive(Clone, Copy)]
+pub struct Left {
+    pub d0: u32,
+    pub d1: u32,
+    pub d3: u32,
+    pub d6: u32,
+    pub d7: u32,
+    pub a3: u32,
+    pub a4: u32,
+    pub a6: u32,
+}
+
+impl Left {
+    /// Taken from `regs`.
+    pub fn of(r: &Regs) -> Left {
+        Left { d0: r.d0, d1: r.d1, d3: r.d3, d6: r.d6, d7: r.d7, a3: r.a3, a4: r.a4, a6: r.a6 }
+    }
+
+    /// Put in `regs` as the original leaves them.
+    pub fn put(self, r: &mut Regs) {
+        (r.d0, r.d1, r.d3, r.d6, r.d7, r.a3, r.a4, r.a6) =
+            (self.d0, self.d1, self.d3, self.d6, self.d7, self.a3, self.a4, self.a6);
+    }
 }
 
 fn low_word(reg: u32, w: u16) -> u32 {
@@ -319,11 +333,9 @@ impl Game {
 
     /// `func_0008B2`: the sprite table made from the list, from the
     /// head on (the backdrop colour switched around it, `func_000296`,
-    /// which does nothing).  The registers it is given and gives back
-    /// are those the drawing leaves ([`Left`]).
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_0008b2(&mut self, d0: u32, d1: u32, d3: u32, d6: u32, d7: u32, a3: u32, a4: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32) {
-        let mut left = Left { d0, d1, d3, d6, d7, a3, a4, a6 };
+    /// which does nothing).  Of the main loop's registers, it changes
+    /// those the drawing leaves (`left`), from what they were.
+    pub fn r_0008b2(&mut self, left: &mut Left) {
         self.r_000296(0xE0);
         let mut at = SPRITE_BUFFER;
         self.write8(SPRITES_LEFT, SPRITES);
@@ -349,9 +361,9 @@ impl Game {
                 }
             }
             if flags & TWO_TABLES != 0 {
-                self.draw_two_tables(&mut left, &mut at, record);
+                self.draw_two_tables(left, &mut at, record);
             } else {
-                self.draw_one_table(&mut left, &mut at, record);
+                self.draw_one_table(left, &mut at, record);
             }
         }
         let sprites_left = self.read8(SPRITES_LEFT);
@@ -365,8 +377,6 @@ impl Game {
             self.write8(at.wrapping_sub(5), 0);
         }
         self.r_000296(0xFFFF);
-        let l = left;
-        (l.d0, l.d1, l.d3, l.d6, l.d7, l.a3, l.a4, l.a6)
     }
 
     /// The start of drawing a record (both kinds): the priority bit to
@@ -586,11 +596,9 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x000870 => game.r_000870(regs.d0, regs.d5),
         0x000890 => game.r_000890(),
         0x0008B2 => {
-            (
-                regs.d0, regs.d1, regs.d3, regs.d6, regs.d7, regs.a3, regs.a4, regs.a6,
-            ) = game.r_0008b2(
-                regs.d0, regs.d1, regs.d3, regs.d6, regs.d7, regs.a3, regs.a4, regs.a6,
-            )
+            let mut left = Left::of(regs);
+            game.r_0008b2(&mut left);
+            left.put(regs);
         }
         0x000946 => {
             (

@@ -14,15 +14,40 @@ const KEPT_BITS: u8 = 0x80;
 const TABLE_9C70: u32 = 0x009C70;
 const BYTE_AC8B: u32 = 0xFFAC8B;
 
+/// The registers `func_004096` changes, as they come in: d0, d1, d2 by
+/// the animation and the hit, d4 by `func_00398C`, d5 and a5 the
+/// sprite record.
+#[derive(Clone, Copy)]
+pub struct Hit {
+    pub d0: u32,
+    pub d1: u32,
+    pub d2: u32,
+    pub d4: u32,
+    pub d5: u32,
+    pub a5: u32,
+}
+
+impl Hit {
+    /// Taken from `regs`.
+    pub fn of(r: &Regs) -> Hit {
+        Hit { d0: r.d0, d1: r.d1, d2: r.d2, d4: r.d4, d5: r.d5, a5: r.a5 }
+    }
+
+    /// Put in `regs` as the original leaves them.
+    pub fn put(self, r: &mut Regs) {
+        (r.d0, r.d1, r.d2, r.d4, r.d5, r.a5) = (self.d0, self.d1, self.d2, self.d4, self.d5, self.a5);
+    }
+}
+
 impl Game {
     /// `func_004096`: a frame of the object at a4: `func_00398C`, its
     /// direction from `OBJ_NEXT_DIRECTION` unless that is negative, its
     /// animation by it (`func_00130E`) a frame on (`func_001336`), then
-    /// `func_001B32`, `func_001B50` and `func_006E7C`.  Gives back d0,
-    /// d1, d2, d4, d5, a0, a4, a5 and whether the hit was its last
+    /// `func_001B32`, `func_001B50` and `func_006E7C`.  Changes `left`
+    /// ([`Hit`]); gives back a0 and whether the hit was its last
     /// (`func_006E7C`'s).
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_004096(&mut self, d0: u32, d1: u32, d2: u32, d4: u32, d5: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32, bool) {
+    pub fn r_004096(&mut self, a4: u32, left: &mut Hit) -> (u32, bool) {
+        let Hit { d0, d1, d2, d4, d5, a5 } = *left;
         let (d0, d1, d4, obj) = self.r_00398c(d0, d1, d4, a4, a5);
         let next = self.read8(obj + OBJ_NEXT_DIRECTION);
         let d0 = (d0 & 0xFFFF_FF00) | u32::from(next);
@@ -35,7 +60,8 @@ impl Game {
         let (d0, d1) = self.r_001b32(d1, obj, a5);
         self.r_001b50(d0, obj, a5);
         let (d0, d1, d2, a0, c) = self.r_006e7c(d1, d2, a0, obj, a5);
-        (d0, d1, d2, d4, d5, a0, obj, a5, c)
+        *left = Hit { d0, d1, d2, d4, d5, a5 };
+        (a0, c)
     }
 
     /// `func_0040C0`: `func_003E44`, `func_0015E6`, then `func_003E90`
@@ -74,12 +100,9 @@ impl Game {
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
         0x004096 => {
-            (
-                regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.a0, regs.a4, regs.a5,
-                regs.c,
-            ) = game.r_004096(
-                regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.a4, regs.a5,
-            )
+            let mut left = Hit::of(regs);
+            (regs.a0, regs.c) = game.r_004096(regs.a4, &mut left);
+            left.put(regs);
         }
         0x0040C0 => {
             let d0 = regs.d0;

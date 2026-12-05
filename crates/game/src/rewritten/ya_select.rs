@@ -168,7 +168,7 @@ impl Game {
     /// The turning sprite's task (`func_001222` with `func_01868A`),
     /// its animation `ANIM_DE202`, its sprite's byte 5 0x81.
     fn ya_turning(&mut self, r: &mut Regs) {
-        (r.d5, r.d6, r.a5, r.a6) = self.r_001222(r.d4, r.d5, r.d6, r.a5, PRIORITY_32, SPRITE_KIND_B4, ROUTINE_01868A).unwrap_or_else(|left| left);
+        (r.d5, r.d6, r.a5, r.a6) = self.r_001222(r.d5, r.d6, r.a5, PRIORITY_32, SPRITE_KIND_B4, ROUTINE_01868A).unwrap_or_else(|left| left);
         self.write32(r.a6 + ANIM, ANIM_DE202);
         self.write8(r.a5 + SPRITE_05, 0x81);
     }

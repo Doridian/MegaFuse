@@ -94,7 +94,7 @@ impl Game {
         self.write8(r.a6 + FRAMES, 0);
         r.a0 = ROUTINE_01768A;
         r.d0 = low_byte(r.d0, PRIORITY);
-        match self.r_000404(r.d0, r.d4, r.d5, r.d6, r.a0) {
+        match self.r_000404(r.d0, r.d5, r.d6, r.a0) {
             Ok(made) => (r.d6, r.a6) = made,
             Err(left) => {
                 (r.d6, r.a6) = left;

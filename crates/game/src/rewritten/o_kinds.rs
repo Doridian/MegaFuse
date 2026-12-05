@@ -363,7 +363,7 @@ impl Game {
         self.write8(DIRECTION, direction);
         self.r_001542(a4);
         let (mut d1, mut d2) = (d1, d2);
-        let made = self.r_001222(d4, d5, d6, a5, SHOT_DEPTH, SHOT_PRIORITY, SHOT);
+        let made = self.r_001222(d5, d6, a5, SHOT_DEPTH, SHOT_PRIORITY, SHOT);
         let failed = made.is_err();
         let (_, d6, sprite, a6) = made.unwrap_or_else(|left| left);
         if !failed {
@@ -424,12 +424,12 @@ impl Game {
     /// `PUFF_ANIM` and `PUFF_COUNT`, the object's sprite record hidden
     /// first (`func_001542`).  Gives back d5, d6, a5 and a6.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_00f1d0(&mut self, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32, a6: u32, falls: bool) -> (u32, u32, u32, u32) {
+    pub fn r_00f1d0(&mut self, _d4: u32, d5: u32, d6: u32, a4: u32, a5: u32, a6: u32, falls: bool) -> (u32, u32, u32, u32) {
         if !falls {
             return (d5, d6, a5, a6);
         }
         self.r_001542(a4);
-        let (d5, d6, a5, a6) = match self.r_001222(d4, d5, d6, a5, PUFF_DEPTH, PUFF_PRIORITY, PUFF) {
+        let (d5, d6, a5, a6) = match self.r_001222(d5, d6, a5, PUFF_DEPTH, PUFF_PRIORITY, PUFF) {
             Ok(made) => made,
             Err(left) => return left,
         };
@@ -490,7 +490,7 @@ impl Game {
         self.r_001542(r.a4);
         let direction = self.read8(r.a4 + OBJ_DIRECTION);
         self.write8(DIRECTION, direction);
-        let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, THROWN_DEPTH, THROWN_PRIORITY, THROWN);
+        let made = self.r_001222(r.d5, r.d6, r.a5, THROWN_DEPTH, THROWN_PRIORITY, THROWN);
         let failed = made.is_err();
         (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
         r.c = failed;
@@ -551,10 +551,10 @@ impl Game {
                     (r.d0, r.a0) = self.r_00168c(r.d0);
                     self.r_001278();
                     self.r_0052f0(r.d0);
-                    r.d2 = self.r_0066fe(r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a5);
+                    r.d2 = self.r_0066fe(r.d0, r.d2);
                 }
                 5 => {
-                    r.d2 = self.r_0066fe(r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a5);
+                    r.d2 = self.r_0066fe(r.d0, r.d2);
                 }
                 6 => {
                     r.d0 = 8;
@@ -664,8 +664,8 @@ impl Game {
         (r.d0, r.a0) = self.r_00168c(r.d0);
         self.r_001278();
         self.r_0052f0(r.d0);
-        r.d2 = self.r_0066fe(r.d0, r.d1, r.d2, r.d4, r.d5, r.d6, r.a5);
-        let made = self.r_001222(r.d4, r.d5, r.d6, r.a5, PUFF_DEPTH_2, PUFF_PRIORITY, PUFF);
+        r.d2 = self.r_0066fe(r.d0, r.d2);
+        let made = self.r_001222(r.d5, r.d6, r.a5, PUFF_DEPTH_2, PUFF_PRIORITY, PUFF);
         let failed = made.is_err();
         (r.d5, r.d6, r.a5, r.a6) = made.unwrap_or_else(|left| left);
         r.c = failed;
@@ -693,12 +693,12 @@ impl Game {
     /// `func_00F4AE`: as `func_00F1D0` with depth `PUFF_DEPTH_2` and
     /// `PUFF_ANIM_2`.
     #[allow(clippy::too_many_arguments)]
-    pub fn r_00f4ae(&mut self, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32, a6: u32, falls: bool) -> (u32, u32, u32, u32) {
+    pub fn r_00f4ae(&mut self, _d4: u32, d5: u32, d6: u32, a4: u32, a5: u32, a6: u32, falls: bool) -> (u32, u32, u32, u32) {
         if !falls {
             return (d5, d6, a5, a6);
         }
         self.r_001542(a4);
-        let (d5, d6, a5, a6) = match self.r_001222(d4, d5, d6, a5, PUFF_DEPTH_2, PUFF_PRIORITY, PUFF) {
+        let (d5, d6, a5, a6) = match self.r_001222(d5, d6, a5, PUFF_DEPTH_2, PUFF_PRIORITY, PUFF) {
             Ok(made) => made,
             Err(left) => return left,
         };

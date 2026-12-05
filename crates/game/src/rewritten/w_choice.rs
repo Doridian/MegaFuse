@@ -115,7 +115,8 @@ impl Game {
     /// a6.
     #[allow(clippy::too_many_arguments)]
     pub fn r_01884a(&mut self, d2: u32, d3: u32, d4: u32, d5: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
-        let (d0, d1, d6, a0, _) = self.r_0003da(d2, d3, d4, d5, d7, a1, a2, a3, a4, a5);
+        let _ = (d2, d3, d7, a1, a2, a3, a4, a5); // (func_0003DA reads none of them)
+        let ((d0, d1, d6, _), a0) = (self.r_0003da(), 0x3D8); // (a0: as func_0003DA leaves it)
         let (d6, a6) = self.r_0003e8(d4, d5, d6, 0x32, TASK_18D80).unwrap_or_else(|left| left);
         (d0, d1, d6, a0, a6)
     }
@@ -125,7 +126,8 @@ impl Game {
     /// a6.
     #[allow(clippy::too_many_arguments)]
     pub fn r_018860(&mut self, d2: u32, d3: u32, d4: u32, d5: u32, d7: u32, a1: u32, a2: u32, a3: u32, a4: u32, a5: u32) -> (u32, u32, u32, u32, u32) {
-        let (d0, d1, d6, a0, _) = self.r_0003da(d2, d3, d4, d5, d7, a1, a2, a3, a4, a5);
+        let _ = (d2, d3, d7, a1, a2, a3, a4, a5); // (func_0003DA reads none of them)
+        let ((d0, d1, d6, _), a0) = (self.r_0003da(), 0x3D8); // (a0: as func_0003DA leaves it)
         let (d6, a6) = self.r_0003e8(d4, d5, d6, 0x32, TASK_191BA).unwrap_or_else(|left| left);
         (d0, d1, d6, a0, a6)
     }
@@ -432,7 +434,9 @@ impl Game {
         }
         self.write8(BYTE_A945, 0);
         self.write8(BYTE_954F, 1);
-        let (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6) = self.r_001ca0(d0, d1, d2, d3, d5, d6, d7, a0, a1, a2, a3, a5, a6);
+        let mut r = Regs { d0, d1, d2, d3, d5, d6, d7, a0, a1, a2, a3, a5, a6, ..Regs::default() };
+        self.r_001ca0(&mut r);
+        let Regs { d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6, .. } = r;
         if self.restarted.is_some() {
             return (d0, d1, d2, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6);
         }

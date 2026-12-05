@@ -108,6 +108,30 @@ fn low_word(reg: u32, w: u16) -> u32 {
     (reg & 0xFFFF_0000) | u32::from(w)
 }
 
+/// The registers `func_005776` changes, as they come in: d0 and a0 by
+/// the cell, d4, d5, d6 and a6 by the objects and the tasks put.
+#[derive(Clone, Copy)]
+pub struct Placing {
+    pub d0: u32,
+    pub d4: u32,
+    pub d5: u32,
+    pub d6: u32,
+    pub a0: u32,
+    pub a6: u32,
+}
+
+impl Placing {
+    /// Taken from `regs`.
+    pub fn of(r: &Regs) -> Placing {
+        Placing { d0: r.d0, d4: r.d4, d5: r.d5, d6: r.d6, a0: r.a0, a6: r.a6 }
+    }
+
+    /// Put in `regs` as the original leaves them.
+    pub fn put(self, r: &mut Regs) {
+        (r.d0, r.d4, r.d5, r.d6, r.a0, r.a6) = (self.d0, self.d4, self.d5, self.d6, self.a0, self.a6);
+    }
+}
+
 impl Game {
     /// d4 and a4: the object whose turn it is.
     fn e_running(&mut self, d4: u32) -> (u32, u32) {
@@ -141,53 +165,58 @@ impl Game {
     /// (`func_0058F0`) if the cell's byte is not 1; on a 1, with
     /// `BITS_A933` bit 5 and its flag bit 3 set, a line of them a cell
     /// at a time in its direction (`func_005892`) until a cell has an
-    /// object or none can be put.  Gives back d0, d4, d5, d6, a0, a4
-    /// and a6.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_005776(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a0: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32) {
-        let (mut d4, mut d6, mut a6) = (d4, d6, a6);
-        if self.read8(BITS_A933) & 0x40 != 0 {
-            let object;
-            (d4, object) = self.e_chosen(d4);
-            if self.read8(object + OBJ_FLAGS) & 0x04 != 0 && self.read8(object + OBJ_PUT) != 0 {
-                let first = self.read8(PLACED);
-                d6 = low_byte(d6, first);
-                a6 = self.read32(PLACED + PLACED_TASK);
-                self.write8(a6 + TASK_TIMER, 1);
+    /// object or none can be put (a5 the sprite record handed on).
+    /// Changes `left` ([`Placing`]); gives back a4 (the running
+    /// object's).
+    pub fn r_005776(&mut self, a5: u32, left: &mut Placing) -> u32 {
+        let Placing { d0, d4, d5, d6, a0, a6 } = *left;
+        let (d0, d4, d5, d6, a0, a4, a6) = 'placed: {
+            let (mut d4, mut d6, mut a6) = (d4, d6, a6);
+            if self.read8(BITS_A933) & 0x40 != 0 {
+                let object;
+                (d4, object) = self.e_chosen(d4);
+                if self.read8(object + OBJ_FLAGS) & 0x04 != 0 && self.read8(object + OBJ_PUT) != 0 {
+                    let first = self.read8(PLACED);
+                    d6 = low_byte(d6, first);
+                    a6 = self.read32(PLACED + PLACED_TASK);
+                    self.write8(a6 + TASK_TIMER, 1);
+                }
             }
-        }
-        if self.read8(BITS_A933) & 0x20 == 0 {
-            let object;
-            (d4, object) = self.e_chosen(d4);
-            if self.read8(object + OBJ_31) != 0 || self.read8(BITS_A932) & 0x20 == 0 {
-                let (d4, a4) = self.e_running(d4);
-                return (d0, d4, d5, d6, a0, a4, a6);
+            if self.read8(BITS_A933) & 0x20 == 0 {
+                let object;
+                (d4, object) = self.e_chosen(d4);
+                if self.read8(object + OBJ_31) != 0 || self.read8(BITS_A932) & 0x20 == 0 {
+                    let (d4, a4) = self.e_running(d4);
+                    break 'placed (d0, d4, d5, d6, a0, a4, a6);
+                }
             }
-        }
-        let (d4, object) = self.e_running(d4);
-        let (d0, cell) = self.e_running_cell(d0, object);
-        if d0 as u8 != 1 {
-            let slot = self.read8(SLOT_INDEX);
-            let slot_addr = self.read32(SLOT_ADDR);
-            let (d0, d4, d5, d6, a0, a4, _, a6, _) = self.r_0058f0(d0, d4, d5, d6, a5, a6);
-            self.write32(SLOT_ADDR, slot_addr);
-            self.write8(SLOT_INDEX, slot);
-            return (d0, d4, d5, d6, a0, a4, a6);
-        }
-        let mut d0 = d0;
-        if self.read8(BITS_A933) & 0x20 != 0 {
-            let (d4, object) = self.e_chosen(d4);
-            let flag = self.read8(object + OBJ_FLAGS) & 0x08;
-            d0 = low_byte(d0, flag);
-            if flag != 0 {
+            let (d4, object) = self.e_running(d4);
+            let (d0, cell) = self.e_running_cell(d0, object);
+            if d0 as u8 != 1 {
+                let slot = self.read8(SLOT_INDEX);
+                let slot_addr = self.read32(SLOT_ADDR);
+                let (d0, d4, d5, d6, a0, a4, _, a6, _) = self.r_0058f0(d0, d4, d5, d6, a5, a6);
+                self.write32(SLOT_ADDR, slot_addr);
+                self.write8(SLOT_INDEX, slot);
+                break 'placed (d0, d4, d5, d6, a0, a4, a6);
+            }
+            let mut d0 = d0;
+            if self.read8(BITS_A933) & 0x20 != 0 {
+                let (d4, object) = self.e_chosen(d4);
+                let flag = self.read8(object + OBJ_FLAGS) & 0x08;
+                d0 = low_byte(d0, flag);
+                if flag != 0 {
+                    let (d4, a4) = self.e_running(d4);
+                    break 'placed self.e_put_line(d4, d5, d6, a4, a5, a6);
+                }
                 let (d4, a4) = self.e_running(d4);
-                return self.e_put_line(d4, d5, d6, a4, a5, a6);
+                break 'placed (d0, d4, d5, d6, cell, a4, a6);
             }
             let (d4, a4) = self.e_running(d4);
-            return (d0, d4, d5, d6, cell, a4, a6);
-        }
-        let (d4, a4) = self.e_running(d4);
-        (d0, d4, d5, d6, cell, a4, a6)
+            (d0, d4, d5, d6, cell, a4, a6)
+        };
+        *left = Placing { d0, d4, d5, d6, a0, a6 };
+        a4
     }
 
     /// `func_005776`'s line of tasks: a cell on in the object's
@@ -294,7 +323,7 @@ impl Game {
             d0 = low_byte(d0, put);
             if put < self.read8(object + OBJ_MAY_PUT) {
                 self.write8(object + OBJ_PUT, put.wrapping_add(1));
-                let (d5, d6, sprite, task) = match self.r_001222(d4, d5, d6, a5, PUT_TASK_DEPTH, PUT_TASK_PRIORITY, PUT_TASK) {
+                let (d5, d6, sprite, task) = match self.r_001222(d5, d6, a5, PUT_TASK_DEPTH, PUT_TASK_PRIORITY, PUT_TASK) {
                     Ok(made) => made,
                     Err((d5, d6, sprite, task)) => {
                         let (d4, object) = self.e_chosen(d4);
@@ -495,10 +524,9 @@ impl Game {
     /// `func_005B8C`: unless `func_002C36` says no, the put task at
     /// `CELL` (`func_005A76`) with `TASK_TIMER` 4 or more is thrown in
     /// direction `d0` (`func_005BD2`, as the running task), with a
-    /// sound.  d4 and a4 are kept.  Gives back d0, d6, a0 and a6.
+    /// sound.  Gives back d0, d6, a0 and a6.
     /// No script calls it: reviewed by reading.
-    #[allow(clippy::too_many_arguments)]
-    pub fn r_005b8c(&mut self, d0: u32, d4: u32, d5: u32, d6: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32) {
+    pub fn r_005b8c(&mut self, d0: u32, d5: u32, d6: u32, a4: u32, a5: u32, a6: u32) -> (u32, u32, u32, u32) {
         self.write8(DIRECTION, d0 as u8);
         let (d0, a0, no) = self.r_002c36(d0, a4);
         if no {
@@ -511,7 +539,7 @@ impl Game {
         self.r_00187c(a6);
         let current = self.read8(CURRENT_TASK);
         self.write8(CURRENT_TASK, d6 as u8);
-        let (d0, a0) = self.r_005bd2(d4, d5, d6, a5, a6);
+        let (d0, a0) = self.r_005bd2(d5, d6, a5, a6);
         let d0 = low_byte(d0, THROWN_SOUND);
         self.r_0034b6(d0);
         self.write8(CURRENT_TASK, current);
@@ -525,7 +553,7 @@ impl Game {
     /// now on, and a task that follows it made (`func_004FF4`).  Gives
     /// back d0 and a0.
     /// No script calls it: reviewed by reading.
-    pub fn r_005bd2(&mut self, d4: u32, d5: u32, d6: u32, a5: u32, a6: u32) -> (u32, u32) {
+    pub fn r_005bd2(&mut self, d5: u32, d6: u32, a5: u32, a6: u32) -> (u32, u32) {
         let direction = self.read8(DIRECTION);
         let flags = self.read8(a6 + TASK_FLAGS);
         self.write8(a6 + TASK_FLAGS, (flags & 0x38) | 0x20 | direction);
@@ -536,7 +564,7 @@ impl Game {
         self.r_00167a();
         let (d0, a0) = self.r_00168c(d0);
         self.r_00053e(d6, THROWN);
-        let d0 = self.r_004ff4(d0, d4, d5, d6, a5);
+        let d0 = self.r_004ff4(d0, d5, d6, a5);
         (d0, a0)
     }
 
@@ -568,11 +596,9 @@ impl Game {
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
         0x005776 => {
-            (
-                regs.d0, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a6,
-            ) = game.r_005776(
-                regs.d0, regs.d4, regs.d5, regs.d6, regs.a0, regs.a5, regs.a6,
-            )
+            let mut left = Placing::of(regs);
+            regs.a4 = game.r_005776(regs.a5, &mut left);
+            left.put(regs);
         }
         0x005892 => (regs.d4, regs.a0, regs.a4) = game.r_005892(regs.d4, regs.a4),
         0x0058C0 => game.r_0058c0(regs),
@@ -602,12 +628,11 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         }
         0x005B62 => (regs.a0, regs.c) = game.r_005b62(regs.a6),
         0x005B8C => {
-            (regs.d0, regs.d6, regs.a0, regs.a6) = game.r_005b8c(
-                regs.d0, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6,
-            )
+            (regs.d0, regs.d6, regs.a0, regs.a6) =
+                game.r_005b8c(regs.d0, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6)
         }
         0x005BD2 => {
-            (regs.d0, regs.a0) = game.r_005bd2(regs.d4, regs.d5, regs.d6, regs.a5, regs.a6)
+            (regs.d0, regs.a0) = game.r_005bd2(regs.d5, regs.d6, regs.a5, regs.a6)
         }
         0x005E0E => game.r_005e0e(regs.d6, regs.a6),
         _ => return false,

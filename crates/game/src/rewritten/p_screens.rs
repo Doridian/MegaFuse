@@ -253,7 +253,7 @@ impl Game {
         }
         r.a0 = SCREEN_5_TASK;
         r.d0 = u32::from(TASK_PRIORITY);
-        let made = self.r_000404(r.d0, r.d4, r.d5, r.d6, r.a0);
+        let made = self.r_000404(r.d0, r.d5, r.d6, r.a0);
         (r.d6, r.a6) = made.unwrap_or_else(|left| left);
         self.write8(r.a6 + TASK_COUNT, 0);
         self.write16(TILE, 0xA050);
@@ -407,7 +407,7 @@ impl Game {
         self.write8(GAME_A939, a939);
         self.write8(GAME_A93A, 1);
         self.write8(GAME_9548, 0);
-        (r.d0, r.d1, r.d6, r.a0, r.a6) = self.r_0003da(r.d2, r.d3, r.d4, r.d5, r.d7, r.a1, r.a2, r.a3, r.a4, r.a5);
+        (r.d0, r.d1, r.d6, r.a6) = self.r_0003da();
         (r.d0, r.d1, r.a0) = self.r_000704(r.d0);
         (r.d6, r.a6) = self.r_001c56(r.d4, r.d5, r.d6);
         (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
@@ -430,7 +430,7 @@ impl Game {
         }
         r.a0 = SCREEN_7_TASK;
         r.d0 = u32::from(TASK_PRIORITY);
-        let made = self.r_000404(r.d0, r.d4, r.d5, r.d6, r.a0);
+        let made = self.r_000404(r.d0, r.d5, r.d6, r.a0);
         r.c = made.is_err();
         (r.d6, r.a6) = made.unwrap_or_else(|left| left);
         self.write16(r.a6 + TASK_WORD, 0x2D0);
