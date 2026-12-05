@@ -23,6 +23,8 @@ endif
 
 PYTHON   ?= python3
 HOSTCC   ?= cc
+# zlib through pkg-config where it has it (NixOS's cc finds no bare -lz)
+ZLIB     := $(shell (pkg-config --cflags --libs zlib || echo -lz) 2>/dev/null)
 CROSS    ?= tools/binutils/bin/m68k-elf-
 AS        = $(CROSS)as
 LD        = $(CROSS)ld
@@ -76,7 +78,7 @@ setup:
 # the headless tracer over Genesis Plus GX's libretro core (tools/get_gpgx.sh)
 LIBRETRO_H = tools/gpgx/src/libretro/libretro-common/include
 tools/mdtrace: tools/src/mdtrace.c
-	$(HOSTCC) -O2 -Wall -Wextra -I $(LIBRETRO_H) -o $@ $< -ldl -lz
+	$(HOSTCC) -O2 -Wall -Wextra -I $(LIBRETRO_H) -o $@ $< -ldl $(ZLIB)
 
 extract:
 	@for v in $(VERSIONS); do \
@@ -85,7 +87,7 @@ extract:
 	rm -rf asm
 	$(PYTHON) tools/disasm.py
 
-SHELL = /bin/bash
+SHELL := bash
 
 $(BUILD_DIR)/asm/%.o: asm/%.s include/macros.inc $(BUILD_DIR)/shift.stamp
 	@mkdir -p $(dir $@)

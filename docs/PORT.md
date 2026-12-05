@@ -29,6 +29,11 @@ Nothing waits, so the browser build (docs/web.md) is the same code.
 Headless (`--frames N`) it runs some 1100 frames a second. Over the
 network: docs/NETPLAY.md (`--host ROOM`, `--join ROOM`).
 
+On NixOS, `nix-shell` (shell.nix) gives the build's libraries and puts
+the ones the window and sound load at run time (Wayland or X11, Vulkan,
+ALSA) on `LD_LIBRARY_PATH`; outside it the window fails with "the
+wayland library could not be loaded".
+
 ## A step
 
 The game runs as its main loop does: `Game::boot` runs the reset routine
