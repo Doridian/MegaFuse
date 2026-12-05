@@ -348,13 +348,12 @@ impl Game {
 
     /// `func_001212` (a task's routine): unless `func_001BB4` says to
     /// stop here, the task's kept routine is its routine again
-    /// (`loc_000558`).  Gives back C (clear).
+    /// (`loc_000558`).
     pub fn r_001212(&mut self, regs: &mut Regs) {
-        let (c, stop) = self.r_001bb4();
+        let (_, stop) = self.r_001bb4();
         if !stop {
             self.r_000558(regs.a6);
         }
-        regs.c = c;
     }
 
     /// `func_001222`: a task running `routine` at `priority`

@@ -525,11 +525,10 @@ impl Game {
     /// are cleared, the rows' tables made (`func_0010EC`), on `MODE`
     /// bit 0 the Z80 sent `START_COMMAND`, and the task `func_00BDD8`
     /// made (priority 0x70), `CLEARED_AC7C` cleared.  Gives back d0,
-    /// d1, d6, a0, a6, X and C (clear).
+    /// d1, d6, a0 and a6.
     pub fn r_0010c8(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
-        let (c, stopped) = self.r_001bb4();
-        r.c = c;
+        let (_, stopped) = self.r_001bb4();
         if stopped {
             return;
         }
@@ -548,7 +547,6 @@ impl Game {
         }
         (r.d6, r.a6) = self.r_0003e8(r.d4, r.d5, r.d6, NEXT_TASK_PRIORITY, NEXT_TASK).unwrap_or_else(|left| left);
         self.write8(CLEARED_AC7C, 0);
-        r.c = false;
     }
 }
 

@@ -148,8 +148,6 @@ impl Game {
             let r = &mut *regs;
             (r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6) =
                 self.r_001ca0(r.d0, r.d1, r.d2, r.d3, r.d5, r.d6, r.d7, r.a0, r.a1, r.a2, r.a3, r.a5, r.a6);
-        } else {
-            regs.c = false;
         }
         regs.unwound = false;
     }
