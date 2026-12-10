@@ -12,6 +12,7 @@
 //! record and its index, as the original leaves them.
 
 use super::b_walk::Walk;
+use super::g_objects::Slot;
 use crate::{Game, Regs};
 
 /// An object's fields (`anim.rs` for more).
@@ -191,6 +192,42 @@ fn low_word(reg: u32, w: u16) -> u32 {
 /// An entry of a table by the made one's index - 5 (`d4`'s low word).
 fn by_made(table: u32, d4: u32) -> u32 {
     table.wrapping_sub(5).wrapping_add(d4 as u16 as i16 as u32)
+}
+
+/// What a kind's routine (`call_kind_routine`, `KIND_ROUTINES`) takes:
+/// d0 and d1, d4 (the made one's index register: its other bytes ride
+/// along), the sprite record (d5, a5) and the task (d6, a6).
+#[derive(Clone, Copy)]
+pub struct KindTurn {
+    pub d0: u32,
+    pub d1: u32,
+    pub d4: u32,
+    pub sprite: Slot,
+    pub task: Slot,
+}
+
+/// What a kind's routine gives back: d0, the made one (a4), the sprite
+/// record and the task.
+#[derive(Clone, Copy)]
+pub struct KindDone {
+    pub d0: u32,
+    pub object: u32,
+    pub sprite: Slot,
+    pub task: Slot,
+}
+
+impl KindTurn {
+    /// From the original's registers.
+    pub fn of(r: &Regs) -> KindTurn {
+        KindTurn { d0: r.d0, d1: r.d1, d4: r.d4, sprite: Slot { index: r.d5, addr: r.a5 }, task: Slot { index: r.d6, addr: r.a6 } }
+    }
+
+    /// `routine` run on it, what it gives back put in `r` (the adapters).
+    pub(super) fn run(self, game: &mut Game, routine: fn(&mut Game, KindTurn) -> KindDone, r: &mut Regs) {
+        let done = routine(game, self);
+        (r.d0, r.a4) = (done.d0, done.object);
+        (r.d5, r.a5, r.d6, r.a6) = (done.sprite.index, done.sprite.addr, done.task.index, done.task.addr);
+    }
 }
 
 /// The registers `func_004ED8` (the move's family) changes, as they
@@ -428,22 +465,15 @@ impl Game {
         (d0, d1, d2, d3, d4, d5, a3, obj)
     }
 
-    /// The kind's routine (`KIND_ROUTINES`, family 22), from
-    /// `loc_0045E2`.
-    fn d_kind_routine(&mut self, r: &mut Regs) {
-        r.d4 = low_word(r.d4, r.d4 as u8 as i8 as u16);
-        r.a0 = KINDS;
-        let kind = self.read8(by_made(KINDS, r.d4));
-        let (twice, _) = kind.overflowing_add(kind);
-        let (offset, carry) = twice.overflowing_add(twice);
-        r.d0 = low_word(r.d0, offset as i8 as u16);
-        // the ext.w clears C
-        r.x = carry;
-        r.c = false;
-        r.a0 = self.read32(KIND_ROUTINES.wrapping_add(offset as i8 as u32));
-        let mut sub = *r;
-        self.call_family_22(r.a0, &mut sub);
-        (r.d0, r.d4, r.d5, r.d6, r.a0, r.a4, r.a5, r.a6, r.x, r.c) = (sub.d0, sub.d4, sub.d5, sub.d6, sub.a0, sub.a4, sub.a5, sub.a6, sub.x, sub.c);
+    /// The kind's routine (`KIND_ROUTINES`, `call_kind_routine`), from
+    /// `loc_0045E2`, by the made one's `KINDS` byte (d4: its index).
+    fn d_kind_routine(&mut self, turn: KindTurn) -> KindDone {
+        let d4 = low_word(turn.d4, turn.d4 as u8 as i8 as u16);
+        let kind = self.read8(by_made(KINDS, d4));
+        let offset = kind.wrapping_mul(4);
+        let d0 = low_word(turn.d0, offset as i8 as u16);
+        let routine = self.read32(KIND_ROUTINES.wrapping_add(offset as i8 as u32));
+        self.call_kind_routine(routine, KindTurn { d0, d4, ..turn })
     }
 
     /// `loc_0045E2` (the made one's routine, standing): while
@@ -503,7 +533,16 @@ impl Game {
         self.d_1b32(r);
         self.d_follow(r);
         self.d_depths(r);
-        self.d_kind_routine(r);
+        let turn = KindTurn {
+            d0: r.d0,
+            d1: r.d1,
+            d4: r.d4,
+            sprite: Slot { index: r.d5, addr: r.a5 },
+            task: Slot { index: r.d6, addr: r.a6 },
+        };
+        let done = self.d_kind_routine(turn);
+        (r.d0, r.a4) = (done.d0, done.object);
+        (r.d5, r.a5, r.d6, r.a6) = (done.sprite.index, done.sprite.addr, done.task.index, done.task.addr);
     }
 
     /// `BYTE_A942` 1, or `high` if the other's record's byte 3 has a low
@@ -638,82 +677,92 @@ impl Game {
         (r.d0, r.d1, r.d4, kept5, r.a4, kept_a5)
     }
 
-    /// Whether the made one's move starts (`BITS_A933`'s bit 4), d4 and
-    /// a4 back to it first.
-    fn d_move_starts(&mut self, r: &mut Regs) -> bool {
-        self.d_made(r);
-        self.read8(BITS_A933) & MOVE_BIT != 0
+    /// Whether the made one's move starts (`BITS_A933`'s bit 4).  Gives
+    /// back the made one (`d4`, its index register, with `MADE` in its
+    /// low byte; a4) and that.
+    fn d_move_starts(&mut self, d4: u32) -> (Slot, bool) {
+        let made = Slot { index: low_byte(d4, self.read8(MADE)), addr: self.read32(MADE_ADDR) };
+        (made, self.read8(BITS_A933) & MOVE_BIT != 0)
     }
 
-    /// A move that shows frame 0x23 + the direction for 0xC frames
-    /// (`TIMED`), its sprite record `BUDGETED`; d0 the direction.
-    fn d_timed_move(&mut self, r: &mut Regs) {
-        self.write8(r.a4 + OBJ_TIMER, 0x0C);
-        let direction = self.read8(r.a4 + OBJ_DIRECTION) & DIRECTION_BITS;
-        r.d0 = low_byte(r.d0, direction.wrapping_add(0x23));
-        self.d_obj_sprite(r);
-        self.write8(r.a5 + SPRITE_FRAME, r.d0 as u8);
-        let flags = self.read8(r.a5 + SPRITE_FLAGS);
-        self.write8(r.a5 + SPRITE_FLAGS, flags | BUDGETED);
-        r.d0 = low_byte(r.d0, direction);
+    /// A move of the object at `obj` that shows frame 0x23 + the
+    /// direction for 0xC frames (`TIMED`), its sprite record (from
+    /// `d5`) `BUDGETED`.  Gives back d0 (the direction in its low byte)
+    /// and the sprite record.
+    fn d_timed_move(&mut self, d0: u32, d5: u32, obj: u32) -> (u32, Slot) {
+        self.write8(obj + OBJ_TIMER, 0x0C);
+        let direction = self.read8(obj + OBJ_DIRECTION) & DIRECTION_BITS;
+        let sprite = Slot {
+            index: low_byte(d5, self.read8(obj + OBJ_SPRITE)),
+            addr: self.read32(obj + OBJ_SPRITE_ADDR),
+        };
+        self.write8(sprite.addr + SPRITE_FRAME, direction.wrapping_add(0x23));
+        let flags = self.read8(sprite.addr + SPRITE_FLAGS);
+        self.write8(sprite.addr + SPRITE_FLAGS, flags | BUDGETED);
+        (low_byte(d0, direction), sprite)
     }
 
-    /// `func_00490C` (kind 0's routine): when the move starts, frame
-    /// 0x23 + the direction for 0xC frames (`TIMED`) and
-    /// `func_005B8C` that way.
-    pub fn r_00490c(&mut self, regs: &mut Regs) {
-        let r = regs;
-        if !self.d_move_starts(r) {
-            return;
+    /// `func_00490C` (kind 0's routine, `call_kind_routine`): when the
+    /// move starts, frame 0x23 + the direction for 0xC frames (`TIMED`)
+    /// and `func_005B8C` that way.
+    pub fn r_00490c(&mut self, turn: KindTurn) -> KindDone {
+        let (made, starts) = self.d_move_starts(turn.d4);
+        let done = KindDone { d0: turn.d0, object: made.addr, sprite: turn.sprite, task: turn.task };
+        if !starts {
+            return done;
         }
-        self.d_timed_move(r);
-        (r.d0, r.d6, r.a0, r.a6) = self.r_005b8c(r.d0, r.d5, r.d6, r.a4, r.a5, r.a6);
-        self.write32(r.a4 + OBJ_ROUTINE, TIMED);
-        r.c = false;
+        let (d0, sprite) = self.d_timed_move(turn.d0, turn.sprite.index, made.addr);
+        let (d0, d6, _, a6) = self.r_005b8c(d0, sprite.index, turn.task.index, made.addr, sprite.addr, turn.task.addr);
+        self.write32(made.addr + OBJ_ROUTINE, TIMED);
+        KindDone { d0, sprite, task: Slot { index: d6, addr: a6 }, ..done }
     }
 
     /// `func_00495A` (kind 1's routine): when the move starts, busy,
     /// the animation `ANIM_EF8EE` from its start, `CARRYING`.
-    pub fn r_00495a(&mut self, regs: &mut Regs) {
-        let r = regs;
-        if !self.d_move_starts(r) {
-            return;
+    pub fn r_00495a(&mut self, turn: KindTurn) -> KindDone {
+        let (made, starts) = self.d_move_starts(turn.d4);
+        let done = KindDone { d0: turn.d0, object: made.addr, sprite: turn.sprite, task: turn.task };
+        if !starts {
+            return done;
         }
-        let direction = self.read8(r.a4 + OBJ_DIRECTION);
-        self.write8(r.a4 + OBJ_DIRECTION, direction | DIRECTION_BUSY);
-        self.write8(r.a4 + OBJ_TIMER, 0);
-        self.write8(r.a4 + OBJ_STEP, 0);
-        self.write32(r.a4 + OBJ_ANIM, ANIM_EF8EE);
-        self.write32(r.a4 + OBJ_ROUTINE, CARRYING);
-        r.c = false;
+        let obj = made.addr;
+        let direction = self.read8(obj + OBJ_DIRECTION);
+        self.write8(obj + OBJ_DIRECTION, direction | DIRECTION_BUSY);
+        self.write8(obj + OBJ_TIMER, 0);
+        self.write8(obj + OBJ_STEP, 0);
+        self.write32(obj + OBJ_ANIM, ANIM_EF8EE);
+        self.write32(obj + OBJ_ROUTINE, CARRYING);
+        done
     }
 
     /// `func_00498E` (kind 2's routine): when the move starts, its
     /// count (`COUNTS`) 3, `PUSHING`, the sound `SOUND_PUSH`.
-    pub fn r_00498e(&mut self, regs: &mut Regs) {
-        let r = regs;
-        if !self.d_move_starts(r) {
-            return;
+    pub fn r_00498e(&mut self, turn: KindTurn) -> KindDone {
+        let (made, starts) = self.d_move_starts(turn.d4);
+        let done = KindDone { d0: turn.d0, object: made.addr, sprite: turn.sprite, task: turn.task };
+        if !starts {
+            return done;
         }
-        r.a0 = COUNTS;
-        r.d4 = low_word(r.d4, r.d4 as u8 as i8 as u16);
-        self.write8(COUNTS.wrapping_add(r.d4 as u16 as i16 as u32), 3);
-        self.write32(r.a4 + OBJ_ROUTINE, PUSHING);
-        r.c = false;
-        self.d_sound(r, SOUND_PUSH);
+        let index = made.index as u8 as i8 as i16 as u32;
+        self.write8(COUNTS.wrapping_add(index), 3);
+        self.write32(made.addr + OBJ_ROUTINE, PUSHING);
+        let d0 = (turn.d0 & 0xFFFF_FF00) | SOUND_PUSH;
+        self.r_0034b6(d0);
+        KindDone { d0, ..done }
     }
 
     /// `func_0049C0` (kind 3's routine): as kind 0's, with
     /// `func_00555E`.
-    pub fn r_0049c0(&mut self, regs: &mut Regs) {
-        let r = regs;
-        if !self.d_move_starts(r) {
-            return;
+    pub fn r_0049c0(&mut self, turn: KindTurn) -> KindDone {
+        let (made, starts) = self.d_move_starts(turn.d4);
+        let done = KindDone { d0: turn.d0, object: made.addr, sprite: turn.sprite, task: turn.task };
+        if !starts {
+            return done;
         }
-        self.d_timed_move(r);
-        self.r_00555e(r.d0, r.d1, r.d5, r.d6, r.a4, r.a5);
-        self.write32(r.a4 + OBJ_ROUTINE, TIMED);
-        r.c = false;
+        let (d0, sprite) = self.d_timed_move(turn.d0, turn.sprite.index, made.addr);
+        self.r_00555e(d0, turn.d1, sprite.index, turn.task.index, made.addr, sprite.addr);
+        self.write32(made.addr + OBJ_ROUTINE, TIMED);
+        KindDone { d0, sprite, ..done }
     }
 
     /// `func_004A0E` (kind 4's routine): when the move starts, it moves
@@ -721,47 +770,46 @@ impl Game {
     /// 8, `OBJ_RISE` 0xFD00), its speed by the direction
     /// (`JUMP_ROUTINES`) unless busy, `FALLING`, a sprite task
     /// (`func_004FD0`), the sound `SOUND_JUMP`.
-    pub fn r_004a0e(&mut self, regs: &mut Regs) {
-        let r = regs;
-        if !self.d_move_starts(r) {
-            return;
+    pub fn r_004a0e(&mut self, turn: KindTurn) -> KindDone {
+        let (made, starts) = self.d_move_starts(turn.d4);
+        let done = KindDone { d0: turn.d0, object: made.addr, sprite: turn.sprite, task: turn.task };
+        if !starts {
+            return done;
         }
-        let obj = r.a4;
+        let obj = made.addr;
         self.write8(obj + OBJ_TIMER, 0);
         self.write8(obj + OBJ_STEP, 0);
         self.write8(obj + OBJ_FLAGS, OBJ_FLAG_MOVING);
         self.write8(obj + OBJ_KIND, 8);
         self.write8(obj + OBJ_16, 0);
         self.write8(obj + OBJ_17, 0);
-        self.d_set_anim(r);
+        self.r_00130e(obj);
         self.write8(obj + OBJ_KIND, 0);
         self.write16(obj + OBJ_RISE, 0xFD00);
         let direction = self.read8(obj + OBJ_DIRECTION);
-        r.d0 = low_byte(r.d0, direction);
+        let mut d0 = low_byte(turn.d0, direction);
+        let mut made = made;
         if direction & 0x80 == 0 {
             let offset = (direction & DIRECTION_BITS) * 4;
-            r.d0 = low_word(r.d0, u16::from(offset));
-            r.x = false;
-            r.c = false;
-            r.a0 = self.read32(JUMP_ROUTINES + u32::from(offset));
-            let mut sub = *r;
-            self.call_family_18(r.a0, &mut sub);
-            (r.d0, r.d4, r.a4) = (sub.d0, sub.d4, sub.a4);
+            d0 = low_word(d0, u16::from(offset));
+            let routine = self.read32(JUMP_ROUTINES + u32::from(offset));
+            (d0, made) = self.call_jump_speed(routine, d0, made.index);
         }
-        self.write32(r.a4 + OBJ_ROUTINE, FALLING);
-        r.d0 = self.r_004fd0(r.d0, r.d4, r.d5, r.d6, r.a5);
-        r.c = false;
-        self.d_sound(r, SOUND_JUMP);
+        self.write32(made.addr + OBJ_ROUTINE, FALLING);
+        let d0 = self.r_004fd0(d0, made.index, turn.sprite.index, turn.task.index, turn.sprite.addr);
+        let d0 = (d0 & 0xFFFF_FF00) | SOUND_JUMP;
+        self.r_0034b6(d0);
+        KindDone { d0, object: made.addr, ..done }
     }
 
     /// The made one's speed (`OBJ_SPEED`) by `low` (the low four bits
     /// of its x or y, those negated, d0's low byte), from `SPEEDS`.
-    fn d_speed(&mut self, r: &mut Regs, field: u32, negate: bool) {
-        self.d_made_quiet(r);
-        let low = self.read8(r.a4 + field) & 0x0F;
+    /// Gives back d0 and the made one (`d4` its index register).
+    fn d_speed(&mut self, d0: u32, d4: u32, field: u32, negate: bool) -> (u32, Slot) {
+        let made = Slot { index: low_byte(d4, self.read8(MADE)), addr: self.read32(MADE_ADDR) };
+        let low = self.read8(made.addr + field) & 0x0F;
         let low = if negate { low ^ 0x0F } else { low };
-        r.d0 = low_byte(r.d0, low);
-        r.d0 = self.r_004aa2(r.d0, r.a4);
+        (self.r_004aa2(low_byte(d0, low), made.addr), made)
     }
 
     /// d4 and a4 back to the made one, the flags left alone (family
@@ -771,10 +819,11 @@ impl Game {
         r.a4 = self.read32(MADE_ADDR);
     }
 
-    /// `func_004A8E` (direction 0's speed): by y's low bits, negated.
+    /// `func_004A8E` (direction 0's speed, `call_jump_speed`): by y's
+    /// low bits, negated.
     /// No script calls it: reviewed by reading.
-    pub fn r_004a8e(&mut self, regs: &mut Regs) {
-        self.d_speed(regs, OBJ_Y_LOW, true);
+    pub fn r_004a8e(&mut self, d0: u32, d4: u32) -> (u32, Slot) {
+        self.d_speed(d0, d4, OBJ_Y_LOW, true)
     }
 
     /// `loc_004AA2`: the made one's speed `SPEEDS[d0]` (d0's low byte,
@@ -788,18 +837,18 @@ impl Game {
     }
 
     /// `func_004AB0` (direction 1's speed): by x's low bits.
-    pub fn r_004ab0(&mut self, regs: &mut Regs) {
-        self.d_speed(regs, OBJ_X_LOW, false);
+    pub fn r_004ab0(&mut self, d0: u32, d4: u32) -> (u32, Slot) {
+        self.d_speed(d0, d4, OBJ_X_LOW, false)
     }
 
     /// `func_004AC2` (direction 2's speed): by y's low bits.
-    pub fn r_004ac2(&mut self, regs: &mut Regs) {
-        self.d_speed(regs, OBJ_Y_LOW, false);
+    pub fn r_004ac2(&mut self, d0: u32, d4: u32) -> (u32, Slot) {
+        self.d_speed(d0, d4, OBJ_Y_LOW, false)
     }
 
     /// `func_004AD4` (direction 3's speed): by x's low bits, negated.
-    pub fn r_004ad4(&mut self, regs: &mut Regs) {
-        self.d_speed(regs, OBJ_X_LOW, true);
+    pub fn r_004ad4(&mut self, d0: u32, d4: u32) -> (u32, Slot) {
+        self.d_speed(d0, d4, OBJ_X_LOW, true)
     }
 
     /// `func_004AFA` (`TIMED`): `func_002F70` while `OBJ_TIMER` counts
@@ -1031,7 +1080,7 @@ impl Game {
         self.d_anim(r);
         if self.read8(r.a4 + OBJ_STEP) == 4 {
             if self.read8(r.a4 + OBJ_DIRECTION) & 0x80 == 0 {
-                (r.d1, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6) = self.r_004dfe(r.d1, r.d2, r.d4, r.d5, r.d6, r.a6);
+                (r.d1, r.d4, r.d5, r.d6, r.a4, r.a5, r.a6) = self.r_004dfe(r.d1, r.d4, r.d5, r.d6, r.a6);
             }
             r.d0 = self.r_001af6(r.a4);
             let d0 = self.r_001abc(r.d0, r.a4);
@@ -1059,7 +1108,7 @@ impl Game {
     /// the other's flags have `OBJ_FLAGS_60` meanwhile (put back after).
     /// d4 and a4 back to the made one.  Gives back d1, d4, d5, d6, a4,
     /// a5, a6.
-    pub fn r_004dfe(&mut self, d1: u32, d2: u32, d4: u32, d5: u32, d6: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32) {
+    pub fn r_004dfe(&mut self, d1: u32, d4: u32, d5: u32, d6: u32, a6: u32) -> (u32, u32, u32, u32, u32, u32, u32) {
         let other_index = self.read8(OTHER);
         let (_, other) = self.r_001d0c(low_byte(d5, other_index));
         let flags = self.read8(other + OBJ_FLAGS);
@@ -1078,7 +1127,7 @@ impl Game {
         }
         let d5 = low_byte(d5, self.read8(SPRITE));
         let mut left = Move { d1, d4, d5, d6, a6 };
-        let (_, _, a5) = self.r_004ea6(d2, obj, &mut left);
+        let (_, _, a5) = self.r_004ea6(obj, &mut left);
         let Move { d1, d4, d5, d6, a6 } = left;
         let other_index = self.read8(OTHER);
         let (d4, other) = self.r_001cfa(low_byte(d4, other_index));
@@ -1098,7 +1147,7 @@ impl Game {
         self.write8(OTHER, r.d4 as u8);
         if self.read8(r.a4 + OBJ_DIRECTION) & 0x80 == 0 {
             let mut left = Move::of(r);
-            (r.a0, r.a4, r.a5) = self.r_004ea6(r.d2, r.a4, &mut left);
+            (r.a0, r.a4, r.a5) = self.r_004ea6(r.a4, &mut left);
             left.put(r);
         }
         r.d0 = self.r_001af6(r.a4);
@@ -1128,7 +1177,7 @@ impl Game {
     /// and its negation, `MOVE_X` and `MOVE_Y` 0.  Gives back d1, d4,
     /// `left` ([`Move`]) as `func_004ED8` does (d2 handed on to it), and
     /// gives back a0, a4 and a5 as it does.
-    pub fn r_004ea6(&mut self, d2: u32, a4: u32, left: &mut Move) -> (u32, u32, u32) {
+    pub fn r_004ea6(&mut self, a4: u32, left: &mut Move) -> (u32, u32, u32) {
         self.write8(BITS_A932, 0);
         let d0 = self.r_0015e6(a4);
         self.r_00157a();
@@ -1142,83 +1191,78 @@ impl Game {
         self.write32(MOVE_X, 0);
         let direction = self.read8(a4 + OBJ_DIRECTION) & DIRECTION_BITS;
         let d0 = (d0 & 0xFFFF_0000) | u32::from(speed.wrapping_neg() & 0xFF00) | u32::from(direction);
-        self.r_004ed8(d0, d2, left)
+        self.r_004ed8(d0, left)
     }
 
     /// `func_004ED8`: the move by the direction `d0` (its low byte;
-    /// `MOVE_ROUTINES`, family 19, on `d2` and `left`), then d5 and a5
+    /// `MOVE_ROUTINES`, `call_pair_move`, on `left`), then d5 and a5
     /// `SPRITE`'s.  Changes `left` ([`Move`]); gives back a0, a4 and a5.
-    pub fn r_004ed8(&mut self, d0: u32, d2: u32, left: &mut Move) -> (u32, u32, u32) {
+    pub fn r_004ed8(&mut self, d0: u32, left: &mut Move) -> (u32, u32, u32) {
         let Move { d1, d4, d5, d6, a6 } = *left;
-        let (twice, _) = (d0 as u8).overflowing_add(d0 as u8);
-        let (offset, carry) = twice.overflowing_add(twice);
+        let offset = (d0 as u8).wrapping_mul(4);
         let d0 = low_word(d0, u16::from(offset));
         let a0 = self.read32(MOVE_ROUTINES + u32::from(offset));
-        // the andi.w clears C
-        let mut r = Regs { d0, d1, d2, d4, d5, d6, a0, a6, x: carry, ..Regs::default() };
-        self.call_family_19(a0, &mut r);
-        self.d_task_sprite(&mut r);
-        *left = Move { d1: r.d1, d4: r.d4, d5: r.d5, d6: r.d6, a6: r.a6 };
-        (r.a0, r.a4, r.a5)
+        let w = self.call_pair_move(a0, Walk { d0, d1, d4, d6, a0, a4: 0, a6 });
+        let d5 = low_byte(d5, self.read8(SPRITE));
+        let a5 = self.read32(SPRITE_ADDR);
+        *left = Move { d1: w.d1, d4: w.d4, d5, d6: w.d6, a6: w.a6 };
+        (w.a0, w.a4, a5)
     }
 
     /// `func_004F00` (direction 0's move): `MOVE_Y` the speed negated,
     /// `func_002846`; then if y's high byte is 0 and its low one under
     /// 8, y is 8.
-    pub fn r_004f00(&mut self, regs: &mut Regs) {
-        let r = regs;
-        self.d_made(r);
+    /// Gives back the walk's registers as it leaves them (`Walk`; a4
+    /// the made one), as the other moves do.
+    pub fn r_004f00(&mut self, w: Walk) -> Walk {
+        let mut w = self.d_walk_made(w);
         let speed = self.read16(SPEED_NEG);
         self.write16(MOVE_Y, speed);
-        let mut w = Walk::of(r);
-        r.c = self.r_002846(&mut w);
-        w.put(r);
-        self.d_made(r);
-        if self.read8(r.a4 + OBJ_Y) == 0 {
-            let low = self.read8(r.a4 + OBJ_Y_LOW);
-            r.d0 = low_byte(r.d0, low);
-            r.c = low < 8;
+        self.r_002846(&mut w);
+        let mut w = self.d_walk_made(w);
+        if self.read8(w.a4 + OBJ_Y) == 0 {
+            let low = self.read8(w.a4 + OBJ_Y_LOW);
+            w.d0 = low_byte(w.d0, low);
             if low < 8 {
-                self.write16(r.a4 + OBJ_Y, 8);
-                r.c = false;
+                self.write16(w.a4 + OBJ_Y, 8);
             }
         }
+        w
+    }
+
+    /// The walk's d4 and a4 the made one's.
+    fn d_walk_made(&mut self, w: Walk) -> Walk {
+        Walk { d4: low_byte(w.d4, self.read8(MADE)), a4: self.read32(MADE_ADDR), ..w }
     }
 
     /// `func_004F36` (direction 1's move): `MOVE_X` the speed,
     /// `func_002596`.
-    pub fn r_004f36(&mut self, regs: &mut Regs) {
-        let r = regs;
-        self.d_made(r);
+    pub fn r_004f36(&mut self, w: Walk) -> Walk {
+        let mut w = self.d_walk_made(w);
         let speed = self.read16(SPEED_POS);
         self.write16(MOVE_X, speed);
-        let mut w = Walk::of(r);
-        r.c = self.r_002596(&mut w);
-        w.put(r);
+        self.r_002596(&mut w);
+        w
     }
 
     /// `func_004F48` (direction 2's move): `MOVE_Y` the speed,
     /// `func_00299E`.
-    pub fn r_004f48(&mut self, regs: &mut Regs) {
-        let r = regs;
-        self.d_made(r);
+    pub fn r_004f48(&mut self, w: Walk) -> Walk {
+        let mut w = self.d_walk_made(w);
         let speed = self.read16(SPEED_POS);
         self.write16(MOVE_Y, speed);
-        let mut w = Walk::of(r);
-        r.c = self.r_00299e(&mut w);
-        w.put(r);
+        self.r_00299e(&mut w);
+        w
     }
 
     /// `func_004F5A` (direction 3's move): `MOVE_X` the speed negated,
     /// `func_0026EE`.
-    pub fn r_004f5a(&mut self, regs: &mut Regs) {
-        let r = regs;
-        self.d_made(r);
+    pub fn r_004f5a(&mut self, w: Walk) -> Walk {
+        let mut w = self.d_walk_made(w);
         let speed = self.read16(SPEED_NEG);
         self.write16(MOVE_X, speed);
-        let mut w = Walk::of(r);
-        r.c = self.r_0026ee(&mut w);
-        w.put(r);
+        self.r_0026ee(&mut w);
+        w
     }
 
     /// `func_004F6C` (`LANDED`): `func_0053A6`, `func_00211C`; while
@@ -1319,16 +1363,28 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
                 regs.d0, regs.d1, regs.d4, regs.d5, regs.a4, regs.a5,
             ) = game.r_004828(regs.d0, regs.d1, regs.d4, regs.d5)
         }
-        0x00490C => game.r_00490c(regs),
-        0x00495A => game.r_00495a(regs),
-        0x00498E => game.r_00498e(regs),
-        0x0049C0 => game.r_0049c0(regs),
-        0x004A0E => game.r_004a0e(regs),
-        0x004A8E => game.r_004a8e(regs),
+        0x00490C => KindTurn::of(regs).run(game, crate::Game::r_00490c, regs),
+        0x00495A => KindTurn::of(regs).run(game, crate::Game::r_00495a, regs),
+        0x00498E => KindTurn::of(regs).run(game, crate::Game::r_00498e, regs),
+        0x0049C0 => KindTurn::of(regs).run(game, crate::Game::r_0049c0, regs),
+        0x004A0E => KindTurn::of(regs).run(game, crate::Game::r_004a0e, regs),
+        0x004A8E => {
+            let (d0, made) = game.r_004a8e(regs.d0, regs.d4);
+            (regs.d0, regs.d4, regs.a4) = (d0, made.index, made.addr);
+        }
         0x004AA2 => regs.d0 = game.r_004aa2(regs.d0, regs.a4),
-        0x004AB0 => game.r_004ab0(regs),
-        0x004AC2 => game.r_004ac2(regs),
-        0x004AD4 => game.r_004ad4(regs),
+        0x004AB0 => {
+            let (d0, made) = game.r_004ab0(regs.d0, regs.d4);
+            (regs.d0, regs.d4, regs.a4) = (d0, made.index, made.addr);
+        }
+        0x004AC2 => {
+            let (d0, made) = game.r_004ac2(regs.d0, regs.d4);
+            (regs.d0, regs.d4, regs.a4) = (d0, made.index, made.addr);
+        }
+        0x004AD4 => {
+            let (d0, made) = game.r_004ad4(regs.d0, regs.d4);
+            (regs.d0, regs.d4, regs.a4) = (d0, made.index, made.addr);
+        }
         0x004AFA => game.r_004afa(regs),
         0x004B26 => game.r_004b26(regs),
         0x004BD8 => (regs.d4, regs.a0, regs.a4) = game.r_004bd8(regs.d0, regs.d4),
@@ -1340,23 +1396,23 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x004DFE => {
             (
                 regs.d1, regs.d4, regs.d5, regs.d6, regs.a4, regs.a5, regs.a6,
-            ) = game.r_004dfe(regs.d1, regs.d2, regs.d4, regs.d5, regs.d6, regs.a6)
+            ) = game.r_004dfe(regs.d1, regs.d4, regs.d5, regs.d6, regs.a6)
         }
         0x004E5C => game.r_004e5c(regs),
         0x004EA6 => {
             let mut left = Move::of(regs);
-            (regs.a0, regs.a4, regs.a5) = game.r_004ea6(regs.d2, regs.a4, &mut left);
+            (regs.a0, regs.a4, regs.a5) = game.r_004ea6(regs.a4, &mut left);
             left.put(regs);
         }
         0x004ED8 => {
             let mut left = Move::of(regs);
-            (regs.a0, regs.a4, regs.a5) = game.r_004ed8(regs.d0, regs.d2, &mut left);
+            (regs.a0, regs.a4, regs.a5) = game.r_004ed8(regs.d0, &mut left);
             left.put(regs);
         }
-        0x004F00 => game.r_004f00(regs),
-        0x004F36 => game.r_004f36(regs),
-        0x004F48 => game.r_004f48(regs),
-        0x004F5A => game.r_004f5a(regs),
+        0x004F00 => game.r_004f00(Walk::of(regs)).put(regs),
+        0x004F36 => game.r_004f36(Walk::of(regs)).put(regs),
+        0x004F48 => game.r_004f48(Walk::of(regs)).put(regs),
+        0x004F5A => game.r_004f5a(Walk::of(regs)).put(regs),
         0x004F6C => game.r_004f6c(regs),
         0x004FD0 => {
             regs.d0 = game.r_004fd0(regs.d0, regs.d4, regs.d5, regs.d6, regs.a5)

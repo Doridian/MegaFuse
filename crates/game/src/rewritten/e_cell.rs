@@ -227,21 +227,10 @@ impl Game {
             return (d1, d6, a6);
         }
         let routine = self.read32(FOR_TASK - 4 + u32::from(offset));
-        let mut r = Regs {
-            d0: low_byte(d0, kind),
-            d1: low_word(d1, u16::from(offset)),
-            d6,
-            a0: routine,
-            a6,
-            ..Regs::default()
-        };
-        self.call_family_3(routine, &mut r);
-        if r.unwound {
-            return (r.d1, r.d6, r.a6);
-        }
+        let (d1, d6) = self.call_cell_kind_task(routine, low_byte(d0, kind), low_word(d1, u16::from(offset)), d6);
         let byte = self.read8(CURRENT_TASK);
-        let (d6, a6) = self.r_0005f8(low_byte(r.d6, byte));
-        (r.d1, d6, a6)
+        let (d6, a6) = self.r_0005f8(low_byte(d6, byte));
+        (d1, d6, a6)
     }
 
     /// `func_0053A6`: the routine for an object of the kind of the cell

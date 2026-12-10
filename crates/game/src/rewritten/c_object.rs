@@ -407,7 +407,7 @@ impl Game {
     /// and a6 handed on to it.  Gives back d1 and a0 as it leaves them,
     /// none when the object has ended (the registers kept).
     /// (No script calls it: checked by reading.)
-    pub fn r_00334c(&mut self, direction: u8, d1: u32, d2: u32, d5: u32, d6: u32, a6: u32) -> Option<(u32, u32)> {
+    pub fn r_00334c(&mut self, direction: u8, d1: u32, d5: u32, d6: u32, a6: u32) -> Option<(u32, u32)> {
         self.write8(ARG_AABD, direction);
         self.write8(OTHER_INDEX, 0);
         let (index, obj) = self.object_0_or_5();
@@ -430,7 +430,7 @@ impl Game {
         self.write8(BYTE_9EEB, word as u8);
         let d0 = low_byte(low_word(d0, word), self.read8(ARG_AABD));
         let mut left = super::d_pair::Move { d1, d4: index, d5, d6, a6 };
-        let (a0, _, _) = self.r_004ed8(d0, d2, &mut left);
+        let (a0, _, _) = self.r_004ed8(d0, &mut left);
         self.write32(CURRENT, current);
         self.write8(CURRENT_INDEX, current_index);
         Some((left.d1, a0))
@@ -570,7 +570,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x0032E2 => game.r_0032e2(regs),
         0x00334A => game.r_00334a(regs),
         0x00334C => {
-            if let Some(left) = game.r_00334c(regs.d0 as u8, regs.d1, regs.d2, regs.d5, regs.d6, regs.a6) {
+            if let Some(left) = game.r_00334c(regs.d0 as u8, regs.d1, regs.d5, regs.d6, regs.a6) {
                 (regs.d1, regs.a0) = left;
             }
         }

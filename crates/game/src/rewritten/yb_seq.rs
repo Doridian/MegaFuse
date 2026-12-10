@@ -101,7 +101,7 @@ impl Game {
             return;
         }
         self.r_00855a();
-        if self.y_load(r, LIST_1B6F8) {
+        if self.y_load(LIST_1B6F8) {
             return;
         }
         self.write8(SEQ_STATE, 0);

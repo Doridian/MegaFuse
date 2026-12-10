@@ -140,7 +140,7 @@ impl Game {
         r.d0 = low_byte(r.d0, row);
         if row < self.read8(LIMIT) {
             self.write8(CHOICE, 0);
-            if self.y_load(r, LIST_196F6) {
+            if self.y_load(LIST_196F6) {
                 return;
             }
             self.yb_yield(SLIDING);

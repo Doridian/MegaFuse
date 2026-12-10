@@ -222,7 +222,7 @@ impl Game {
         }
         if input & BACK != 0 {
             r.d0 = self.r_0105b0(r.d0);
-            self.r_0108ae(r);
+            self.r_0108ae();
             if self.restarted.is_some() {
                 return;
             }
@@ -259,7 +259,7 @@ impl Game {
         r.d0 = self.r_0105b0(r.d0);
         let down = pads & STEP_DOWN != 0;
         r.d0 = if down { self.r_0112aa(r.d0) } else { self.r_011294(r.d0) };
-        self.r_0108ae(r);
+        self.r_0108ae();
         if self.restarted.is_some() {
             return;
         }

@@ -1460,7 +1460,7 @@ impl Game {
         if same && ahead {
             self.write16(WORD_9EEC, 0xA0);
             let direction = self.read8(r.a4 + OBJ_DIRECTION) & 3;
-            if let Some(left) = self.r_00334c(direction, r.d1, r.d2, r.d5, r.d6, r.a6) {
+            if let Some(left) = self.r_00334c(direction, r.d1, r.d5, r.d6, r.a6) {
                 (r.d1, r.a0) = left;
             }
         }

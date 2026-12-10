@@ -10,6 +10,24 @@ use crate::{Game, Regs};
 const TR: u8 = 1 << 5;
 const TL: u8 = 1 << 4;
 
+/// The branches a record's routine is picked from by its kind
+/// (`call_pad_record`).
+const RECORDS: u32 = 0x008126;
+
+/// The pad port's read as a record's routine (`call_pad_record`) takes
+/// it and gives it back: d0 (its low byte the last read), d1 (the
+/// buttons' byte), d6 (TR's turn, bit 0), d7 (the wait's tries left),
+/// the data port and where the record goes.
+#[derive(Clone, Copy)]
+pub struct PadRead {
+    pub d0: u32,
+    pub d1: u32,
+    pub d6: u32,
+    pub d7: u32,
+    pub port: u32,
+    pub to: u32,
+}
+
 fn low_byte(reg: u32, b: u8) -> u32 {
     (reg & 0xFFFF_FF00) | u32::from(b)
 }
@@ -120,56 +138,46 @@ impl Game {
         if kind > 2 {
             return (d0, d1, d6, d7, to.wrapping_add(10), kinds, false);
         }
-        let d0 = d0 * 4;
-        let (d0, d1, d6, d7, to, timed_out) = match kind {
-            0 => self.pad_byte(d0, d1, d6, d7, port, to),
-            1 => self.pad_byte_nibble(d0, d1, d6, d7, port, to),
-            _ => self.r_007ff4(d0, d1, d6, d7, port, to),
-        };
-        (d0, d1, d6, d7, to, kinds, timed_out)
+        // the jump into the table of branches at 0x8126, by the kind
+        let read = PadRead { d0: d0 * 4, d1, d6, d7, port, to };
+        let (read, timed_out) = self.call_pad_record(RECORDS + read.d0, read);
+        (read.d0, read.d1, read.d6, read.d7, read.to, kinds, timed_out)
     }
 
-    /// `func_008126`: `pad_byte` on the family's registers.
-    pub fn r_008126(&mut self, regs: &mut Regs) {
-        let r = &mut *regs;
-        (r.d0, r.d1, r.d6, r.d7, r.a1, r.c) = self.pad_byte(r.d0, r.d1, r.d6, r.d7, r.a0, r.a1);
-    }
-
-    /// `func_00812A`: `pad_byte_nibble` on the family's registers.
-    pub fn r_00812a(&mut self, regs: &mut Regs) {
-        let r = &mut *regs;
-        (r.d0, r.d1, r.d6, r.d7, r.a1, r.c) = self.pad_byte_nibble(r.d0, r.d1, r.d6, r.d7, r.a0, r.a1);
-    }
-
-    /// `func_00812E`: `func_007FF4` on the family's registers.
-    pub fn r_00812e(&mut self, regs: &mut Regs) {
-        let r = &mut *regs;
-        (r.d0, r.d1, r.d6, r.d7, r.a1, r.c) = self.r_007ff4(r.d0, r.d1, r.d6, r.d7, r.a0, r.a1);
-    }
-
-    /// A record of kind 0 (`func_008126`): a byte (`func_008176`); the
+    /// `func_008126`, a record of kind 0: a byte (`func_008176`); the
     /// word 0, then the byte through `func_007F4A`; 6 bytes skipped.
-    /// Gives back d0, d1, d6, d7, a1 and whether a wait ran out.
-    fn pad_byte(&mut self, d0: u32, d1: u32, d6: u32, d7: u32, port: u32, to: u32) -> (u32, u32, u32, u32, u32, bool) {
+    /// Gives back the read as it is left (`to` past the record) and
+    /// whether a wait ran out.
+    pub fn r_008126(&mut self, read: PadRead) -> (PadRead, bool) {
+        let PadRead { d0, d1, d6, d7, port, to } = read;
         let (d0, d1, d6, d7, timed_out) = self.r_008176(d0, d1, d6, d7, port);
         if timed_out {
-            return (d0, d1, d6, d7, to, true);
+            return (PadRead { d0, d1, d6, d7, port, to }, true);
         }
         self.write16(to, 0);
         let d0 = low_byte(d0, d1 as u8);
         let (d1, to) = self.r_007f4a(d0, d1, to.wrapping_add(2));
-        (d0, d1, d6, d7, to.wrapping_add(6), false)
+        (PadRead { d0, d1, d6, d7, port, to: to.wrapping_add(6) }, false)
     }
 
-    /// A record of kind 1 (`func_00812A`): a byte (`func_008176`, its C
+    /// `func_00812E`, a record of kind 2: `func_007FF4`'s.
+    pub fn r_00812e(&mut self, read: PadRead) -> (PadRead, bool) {
+        let PadRead { d0, d1, d6, d7, port, to } = read;
+        let (d0, d1, d6, d7, to, timed_out) = self.r_007ff4(d0, d1, d6, d7, port, to);
+        (PadRead { d0, d1, d6, d7, port, to }, timed_out)
+    }
+
+    /// `func_00812A`, a record of kind 1: a byte (`func_008176`, its C
     /// not looked at) and a nibble, inverted; the word 1, then the byte
     /// and the nibble through `func_007F4A`; 4 bytes skipped.  Gives
-    /// back d0, d1, d6, d7, a1 and whether the nibble's wait ran out.
-    fn pad_byte_nibble(&mut self, d0: u32, d1: u32, d6: u32, d7: u32, port: u32, to: u32) -> (u32, u32, u32, u32, u32, bool) {
+    /// back the read as it is left and whether the nibble's wait ran
+    /// out.
+    pub fn r_00812a(&mut self, read: PadRead) -> (PadRead, bool) {
+        let PadRead { d0, d1, d6, d7, port, to } = read;
         let (d0, d1, d6, d7, _) = self.r_008176(d0, d1, d6, d7, port);
         let (d0, d6, d7, timed_out) = self.r_008194(d0, d6, d7, port);
         if timed_out {
-            return (d0, d1, d6, d7, to, true);
+            return (PadRead { d0, d1, d6, d7, port, to }, true);
         }
         let nibble = !(d0 as u8) & 0xF;
         let d0 = low_word(d0, u16::from(nibble));
@@ -178,8 +186,16 @@ impl Game {
         let (d1, to) = self.r_007f4a(d0, d1, to.wrapping_add(2));
         let d0 = low_byte(d0, nibble);
         let (d1, to) = self.r_007f4a(d0, d1, to);
-        (d0, d1, d6, d7, to.wrapping_add(4), false)
+        (PadRead { d0, d1, d6, d7, port, to: to.wrapping_add(4) }, false)
     }
+}
+
+/// A pad record's routine's adapter: the read from the original's
+/// registers, what it leaves back in them (C: a wait ran out).
+fn pad_record(regs: &mut Regs, routine: fn(&mut Game, PadRead) -> (PadRead, bool), game: &mut Game) {
+    let read = PadRead { d0: regs.d0, d1: regs.d1, d6: regs.d6, d7: regs.d7, port: regs.a0, to: regs.a1 };
+    let (read, timed_out) = routine(game, read);
+    (regs.d0, regs.d1, regs.d6, regs.d7, regs.a1, regs.c) = (read.d0, read.d1, read.d6, read.d7, read.to, timed_out);
 }
 
 /// The adapters of this module's routines (docs/PORT.md, "Rewriting"):
@@ -197,9 +213,9 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
             (regs.d0, regs.d1, regs.d6, regs.d7, regs.a1, regs.a2, regs.c) =
                 game.r_008114(regs.d1, regs.d6, regs.d7, regs.a0, regs.a1, regs.a2)
         }
-        0x008126 => game.r_008126(regs),
-        0x00812A => game.r_00812a(regs),
-        0x00812E => game.r_00812e(regs),
+        0x008126 => pad_record(regs, Game::r_008126, game),
+        0x00812A => pad_record(regs, Game::r_00812a, game),
+        0x00812E => pad_record(regs, Game::r_00812e, game),
         0x008176 => {
             (regs.d0, regs.d1, regs.d6, regs.d7, regs.c) =
                 game.r_008176(regs.d0, regs.d1, regs.d6, regs.d7, regs.a0)

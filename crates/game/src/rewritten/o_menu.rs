@@ -190,7 +190,7 @@ impl Game {
         let offset = self.read8(offsets.wrapping_add(index)) as i8 as i32 as u32;
         r.d0 = offset.wrapping_add(texts);
         self.write32(TEXT, r.d0);
-        self.r_0094d8(r);
+        self.r_0094d8();
     }
 
     /// `func_0106B2`: `COUNT`'s text drawn (on the registers).
@@ -255,7 +255,7 @@ impl Game {
         r.d0 = low_word(r.d0, offset as i8 as i16 as u16);
         let text = self.read32(LINES_TEXTS.wrapping_add(offset as i8 as i32 as u32));
         self.write32(TEXT, text);
-        self.r_0094d8(r);
+        self.r_0094d8();
     }
 
     /// `func_010844`, page 4's setup: nothing.
@@ -281,7 +281,7 @@ impl Game {
             self.write8(LIST, first);
             self.write32(TEXT, LIST);
             r.d0 = low_byte(r.d0, index);
-            self.r_0094d8(r);
+            self.r_0094d8();
             if self.restarted.is_some() {
                 break;
             }
@@ -291,9 +291,9 @@ impl Game {
     /// `func_0108AE`: the text at `OTHER_TEXT` drawn (on the
     /// registers).
     /// Reached only in longer runs (`--frames 100000`).
-    pub fn r_0108ae(&mut self, r: &mut Regs) {
+    pub fn r_0108ae(&mut self) {
         self.write32(TEXT, OTHER_TEXT);
-        self.r_0094d8(r);
+        self.r_0094d8();
     }
 
     /// `func_0108CA`: the pointer task (`POINTER`, frame 1 + 4), its
@@ -417,7 +417,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x0107E0 => game.r_0107e0(regs),
         0x010844 => game.r_010844(regs),
         0x010846 => game.r_010846(regs),
-        0x0108AE => game.r_0108ae(regs),
+        0x0108AE => game.r_0108ae(),
         0x0108CA => {
             (regs.d0, regs.d5, regs.d6, regs.a5, regs.a6) = game.r_0108ca(regs.d5, regs.d6, regs.a5)
         }

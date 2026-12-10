@@ -7,6 +7,7 @@
 //! (`func_009D7C` .. `func_009FAA`) take the running task's record
 //! again first (`func_0005F8` with `CURRENT`).
 
+use super::g_objects::Slot;
 use crate::{Game, Regs};
 
 /// A byte: the stage's kind (0-5), the index into the tables of
@@ -78,6 +79,23 @@ fn low_byte(reg: u32, b: u8) -> u32 {
 
 fn low_word(reg: u32, w: u16) -> u32 {
     (reg & 0xFFFF_0000) | u32::from(w)
+}
+
+/// What a step of the intro's two tasks (`call_intro_step`) takes: d0
+/// and d1 (the movement's, `func_001A88`), and d6, the running task's
+/// index register (its other bytes ride along).
+#[derive(Clone, Copy)]
+pub struct IntroStep {
+    pub d0: u32,
+    pub d1: u32,
+    pub task: u32,
+}
+
+/// What a step gives back: d1 and the running task (d6, a6).
+#[derive(Clone, Copy)]
+pub struct Stepped {
+    pub d1: u32,
+    pub task: Slot,
 }
 
 impl Game {
@@ -164,55 +182,54 @@ impl Game {
         let routine = self.read32(FIRST_MOVES + offset);
         r.a0 = routine;
         r.unwound = false;
-        let mut called = Regs { ..*r };
-        self.call_family_1(routine, &mut called);
-        (r.d6, r.a6, r.x, r.c, r.unwound) = (called.d6, called.a6, called.x, called.c, called.unwound);
-        if r.unwound {
-            return;
+        if let Some(task) = self.call_intro_move(routine, r.d6) {
+            (r.d6, r.a6) = (task.index, task.addr);
         }
         self.r_00053e(FIRST_WAIT);
         self.write8(r.a6 + TASK_COUNT, 0x80);
         (r.d0, r.d1, r.d5, r.d6, r.a0, r.a5, r.a6) = self.r_009dd8(r.d0, r.d1, r.d5, r.d6, r.a5);
     }
 
-    /// The running task's record again (`func_0005F8` with `CURRENT`)
-    /// into d6, a6.
-    fn i_running(&mut self, r: &mut Regs) {
-        let index = low_byte(r.d6, self.read8(CURRENT));
-        (r.d6, r.a6) = self.r_0005f8(index);
+    /// The running task's record again (`func_0005F8` with `CURRENT`),
+    /// the other bytes of its index (`task`, d6) riding along.
+    fn i_running(&mut self, task: u32) -> Slot {
+        let current = self.read8(CURRENT);
+        let (index, addr) = self.r_0005f8(low_byte(task, current));
+        Slot { index, addr }
     }
 
-    /// `func_009D7C`, a move: the task's rate 0x200.
-    pub fn r_009d7c(&mut self, regs: &mut Regs) {
-        self.i_set_rate(regs, 0x200);
+    /// `func_009D7C`, a move (`call_intro_move`, given d6 of the task):
+    /// the task's rate 0x200.  Gives back the running task (d6, a6).
+    pub fn r_009d7c(&mut self, task: u32) -> Option<Slot> {
+        Some(self.i_set_rate(task, 0x200))
     }
 
     /// `func_009D8C`, a move: the task's rate 0xFC00.
-    pub fn r_009d8c(&mut self, regs: &mut Regs) {
-        self.i_set_rate(regs, 0xFC00);
+    pub fn r_009d8c(&mut self, task: u32) -> Option<Slot> {
+        Some(self.i_set_rate(task, 0xFC00))
     }
 
     /// `func_009D9C`, a move: the task's rate 0.
-    pub fn r_009d9c(&mut self, regs: &mut Regs) {
-        self.i_set_rate(regs, 0);
+    pub fn r_009d9c(&mut self, task: u32) -> Option<Slot> {
+        Some(self.i_set_rate(task, 0))
     }
 
     /// `func_009DAC`, a move: the task's rate 0xFE00.
-    pub fn r_009dac(&mut self, regs: &mut Regs) {
-        self.i_set_rate(regs, 0xFE00);
+    pub fn r_009dac(&mut self, task: u32) -> Option<Slot> {
+        Some(self.i_set_rate(task, 0xFE00))
     }
 
-    /// `func_009DBC`, a move: nothing.
-    pub fn r_009dbc(&mut self, regs: &mut Regs) {
-        regs.unwound = false;
+    /// `func_009DBC`, a move: nothing (d6 and a6 as they were).
+    pub fn r_009dbc(&mut self, _task: u32) -> Option<Slot> {
+        None
     }
 
-    /// The running task's `TASK_RATE` set to `rate`; C clear.
-    fn i_set_rate(&mut self, r: &mut Regs, rate: u16) {
-        self.i_running(r);
-        self.write16(r.a6 + TASK_RATE, rate);
-        r.c = false;
-        r.unwound = false;
+    /// The running task's `TASK_RATE` set to `rate`; gives back the
+    /// task.
+    fn i_set_rate(&mut self, task: u32, rate: u16) -> Slot {
+        let task = self.i_running(task);
+        self.write16(task.addr + TASK_RATE, rate);
+        task
     }
 
     /// `func_009DBE`, the first task: `FIRST_LEAVE` from the next frame.
@@ -237,27 +254,20 @@ impl Game {
     /// then its sprites placed (`func_009FC6`).  Gives back d0, d1, d5,
     /// d6, a0, a5 and a6.
     pub fn r_009dd8(&mut self, d0: u32, d1: u32, d5: u32, d6: u32, a5: u32) -> (u32, u32, u32, u32, u32, u32, u32) {
-        let mut r = Regs { d0, d1, d5, d6, a5, ..Regs::default() };
-        let offset = self.i_by_kind(&mut r);
-        r.a0 = self.read32(FIRST_STEPS + offset);
-        let routine = r.a0;
-        let mut called = Regs { ..r };
-        self.call_family_17(routine, &mut called);
-        let (d1, d6, a6) = (called.d1, called.d6, called.a6);
-        if called.unwound {
-            return (r.d0, d1, d5, d6, r.a0, a5, a6);
-        }
-        let (d0, d5, a5) = self.r_009fc6(d5, a5, a6);
-        (d0, d1, d5, d6, r.a0, a5, a6)
+        let offset = u16::from(self.read8(KIND)) * 4;
+        let routine = self.read32(FIRST_STEPS + u32::from(offset));
+        let step = IntroStep { d0: low_word(d0, offset), d1, task: d6 };
+        let stepped = self.call_intro_step(routine, step);
+        let (d0, d5, a5) = self.r_009fc6(d5, a5, stepped.task.addr);
+        (d0, stepped.d1, d5, stepped.task.index, routine, a5, stepped.task.addr)
     }
 
-    /// `func_009E0A`, a step: right 2 pixels a frame, and down by the
-    /// rate less 0x20 (`func_009E1C`).
-    pub fn r_009e0a(&mut self, regs: &mut Regs) {
-        self.i_running(regs);
-        self.i_move_x(regs, 0x200);
-        regs.d1 = self.r_009e1c(regs.d0, regs.d1, regs.a6);
-        regs.unwound = false;
+    /// `func_009E0A`, a step (`call_intro_step`): right 2 pixels a
+    /// frame, and down by the rate less 0x20 (`func_009E1C`).
+    pub fn r_009e0a(&mut self, step: IntroStep) -> Stepped {
+        let task = self.i_running(step.task);
+        let (d0, d1) = self.i_move_x_by(step.d0, step.d1, task.addr, 0x200);
+        Stepped { d1: self.r_009e1c(d0, d1, task.addr), task }
     }
 
     /// `func_009E1C`: the task's rate less 0x20 (`func_00A040`) its y
@@ -268,11 +278,10 @@ impl Game {
 
     /// `func_009E2E`, a step: right 2 pixels a frame, and down by the
     /// rate plus 0x30 (`func_009E40`).
-    pub fn r_009e2e(&mut self, regs: &mut Regs) {
-        self.i_running(regs);
-        self.i_move_x(regs, 0x200);
-        regs.d1 = self.r_009e40(regs.d0, regs.d1, regs.a6);
-        regs.unwound = false;
+    pub fn r_009e2e(&mut self, step: IntroStep) -> Stepped {
+        let task = self.i_running(step.task);
+        let (d0, d1) = self.i_move_x_by(step.d0, step.d1, task.addr, 0x200);
+        Stepped { d1: self.r_009e40(d0, d1, task.addr), task }
     }
 
     /// `func_009E40`: as `func_009E1C`, the rate plus 0x30.
@@ -282,11 +291,10 @@ impl Game {
 
     /// `func_009E52`, a step: up 1.5 pixels a frame, and sideways at
     /// random (`func_009E60`).
-    pub fn r_009e52(&mut self, regs: &mut Regs) {
-        self.i_running(regs);
+    pub fn r_009e52(&mut self, step: IntroStep) -> Stepped {
+        let task = self.i_running(step.task);
         self.write16(VELOCITY_Y, 0xFE80);
-        regs.d1 = self.r_009e60(regs.d1, regs.a6);
-        regs.unwound = false;
+        Stepped { d1: self.r_009e60(step.d1, task.addr), task }
     }
 
     /// `func_009E60`: the task's rate plus a number from -0x30 to 0x30
@@ -304,10 +312,9 @@ impl Game {
 
     /// `func_009E7C`, a step: down by the rate plus 0x30
     /// (`func_009E86`).
-    pub fn r_009e7c(&mut self, regs: &mut Regs) {
-        self.i_running(regs);
-        regs.d1 = self.r_009e86(0x30, regs.d1, regs.a6);
-        regs.unwound = false;
+    pub fn r_009e7c(&mut self, step: IntroStep) -> Stepped {
+        let task = self.i_running(step.task);
+        Stepped { d1: self.r_009e86(0x30, step.d1, task.addr), task }
     }
 
     /// `func_009E86`: as `func_009E1C`, the rate plus `d0`.
@@ -326,32 +333,36 @@ impl Game {
 
     /// The task moved by x velocity `velocity` (`func_001A88`).
     fn i_move_x(&mut self, r: &mut Regs, velocity: u16) {
+        (r.d0, r.d1) = self.i_move_x_by(r.d0, r.d1, r.a6, velocity);
+    }
+
+    /// The task at `a6` moved by x velocity `velocity` (`func_001A88`).
+    /// Gives back d0 and d1.
+    fn i_move_x_by(&mut self, d0: u32, d1: u32, a6: u32, velocity: u16) -> (u32, u32) {
         self.write16(VELOCITY_X, velocity);
-        (r.d0, r.d1) = self.r_001a88(r.d0, r.d1, r.a6);
+        self.r_001a88(d0, d1, a6)
     }
 
     /// `func_009E94`, a step: down 1.5 pixels a frame, and sideways at
     /// random (`func_009E60`).
-    pub fn r_009e94(&mut self, regs: &mut Regs) {
-        self.i_running(regs);
+    pub fn r_009e94(&mut self, step: IntroStep) -> Stepped {
+        let task = self.i_running(step.task);
         self.write16(VELOCITY_Y, 0x180);
-        regs.d1 = self.r_009e60(regs.d1, regs.a6);
-        regs.unwound = false;
+        Stepped { d1: self.r_009e60(step.d1, task.addr), task }
     }
 
     /// `func_009EA4`, a step: right 4 and up 4 pixels a frame.
-    pub fn r_009ea4(&mut self, regs: &mut Regs) {
-        self.i_running(regs);
-        self.i_move_both(regs, 0x400, 0xFC00);
+    pub fn r_009ea4(&mut self, step: IntroStep) -> Stepped {
+        let task = self.i_running(step.task);
+        Stepped { d1: self.i_move_both(step.d0, step.d1, task.addr, 0x400, 0xFC00), task }
     }
 
-    /// The task moved by velocity (`x`, `y`).
-    fn i_move_both(&mut self, r: &mut Regs, x: u16, y: u16) {
+    /// The task at `a6` moved by velocity (`x`, `y`).  Gives back d1.
+    fn i_move_both(&mut self, d0: u32, d1: u32, a6: u32, x: u16, y: u16) -> u32 {
         self.write16(VELOCITY_X, x);
         self.write16(VELOCITY_Y, y);
-        let (d0, d1) = self.r_001a88(r.d0, r.d1, r.a6);
-        (_, r.d1) = self.r_001aa2(d0, d1, r.a6);
-        r.unwound = false;
+        let (d0, d1) = self.r_001a88(d0, d1, a6);
+        self.r_001aa2(d0, d1, a6).1
     }
 
     /// `func_009EC0`, the second task: moved left 4 pixels a frame, its
@@ -386,9 +397,9 @@ impl Game {
         let routine = self.read32(SECOND_MOVES + offset);
         r.a0 = routine;
         r.unwound = false;
-        let mut called = Regs { ..*r };
-        self.call_family_1(routine, &mut called);
-        (r.d6, r.a6, r.x, r.c, r.unwound) = (called.d6, called.a6, called.x, called.c, called.unwound);
+        if let Some(task) = self.call_intro_move(routine, r.d6) {
+            (r.d6, r.a6) = (task.index, task.addr);
+        }
     }
 
     /// `func_009F30`, the second task: the kind's step (`SECOND_STEPS`)
@@ -405,45 +416,38 @@ impl Game {
         let routine = self.read32(SECOND_STEPS + offset);
         r.a0 = routine;
         r.unwound = false;
-        let mut called = Regs { ..*r };
-        self.call_family_17(routine, &mut called);
-        (r.d1, r.d6, r.a6, r.unwound) = (called.d1, called.d6, called.a6, called.unwound);
-        if r.unwound {
-            return;
-        }
+        let stepped = self.call_intro_step(routine, IntroStep { d0: r.d0, d1: r.d1, task: r.d6 });
+        (r.d1, r.d6, r.a6) = (stepped.d1, stepped.task.index, stepped.task.addr);
         r.d0 = self.r_00a030(0, r.a5, r.a6);
     }
 
     /// `func_009F70`, a step: left 2 pixels a frame, and down by the
     /// rate less 0x20 (`func_009E1C`).
-    pub fn r_009f70(&mut self, regs: &mut Regs) {
-        self.i_running(regs);
-        self.i_move_x(regs, 0xFE00);
-        regs.d1 = self.r_009e1c(regs.d0, regs.d1, regs.a6);
-        regs.unwound = false;
+    pub fn r_009f70(&mut self, step: IntroStep) -> Stepped {
+        let task = self.i_running(step.task);
+        let (d0, d1) = self.i_move_x_by(step.d0, step.d1, task.addr, 0xFE00);
+        Stepped { d1: self.r_009e1c(d0, d1, task.addr), task }
     }
 
     /// `func_009F86`, a step: left 2 pixels a frame, and down by the
     /// rate plus 0x30 (`func_009E40`).
-    pub fn r_009f86(&mut self, regs: &mut Regs) {
-        self.i_running(regs);
-        self.i_move_x(regs, 0xFE00);
-        regs.d1 = self.r_009e40(regs.d0, regs.d1, regs.a6);
-        regs.unwound = false;
+    pub fn r_009f86(&mut self, step: IntroStep) -> Stepped {
+        let task = self.i_running(step.task);
+        let (d0, d1) = self.i_move_x_by(step.d0, step.d1, task.addr, 0xFE00);
+        Stepped { d1: self.r_009e40(d0, d1, task.addr), task }
     }
 
     /// `func_009F9C`, a step: down by the rate plus 0x28
     /// (`func_009E86`).
-    pub fn r_009f9c(&mut self, regs: &mut Regs) {
-        self.i_running(regs);
-        regs.d1 = self.r_009e86(0x28, regs.d1, regs.a6);
-        regs.unwound = false;
+    pub fn r_009f9c(&mut self, step: IntroStep) -> Stepped {
+        let task = self.i_running(step.task);
+        Stepped { d1: self.r_009e86(0x28, step.d1, task.addr), task }
     }
 
     /// `func_009FAA`, a step: left 4 and down 4 pixels a frame.
-    pub fn r_009faa(&mut self, regs: &mut Regs) {
-        self.i_running(regs);
-        self.i_move_both(regs, 0xFC00, 0x400);
+    pub fn r_009faa(&mut self, step: IntroStep) -> Stepped {
+        let task = self.i_running(step.task);
+        Stepped { d1: self.i_move_both(step.d0, step.d1, task.addr, 0xFC00, 0x400), task }
     }
 
     /// `func_009FC6`: the first task's sprites placed (`func_00A030`):
@@ -516,11 +520,31 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x009D02 => game.r_009d02(regs),
         0x009D32 => game.r_009d32(),
         0x009D34 => game.r_009d34(regs),
-        0x009D7C => game.r_009d7c(regs),
-        0x009D8C => game.r_009d8c(regs),
-        0x009D9C => game.r_009d9c(regs),
-        0x009DAC => game.r_009dac(regs),
-        0x009DBC => game.r_009dbc(regs),
+        0x009D7C => {
+            if let Some(task) = game.r_009d7c(regs.d6) {
+                (regs.d6, regs.a6) = (task.index, task.addr);
+            }
+        }
+        0x009D8C => {
+            if let Some(task) = game.r_009d8c(regs.d6) {
+                (regs.d6, regs.a6) = (task.index, task.addr);
+            }
+        }
+        0x009D9C => {
+            if let Some(task) = game.r_009d9c(regs.d6) {
+                (regs.d6, regs.a6) = (task.index, task.addr);
+            }
+        }
+        0x009DAC => {
+            if let Some(task) = game.r_009dac(regs.d6) {
+                (regs.d6, regs.a6) = (task.index, task.addr);
+            }
+        }
+        0x009DBC => {
+            if let Some(task) = game.r_009dbc(regs.d6) {
+                (regs.d6, regs.a6) = (task.index, task.addr);
+            }
+        }
         0x009DBE => game.r_009dbe(regs),
         0x009DCC => game.r_009dcc(regs),
         0x009DD8 => {
@@ -528,24 +552,54 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
                 regs.d0, regs.d1, regs.d5, regs.d6, regs.a0, regs.a5, regs.a6,
             ) = game.r_009dd8(regs.d0, regs.d1, regs.d5, regs.d6, regs.a5)
         }
-        0x009E0A => game.r_009e0a(regs),
+        0x009E0A => {
+            let stepped = game.r_009e0a(IntroStep { d0: regs.d0, d1: regs.d1, task: regs.d6 });
+            (regs.d1, regs.d6, regs.a6) = (stepped.d1, stepped.task.index, stepped.task.addr);
+        }
         0x009E1C => regs.d1 = game.r_009e1c(regs.d0, regs.d1, regs.a6),
-        0x009E2E => game.r_009e2e(regs),
+        0x009E2E => {
+            let stepped = game.r_009e2e(IntroStep { d0: regs.d0, d1: regs.d1, task: regs.d6 });
+            (regs.d1, regs.d6, regs.a6) = (stepped.d1, stepped.task.index, stepped.task.addr);
+        }
         0x009E40 => regs.d1 = game.r_009e40(regs.d0, regs.d1, regs.a6),
-        0x009E52 => game.r_009e52(regs),
+        0x009E52 => {
+            let stepped = game.r_009e52(IntroStep { d0: regs.d0, d1: regs.d1, task: regs.d6 });
+            (regs.d1, regs.d6, regs.a6) = (stepped.d1, stepped.task.index, stepped.task.addr);
+        }
         0x009E60 => regs.d1 = game.r_009e60(regs.d1, regs.a6),
-        0x009E7C => game.r_009e7c(regs),
+        0x009E7C => {
+            let stepped = game.r_009e7c(IntroStep { d0: regs.d0, d1: regs.d1, task: regs.d6 });
+            (regs.d1, regs.d6, regs.a6) = (stepped.d1, stepped.task.index, stepped.task.addr);
+        }
         0x009E86 => regs.d1 = game.r_009e86(regs.d0, regs.d1, regs.a6),
-        0x009E94 => game.r_009e94(regs),
-        0x009EA4 => game.r_009ea4(regs),
+        0x009E94 => {
+            let stepped = game.r_009e94(IntroStep { d0: regs.d0, d1: regs.d1, task: regs.d6 });
+            (regs.d1, regs.d6, regs.a6) = (stepped.d1, stepped.task.index, stepped.task.addr);
+        }
+        0x009EA4 => {
+            let stepped = game.r_009ea4(IntroStep { d0: regs.d0, d1: regs.d1, task: regs.d6 });
+            (regs.d1, regs.d6, regs.a6) = (stepped.d1, stepped.task.index, stepped.task.addr);
+        }
         0x009EC0 => game.r_009ec0(regs),
         0x009EEC => game.r_009eec(),
         0x009EEE => game.r_009eee(regs),
         0x009F30 => game.r_009f30(regs),
-        0x009F70 => game.r_009f70(regs),
-        0x009F86 => game.r_009f86(regs),
-        0x009F9C => game.r_009f9c(regs),
-        0x009FAA => game.r_009faa(regs),
+        0x009F70 => {
+            let stepped = game.r_009f70(IntroStep { d0: regs.d0, d1: regs.d1, task: regs.d6 });
+            (regs.d1, regs.d6, regs.a6) = (stepped.d1, stepped.task.index, stepped.task.addr);
+        }
+        0x009F86 => {
+            let stepped = game.r_009f86(IntroStep { d0: regs.d0, d1: regs.d1, task: regs.d6 });
+            (regs.d1, regs.d6, regs.a6) = (stepped.d1, stepped.task.index, stepped.task.addr);
+        }
+        0x009F9C => {
+            let stepped = game.r_009f9c(IntroStep { d0: regs.d0, d1: regs.d1, task: regs.d6 });
+            (regs.d1, regs.d6, regs.a6) = (stepped.d1, stepped.task.index, stepped.task.addr);
+        }
+        0x009FAA => {
+            let stepped = game.r_009faa(IntroStep { d0: regs.d0, d1: regs.d1, task: regs.d6 });
+            (regs.d1, regs.d6, regs.a6) = (stepped.d1, stepped.task.index, stepped.task.addr);
+        }
         0x009FC6 => {
             (regs.d0, regs.d5, regs.a5) = game.r_009fc6(regs.d5, regs.a5, regs.a6)
         }

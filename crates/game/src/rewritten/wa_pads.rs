@@ -75,6 +75,26 @@ fn sext(w: u16) -> u32 {
     w as i16 as i32 as u32
 }
 
+/// What a port's reader (`call_port_reader`, `READERS`) is given: d0
+/// (its low word the reader's offset), d1 (`func_007EE8`'s reads), d7,
+/// the port (a0), its first record (a1) and its kinds (a2).
+#[derive(Clone, Copy)]
+pub struct PortRead {
+    pub d0: u32,
+    pub d1: u32,
+    pub d7: u32,
+    pub port: u32,
+    pub record: u32,
+    pub kinds: u32,
+}
+
+impl PortRead {
+    /// From the original's registers.
+    pub fn of(r: &Regs) -> PortRead {
+        PortRead { d0: r.d0, d1: r.d1, d7: r.d7, port: r.a0, record: r.a1, kinds: r.a2 }
+    }
+}
+
 impl Game {
     /// `func_007E1E`, in the vertical interrupt: with the Z80's bus
     /// taken (given back as it was), the port bytes, the kinds and the
@@ -124,20 +144,9 @@ impl Game {
         let port = PORT_1.wrapping_add(sext((offset >> 1) & 0xFFFE));
         let (d0, d1) = self.r_007ee8(d1, port);
         let id = d0 as u16;
-        let mut regs = Regs {
-            d0: low_word(d0, (id & 0xE) * 2),
-            d1,
-            d7,
-            a0: port,
-            a1: record,
-            a2: kinds,
-            ..Regs::default()
-        };
-        self.call_family_13(READERS.wrapping_add(sext(regs.d0 as u16)), &mut regs);
-        if regs.unwound {
-            return regs.d0;
-        }
-        low_word(regs.d0, id)
+        let read = PortRead { d0: low_word(d0, (id & 0xE) * 2), d1, d7, port, record, kinds };
+        let d0 = self.call_port_reader(READERS.wrapping_add(sext(read.d0 as u16)), read);
+        low_word(d0, id)
     }
 
     /// `func_007EE8`: the ID of the port at `port` (a0): its lines
@@ -178,10 +187,10 @@ impl Game {
     /// from a1 by those kinds (`func_008114`): one, and the other three
     /// unless that left `FIRST_RECORD` negative.  The port is left with
     /// TR and TH high.  Gives back d0.
-    pub fn r_007ed4(&mut self, regs: &mut Regs) {
-        let port = regs.a0;
-        let mut d0 = regs.d0;
-        let mut d7 = regs.d7;
+    pub fn r_007ed4(&mut self, read: PortRead) -> u32 {
+        let port = read.port;
+        let mut d0 = read.d0;
+        let mut d7 = read.d7;
         self.write8(port, TR);
         self.write8(port + TO_CONTROL, TR_TH);
         d7 = low_word(d7, TRIES);
@@ -200,7 +209,7 @@ impl Game {
                 break 'read;
             }
             d0 = low_byte(d0, d0 as u8 & 0xF);
-            let kinds = regs.a2;
+            let kinds = read.kinds;
             (d0, d7, timed_out) = self.r_0081ae(d0, d7, port);
             if timed_out {
                 break 'read;
@@ -224,7 +233,7 @@ impl Game {
             self.write8(kinds + 3, d0 as u8);
             let both = self.read32(kinds) & 0x0F0F_0F0F;
             self.write32(kinds, both);
-            let (mut d1, mut record, mut next) = (regs.d1, regs.a1, kinds);
+            let (mut d1, mut record, mut next) = (read.d1, read.record, kinds);
             (d0, d1, d6, d7, record, next, timed_out) = self.r_008114(d1, d6, d7, port, record, next);
             if timed_out || (self.read16(FIRST_RECORD) as i16) < 0 {
                 break 'read;
@@ -237,8 +246,7 @@ impl Game {
             }
         }
         self.write8(port, TR_TH);
-        regs.d0 = d0;
-        regs.unwound = false;
+        d0
     }
 
     /// `func_007FC2`: the port (a0) set up as `.L007ED4` does; if TL
@@ -331,7 +339,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
     match entry {
         0x007E1E => regs.d0 = game.r_007e1e(regs.d1, regs.d7),
         0x007E92 => regs.d0 = game.r_007e92(regs.d0, regs.d7, regs.a1),
-        0x007ED4 => game.r_007ed4(regs),
+        0x007ED4 => regs.d0 = game.r_007ed4(PortRead::of(regs)),
         0x007EE8 => (regs.d0, regs.d1) = game.r_007ee8(regs.d1, regs.a0),
         0x007F04 => (regs.d0, regs.d1) = game.r_007f04(regs.d0, regs.d1, regs.a0),
         0x007FC2 => game.r_007fc2(regs.d0, regs.d1, regs.d7, regs.a0, regs.a1),

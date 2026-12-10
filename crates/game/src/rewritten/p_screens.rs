@@ -150,9 +150,9 @@ fn high_byte(d0: u32) -> (u32, bool) {
 impl Game {
     /// `func_0094D8` with the list `list`, on all the registers.  True
     /// when the game restarted meanwhile.
-    fn p_load(&mut self, r: &mut Regs, list: u32) -> bool {
+    fn p_load(&mut self, list: u32) -> bool {
         self.write32(LOAD_LIST, list);
-        self.r_0094d8(r);
+        self.r_0094d8();
         self.restarted.is_some()
     }
 
@@ -247,7 +247,7 @@ impl Game {
         r.unwound = false;
         self.p_clear(r);
         self.write8(SCREEN, 5);
-        if self.p_load(r, LIST_5) {
+        if self.p_load(LIST_5) {
             return;
         }
         r.a0 = SCREEN_5_TASK;
@@ -348,7 +348,7 @@ impl Game {
             let first = SIDE_GRAPHICS + side;
             r.d0 = low_byte(low_word(r.d0, index as u16), first);
             self.write8(OBJECT_LIST, first);
-            if self.p_load(r, OBJECT_LIST) {
+            if self.p_load(OBJECT_LIST) {
                 break;
             }
             let index = (r.d4 as u8).wrapping_add(1);
@@ -414,7 +414,7 @@ impl Game {
         self.write8(CLEARED_80DF, 0);
         self.p_clear(r);
         self.write8(SCREEN, 7);
-        if self.p_load(r, LIST_7) {
+        if self.p_load(LIST_7) {
             return;
         }
         r.a0 = SCREEN_7_TASK;
@@ -570,7 +570,7 @@ impl Game {
         let mut copy = *r;
         self.r_008664(&mut copy);
         self.p_still_up(r);
-        if self.p_load(r, LIST_8) {
+        if self.p_load(LIST_8) {
             return;
         }
         let made = self.r_0003e8(r.d6, TASK_PRIORITY, SCREEN_8_TASK);

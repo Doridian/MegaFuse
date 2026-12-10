@@ -11,7 +11,8 @@
 //! runs don't give back as the original's (the translation differs
 //! there too), and are left translated.
 
-use crate::{Game, Regs};
+use super::wa_pads::PortRead;
+use crate::Game;
 
 /// The ports' control registers (one byte each: the pads' 1 and 2, the
 /// extension port), at 6 bytes from their data.
@@ -51,32 +52,32 @@ impl Game {
 
     /// `loc_007EC8`: the reader for ID 0-1: nothing.  (No script runs
     /// it: reviewed by reading.)
-    pub fn r_007ec8(&mut self, regs: &mut Regs) {
-        regs.unwound = false;
+    pub fn r_007ec8(&mut self, read: PortRead) -> u32 {
+        read.d0
     }
 
     /// `.L007ECC`: the reader for ID 2-3: nothing.  (No script runs it:
     /// reviewed by reading.)
-    pub fn r_007ecc(&mut self, regs: &mut Regs) {
-        regs.unwound = false;
+    pub fn r_007ecc(&mut self, read: PortRead) -> u32 {
+        read.d0
     }
 
     /// `.L007ED0`: the reader for ID 4-5: nothing.  (No script runs it:
     /// reviewed by reading.)
-    pub fn r_007ed0(&mut self, regs: &mut Regs) {
-        regs.unwound = false;
+    pub fn r_007ed0(&mut self, read: PortRead) -> u32 {
+        read.d0
     }
 
     /// `.L007ED8`: the reader for ID 8-9: nothing.  (No script runs it:
     /// reviewed by reading.)
-    pub fn r_007ed8(&mut self, regs: &mut Regs) {
-        regs.unwound = false;
+    pub fn r_007ed8(&mut self, read: PortRead) -> u32 {
+        read.d0
     }
 
     /// `.L007EDC`: the reader for ID 0xA-0xB: nothing.  (No script runs
     /// it: reviewed by reading.)
-    pub fn r_007edc(&mut self, regs: &mut Regs) {
-        regs.unwound = false;
+    pub fn r_007edc(&mut self, read: PortRead) -> u32 {
+        read.d0
     }
 
     /// `.L007EE0` (`.L007F56`), the reader for ID 0xC-0xD, a pad: TH
@@ -86,11 +87,11 @@ impl Game {
     /// `FOUND_3` and its 8 buttons, `func_007F26`).  d1 comes with the
     /// two reads of `func_007EE8` (TH high in the high word, TH low in
     /// the low).  Writes from a1; gives back d0.
-    pub fn r_007ee0(&mut self, regs: &mut Regs) {
-        let a0 = regs.a0;
+    pub fn r_007ee0(&mut self, read: PortRead) -> u32 {
+        let a0 = read.port;
         let mut d0: u32;
-        let mut d1 = regs.d1;
-        let mut a1 = regs.a1;
+        let mut d1 = read.d1;
+        let mut a1 = read.record;
         self.write8(a0 + TO_CONTROL, TH_OUT);
         let mut tries = 3;
         loop {
@@ -102,9 +103,7 @@ impl Game {
             tries -= 1;
             if tries == 0 {
                 self.write16(a1, FOUND_3);
-                regs.d0 = self.r_007f26(d0, d1, a0, a1 + 2);
-                regs.unwound = false;
-                return;
+                return self.r_007f26(d0, d1, a0, a1 + 2);
             }
         }
         let more = self.g_read_pair(a0);
@@ -116,8 +115,7 @@ impl Game {
         let extra = !((more >> 16) as u8) & 0xF;
         d0 = low_word(d0, u16::from(extra));
         self.r_007f4a(d0, d1, a1);
-        regs.d0 = d0;
-        regs.unwound = false;
+        d0
     }
 
     /// TH high then low, a read after each (the first in the high word).
@@ -132,10 +130,9 @@ impl Game {
     /// `.L007EE4`, the reader for ID 0xE-0xF: `FOUND_NONE`, then the
     /// buttons as a 3-button pad's (`func_007F26`).  Gives back d0.
     /// (No script runs it: reviewed by reading.)
-    pub fn r_007ee4(&mut self, regs: &mut Regs) {
-        self.write16(regs.a1, FOUND_NONE);
-        regs.d0 = self.r_007f26(regs.d0, regs.d1, regs.a0, regs.a1 + 2);
-        regs.unwound = false;
+    pub fn r_007ee4(&mut self, read: PortRead) -> u32 {
+        self.write16(read.record, FOUND_NONE);
+        self.r_007f26(read.d0, read.d1, read.port, read.record + 2)
     }
 
     /// `.L007F26`: a 3-button pad's buttons from d1's two reads
@@ -180,13 +177,13 @@ fn g_buttons(d1: u32) -> u8 {
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
         0x007E08 => regs.d7 = game.r_007e08(),
-        0x007EC8 => game.r_007ec8(regs),
-        0x007ECC => game.r_007ecc(regs),
-        0x007ED0 => game.r_007ed0(regs),
-        0x007ED8 => game.r_007ed8(regs),
-        0x007EDC => game.r_007edc(regs),
-        0x007EE0 => game.r_007ee0(regs),
-        0x007EE4 => game.r_007ee4(regs),
+        0x007EC8 => regs.d0 = game.r_007ec8(PortRead::of(regs)),
+        0x007ECC => regs.d0 = game.r_007ecc(PortRead::of(regs)),
+        0x007ED0 => regs.d0 = game.r_007ed0(PortRead::of(regs)),
+        0x007ED8 => regs.d0 = game.r_007ed8(PortRead::of(regs)),
+        0x007EDC => regs.d0 = game.r_007edc(PortRead::of(regs)),
+        0x007EE0 => regs.d0 = game.r_007ee0(PortRead::of(regs)),
+        0x007EE4 => regs.d0 = game.r_007ee4(PortRead::of(regs)),
         0x007F26 => regs.d0 = game.r_007f26(regs.d0, regs.d1, regs.a0, regs.a1),
         0x007F4A => {
             (regs.d1, regs.a1) = game.r_007f4a(regs.d0, regs.d1, regs.a1);

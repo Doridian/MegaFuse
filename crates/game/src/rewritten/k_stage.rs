@@ -248,7 +248,7 @@ impl Game {
         }
         self.write8(NUMBER, number);
         self.write32(LIST_94D8, SETUP_LIST);
-        self.r_0094d8(r);
+        self.r_0094d8();
         if self.restarted.is_some() {
             return;
         }
@@ -315,7 +315,7 @@ impl Game {
         // (lsr's X, the bit out, goes in: the list sets X before any
         // command reads it)
         let kept = *regs;
-        self.r_0094d8(regs);
+        self.r_0094d8();
         if self.restarted.is_some() {
             *regs = kept;
         }

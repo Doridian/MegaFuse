@@ -6,59 +6,89 @@
 //! the site is called all the same, with a warning (`call_family_other`).
 
 use crate::{Game, Regs};
+use super::b_control::Effect;
+use super::b_walk::{Slid, Walk};
+use super::d_pair::{KindDone, KindTurn};
+use super::e_placed_task::{WayDone, WayTurn};
+use super::f_kinds::Pickup;
+use super::zd_boss_d::BossTurn;
+use super::wa_pads::PortRead;
+use super::g_objects::Slot;
+use super::h_pad::PadRead;
+use super::i_intro::{IntroStep, Stepped};
+use super::u_script::Script;
 
 impl Game {
-    /// Called through a pointer at 016004.
-    pub fn call_family_0(&mut self, target: u32, regs: &mut Regs) {
+    /// A command of the ending's script (t_scene.rs, `func_015FAE`'s
+    /// `COMMANDS`), called through a pointer at 016004.
+    pub fn call_script_command(&mut self, target: u32, script: Script) -> Script {
         match target & 0xFF_FFFF {
-            0x016048 => self.r_016048(regs),
-            0x01605A => self.r_01605a(regs),
-            0x016066 => self.r_016066(regs),
-            0x016076 => self.r_016076(regs),
-            0x016088 => self.r_016088(regs),
-            0x016094 => self.r_016094(regs),
-            0x0160A0 => self.r_0160a0(regs),
-            0x0160AC => self.r_0160ac(regs),
-            0x0160B8 => self.r_0160b8(regs),
-            0x0160CA => self.r_0160ca(regs),
-            0x0160D6 => self.r_0160d6(regs),
-            0x0160E6 => self.r_0160e6(regs),
-            0x0160F8 => self.r_0160f8(regs),
-            0x016104 => self.r_016104(regs),
-            0x01611E => self.r_01611e(regs),
-            0x016130 => self.r_016130(regs),
-            _ => self.call_family_other(target, regs, "016004"),
+            0x016048 => self.r_016048(script),
+            0x01605A => self.r_01605a(script),
+            0x016066 => self.r_016066(script),
+            0x016076 => self.r_016076(script),
+            0x016088 => self.r_016088(script),
+            0x016094 => self.r_016094(script),
+            0x0160A0 => self.r_0160a0(script),
+            0x0160AC => self.r_0160ac(script),
+            0x0160B8 => self.r_0160b8(script),
+            0x0160CA => self.r_0160ca(script),
+            0x0160D6 => self.r_0160d6(script),
+            0x0160E6 => self.r_0160e6(script),
+            0x0160F8 => self.r_0160f8(script),
+            0x016104 => self.r_016104(script),
+            0x01611E => self.r_01611e(script),
+            0x016130 => self.r_016130(script),
+            _ => {
+                let regs = script.regs();
+                Script::of(&self.call_other(target, regs, "016004"))
+            }
         }
     }
-    /// Called through a pointer at 009D48, 009F14.
-    pub fn call_family_1(&mut self, target: u32, regs: &mut Regs) {
+    /// A move of the intro's tasks by kind (i_intro.rs, `FIRST_MOVES`,
+    /// `SECOND_MOVES`), called through a pointer at 009D48, 009F14, given
+    /// the running task's d6: the task (d6, a6) when it was fetched again.
+    pub fn call_intro_move(&mut self, target: u32, task: u32) -> Option<Slot> {
         match target & 0xFF_FFFF {
-            0x009D7C => self.r_009d7c(regs),
-            0x009D8C => self.r_009d8c(regs),
-            0x009D9C => self.r_009d9c(regs),
-            0x009DAC => self.r_009dac(regs),
-            0x009DBC => self.r_009dbc(regs),
-            _ => self.call_family_other(target, regs, "009D48, 009F14"),
+            0x009D7C => self.r_009d7c(task),
+            0x009D8C => self.r_009d8c(task),
+            0x009D9C => self.r_009d9c(task),
+            0x009DAC => self.r_009dac(task),
+            0x009DBC => self.r_009dbc(task),
+            _ => {
+                let r = self.call_other(target, Regs { d6: task, ..Regs::default() }, "009D48, 009F14");
+                Some(Slot { index: r.d6, addr: r.a6 })
+            }
         }
     }
-    /// Called through a pointer at 01E198.
-    pub fn call_family_2(&mut self, target: u32, regs: &mut Regs) {
+    /// A state's routine of the boss of zd_boss_d.rs (`STATES`), called
+    /// through a pointer at 01E198.
+    pub fn call_boss_state(&mut self, target: u32, turn: BossTurn) -> BossTurn {
         match target & 0xFF_FFFF {
-            0x01E1AC => self.r_01e1ac(regs),
-            0x01E1CA => self.r_01e1ca(regs),
-            0x01E21C => self.r_01e21c(regs),
-            0x01E374 => self.r_01e374(regs),
-            0x01E38C => self.r_01e38c(regs),
-            0x01E3A0 => self.r_01e3a0(regs),
-            _ => self.call_family_other(target, regs, "01E198"),
+            0x01E1AC => self.r_01e1ac(turn),
+            0x01E1CA => self.r_01e1ca(turn),
+            0x01E21C => self.r_01e21c(turn),
+            0x01E374 => self.r_01e374(turn),
+            0x01E38C => self.r_01e38c(turn),
+            0x01E3A0 => self.r_01e3a0(turn),
+            _ => {
+                let mut regs = Regs::default();
+                turn.put(&mut regs);
+                BossTurn::of(&self.call_other(target, regs, "01E198"))
+            }
         }
     }
-    /// Called through a pointer at 00539A.
-    pub fn call_family_3(&mut self, target: u32, regs: &mut Regs) {
+    /// The routine for a task of a cell's kind (e_cell.rs, `FOR_TASK`),
+    /// called through a pointer at 00539A, given d0 (the kind), d1 and d6
+    /// (the task's index register): d1 and d6.
+    pub fn call_cell_kind_task(&mut self, target: u32, d0: u32, d1: u32, d6: u32) -> (u32, u32) {
         match target & 0xFF_FFFF {
-            0x00BC4E => self.r_00bc4e(regs),
-            0x00BD6C => self.r_00bd6c(regs),
-            _ => self.call_family_other(target, regs, "00539A"),
+            0x00BC4E => self.r_00bc4e(d0, d1, d6),
+            0x00BD6C => self.r_00bd6c(d0, d1, d6),
+            _ => {
+                let r = self.call_other(target, Regs { d0, d1, d6, ..Regs::default() }, "00539A");
+                (r.d1, r.d6)
+            }
         }
     }
     /// Called through a pointer at 000E9C, 001CF2, 0053E0, 013ECA.
@@ -357,132 +387,170 @@ impl Game {
             _ => self.call_family_other(target, regs, "0105A0"),
         }
     }
-    /// Called through a pointer at 0069A2.
-    pub fn call_family_6(&mut self, target: u32, regs: &mut Regs) {
+    /// The routine by a taken record's kind (f_records.rs,
+    /// `KIND_ROUTINES`), called through a pointer at 0069A2.
+    pub fn call_pickup(&mut self, target: u32, pickup: Pickup) -> Pickup {
         match target & 0xFF_FFFF {
-            0x0069EE => self.r_0069ee(regs),
-            0x006A0E => self.r_006a0e(regs),
-            0x006A46 => self.r_006a46(regs),
-            0x006A52 => self.r_006a52(regs),
-            0x006A6C => self.r_006a6c(regs),
-            0x006A78 => self.r_006a78(regs),
-            0x006A84 => self.r_006a84(regs),
-            0x006AAA => self.r_006aaa(regs),
-            0x006AC8 => self.r_006ac8(regs),
-            0x006CFC => self.r_006cfc(regs),
-            0x006D10 => self.r_006d10(regs),
-            0x006D30 => self.r_006d30(regs),
-            0x006D48 => self.r_006d48(regs),
-            0x006D5E => self.r_006d5e(regs),
-            0x006D72 => self.r_006d72(regs),
-            _ => self.call_family_other(target, regs, "0069A2"),
+            0x0069EE => self.r_0069ee(pickup),
+            0x006A0E => self.r_006a0e(pickup),
+            0x006A46 => self.r_006a46(pickup),
+            0x006A52 => self.r_006a52(pickup),
+            0x006A6C => self.r_006a6c(pickup),
+            0x006A78 => self.r_006a78(pickup),
+            0x006A84 => self.r_006a84(pickup),
+            0x006AAA => self.r_006aaa(pickup),
+            0x006AC8 => self.r_006ac8(pickup),
+            0x006CFC => self.r_006cfc(pickup),
+            0x006D10 => self.r_006d10(pickup),
+            0x006D30 => self.r_006d30(pickup),
+            0x006D48 => self.r_006d48(pickup),
+            0x006D5E => self.r_006d5e(pickup),
+            0x006D72 => self.r_006d72(pickup),
+            _ => {
+                let mut regs = Regs::default();
+                pickup.put(&mut regs);
+                Pickup::of(&self.call_other(target, regs, "0069A2"))
+            }
         }
     }
-    /// Called through a pointer at 008122.
-    pub fn call_family_7(&mut self, target: u32, regs: &mut Regs) {
+    /// A pad record's routine by its kind (h_pad.rs, `func_008114`'s
+    /// jump into the branches at 0x8126), called at 008122: the read as
+    /// it is left and whether a wait ran out.
+    pub fn call_pad_record(&mut self, target: u32, read: PadRead) -> (PadRead, bool) {
         match target & 0xFF_FFFF {
-            0x008126 => self.r_008126(regs),
-            0x00812A => self.r_00812a(regs),
-            0x00812E => self.r_00812e(regs),
-            _ => self.call_family_other(target, regs, "008122"),
+            0x008126 => self.r_008126(read),
+            0x00812A => self.r_00812a(read),
+            0x00812E => self.r_00812e(read),
+            _ => {
+                let regs = Regs { d0: read.d0, d1: read.d1, d6: read.d6, d7: read.d7, a0: read.port, a1: read.to, ..Regs::default() };
+                let r = self.call_other(target, regs, "008122");
+                (PadRead { d0: r.d0, d1: r.d1, d6: r.d6, d7: r.d7, port: read.port, to: r.a1 }, r.c)
+            }
         }
     }
-    /// Called through a pointer at 0058A4.
-    pub fn call_family_8(&mut self, target: u32, regs: &mut Regs) {
+    /// A cell on in a direction (e_placed.rs, `STEPS`), called through a
+    /// pointer at 0058A4.
+    pub fn call_cell_step(&mut self, target: u32) {
         match target & 0xFF_FFFF {
-            0x0058C0 => self.r_0058c0(regs),
-            0x0058CC => self.r_0058cc(regs),
-            0x0058D8 => self.r_0058d8(regs),
-            0x0058E4 => self.r_0058e4(regs),
-            _ => self.call_family_other(target, regs, "0058A4"),
+            0x0058C0 => self.r_0058c0(),
+            0x0058CC => self.r_0058cc(),
+            0x0058D8 => self.r_0058d8(),
+            0x0058E4 => self.r_0058e4(),
+            _ => {
+                self.call_other(target, Regs::default(), "0058A4");
+            }
         }
     }
-    /// Called through a pointer at 006224.
-    pub fn call_family_9(&mut self, target: u32, regs: &mut Regs) {
+    /// `CELL_AT` moved a cell in a direction (f_spread.rs, `MOVES`),
+    /// called through a pointer at 006224: the map's width when it moved
+    /// by a row.
+    pub fn call_cell_move(&mut self, target: u32) -> Option<u8> {
         match target & 0xFF_FFFF {
-            0x006238 => self.r_006238(regs),
-            0x006244 => self.r_006244(regs),
-            0x00624A => self.r_00624a(regs),
-            0x006256 => self.r_006256(regs),
-            _ => self.call_family_other(target, regs, "006224"),
+            0x006238 => self.r_006238(),
+            0x006244 => self.r_006244(),
+            0x00624A => self.r_00624a(),
+            0x006256 => self.r_006256(),
+            _ => Some(self.call_other(target, Regs::default(), "006224").d0 as u8),
         }
     }
-    /// Called through a pointer at 01612C.
-    pub fn call_family_10(&mut self, target: u32, regs: &mut Regs) {
+    /// The routine the script's command 0x0F calls (u_script.rs,
+    /// `func_01611E`: the ending's makers of tasks), called through a
+    /// pointer at 01612C.
+    pub fn call_script_routine(&mut self, target: u32, script: Script) -> Script {
         match target & 0xFF_FFFF {
-            0x016240 => self.r_016240(regs),
-            0x016340 => self.r_016340(regs),
-            0x016392 => self.r_016392(regs),
-            0x01661E => self.r_01661e(regs),
-            0x0166D0 => self.r_0166d0(regs),
-            0x016D8A => self.r_016d8a(regs),
-            0x016D90 => self.r_016d90(regs),
-            0x016DBA => self.r_016dba(regs),
-            0x016E7E => self.r_016e7e(regs),
-            0x0174BA => self.r_0174ba(regs),
-            _ => self.call_family_other(target, regs, "01612C"),
+            0x016240 => self.r_016240(script),
+            0x016340 => self.r_016340(script),
+            0x016392 => self.r_016392(script),
+            0x01661E => self.r_01661e(script),
+            0x0166D0 => self.r_0166d0(script),
+            0x016D8A => self.r_016d8a(script),
+            0x016D90 => self.r_016d90(script),
+            0x016DBA => self.r_016dba(script),
+            0x016E7E => self.r_016e7e(script),
+            0x0174BA => self.r_0174ba(script),
+            _ => {
+                let regs = script.regs();
+                Script::of(&self.call_other(target, regs, "01612C"))
+            }
         }
     }
-    /// Called through a pointer at 003BAE.
-    pub fn call_family_11(&mut self, target: u32, regs: &mut Regs) {
+    /// The way an object of a kind picks (c_chase.rs, `BY_KIND`), called
+    /// through a pointer at 003BAE, given d0, d1 and the object (a4):
+    /// d0 (its low byte the direction) and d1.
+    pub fn call_kind_way(&mut self, target: u32, d0: u32, d1: u32, object: u32) -> (u32, u32) {
         match target & 0xFF_FFFF {
-            0x003BFE => self.r_003bfe(regs),
-            0x003C2A => self.r_003c2a(regs),
-            0x003C6C => self.r_003c6c(regs),
-            0x003CA2 => self.r_003ca2(regs),
-            0x003CD8 => self.r_003cd8(regs),
-            0x003D0A => self.r_003d0a(regs),
-            0x003D54 => self.r_003d54(regs),
-            0x003D6A => self.r_003d6a(regs),
-            0x003D9E => self.r_003d9e(regs),
-            0x003DCE => self.r_003dce(regs),
-            0x003DFE => self.r_003dfe(regs),
-            0x003F1A => self.r_003f1a(regs),
-            0x004050 => self.r_004050(regs),
-            0x004070 => self.r_004070(regs),
-            0x004088 => self.r_004088(regs),
-            _ => self.call_family_other(target, regs, "003BAE"),
+            0x003BFE => self.r_003bfe(d0, d1, object),
+            0x003C2A => self.r_003c2a(d0, d1, object),
+            0x003C6C => self.r_003c6c(d0, d1, object),
+            0x003CA2 => self.r_003ca2(d0, d1, object),
+            0x003CD8 => self.r_003cd8(d0, d1, object),
+            0x003D0A => self.r_003d0a(d0, d1, object),
+            0x003D54 => self.r_003d54(d0, d1, object),
+            0x003D6A => self.r_003d6a(d0, d1, object),
+            0x003D9E => self.r_003d9e(d0, d1, object),
+            0x003DCE => self.r_003dce(d0, d1, object),
+            0x003DFE => self.r_003dfe(d0, d1, object),
+            0x003F1A => self.r_003f1a(d0, d1, object),
+            0x004050 => self.r_004050(d0, d1, object),
+            0x004070 => self.r_004070(d0, d1, object),
+            0x004088 => self.r_004088(d0, d1, object),
+            _ => {
+                let r = self.call_other(target, Regs { d0, d1, a4: object, ..Regs::default() }, "003BAE");
+                (r.d0, r.d1)
+            }
         }
     }
-    /// Called through a pointer at 009530.
-    pub fn call_family_12(&mut self, target: u32, regs: &mut Regs) {
+    /// A command of the list `func_0094D8` loads (i_load.rs,
+    /// `COMMANDS`), called through a pointer at 009530, given the
+    /// list's address after the entry: the list's address after what
+    /// the command read of it.
+    pub fn call_list_command(&mut self, target: u32, list: u32) -> u32 {
         match target & 0xFF_FFFF {
-            0x0095BA => self.r_0095ba(regs),
-            0x0095CE => self.r_0095ce(regs),
-            0x00960A => self.r_00960a(regs),
-            0x009620 => self.r_009620(regs),
-            0x009622 => self.r_009622(regs),
-            0x00962A => self.r_00962a(regs),
-            0x009632 => self.r_009632(regs),
-            0x009636 => self.r_009636(regs),
-            0x009640 => self.r_009640(regs),
-            0x009648 => self.r_009648(regs),
-            0x0096AA => self.r_0096aa(regs),
-            _ => self.call_family_other(target, regs, "009530"),
+            0x0095BA => self.r_0095ba(list),
+            0x0095CE => self.r_0095ce(list),
+            0x00960A => self.r_00960a(list),
+            0x009620 => self.r_009620(list),
+            0x009622 => self.r_009622(list),
+            0x00962A => self.r_00962a(list),
+            0x009632 => self.r_009632(list),
+            0x009636 => self.r_009636(list),
+            0x009640 => self.r_009640(list),
+            0x009648 => self.r_009648(list),
+            0x0096AA => self.r_0096aa(list),
+            _ => self.call_other(target, Regs { a4: list, ..Regs::default() }, "009530").a4,
         }
     }
-    /// Called through a pointer at 007EBC.
-    pub fn call_family_13(&mut self, target: u32, regs: &mut Regs) {
+    /// A port's reader by its ID (wa_pads.rs, `READERS`), called through
+    /// a pointer at 007EBC: d0.
+    pub fn call_port_reader(&mut self, target: u32, read: PortRead) -> u32 {
         match target & 0xFF_FFFF {
-            0x007EC8 => self.r_007ec8(regs),
-            0x007ECC => self.r_007ecc(regs),
-            0x007ED0 => self.r_007ed0(regs),
-            0x007ED4 => self.r_007ed4(regs),
-            0x007ED8 => self.r_007ed8(regs),
-            0x007EDC => self.r_007edc(regs),
-            0x007EE0 => self.r_007ee0(regs),
-            0x007EE4 => self.r_007ee4(regs),
-            _ => self.call_family_other(target, regs, "007EBC"),
+            0x007EC8 => self.r_007ec8(read),
+            0x007ECC => self.r_007ecc(read),
+            0x007ED0 => self.r_007ed0(read),
+            0x007ED4 => self.r_007ed4(read),
+            0x007ED8 => self.r_007ed8(read),
+            0x007EDC => self.r_007edc(read),
+            0x007EE0 => self.r_007ee0(read),
+            0x007EE4 => self.r_007ee4(read),
+            _ => {
+                let regs = Regs { d0: read.d0, d1: read.d1, d7: read.d7, a0: read.port, a1: read.record, a2: read.kinds, ..Regs::default() };
+                self.call_other(target, regs, "007EBC").d0
+            }
         }
     }
-    /// Called through a pointer at 002C40.
-    pub fn call_family_14(&mut self, target: u32, regs: &mut Regs) {
+    /// The cell a step a way (b_walk.rs, `STEPS`), called through a
+    /// pointer at 002C40, given d0 and the object (a4): d0 and whether it
+    /// can't (the original's C).
+    pub fn call_cell_way(&mut self, target: u32, d0: u32, object: u32) -> (u32, bool) {
         match target & 0xFF_FFFF {
-            0x002C54 => self.r_002c54(regs),
-            0x002C74 => self.r_002c74(regs),
-            0x002C8C => self.r_002c8c(regs),
-            0x002CA4 => self.r_002ca4(regs),
-            _ => self.call_family_other(target, regs, "002C40"),
+            0x002C54 => self.r_002c54(d0, object),
+            0x002C74 => self.r_002c74(d0, object),
+            0x002C8C => self.r_002c8c(d0, object),
+            0x002CA4 => self.r_002ca4(d0, object),
+            _ => {
+                let r = self.call_other(target, Regs { d0, a4: object, ..Regs::default() }, "002C40");
+                (r.d0, r.c)
+            }
         }
     }
     /// Called through a pointer at 01924A.
@@ -1046,80 +1114,110 @@ impl Game {
             _ => self.call_family_other(target, regs, "0005E4, 00534E, 009574, 00957E"),
         }
     }
-    /// Called through a pointer at 009DEC, 009F50.
-    pub fn call_family_17(&mut self, target: u32, regs: &mut Regs) {
+    /// A step of the intro's tasks by kind (i_intro.rs, `FIRST_STEPS`,
+    /// `SECOND_STEPS`), called through a pointer at 009DEC, 009F50.
+    pub fn call_intro_step(&mut self, target: u32, step: IntroStep) -> Stepped {
         match target & 0xFF_FFFF {
-            0x009E0A => self.r_009e0a(regs),
-            0x009E2E => self.r_009e2e(regs),
-            0x009E52 => self.r_009e52(regs),
-            0x009E7C => self.r_009e7c(regs),
-            0x009E94 => self.r_009e94(regs),
-            0x009EA4 => self.r_009ea4(regs),
-            0x009F70 => self.r_009f70(regs),
-            0x009F86 => self.r_009f86(regs),
-            0x009F9C => self.r_009f9c(regs),
-            0x009FAA => self.r_009faa(regs),
-            _ => self.call_family_other(target, regs, "009DEC, 009F50"),
+            0x009E0A => self.r_009e0a(step),
+            0x009E2E => self.r_009e2e(step),
+            0x009E52 => self.r_009e52(step),
+            0x009E7C => self.r_009e7c(step),
+            0x009E94 => self.r_009e94(step),
+            0x009EA4 => self.r_009ea4(step),
+            0x009F70 => self.r_009f70(step),
+            0x009F86 => self.r_009f86(step),
+            0x009F9C => self.r_009f9c(step),
+            0x009FAA => self.r_009faa(step),
+            _ => {
+                let r = self.call_other(target, Regs { d0: step.d0, d1: step.d1, d6: step.task, ..Regs::default() }, "009DEC, 009F50");
+                Stepped { d1: r.d1, task: Slot { index: r.d6, addr: r.a6 } }
+            }
         }
     }
-    /// Called through a pointer at 004A64.
-    pub fn call_family_18(&mut self, target: u32, regs: &mut Regs) {
+    /// The made one's speed by its direction (d_pair.rs,
+    /// `JUMP_ROUTINES`), called through a pointer at 004A64, given d0 and
+    /// d4: d0 and the made one (d4, a4).
+    pub fn call_jump_speed(&mut self, target: u32, d0: u32, d4: u32) -> (u32, Slot) {
         match target & 0xFF_FFFF {
-            0x004A8E => self.r_004a8e(regs),
-            0x004AB0 => self.r_004ab0(regs),
-            0x004AC2 => self.r_004ac2(regs),
-            0x004AD4 => self.r_004ad4(regs),
-            _ => self.call_family_other(target, regs, "004A64"),
+            0x004A8E => self.r_004a8e(d0, d4),
+            0x004AB0 => self.r_004ab0(d0, d4),
+            0x004AC2 => self.r_004ac2(d0, d4),
+            0x004AD4 => self.r_004ad4(d0, d4),
+            _ => {
+                let r = self.call_other(target, Regs { d0, d4, ..Regs::default() }, "004A64");
+                (r.d0, Slot { index: r.d4, addr: r.a4 })
+            }
         }
     }
-    /// Called through a pointer at 004EE4.
-    pub fn call_family_19(&mut self, target: u32, regs: &mut Regs) {
+    /// The made one's move by its direction (d_pair.rs,
+    /// `MOVE_ROUTINES`), called through a pointer at 004EE4.
+    pub fn call_pair_move(&mut self, target: u32, walk: Walk) -> Walk {
         match target & 0xFF_FFFF {
-            0x004F00 => self.r_004f00(regs),
-            0x004F36 => self.r_004f36(regs),
-            0x004F48 => self.r_004f48(regs),
-            0x004F5A => self.r_004f5a(regs),
-            _ => self.call_family_other(target, regs, "004EE4"),
+            0x004F00 => self.r_004f00(walk),
+            0x004F36 => self.r_004f36(walk),
+            0x004F48 => self.r_004f48(walk),
+            0x004F5A => self.r_004f5a(walk),
+            _ => {
+                let mut regs = Regs::default();
+                walk.put(&mut regs);
+                Walk::of(&self.call_other(target, regs, "004EE4"))
+            }
         }
     }
-    /// Called through a pointer at 00E7E4.
-    pub fn call_family_20(&mut self, target: u32, regs: &mut Regs) {
+    /// The push set by its way (n_push.rs, `BY_WAY`), called through a
+    /// pointer at 00E7E4.
+    pub fn call_push_way(&mut self, target: u32) {
         match target & 0xFF_FFFF {
-            0x00E800 => self.r_00e800(regs),
-            0x00E80C => self.r_00e80c(regs),
-            0x00E814 => self.r_00e814(regs),
-            0x00E81C => self.r_00e81c(regs),
-            _ => self.call_family_other(target, regs, "00E7E4"),
+            0x00E800 => self.r_00e800(),
+            0x00E80C => self.r_00e80c(),
+            0x00E814 => self.r_00e814(),
+            0x00E81C => self.r_00e81c(),
+            _ => {
+                self.call_other(target, Regs::default(), "00E7E4");
+            }
         }
     }
-    /// Called through a pointer at 005E68.
-    pub fn call_family_21(&mut self, target: u32, regs: &mut Regs) {
+    /// A task's way of moving (e_placed_task.rs, `WAYS`), called through
+    /// a pointer at 005E68.
+    pub fn call_task_way(&mut self, target: u32, turn: WayTurn) -> WayDone {
         match target & 0xFF_FFFF {
-            0x005E78 => self.r_005e78(regs),
-            0x005E8A => self.r_005e8a(regs),
-            0x005EFC => self.r_005efc(regs),
-            _ => self.call_family_other(target, regs, "005E68"),
+            0x005E78 => self.r_005e78(turn),
+            0x005E8A => self.r_005e8a(turn),
+            0x005EFC => self.r_005efc(turn),
+            _ => {
+                let r = self.call_other(target, Regs { d0: turn.d0, d1: turn.d1, d6: turn.task, ..Regs::default() }, "005E68");
+                WayDone { d0: r.d0, d1: r.d1, task: Slot { index: r.d6, addr: r.a6 }, speeds: Some(r.a2) }
+            }
         }
     }
-    /// Called through a pointer at 0048F2.
-    pub fn call_family_22(&mut self, target: u32, regs: &mut Regs) {
+    /// The made one's kind's routine (d_pair.rs, `KIND_ROUTINES`),
+    /// called through a pointer at 0048F2.
+    pub fn call_kind_routine(&mut self, target: u32, turn: KindTurn) -> KindDone {
         match target & 0xFF_FFFF {
-            0x00490C => self.r_00490c(regs),
-            0x00495A => self.r_00495a(regs),
-            0x00498E => self.r_00498e(regs),
-            0x0049C0 => self.r_0049c0(regs),
-            0x004A0E => self.r_004a0e(regs),
-            _ => self.call_family_other(target, regs, "0048F2"),
+            0x00490C => self.r_00490c(turn),
+            0x00495A => self.r_00495a(turn),
+            0x00498E => self.r_00498e(turn),
+            0x0049C0 => self.r_0049c0(turn),
+            0x004A0E => self.r_004a0e(turn),
+            _ => {
+                let regs = Regs { d0: turn.d0, d1: turn.d1, d4: turn.d4, d5: turn.sprite.index, a5: turn.sprite.addr, d6: turn.task.index, a6: turn.task.addr, ..Regs::default() };
+                let r = self.call_other(target, regs, "0048F2");
+                KindDone { d0: r.d0, object: r.a4, sprite: Slot { index: r.d5, addr: r.a5 }, task: Slot { index: r.d6, addr: r.a6 } }
+            }
         }
     }
-    /// Called through a pointer at 002574.
-    pub fn call_family_23(&mut self, target: u32, regs: &mut Regs) {
+    /// An object's slide its way (b_walk.rs, `SLIDES`), called through
+    /// a pointer at 002574, given d0, d1 and d4.
+    pub fn call_slide(&mut self, target: u32, d0: u32, d1: u32, d4: u32) -> Slid {
         match target & 0xFF_FFFF {
-            0x002602 => self.r_002602(regs),
-            0x00275A => self.r_00275a(regs),
-            0x0028B2 => self.r_0028b2(regs),
-            0x002A0A => self.r_002a0a(regs),
-            _ => self.call_family_other(target, regs, "002574"),
+            0x002602 => self.r_002602(d0, d1, d4),
+            0x00275A => self.r_00275a(d0, d1, d4),
+            0x0028B2 => self.r_0028b2(d0, d1, d4),
+            0x002A0A => self.r_002a0a(d0, d1, d4),
+            _ => {
+                let r = self.call_other(target, Regs { d0, d1, d4, ..Regs::default() }, "002574");
+                (r.d0, r.d1, r.d4, r.a4, r.c)
+            }
         }
     }
     /// Called through a pointer at 0093F4.
@@ -1139,19 +1237,44 @@ impl Game {
             _ => self.call_family_other(target, regs, "0093F4"),
         }
     }
-    /// Called through a pointer at 0021FA.
-    pub fn call_family_25(&mut self, target: u32, regs: &mut Regs) {
+    /// An object's effect (b_control.rs, `EFFECTS`), called through a
+    /// pointer at 0021FA.
+    pub fn call_effect(&mut self, target: u32, effect: Effect) -> Effect {
         match target & 0xFF_FFFF {
-            0x0022DC => self.r_0022dc(regs),
-            0x0022EA => self.r_0022ea(regs),
-            0x0022F8 => self.r_0022f8(regs),
-            0x002306 => self.r_002306(regs),
-            0x00230E => self.r_00230e(regs),
-            0x002316 => self.r_002316(regs),
-            0x002354 => self.r_002354(regs),
-            0x0023AC => self.r_0023ac(regs),
-            0x0023B2 => self.r_0023b2(regs),
-            _ => self.call_family_other(target, regs, "0021FA"),
+            0x0022DC => {
+                self.r_0022dc();
+                effect
+            }
+            0x0022EA => {
+                self.r_0022ea();
+                effect
+            }
+            0x0022F8 => {
+                self.r_0022f8();
+                effect
+            }
+            0x002306 => {
+                self.r_002306();
+                effect
+            }
+            0x00230E => {
+                self.r_00230e();
+                effect
+            }
+            0x002316 => self.r_002316(effect),
+            0x002354 => self.r_002354(effect),
+            0x0023AC => {
+                self.r_0023ac();
+                effect
+            }
+            0x0023B2 => {
+                self.r_0023b2();
+                effect
+            }
+            _ => {
+                let r = self.call_other(target, Regs { d0: effect.d0, d1: effect.d1, d4: effect.d4, ..Regs::default() }, "0021FA");
+                Effect { d0: r.d0, d1: r.d1, d4: r.d4 }
+            }
         }
     }
     /// Called through a pointer at (no site the traces saw).
@@ -1187,6 +1310,14 @@ impl Game {
             _ => self.call_family_other(target, regs, "-"),
         }
     }
+    /// A target no trace saw from the site `from`, called on registers
+    /// made of what the site hands its family (`call_family_other`);
+    /// gives back the registers it leaves.
+    #[cold]
+    fn call_other(&mut self, target: u32, mut regs: Regs, from: &str) -> Regs {
+        self.call_family_other(target, &mut regs, from);
+        regs
+    }
     #[cold]
     fn call_family_other(&mut self, target: u32, regs: &mut Regs, from: &str) {
         static WARNED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -1194,35 +1325,6 @@ impl Game {
             eprintln!("warning: a call from {from} to {target:#08X}, which no trace saw from there (tools/recomp/families.py)");
         }
         match target & 0xFF_FFFF {
-            0x016048 => self.r_016048(regs),
-            0x01605A => self.r_01605a(regs),
-            0x016066 => self.r_016066(regs),
-            0x016076 => self.r_016076(regs),
-            0x016088 => self.r_016088(regs),
-            0x016094 => self.r_016094(regs),
-            0x0160A0 => self.r_0160a0(regs),
-            0x0160AC => self.r_0160ac(regs),
-            0x0160B8 => self.r_0160b8(regs),
-            0x0160CA => self.r_0160ca(regs),
-            0x0160D6 => self.r_0160d6(regs),
-            0x0160E6 => self.r_0160e6(regs),
-            0x0160F8 => self.r_0160f8(regs),
-            0x016104 => self.r_016104(regs),
-            0x01611E => self.r_01611e(regs),
-            0x016130 => self.r_016130(regs),
-            0x009D7C => self.r_009d7c(regs),
-            0x009D8C => self.r_009d8c(regs),
-            0x009D9C => self.r_009d9c(regs),
-            0x009DAC => self.r_009dac(regs),
-            0x009DBC => self.r_009dbc(regs),
-            0x01E1AC => self.r_01e1ac(regs),
-            0x01E1CA => self.r_01e1ca(regs),
-            0x01E21C => self.r_01e21c(regs),
-            0x01E374 => self.r_01e374(regs),
-            0x01E38C => self.r_01e38c(regs),
-            0x01E3A0 => self.r_01e3a0(regs),
-            0x00BC4E => self.r_00bc4e(regs),
-            0x00BD6C => self.r_00bd6c(regs),
             0x001F7E => self.r_001f7e(regs),
             0x002038 => self.r_002038(regs),
             0x00207C => self.r_00207c(regs),
@@ -1507,80 +1609,6 @@ impl Game {
             0x010764 => self.r_010764(regs),
             0x0107E0 => self.r_0107e0(regs),
             0x010844 => self.r_010844(regs),
-            0x0069EE => self.r_0069ee(regs),
-            0x006A0E => self.r_006a0e(regs),
-            0x006A46 => self.r_006a46(regs),
-            0x006A52 => self.r_006a52(regs),
-            0x006A6C => self.r_006a6c(regs),
-            0x006A78 => self.r_006a78(regs),
-            0x006A84 => self.r_006a84(regs),
-            0x006AAA => self.r_006aaa(regs),
-            0x006AC8 => self.r_006ac8(regs),
-            0x006CFC => self.r_006cfc(regs),
-            0x006D10 => self.r_006d10(regs),
-            0x006D30 => self.r_006d30(regs),
-            0x006D48 => self.r_006d48(regs),
-            0x006D5E => self.r_006d5e(regs),
-            0x006D72 => self.r_006d72(regs),
-            0x008126 => self.r_008126(regs),
-            0x00812A => self.r_00812a(regs),
-            0x00812E => self.r_00812e(regs),
-            0x0058C0 => self.r_0058c0(regs),
-            0x0058CC => self.r_0058cc(regs),
-            0x0058D8 => self.r_0058d8(regs),
-            0x0058E4 => self.r_0058e4(regs),
-            0x006238 => self.r_006238(regs),
-            0x006244 => self.r_006244(regs),
-            0x00624A => self.r_00624a(regs),
-            0x006256 => self.r_006256(regs),
-            0x016240 => self.r_016240(regs),
-            0x016340 => self.r_016340(regs),
-            0x016392 => self.r_016392(regs),
-            0x01661E => self.r_01661e(regs),
-            0x0166D0 => self.r_0166d0(regs),
-            0x016D8A => self.r_016d8a(regs),
-            0x016D90 => self.r_016d90(regs),
-            0x016DBA => self.r_016dba(regs),
-            0x016E7E => self.r_016e7e(regs),
-            0x0174BA => self.r_0174ba(regs),
-            0x003BFE => self.r_003bfe(regs),
-            0x003C2A => self.r_003c2a(regs),
-            0x003C6C => self.r_003c6c(regs),
-            0x003CA2 => self.r_003ca2(regs),
-            0x003CD8 => self.r_003cd8(regs),
-            0x003D0A => self.r_003d0a(regs),
-            0x003D54 => self.r_003d54(regs),
-            0x003D6A => self.r_003d6a(regs),
-            0x003D9E => self.r_003d9e(regs),
-            0x003DCE => self.r_003dce(regs),
-            0x003DFE => self.r_003dfe(regs),
-            0x003F1A => self.r_003f1a(regs),
-            0x004050 => self.r_004050(regs),
-            0x004070 => self.r_004070(regs),
-            0x004088 => self.r_004088(regs),
-            0x0095BA => self.r_0095ba(regs),
-            0x0095CE => self.r_0095ce(regs),
-            0x00960A => self.r_00960a(regs),
-            0x009620 => self.r_009620(regs),
-            0x009622 => self.r_009622(regs),
-            0x00962A => self.r_00962a(regs),
-            0x009632 => self.r_009632(regs),
-            0x009636 => self.r_009636(regs),
-            0x009640 => self.r_009640(regs),
-            0x009648 => self.r_009648(regs),
-            0x0096AA => self.r_0096aa(regs),
-            0x007EC8 => self.r_007ec8(regs),
-            0x007ECC => self.r_007ecc(regs),
-            0x007ED0 => self.r_007ed0(regs),
-            0x007ED4 => self.r_007ed4(regs),
-            0x007ED8 => self.r_007ed8(regs),
-            0x007EDC => self.r_007edc(regs),
-            0x007EE0 => self.r_007ee0(regs),
-            0x007EE4 => self.r_007ee4(regs),
-            0x002C54 => self.r_002c54(regs),
-            0x002C74 => self.r_002c74(regs),
-            0x002C8C => self.r_002c8c(regs),
-            0x002CA4 => self.r_002ca4(regs),
             0x015060 => self.r_015060(regs),
             0x019824 => self.r_019824(regs),
             0x01C28C => self.r_01c28c(regs),
@@ -2130,40 +2158,6 @@ impl Game {
             0x01DC60 => self.r_01dc60(regs),
             0x01E60A => self.r_01e60a(regs),
             0x01E6CC => self.r_01e6cc(regs),
-            0x009E0A => self.r_009e0a(regs),
-            0x009E2E => self.r_009e2e(regs),
-            0x009E52 => self.r_009e52(regs),
-            0x009E7C => self.r_009e7c(regs),
-            0x009E94 => self.r_009e94(regs),
-            0x009EA4 => self.r_009ea4(regs),
-            0x009F70 => self.r_009f70(regs),
-            0x009F86 => self.r_009f86(regs),
-            0x009F9C => self.r_009f9c(regs),
-            0x009FAA => self.r_009faa(regs),
-            0x004A8E => self.r_004a8e(regs),
-            0x004AB0 => self.r_004ab0(regs),
-            0x004AC2 => self.r_004ac2(regs),
-            0x004AD4 => self.r_004ad4(regs),
-            0x004F00 => self.r_004f00(regs),
-            0x004F36 => self.r_004f36(regs),
-            0x004F48 => self.r_004f48(regs),
-            0x004F5A => self.r_004f5a(regs),
-            0x00E800 => self.r_00e800(regs),
-            0x00E80C => self.r_00e80c(regs),
-            0x00E814 => self.r_00e814(regs),
-            0x00E81C => self.r_00e81c(regs),
-            0x005E78 => self.r_005e78(regs),
-            0x005E8A => self.r_005e8a(regs),
-            0x005EFC => self.r_005efc(regs),
-            0x00490C => self.r_00490c(regs),
-            0x00495A => self.r_00495a(regs),
-            0x00498E => self.r_00498e(regs),
-            0x0049C0 => self.r_0049c0(regs),
-            0x004A0E => self.r_004a0e(regs),
-            0x002602 => self.r_002602(regs),
-            0x00275A => self.r_00275a(regs),
-            0x0028B2 => self.r_0028b2(regs),
-            0x002A0A => self.r_002a0a(regs),
             0x0093F6 => self.r_0093f6(regs),
             0x0120F8 => self.r_0120f8(regs),
             0x012122 => self.r_012122(regs),
@@ -2175,15 +2169,6 @@ impl Game {
             0x012276 => self.r_012276(regs),
             0x0122A4 => self.r_0122a4(regs),
             0x0122FA => self.r_0122fa(regs),
-            0x0022DC => self.r_0022dc(regs),
-            0x0022EA => self.r_0022ea(regs),
-            0x0022F8 => self.r_0022f8(regs),
-            0x002306 => self.r_002306(regs),
-            0x00230E => self.r_00230e(regs),
-            0x002316 => self.r_002316(regs),
-            0x002354 => self.r_002354(regs),
-            0x0023AC => self.r_0023ac(regs),
-            0x0023B2 => self.r_0023b2(regs),
             0x008632 => self.r_008632(regs),
             0x008664 => self.r_008664(regs),
             0x00A8C2 => self.r_00a8c2(regs),
@@ -2205,6 +2190,8 @@ impl Game {
             0x01393C => self.r_01393c(regs),
             0x0197DC => self.r_0197dc(regs),
             0x009368 => self.r_009368(regs),
+            // a member that takes its family's context: through its adapter
+            _ if self.call_by_address(target, regs) => {}
             _ => panic!("no routine at {target:#08X}, called through a pointer from {from}"),
         }
     }
@@ -2219,7 +2206,38 @@ impl Game {
     /// `Game::routine_outputs`).  Each family's own fn, chained here.
     #[must_use]
     pub fn family_outputs(entry: u32) -> Option<&'static [&'static str]> {
-        let _ = entry;
-        None
+        None.or_else(|| Self::script_outputs(entry)).or_else(|| Self::list_command_outputs(entry))
+    }
+}
+
+/// The registers each family's result carries (`family_outputs`).
+impl Game {
+    /// The ending's script's commands and the routines command 0x0F calls
+    /// (`Script`: d0 and the running task's slots; what else they leave
+    /// went on to the scheduler's next task, which doesn't read it), and
+    /// the script's run (`func_015FAE`).
+    fn script_outputs(entry: u32) -> Option<&'static [&'static str]> {
+        const MEMBERS: &[u32] = &[
+            0x016048, 0x01605A, 0x016066, 0x016076, 0x016088, 0x016094, 0x0160A0, 0x0160AC, 0x0160B8, 0x0160CA,
+            0x0160D6, 0x0160E6, 0x0160F8, 0x016104, 0x01611E, 0x016130, 0x016240, 0x016340, 0x016392, 0x01661E,
+            0x0166D0, 0x016D8A, 0x016D90, 0x016DBA, 0x016E7E, 0x0174BA,
+        ];
+        match entry {
+            0x015FAE => Some(&["d0", "d5", "d6"]),
+            _ if MEMBERS.contains(&entry) => Some(&["d0", "d5", "d6", "a5"]),
+            _ => None,
+        }
+    }
+
+    /// The commands of `func_0094D8`'s list: the list's address (a4);
+    /// the loader keeps every other register (the original too: what
+    /// the commands change it puts back, but what the decoder leaves in
+    /// d1 and a0, which nothing reads).
+    fn list_command_outputs(entry: u32) -> Option<&'static [&'static str]> {
+        const MEMBERS: &[u32] = &[
+            0x0095BA, 0x0095CE, 0x00960A, 0x009620, 0x009622, 0x00962A, 0x009632, 0x009636, 0x009640, 0x009648,
+            0x0096AA,
+        ];
+        MEMBERS.contains(&entry).then_some(&["a4"])
     }
 }

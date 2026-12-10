@@ -5,6 +5,8 @@
 //! ROM (`func_015FAE`, its reader `func_015F54` and the like).
 
 use super::t_common::*;
+use super::g_objects::Slot;
+use super::u_script::Script;
 use crate::{Game, Regs};
 
 /// The scene's tasks (code addresses).
@@ -123,7 +125,7 @@ impl Game {
         (r.d0, r.d1, r.d6, r.a6) = self.r_0003da();
         (r.d0, r.d1, r.a0) = self.r_000704(r.d0);
         self.write32(LOAD_LIST, SCENE_LIST);
-        self.r_0094d8(r);
+        self.r_0094d8();
         if self.restarted.is_some() {
             return;
         }
@@ -242,7 +244,14 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         (r.d0, r.d1, r.d2) = self.r_015ed0(r.d0, r.d1, r.d2, r.a5, r.a6);
-        self.r_015fae(r);
+        let script = Script {
+            d0: r.d0,
+            sprite: Slot { index: r.d5, addr: r.a5 },
+            task: Slot { index: r.d6, addr: r.a6 },
+        };
+        let script = self.r_015fae(script);
+        (r.d0, r.d5, r.a5, r.d6, r.a6) =
+            (script.d0, script.sprite.index, script.sprite.addr, script.task.index, script.task.addr);
         self.t_reload_task(r);
     }
 
@@ -327,17 +336,18 @@ impl Game {
     /// negative one (left there): `LOOP` (a count, an address: goes
     /// back to the address the count's times, then on), or a command
     /// of `COMMANDS` by its number (each its arguments read from the
-    /// script).  On the task's registers (callers read d0, d1, d2, d3,
-    /// d5 and d6); a command that ends the script ends only this.
-    pub fn r_015fae(&mut self, r: &mut Regs) {
+    /// script).  Takes and gives back the script's d0 and the running
+    /// task's slots (`Script`: a command that makes a task leaves them
+    /// at it).
+    pub fn r_015fae(&mut self, mut script: Script) -> Script {
         let wait = self.read8(SCRIPT_WAIT);
         if wait != 0 {
             self.write8(SCRIPT_WAIT, wait - 1);
-            return;
+            return script;
         }
         loop {
-            (r.d0, r.a0) = self.r_015f54(r.d0);
-            let byte = r.d0 as u8;
+            (script.d0, _) = self.r_015f54(script.d0);
+            let byte = script.d0 as u8;
             if byte == 0 {
                 let at = self.read32(SCRIPT).wrapping_add(1);
                 self.write32(SCRIPT, at);
@@ -346,31 +356,26 @@ impl Game {
             if (byte as i8) < 0 {
                 break;
             }
-            let command = r.d0 as u8;
+            let command = byte;
             if command == LOOP {
-                (r.d0, r.a0) = self.r_015f54(r.d0);
+                (script.d0, _) = self.r_015f54(script.d0);
                 let loops = self.read8(SCRIPT_LOOPS);
-                if r.d0 as u8 == loops {
+                if script.d0 as u8 == loops {
                     self.write8(SCRIPT_LOOPS, 0);
-                    (r.d0, r.a0) = self.r_015f80(r.d0);
+                    (script.d0, _) = self.r_015f80(script.d0);
                 } else {
                     self.write8(SCRIPT_LOOPS, loops.wrapping_add(1));
-                    (r.d0, r.a0) = self.r_015f80(r.d0);
-                    self.write32(SCRIPT, r.d0);
+                    (script.d0, _) = self.r_015f80(script.d0);
+                    self.write32(SCRIPT, script.d0);
                 }
                 break;
             }
             let offset = u16::from(command) * 4;
-            r.d0 = low_word(r.d0, offset);
-            r.a0 = self.read32(COMMANDS + u32::from(offset));
-            (r.x, r.n, r.z, r.v, r.c) = (false, false, false, false, false);
-            r.unwound = false;
-            self.call_family_0(r.a0, r);
-            if r.unwound {
-                r.unwound = false;
-                break;
-            }
+            script.d0 = low_word(script.d0, offset);
+            let routine = self.read32(COMMANDS + u32::from(offset));
+            script = self.call_script_command(routine, script);
         }
+        script
     }
 }
 
@@ -397,7 +402,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         }
         0x015F62 => (regs.d0, regs.a0) = game.r_015f62(regs.d0),
         0x015F80 => (regs.d0, regs.a0) = game.r_015f80(regs.d0),
-        0x015FAE => game.r_015fae(regs),
+        0x015FAE => super::u_script::script(regs, game, crate::Game::r_015fae),
         _ => return false,
     }
     true

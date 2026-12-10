@@ -237,6 +237,10 @@ fn slide_y_pos(g: &mut Game, d0: u32, d1: u32, d4: u32, _a4: u32) -> (u32, u32, 
     g.r_002a2c(d0, d1, d4)
 }
 
+/// What a slide (`call_slide`, `SLIDES`) gives back: d0, d1, d4, a4
+/// (the object `CURRENT`) and whether it didn't slide (the original's C).
+pub type Slid = (u32, u32, u32, u32, bool);
+
 impl Game {
     fn request(&mut self, bit: u8) -> bool {
         self.read8(REQUEST) & (1 << bit) != 0
@@ -400,10 +404,8 @@ impl Game {
                 let by4 = way.wrapping_mul(4);
                 let d0 = low_byte(d0, by4);
                 let slide = self.read32(SLIDES.wrapping_add(d0 as u16 as i16 as u32));
-                let mut regs = Regs { d0, d1, d4, a0: slide, a4, ..Regs::default() };
-                self.call_family_23(slide, &mut regs);
-                let blocked = regs.c;
-                return (regs.d0, regs.d1, regs.d4, slide, regs.a4, blocked);
+                let (d0, d1, d4, a4, blocked) = self.call_slide(slide, d0, d1, d4);
+                return (d0, d1, d4, slide, a4, blocked);
             }
             let (d4, a4) = self.current(d4);
             return (d0, d1, d4, a0, a4, true);
@@ -487,41 +489,39 @@ impl Game {
     /// not when `test` says the object is in the middle of its cell or
     /// gives 7;
     /// else `velocity` from `speed` and the slide.
-    fn slide_in(&mut self, regs: &mut Regs, test: TestFn, velocity: u32, speed: u32, slide: &Slide) {
-        let (d4, a4) = self.current(regs.d4);
-        regs.d4 = d4;
-        regs.a4 = a4;
-        let (d0, place) = test(self, regs.d0, a4);
-        regs.d0 = d0;
+    /// Gives back d0, d1, d4, a4 and whether it didn't slide (the
+    /// original's C).
+    fn slide_in(&mut self, d0: u32, d1: u32, d4: u32, (test, velocity, speed): (TestFn, u32, u32), slide: &Slide) -> Slid {
+        let (d4, a4) = self.current(d4);
+        let (d0, place) = test(self, d0, a4);
         if place.is_eq() || d0 as u8 == 7 {
-            regs.c = true;
-            return;
+            return (d0, d1, d4, a4, true);
         }
         let v = self.read16(speed);
         self.write16(velocity, v);
-        (regs.d0, regs.d1, regs.d4, regs.a4, regs.c) = self.slide(slide, regs.d0, regs.d1, regs.d4, a4);
+        self.slide(slide, d0, d1, d4, a4)
     }
 
     /// `func_002602`: slides x adding, by `SPEED_POS` (`slide_in`).
-    pub fn r_002602(&mut self, regs: &mut Regs) {
-        self.slide_in(regs, Game::r_00182e, VELOCITY_X, SPEED_POS, &SLIDE_X_POS);
+    pub fn r_002602(&mut self, d0: u32, d1: u32, d4: u32) -> Slid {
+        self.slide_in(d0, d1, d4, (Game::r_00182e, VELOCITY_X, SPEED_POS), &SLIDE_X_POS)
     }
 
     /// `func_00275A`: slides x taking away, by `SPEED_NEG`.  No script
     /// calls it (checked by reading: `func_002602` with the other
     /// speed and slide).
-    pub fn r_00275a(&mut self, regs: &mut Regs) {
-        self.slide_in(regs, Game::r_00182e, VELOCITY_X, SPEED_NEG, &SLIDE_X_NEG);
+    pub fn r_00275a(&mut self, d0: u32, d1: u32, d4: u32) -> Slid {
+        self.slide_in(d0, d1, d4, (Game::r_00182e, VELOCITY_X, SPEED_NEG), &SLIDE_X_NEG)
     }
 
     /// `func_0028B2`: slides y taking away, by `SPEED_NEG`.
-    pub fn r_0028b2(&mut self, regs: &mut Regs) {
-        self.slide_in(regs, Game::r_001840, VELOCITY_Y, SPEED_NEG, &SLIDE_Y_NEG);
+    pub fn r_0028b2(&mut self, d0: u32, d1: u32, d4: u32) -> Slid {
+        self.slide_in(d0, d1, d4, (Game::r_001840, VELOCITY_Y, SPEED_NEG), &SLIDE_Y_NEG)
     }
 
     /// `func_002A0A`: slides y adding, by `SPEED_POS`.
-    pub fn r_002a0a(&mut self, regs: &mut Regs) {
-        self.slide_in(regs, Game::r_001840, VELOCITY_Y, SPEED_POS, &SLIDE_Y_POS);
+    pub fn r_002a0a(&mut self, d0: u32, d1: u32, d4: u32) -> Slid {
+        self.slide_in(d0, d1, d4, (Game::r_001840, VELOCITY_Y, SPEED_POS), &SLIDE_Y_POS)
     }
 
     /// `func_002624`: `VELOCITY_X` from `SPEED_X`, the slide x adding
@@ -739,60 +739,55 @@ impl Game {
     pub fn r_002c36(&mut self, d0: u32, a4: u32) -> (u32, u32, bool) {
         let w = d0 as u8 as i8 as u16;
         let w2 = w.wrapping_add(w);
-        let (by4, carry) = w2.overflowing_add(w2);
+        let by4 = w2.wrapping_add(w2);
         let d0 = low_word(d0, by4);
         let step = self.read32(STEPS.wrapping_add(by4 as i16 as u32));
-        let mut regs = Regs { d0, a0: step, a4, c: carry, ..Regs::default() };
-        self.call_family_14(step, &mut regs);
-        (regs.d0, step, regs.c)
+        let (d0, blocked) = self.call_cell_way(step, d0, a4);
+        (d0, step, blocked)
     }
 
     /// `func_002C54`: `CELL_Y` a row up, unless `func_001840` gives 9
     /// or more or the row goes below 0 (C set).  Gives back d0 and C.
-    pub fn r_002c54(&mut self, regs: &mut Regs) {
-        let (d0, _) = self.r_001840(regs.d0, regs.a4);
-        regs.d0 = d0;
+    pub fn r_002c54(&mut self, d0: u32, a4: u32) -> (u32, bool) {
+        let (d0, _) = self.r_001840(d0, a4);
         if (d0 as u8) < 9 {
             let row = self.read8(CELL_Y);
             self.write8(CELL_Y, row.wrapping_sub(1));
-            regs.c = row.wrapping_sub(1) & 0x80 != 0;
+            (d0, row.wrapping_sub(1) & 0x80 != 0)
         } else {
-            regs.c = true;
+            (d0, true)
         }
     }
 
     /// `func_002C74`: `CELL_X` a column on if `func_00182E` sets C
     /// (else C set).  Gives back d0 and C.
-    pub fn r_002c74(&mut self, regs: &mut Regs) {
-        let (d0, place) = self.r_00182e(regs.d0, regs.a4);
-        regs.d0 = d0;
+    pub fn r_002c74(&mut self, d0: u32, a4: u32) -> (u32, bool) {
+        let (d0, place) = self.r_00182e(d0, a4);
         if place.is_ge() {
             self.step_byte(CELL_X, false);
         }
-        regs.c = place.is_lt();
+        (d0, place.is_lt())
     }
 
     /// `func_002C8C`: `CELL_Y` a row down if `func_001840` sets C
     /// (else C set).  Gives back d0 and C.
-    pub fn r_002c8c(&mut self, regs: &mut Regs) {
-        let (d0, place) = self.r_001840(regs.d0, regs.a4);
-        regs.d0 = d0;
+    pub fn r_002c8c(&mut self, d0: u32, a4: u32) -> (u32, bool) {
+        let (d0, place) = self.r_001840(d0, a4);
         if place.is_ge() {
             self.step_byte(CELL_Y, false);
         }
-        regs.c = place.is_lt();
+        (d0, place.is_lt())
     }
 
     /// `func_002CA4`: `CELL_X` a column back, unless `func_00182E`
     /// gives 9 or more (C set).  Gives back d0 and C.
-    pub fn r_002ca4(&mut self, regs: &mut Regs) {
-        let (d0, _) = self.r_00182e(regs.d0, regs.a4);
-        regs.d0 = d0;
+    pub fn r_002ca4(&mut self, d0: u32, a4: u32) -> (u32, bool) {
+        let (d0, _) = self.r_00182e(d0, a4);
         if (d0 as u8) < 9 {
             self.step_byte(CELL_X, true);
-            regs.c = false;
+            (d0, false)
         } else {
-            regs.c = true;
+            (d0, true)
         }
     }
 }
@@ -824,7 +819,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
             regs.c = game.r_002596(&mut w);
             w.put(regs);
         }
-        0x002602 => game.r_002602(regs),
+        0x002602 => (regs.d0, regs.d1, regs.d4, regs.a4, regs.c) = game.r_002602(regs.d0, regs.d1, regs.d4),
         0x002624 => {
             (regs.d0, regs.d1, regs.d4, regs.a4, regs.c) =
                 game.r_002624(regs.d0, regs.d1, regs.d4, regs.a4)
@@ -842,7 +837,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
             regs.c = game.r_0026ee(&mut w);
             w.put(regs);
         }
-        0x00275A => game.r_00275a(regs),
+        0x00275A => (regs.d0, regs.d1, regs.d4, regs.a4, regs.c) = game.r_00275a(regs.d0, regs.d1, regs.d4),
         0x00277C => {
             (regs.d0, regs.d1, regs.d4, regs.a4, regs.c) =
                 game.r_00277c(regs.d0, regs.d1, regs.d4, regs.a4)
@@ -860,7 +855,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
             regs.c = game.r_002846(&mut w);
             w.put(regs);
         }
-        0x0028B2 => game.r_0028b2(regs),
+        0x0028B2 => (regs.d0, regs.d1, regs.d4, regs.a4, regs.c) = game.r_0028b2(regs.d0, regs.d1, regs.d4),
         0x0028D4 => {
             (regs.d0, regs.d1, regs.d4, regs.a4, regs.c) =
                 game.r_0028d4(regs.d0, regs.d1, regs.d4, regs.a4)
@@ -878,7 +873,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
             regs.c = game.r_00299e(&mut w);
             w.put(regs);
         }
-        0x002A0A => game.r_002a0a(regs),
+        0x002A0A => (regs.d0, regs.d1, regs.d4, regs.a4, regs.c) = game.r_002a0a(regs.d0, regs.d1, regs.d4),
         0x002A2C => {
             (regs.d0, regs.d1, regs.d4, regs.a4, regs.c) =
                 game.r_002a2c(regs.d0, regs.d1, regs.d4)
@@ -921,10 +916,10 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
             w.put(regs);
         }
         0x002C36 => (regs.d0, regs.a0, regs.c) = game.r_002c36(regs.d0, regs.a4),
-        0x002C54 => game.r_002c54(regs),
-        0x002C74 => game.r_002c74(regs),
-        0x002C8C => game.r_002c8c(regs),
-        0x002CA4 => game.r_002ca4(regs),
+        0x002C54 => (regs.d0, regs.c) = game.r_002c54(regs.d0, regs.a4),
+        0x002C74 => (regs.d0, regs.c) = game.r_002c74(regs.d0, regs.a4),
+        0x002C8C => (regs.d0, regs.c) = game.r_002c8c(regs.d0, regs.a4),
+        0x002CA4 => (regs.d0, regs.c) = game.r_002ca4(regs.d0, regs.a4),
         _ => return false,
     }
     true

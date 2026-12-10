@@ -144,19 +144,18 @@ impl Game {
     /// the running task, its kind set to d0 - 1 and sound 0x36.  Gives
     /// back d1 (the kind less 1) and d6.
     /// No script runs it (checked by reading).
-    pub fn r_00bc4e(&mut self, regs: &mut Regs) {
-        let kind = (regs.d0 as u8).wrapping_sub(1);
-        let d0 = low_byte(regs.d0, kind);
-        regs.d1 = low_byte(regs.d1, kind);
-        let d6 = low_byte(regs.d6, self.read8(CURRENT));
+    pub fn r_00bc4e(&mut self, d0: u32, d1: u32, d6: u32) -> (u32, u32) {
+        let kind = (d0 as u8).wrapping_sub(1);
+        let d0 = low_byte(d0, kind);
+        let d1 = low_byte(d1, kind);
+        let d6 = low_byte(d6, self.read8(CURRENT));
         let (d6, task) = self.r_0005f8(d6);
-        regs.d6 = d6;
         let (d0, in_middle) = self.r_001896(d0, task);
         if in_middle {
             self.write8(task + TASK_KIND, kind);
             self.r_0034b6(low_byte(d0, 0x36));
         }
-        regs.unwound = false;
+        (d1, d6)
     }
 
     /// `func_00BC70`: an `rts`.
@@ -206,15 +205,14 @@ impl Game {
     /// `func_00BD6C`, kind 7's routine: the running task's state set
     /// to 3 if it is 0.  Gives back d6 (and d1 as it was).
     /// No script runs it (checked by reading).
-    pub fn r_00bd6c(&mut self, regs: &mut Regs) {
-        let d6 = low_byte(regs.d6, self.read8(CURRENT));
+    pub fn r_00bd6c(&mut self, _d0: u32, d1: u32, d6: u32) -> (u32, u32) {
+        let d6 = low_byte(d6, self.read8(CURRENT));
         let (d6, task) = self.r_0005f8(d6);
-        regs.d6 = d6;
         let state = self.read8(task + TASK_STATE) & STATE_BITS;
         if state == 0 {
             self.write8(task + TASK_STATE, state | 3);
         }
-        regs.unwound = false;
+        (d1, d6)
     }
 }
 
@@ -230,12 +228,12 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x00BB54 => game.r_00bb54(regs),
         0x00BB6E => game.r_00bb6e(regs),
         0x00BB94 => (regs.d0, regs.d1, regs.c) = game.r_00bb94(regs.d0),
-        0x00BC4E => game.r_00bc4e(regs),
+        0x00BC4E => (regs.d1, regs.d6) = game.r_00bc4e(regs.d0, regs.d1, regs.d6),
         0x00BC70 => game.r_00bc70(),
         0x00BC72 => game.r_00bc72(regs),
         0x00BCC2 => game.r_00bcc2(regs),
         0x00BD54 => game.r_00bd54(regs),
-        0x00BD6C => game.r_00bd6c(regs),
+        0x00BD6C => (regs.d1, regs.d6) = game.r_00bd6c(regs.d0, regs.d1, regs.d6),
         _ => return false,
     }
     true

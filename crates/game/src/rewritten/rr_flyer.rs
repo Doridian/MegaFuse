@@ -215,7 +215,7 @@ impl Game {
         r.c = count < COUNT_LOAD;
         if count == COUNT_LOAD {
             self.write32(LIST, LIST_0134DA);
-            self.r_0094d8(r);
+            self.r_0094d8();
             if self.restarted.is_some() {
                 return;
             }

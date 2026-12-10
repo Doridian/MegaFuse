@@ -361,7 +361,7 @@ impl Game {
         let mut r = regs.bare();
         r.d0 = low_word(r.d0, by_long);
         r.a0 = at;
-        self.r_0094d8(&mut r);
+        self.r_0094d8();
         regs.set_registers(&r);
         if self.restarted.is_some() {
             return;

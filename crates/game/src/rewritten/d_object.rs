@@ -72,7 +72,7 @@ impl Game {
     /// `func_003E90` or `func_003F1A` leaves it) and whether `CELL` was
     /// near (`func_003E90`'s, the original's C; its N is then
     /// `func_003B28`'s, else `func_003E90`'s).
-    pub fn r_0040c0(&mut self, d0: u32, d1: u32, a0: u32, a4: u32, a5: u32) -> (u32, u32, bool) {
+    pub fn r_0040c0(&mut self, d0: u32, d1: u32, a4: u32) -> (u32, u32, bool) {
         self.r_003e44();
         self.r_0015e6(a4);
         let (d1, near) = self.r_003e90(d0, d1);
@@ -81,12 +81,10 @@ impl Game {
         }
         self.r_003aea(a4);
         let d0 = self.r_0015e6(a4);
-        let mut regs = Regs { d0, d1, a0, a4, a5, c: true, ..Regs::default() };
-        self.r_003f1a(&mut regs);
-        let index = regs.d0 as u8 as i8 as i16 as u32;
+        let (d0, d1) = self.r_003f1a(d0, d1, a4);
+        let index = d0 as u8 as i8 as i16 as u32;
         let b = self.read8(TABLE_9C70.wrapping_add(index));
         self.write8(BYTE_AC8B, b);
-        let d1 = regs.d1;
         let d0 = self.r_003b28(a4);
         (d0, d1, true)
     }
@@ -106,7 +104,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         }
         0x0040C0 => {
             let d0 = regs.d0;
-            (regs.d0, regs.d1, regs.c) = game.r_0040c0(regs.d0, regs.d1, regs.a0, regs.a4, regs.a5);
+            (regs.d0, regs.d1, regs.c) = game.r_0040c0(regs.d0, regs.d1, regs.a4);
             regs.n = if regs.c {
                 regs.d0 as u8 == super::c_chase::NO_WAY
             } else {

@@ -5,6 +5,8 @@
 //! tasks made at a place the script gives (`func_016E7E`,
 //! `func_016F74`) with their routines.
 
+use super::g_objects::Slot;
+use super::u_script::Script;
 use crate::{Game, Regs};
 
 /// The 16 drifting sprites, 4 bytes each: the sprite record's index (a
@@ -220,43 +222,40 @@ impl Game {
     /// their speed `func_0161C0`'s x velocity, negated, times the rate /
     /// 0x100, then negated, with animation D_0D8F82 and the count (the
     /// depth) the rate negated, even, the low bit set.
-    pub fn r_016dba(&mut self, regs: &mut Regs) {
-        let r = &mut *regs;
-        r.unwound = false;
+    pub fn r_016dba(&mut self, mut script: Script) -> Script {
         self.write8(STOP, 0);
         self.write8(ENTRY, 0);
         loop {
             let entry = self.read8(ENTRY);
-            r.d3 = low_word(r.d3, u16::from(entry));
             let at = u32::from(entry);
             let record = self.read8(RECORDS + at);
-            (r.d5, r.a5) = self.r_000b5a(low_byte(r.d5, record));
-            let x = self.read8(r.a5 + SPRITE_X_LOW);
+            let (index, addr) = self.r_000b5a(low_byte(script.sprite.index, record));
+            script.sprite = Slot { index, addr };
+            let x = self.read8(script.sprite.addr + SPRITE_X_LOW);
             self.write8(POSITION_X_LOW, x);
             self.write8(POSITION_X, 1);
-            let y = self.read8(r.a5 + SPRITE_Y_LOW);
+            let y = self.read8(script.sprite.addr + SPRITE_Y_LOW);
             self.write8(POSITION_Y_LOW, y);
             self.write8(POSITION_Y, 0);
-            r.d2 = low_word(r.d2, self.read16(VELOCITY_X_KEPT).wrapping_neg());
-            r.a0 = RATES;
+            let velocity = self.read16(VELOCITY_X_KEPT).wrapping_neg();
             let rate = self.read8(RATES + at);
-            r.d0 = low_byte(low_word(r.d0, 0), rate);
+            script.d0 = low_byte(low_word(script.d0, 0), rate);
             self.write8(RATE, rate);
-            r.d1 = self.r_0011ca(r.d0, r.d2);
-            r.d1 = low_word(r.d1, (r.d1 as u16).wrapping_neg());
-            self.write16(SPEED, r.d1 as u16);
-            (r.d5, r.d6, r.a5, r.a6) = self.r_016ec4(r.d5, r.d6, r.a5);
-            self.write32(r.a6 + TASK_ROUTINE, ROUTINE_16E3E);
-            self.write32(r.a6 + TASK_ANIM, ANIM_D8F82);
+            let speed = self.r_0011ca(script.d0, u32::from(velocity)) as u16;
+            self.write16(SPEED, speed.wrapping_neg());
+            script = self.u_drift_make(script);
+            self.write32(script.task.addr + TASK_ROUTINE, ROUTINE_16E3E);
+            self.write32(script.task.addr + TASK_ANIM, ANIM_D8F82);
             let count = (self.read8(RATE).wrapping_neg() & 0xFE) | 1;
-            r.d0 = low_byte(r.d0, count);
-            self.write8(r.a6 + TASK_COUNT, count);
+            script.d0 = low_byte(script.d0, count);
+            self.write8(script.task.addr + TASK_COUNT, count);
             let entry = self.read8(ENTRY).wrapping_add(4);
             self.write8(ENTRY, entry);
             if entry == 0x10 {
                 break;
             }
         }
+        script
     }
 
     /// `func_016E3E`, a task's routine: its animation a frame on
@@ -288,22 +287,22 @@ impl Game {
     /// (`func_016EC4`): the first with animation D_0D8F7A and count
     /// 0x71, the second (the task made last) with the animation
     /// `CHOICE` picks (`ANIMS`) and count 0x70.
-    pub fn r_016e7e(&mut self, regs: &mut Regs) {
-        let r = &mut *regs;
-        r.unwound = false;
+    pub fn r_016e7e(&mut self, mut script: Script) -> Script {
         self.write16(POSITION_X, 0x120);
-        self.r_016f08(r.d0);
-        (r.d5, r.d6, r.a5, r.a6) = self.r_016ec4(r.d5, r.d6, r.a5);
-        self.write32(r.a6 + TASK_ANIM, ANIM_D8F7A);
-        self.write8(r.a6 + TASK_COUNT, 0x71);
-        (r.d5, r.d6, r.a5, r.a6) = self.r_016ec4(r.d5, r.d6, r.a5);
+        self.r_016f08(script.d0);
+        script = self.u_drift_make(script);
+        self.write32(script.task.addr + TASK_ANIM, ANIM_D8F7A);
+        self.write8(script.task.addr + TASK_COUNT, 0x71);
+        script = self.u_drift_make(script);
         let at = u16::from(self.read8(CHOICE)).wrapping_mul(4);
-        r.d0 = low_word(r.d0, at);
+        script.d0 = low_word(script.d0, at);
         let made = self.read8(NEW_TASK);
-        (r.d6, r.a6) = self.r_0005f8(low_byte(r.d6, made));
+        let (index, addr) = self.r_0005f8(low_byte(script.task.index, made));
+        script.task = Slot { index, addr };
         let anim = self.read32(ANIMS.wrapping_add(at as i16 as u32));
-        self.write32(r.a6 + TASK_ANIM, anim);
-        self.write8(r.a6 + TASK_COUNT, 0x70);
+        self.write32(script.task.addr + TASK_ANIM, anim);
+        self.write8(script.task.addr + TASK_COUNT, 0x70);
+        script
     }
 
     /// `func_016EC4`: a task of `func_016F2E` (depth 0xFB, priority
@@ -316,6 +315,13 @@ impl Game {
         self.write16(a6 + TASK_SPEED, speed);
         self.write8(a5 + SPRITE_FLAGS, 0);
         (d5, d6, a5, a6)
+    }
+
+    /// `func_016EC4` for a routine of the script: the script's slots
+    /// left at the task made.
+    fn u_drift_make(&mut self, script: Script) -> Script {
+        let (d5, d6, a5, a6) = self.r_016ec4(script.sprite.index, script.task.index, script.sprite.addr);
+        Script { sprite: Slot { index: d5, addr: a5 }, task: Slot { index: d6, addr: a6 }, ..script }
     }
 
     /// `func_016F2E`, a task's routine: its animation a frame on
@@ -418,9 +424,9 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
             (regs.d1, regs.d2, regs.d3, regs.d5, regs.a0, regs.a5) =
                 game.r_0167c6(regs.d1, regs.d2, regs.d5)
         }
-        0x016DBA => game.r_016dba(regs),
+        0x016DBA => super::u_script::script(regs, game, crate::Game::r_016dba),
         0x016E3E => game.r_016e3e(regs),
-        0x016E7E => game.r_016e7e(regs),
+        0x016E7E => super::u_script::script(regs, game, crate::Game::r_016e7e),
         0x016EC4 => {
             (regs.d5, regs.d6, regs.a5, regs.a6) = game.r_016ec4(regs.d5, regs.d6, regs.a5)
         }

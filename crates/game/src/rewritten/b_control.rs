@@ -114,6 +114,17 @@ impl Request {
     }
 }
 
+/// What an effect's routine (`call_effect`, `EFFECTS`) takes and gives
+/// back: d0, d1 and d4, whose low bytes or words some of them set (the
+/// way asked for, the request, the walker's index), the rest riding
+/// along.
+#[derive(Clone, Copy)]
+pub struct Effect {
+    pub d0: u32,
+    pub d1: u32,
+    pub d4: u32,
+}
+
 impl Game {
     /// `func_00211C`: `WALKER`'s request and speeds for the frame.
     /// The request from its `PADS` bytes (or `ALL_REQUEST` in that
@@ -170,7 +181,7 @@ impl Game {
             let effect = self.read8(at(EFFECT, d4));
             d0 = low_byte(d0, effect);
             if effect != 0 {
-                (d0, d1, d4, a0) = self.effect(d0, d1, d4, a4);
+                (d0, d1, d4, a0) = self.effect(d0, d1, d4);
             }
         }
         if self.read8(FAST) != 0 {
@@ -186,15 +197,14 @@ impl Game {
     /// `func_00211C`'s effect `d0` (its low byte, 1 on) run (a routine
     /// of `EFFECTS`); then, with counts left, handed on.  Gives back
     /// d0, d1, d4 and a0.
-    fn effect(&mut self, d0: u32, d1: u32, d4: u32, a4: u32) -> (u32, u32, u32, u32) {
+    fn effect(&mut self, d0: u32, d1: u32, d4: u32) -> (u32, u32, u32, u32) {
         let d0 = ext(d0);
         let d0 = low_word(d0, (d0 as u16).wrapping_mul(4));
         let routine = self.read32(at(EFFECTS - 4, d0));
-        let mut regs = Regs { d0, d1, d4, a0: routine, a4, ..Regs::default() };
-        self.call_family_25(routine, &mut regs);
-        let (mut d0, d1) = (regs.d0, regs.d1);
+        let Effect { d0, d1, d4 } = self.call_effect(routine, Effect { d0, d1, d4 });
+        let mut d0 = d0;
         let index = self.read8(WALKER);
-        let (d4, _) = self.r_001cfa(low_byte(regs.d4, index));
+        let (d4, _) = self.r_001cfa(low_byte(d4, index));
         let mut d4 = ext(d4);
         let mut a0 = if self.read8(at(EFFECT_LEFT, d4)) != 0 {
             EFFECT_LEFT
@@ -233,19 +243,19 @@ impl Game {
     }
 
     /// `func_0022DC`: speeds 0x80.
-    pub fn r_0022dc(&mut self, _regs: &mut Regs) {
+    pub fn r_0022dc(&mut self) {
         self.write16(SPEED_NEG, 0xFF80);
         self.write16(SPEED_POS, 0x80);
     }
 
     /// `func_0022EA`: speeds 0x400.
-    pub fn r_0022ea(&mut self, _regs: &mut Regs) {
+    pub fn r_0022ea(&mut self) {
         self.write16(SPEED_NEG, 0xFC00);
         self.write16(SPEED_POS, 0x400);
     }
 
     /// `func_0022F8`: bit 5 off in both requests.
-    pub fn r_0022f8(&mut self, _regs: &mut Regs) {
+    pub fn r_0022f8(&mut self) {
         let r = self.read8(REQUEST);
         self.write8(REQUEST, r & !(1 << 5));
         let r = self.read8(REQUEST_2);
@@ -253,72 +263,75 @@ impl Game {
     }
 
     /// `func_002306`: bit 5 on in `REQUEST`.
-    pub fn r_002306(&mut self, _regs: &mut Regs) {
+    pub fn r_002306(&mut self) {
         let r = self.read8(REQUEST);
         self.write8(REQUEST, r | (1 << 5));
     }
 
     /// `func_00230E`: `ARG_A934` 1.
-    pub fn r_00230e(&mut self, _regs: &mut Regs) {
+    pub fn r_00230e(&mut self) {
         self.write8(ARG_A934, 1);
     }
 
     /// `func_002316`: the ways asked for swapped (0 with 1, 2 with 3),
     /// unless `FAST` or `WALKER` is driven (`OBJ_FLAGS` bit 4).  Gives
-    /// back d0, d1, d4.
-    pub fn r_002316(&mut self, regs: &mut Regs) {
+    /// back the registers as it leaves them.
+    pub fn r_002316(&mut self, effect: Effect) -> Effect {
+        let Effect { d0, d1, d4 } = effect;
         if self.read8(FAST) != 0 {
-            return;
+            return effect;
         }
         let index = self.read8(WALKER);
-        let (d4, walker) = self.r_001cfa(low_byte(regs.d4, index));
-        regs.d4 = d4;
+        let (d4, walker) = self.r_001cfa(low_byte(d4, index));
         if self.read8(walker + OBJ_FLAGS) & (1 << 4) != 0 {
-            return;
+            return Effect { d0, d1, d4 };
         }
         let request = self.read8(REQUEST);
-        let d1 = low_byte(regs.d1, request & 5);
-        regs.d1 = low_word(d1, (d1 as u16).wrapping_add(d1 as u16));
-        let swapped = (((request & 0xA) >> 1) | regs.d1 as u8) & 0xF;
-        regs.d0 = low_byte(regs.d0, swapped);
+        let d1 = low_byte(d1, request & 5);
+        let d1 = low_word(d1, (d1 as u16).wrapping_add(d1 as u16));
+        let swapped = (((request & 0xA) >> 1) | d1 as u8) & 0xF;
+        let d0 = low_byte(d0, swapped);
         let r = self.read8(REQUEST) & 0xF0;
         self.write8(REQUEST, r | swapped);
+        Effect { d0, d1, d4 }
     }
 
     /// `func_002354`: no way asked for, the object asks for the way it
     /// faces (`FACING_REQUEST`), unless it is one of index 5 on whose
     /// `KINDS` byte is 1 and the request has bit 4.  Gives back d0, d1,
-    /// d4.
-    pub fn r_002354(&mut self, regs: &mut Regs) {
+    /// d4 (`Effect`).
+    pub fn r_002354(&mut self, effect: Effect) -> Effect {
+        let Effect { d0, d1, d4 } = effect;
         let ways = self.read8(REQUEST) & 0xF;
-        regs.d0 = low_byte(regs.d0, ways);
+        let d0 = low_byte(d0, ways);
         if ways != 0 {
-            return;
+            return Effect { d0, d1, d4 };
         }
         let index = self.read8(CURRENT);
-        regs.d4 = low_byte(regs.d4, index);
+        let mut d4 = low_byte(d4, index);
         let obj = self.read32(CURRENT_ADDR);
         if index >= 5 {
-            regs.d4 = ext(regs.d4);
-            if self.read8(at(KINDS - 5, regs.d4)) == 1 && self.read8(REQUEST) & (1 << 4) != 0 {
-                return;
+            d4 = ext(d4);
+            if self.read8(at(KINDS - 5, d4)) == 1 && self.read8(REQUEST) & (1 << 4) != 0 {
+                return Effect { d0, d1, d4 };
             }
         }
         let facing = self.read8(obj + OBJ_FACING) & 3;
-        regs.d0 = low_word(regs.d0, u16::from(facing));
+        let d0 = low_word(d0, u16::from(facing));
         let high = self.read8(REQUEST) & 0xF0;
         let request = high | self.read8(FACING_REQUEST + u32::from(facing));
-        regs.d1 = low_byte(regs.d1, request);
+        let d1 = low_byte(d1, request);
         self.write8(REQUEST, request);
+        Effect { d0, d1, d4 }
     }
 
     /// `func_0023AC`: `ARG_A935` 0.
-    pub fn r_0023ac(&mut self, _regs: &mut Regs) {
+    pub fn r_0023ac(&mut self) {
         self.write8(ARG_A935, 0);
     }
 
     /// `func_0023B2`: `ARG_A935` 0x40.
-    pub fn r_0023b2(&mut self, _regs: &mut Regs) {
+    pub fn r_0023b2(&mut self) {
         self.write8(ARG_A935, 0x40);
     }
 }
@@ -335,15 +348,21 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
             regs.a4 = game.r_00211c(regs.d2, &mut left);
             left.put(regs);
         }
-        0x0022DC => game.r_0022dc(regs),
-        0x0022EA => game.r_0022ea(regs),
-        0x0022F8 => game.r_0022f8(regs),
-        0x002306 => game.r_002306(regs),
-        0x00230E => game.r_00230e(regs),
-        0x002316 => game.r_002316(regs),
-        0x002354 => game.r_002354(regs),
-        0x0023AC => game.r_0023ac(regs),
-        0x0023B2 => game.r_0023b2(regs),
+        0x0022DC => game.r_0022dc(),
+        0x0022EA => game.r_0022ea(),
+        0x0022F8 => game.r_0022f8(),
+        0x002306 => game.r_002306(),
+        0x00230E => game.r_00230e(),
+        0x002316 => {
+            let effect = game.r_002316(Effect { d0: regs.d0, d1: regs.d1, d4: regs.d4 });
+            (regs.d0, regs.d1, regs.d4) = (effect.d0, effect.d1, effect.d4);
+        }
+        0x002354 => {
+            let effect = game.r_002354(Effect { d0: regs.d0, d1: regs.d1, d4: regs.d4 });
+            (regs.d0, regs.d1, regs.d4) = (effect.d0, effect.d1, effect.d4);
+        }
+        0x0023AC => game.r_0023ac(),
+        0x0023B2 => game.r_0023b2(),
         _ => return false,
     }
     true

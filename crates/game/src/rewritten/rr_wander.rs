@@ -178,7 +178,7 @@ impl Game {
             self.write16(TARGET, TARGET_CELL);
             self.r_003aea(r.a4);
             r.d0 = self.r_0015e6(r.a4);
-            self.r_003f1a(r);
+            (r.d0, r.d1) = self.r_003f1a(r.d0, r.d1, r.a4);
             r.unwound = false;
             self.write8(PICKED, r.d0 as u8);
             r.d0 = self.r_003b28(r.a4);
@@ -189,7 +189,7 @@ impl Game {
             r.d0 = low_word(r.d0, cell);
             if cell == self.read16(TARGET) {
                 self.write32(LIST, LIST_0139D4);
-                self.r_0094d8(r);
+                self.r_0094d8();
                 if self.restarted.is_some() {
                     return;
                 }

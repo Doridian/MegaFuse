@@ -174,7 +174,7 @@ impl Game {
                 continue;
             }
             self.write32(LIST, LIST_12204);
-            self.r_0094d8(r);
+            self.r_0094d8();
             if self.restarted.is_some() {
                 return;
             }

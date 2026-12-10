@@ -275,7 +275,7 @@ impl Game {
         if self.read8(SKIPPED) != 0 {
             return;
         }
-        if self.y_load(r, LOAD_1B6D4) {
+        if self.y_load(LOAD_1B6D4) {
             return;
         }
         self.write32(LONG_FF580A, 0);

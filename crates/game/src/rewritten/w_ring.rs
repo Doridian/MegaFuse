@@ -572,7 +572,7 @@ impl Game {
         r.a0 = self.r_000302();
         self.write8(BYTE_A945, 0);
         self.write32(LOAD_LIST, LIST_18800);
-        self.r_0094d8(r);
+        self.r_0094d8();
         if self.restarted.is_some() {
             return;
         }

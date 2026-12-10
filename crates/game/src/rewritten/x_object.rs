@@ -203,7 +203,7 @@ impl Game {
         let kept = self.read32(LONG_5810);
         self.write32(LOAD_LIST, LOADED);
         r.a0 = FRAMES_DC3D8;
-        self.r_0094d8(r);
+        self.r_0094d8();
         if self.restarted.is_some() {
             return;
         }

@@ -261,15 +261,12 @@ impl Game {
     pub fn r_012d76(&mut self, d1: u32, a4: u32) -> (u32, u32, u32, bool) {
         self.r_003e44();
         let d0 = self.r_0015e6(a4);
-        // As the translation passes it: the registers this routine
-        // doesn't take are 0.
-        let mut r = Regs { d0, d1, d2: 0, d3: 0, d4: 0, d5: 0, d6: 0, d7: 0, a0: 0, a1: 0, a2: 0, a3: 0, a4, a5: 0, a6: 0, x: false, n: false, z: false, v: false, c: false, unwound: false };
-        self.r_003f1a(&mut r);
-        self.write8(TURN_AABD, r.d0 as u8);
-        self.r_00173e(r.d0, a4);
+        let (d0, d1) = self.r_003f1a(d0, d1, a4);
+        self.write8(TURN_AABD, d0 as u8);
+        self.r_00173e(d0, a4);
         let a0 = self.read32(CELL_AT);
         let cell = self.read8(a0);
-        (low_byte(r.d0, cell), r.d1, a0, cell >= CELL_OPEN)
+        (low_byte(d0, cell), d1, a0, cell >= CELL_OPEN)
     }
 
     /// `func_012DA0` on the object's registers (d6 and a6 changed only

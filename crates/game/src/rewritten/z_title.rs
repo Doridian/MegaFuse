@@ -157,9 +157,9 @@ fn ext(reg: u32, b: u8) -> u32 {
 impl Game {
     /// `func_0094D8` with the list `list`, on all the registers.  True
     /// when the game restarted meanwhile.
-    fn z_load(&mut self, r: &mut Regs, list: u32) -> bool {
+    fn z_load(&mut self, list: u32) -> bool {
         self.write32(LOAD_LIST, list);
-        self.r_0094d8(r);
+        self.r_0094d8();
         self.restarted.is_some()
     }
 
@@ -278,7 +278,7 @@ impl Game {
         }
         self.r_000890();
         self.z_next(R_01B122);
-        if self.z_load(r, LIST_1B714) {
+        if self.z_load(LIST_1B714) {
             return;
         }
         self.write8(BYTE_AECE, 0xFF);
@@ -348,7 +348,7 @@ impl Game {
             return;
         }
         self.z_animate(r);
-        if self.z_load(r, LIST_1B718) {
+        if self.z_load(LIST_1B718) {
             return;
         }
         self.write8(STOPPED, 0);
@@ -371,7 +371,7 @@ impl Game {
             return;
         }
         self.z_end(r);
-        if self.z_load(r, LIST_1B720) {
+        if self.z_load(LIST_1B720) {
             return;
         }
         self.z_sprite_task(r, 0x1E, 0x50, R_01B270);
@@ -443,7 +443,7 @@ impl Game {
         self.write8(ONCE_AECF, 1);
         self.z_next(R_01B318);
         self.write8(r.a6 + TASK_COUNT, 0);
-        if self.z_load(r, LIST_1B73C) {
+        if self.z_load(LIST_1B73C) {
             return;
         }
         self.write16(WORD_AEBE, 0);
@@ -464,7 +464,7 @@ impl Game {
     pub fn r_01b318(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        if self.z_load(r, LIST_1B74E) {
+        if self.z_load(LIST_1B74E) {
             return;
         }
         self.z_end(r);
@@ -509,7 +509,7 @@ impl Game {
             return;
         }
         self.z_end_task(r);
-        if self.z_load(r, LIST_1B756) {
+        if self.z_load(LIST_1B756) {
             return;
         }
         self.r_0094b2();
@@ -571,7 +571,7 @@ impl Game {
         let r = &mut *regs;
         r.unwound = false;
         self.z_end_task(r);
-        if self.z_load(r, LIST_1B77C) {
+        if self.z_load(LIST_1B77C) {
             return;
         }
         self.write16(WORD_8064, 0x100);
@@ -689,7 +689,7 @@ impl Game {
         r.unwound = false;
         (r.d0, r.d1, r.d6, r.a6) = self.r_0003da();
         (r.d0, r.d1, r.a0) = self.r_000704(r.d0);
-        if self.z_load(r, LIST_1B78A) {
+        if self.z_load(LIST_1B78A) {
             return;
         }
         self.write16(H_VALUE, 0xFF00);

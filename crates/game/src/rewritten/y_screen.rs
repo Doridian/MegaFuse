@@ -154,9 +154,9 @@ impl Game {
     }
 
     /// `func_0094D8` with the registers; true when the game restarted.
-    pub(crate) fn y_load(&mut self, r: &mut Regs, list: u32) -> bool {
+    pub(crate) fn y_load(&mut self, list: u32) -> bool {
         self.write32(LOAD_LIST, list);
-        self.r_0094d8(r);
+        self.r_0094d8();
         self.restarted.is_some()
     }
 
@@ -224,7 +224,7 @@ impl Game {
         r.d0 = low_word(r.d0, 0xFFFF);
         r.a0 = COPY;
         self.write32(LINES_LIST, LINES_1B7E8);
-        if self.y_load(r, LOAD_1A670) {
+        if self.y_load(LOAD_1A670) {
             return;
         }
         self.write8(LINES_DEFAULT, 0xFF);
@@ -319,7 +319,7 @@ impl Game {
         self.zc_set_up(r);
         self.r_00b4c6(r);
         self.write32(LINES_LIST, LINES_ABA4);
-        if self.y_load(r, LOAD_1BD12) {
+        if self.y_load(LOAD_1BD12) {
             return;
         }
         r.a0 = ROUTINE_1BD36;

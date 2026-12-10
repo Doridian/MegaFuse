@@ -8,7 +8,21 @@
 //! each frame.  Also the reads of a made task's place and speed
 //! (`func_016EFE`, `func_016F08`).
 
-use crate::{Game, Regs};
+use super::g_objects::Slot;
+use crate::Game;
+
+/// What the script's commands (`call_script_command`) and the routines
+/// command 0x0F calls (`call_script_routine`) take and give back: d0,
+/// whose low byte the script's reads leave the last byte in (its other
+/// bytes ride along), and the running task's sprite record (d5, a5) and
+/// task (d6, a6), which a routine that makes a task leaves at the one it
+/// made (`func_015EB4` takes them back after the script).
+#[derive(Clone, Copy)]
+pub struct Script {
+    pub d0: u32,
+    pub sprite: Slot,
+    pub task: Slot,
+}
 
 /// What `func_015ED0` moves the scripted task by: its speed (a word,
 /// to `SPEED`; set to 0 when it goes below 0) and the byte added to it
@@ -59,144 +73,141 @@ fn low_byte(reg: u32, b: u8) -> u32 {
 impl Game {
     /// A byte passed over and a word read (`func_015F54`,
     /// `func_015F62`); gives it back.
-    fn u_word(&mut self, r: &mut Regs) -> u16 {
-        (r.d0, r.a0) = self.r_015f54(r.d0);
-        (r.d0, r.a0) = self.r_015f62(r.d0);
-        r.d0 as u16
+    fn u_word(&mut self, script: &mut Script) -> u16 {
+        (script.d0, _) = self.r_015f54(script.d0);
+        (script.d0, _) = self.r_015f62(script.d0);
+        script.d0 as u16
     }
 
     /// The next byte read (`func_015F54`); gives it back.
-    fn u_byte(&mut self, r: &mut Regs) -> u8 {
-        (r.d0, r.a0) = self.r_015f54(r.d0);
-        r.d0 as u8
+    fn u_byte(&mut self, script: &mut Script) -> u8 {
+        (script.d0, _) = self.r_015f54(script.d0);
+        script.d0 as u8
     }
 
     /// `func_016048`, command 1: the scripted task's speed.
-    pub fn r_016048(&mut self, regs: &mut Regs) {
-        regs.unwound = false;
-        let w = self.u_word(regs);
+    pub fn r_016048(&mut self, mut script: Script) -> Script {
+        let w = self.u_word(&mut script);
         self.write16(SPEED_A, w);
+        script
     }
 
     /// `func_01605A`, command 2: what its speed changes by.
-    pub fn r_01605a(&mut self, regs: &mut Regs) {
-        regs.unwound = false;
-        let b = self.u_byte(regs);
+    pub fn r_01605a(&mut self, mut script: Script) -> Script {
+        let b = self.u_byte(&mut script);
         self.write8(SPEED_A_STEP, b);
+        script
     }
 
     /// `func_016066`, command 3: its angle (the high byte; the low one
     /// cleared).
-    pub fn r_016066(&mut self, regs: &mut Regs) {
-        regs.unwound = false;
-        let b = self.u_byte(regs);
+    pub fn r_016066(&mut self, mut script: Script) -> Script {
+        let b = self.u_byte(&mut script);
         self.write8(ANGLE_A, b);
         self.write8(ANGLE_A_LOW, 0);
+        script
     }
 
     /// `func_016076`, command 4: what its angle changes by.
-    pub fn r_016076(&mut self, regs: &mut Regs) {
-        regs.unwound = false;
-        let w = self.u_word(regs);
+    pub fn r_016076(&mut self, mut script: Script) -> Script {
+        let w = self.u_word(&mut script);
         self.write16(TURN_A, w);
+        script
     }
 
     /// `func_016088`, command 5: what that changes by.
-    pub fn r_016088(&mut self, regs: &mut Regs) {
-        regs.unwound = false;
-        let b = self.u_byte(regs);
+    pub fn r_016088(&mut self, mut script: Script) -> Script {
+        let b = self.u_byte(&mut script);
         self.write8(TURN_A_STEP, b);
+        script
     }
 
     /// `func_016094`, command 6: its frame.
-    pub fn r_016094(&mut self, regs: &mut Regs) {
-        regs.unwound = false;
-        let b = self.u_byte(regs);
+    pub fn r_016094(&mut self, mut script: Script) -> Script {
+        let b = self.u_byte(&mut script);
         self.write8(FRAME_A, b);
+        script
     }
 
     /// `func_0160A0`, command 7: what its frame changes by.
-    pub fn r_0160a0(&mut self, regs: &mut Regs) {
-        regs.unwound = false;
-        let b = self.u_byte(regs);
+    pub fn r_0160a0(&mut self, mut script: Script) -> Script {
+        let b = self.u_byte(&mut script);
         self.write8(FRAME_A_STEP, b);
+        script
     }
 
     /// `func_0160AC`, command 8: what that changes by.
     /// No script calls it: reviewed by reading.
-    pub fn r_0160ac(&mut self, regs: &mut Regs) {
-        regs.unwound = false;
-        let b = self.u_byte(regs);
+    pub fn r_0160ac(&mut self, mut script: Script) -> Script {
+        let b = self.u_byte(&mut script);
         self.write8(FRAME_A_STEP_STEP, b);
+        script
     }
 
     /// `func_0160B8`, command 9: `func_0161C0`'s speed.
-    pub fn r_0160b8(&mut self, regs: &mut Regs) {
-        regs.unwound = false;
-        let w = self.u_word(regs);
+    pub fn r_0160b8(&mut self, mut script: Script) -> Script {
+        let w = self.u_word(&mut script);
         self.write16(SPEED_B, w);
+        script
     }
 
     /// `func_0160CA`, command 0x0A: what that speed changes by.
-    pub fn r_0160ca(&mut self, regs: &mut Regs) {
-        regs.unwound = false;
-        let b = self.u_byte(regs);
+    pub fn r_0160ca(&mut self, mut script: Script) -> Script {
+        let b = self.u_byte(&mut script);
         self.write8(SPEED_B_STEP, b);
+        script
     }
 
     /// `func_0160D6`, command 0x0B: `func_0161C0`'s angle (the high
     /// byte; the low one cleared).
-    pub fn r_0160d6(&mut self, regs: &mut Regs) {
-        regs.unwound = false;
-        let b = self.u_byte(regs);
+    pub fn r_0160d6(&mut self, mut script: Script) -> Script {
+        let b = self.u_byte(&mut script);
         self.write8(ANGLE_B, b);
         self.write8(ANGLE_B_LOW, 0);
+        script
     }
 
     /// `func_0160E6`, command 0x0C: what that angle changes by.
-    pub fn r_0160e6(&mut self, regs: &mut Regs) {
-        regs.unwound = false;
-        let w = self.u_word(regs);
+    pub fn r_0160e6(&mut self, mut script: Script) -> Script {
+        let w = self.u_word(&mut script);
         self.write16(TURN_B, w);
+        script
     }
 
     /// `func_0160F8`, command 0x0D: what that changes by.
-    pub fn r_0160f8(&mut self, regs: &mut Regs) {
-        regs.unwound = false;
-        let b = self.u_byte(regs);
+    pub fn r_0160f8(&mut self, mut script: Script) -> Script {
+        let b = self.u_byte(&mut script);
         self.write8(TURN_B_STEP, b);
+        script
     }
 
     /// `func_016104`, command 0x0E: the running task's routine becomes
-    /// the long read.  Gives back a6 (the task) and d6.
-    pub fn r_016104(&mut self, regs: &mut Regs) {
-        let r = &mut *regs;
-        r.unwound = false;
-        (r.d0, r.a0) = self.r_015f54(r.d0);
+    /// the long read.  Leaves the task the running one.
+    pub fn r_016104(&mut self, mut script: Script) -> Script {
+        (script.d0, _) = self.r_015f54(script.d0);
         let current = self.read8(CURRENT_TASK);
-        (r.d6, r.a6) = self.r_0005f8(low_byte(r.d6, current));
-        (r.d0, r.a0) = self.r_015f80(r.d0);
-        self.write32(r.a6 + TASK_ROUTINE, r.d0);
+        let (index, addr) = self.r_0005f8(low_byte(script.task.index, current));
+        script.task = Slot { index, addr };
+        (script.d0, _) = self.r_015f80(script.d0);
+        self.write32(addr + TASK_ROUTINE, script.d0);
+        script
     }
 
     /// `func_01611E`, command 0x0F: the routine at the long read is
     /// called (the makers of the ending's tasks: `func_016240` and the
-    /// others of its family), with a0 the routine.
-    pub fn r_01611e(&mut self, regs: &mut Regs) {
-        let r = &mut *regs;
-        (r.d0, r.a0) = self.r_015f54(r.d0);
-        (r.d0, r.a0) = self.r_015f80(r.d0);
-        r.a0 = r.d0;
-        self.call_family_10(r.a0, r);
-        r.unwound = false;
+    /// others of its family).
+    pub fn r_01611e(&mut self, mut script: Script) -> Script {
+        (script.d0, _) = self.r_015f54(script.d0);
+        (script.d0, _) = self.r_015f80(script.d0);
+        self.call_script_routine(script.d0, script)
     }
 
     /// `func_016130`, command 0x10: how many calls of `func_015FAE` to
     /// wait.
-    pub fn r_016130(&mut self, regs: &mut Regs) {
-        regs.unwound = false;
-        let b = self.u_byte(regs);
+    pub fn r_016130(&mut self, mut script: Script) -> Script {
+        let b = self.u_byte(&mut script);
         self.write8(WAIT, b);
+        script
     }
 
     /// `func_016EFE`: the place's x read (a word: `POSITION_X`), then
@@ -229,25 +240,55 @@ impl Game {
 /// (`Game::call_by_address`).  False when no routine here is at `entry`.
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
-        0x016048 => game.r_016048(regs),
-        0x01605A => game.r_01605a(regs),
-        0x016066 => game.r_016066(regs),
-        0x016076 => game.r_016076(regs),
-        0x016088 => game.r_016088(regs),
-        0x016094 => game.r_016094(regs),
-        0x0160A0 => game.r_0160a0(regs),
-        0x0160AC => game.r_0160ac(regs),
-        0x0160B8 => game.r_0160b8(regs),
-        0x0160CA => game.r_0160ca(regs),
-        0x0160D6 => game.r_0160d6(regs),
-        0x0160E6 => game.r_0160e6(regs),
-        0x0160F8 => game.r_0160f8(regs),
-        0x016104 => game.r_016104(regs),
-        0x01611E => game.r_01611e(regs),
-        0x016130 => game.r_016130(regs),
+        0x016048 => script(regs, game, crate::Game::r_016048),
+        0x01605A => script(regs, game, crate::Game::r_01605a),
+        0x016066 => script(regs, game, crate::Game::r_016066),
+        0x016076 => script(regs, game, crate::Game::r_016076),
+        0x016088 => script(regs, game, crate::Game::r_016088),
+        0x016094 => script(regs, game, crate::Game::r_016094),
+        0x0160A0 => script(regs, game, crate::Game::r_0160a0),
+        0x0160AC => script(regs, game, crate::Game::r_0160ac),
+        0x0160B8 => script(regs, game, crate::Game::r_0160b8),
+        0x0160CA => script(regs, game, crate::Game::r_0160ca),
+        0x0160D6 => script(regs, game, crate::Game::r_0160d6),
+        0x0160E6 => script(regs, game, crate::Game::r_0160e6),
+        0x0160F8 => script(regs, game, crate::Game::r_0160f8),
+        0x016104 => script(regs, game, crate::Game::r_016104),
+        0x01611E => script(regs, game, crate::Game::r_01611e),
+        0x016130 => script(regs, game, crate::Game::r_016130),
         0x016EFE => game.r_016efe(regs.d0),
         0x016F08 => game.r_016f08(regs.d0),
         _ => return false,
     }
     true
+}
+
+/// A script command's (or command 0x0F's routine's) adapter: the script
+/// from the original's registers, what it gives back put back there.
+pub(super) fn script(regs: &mut crate::Regs, game: &mut Game, routine: fn(&mut Game, Script) -> Script) {
+    routine(game, Script::of(regs)).put(regs);
+}
+
+impl Script {
+    /// From the original's registers.
+    pub(super) fn of(regs: &crate::Regs) -> Script {
+        Script {
+            d0: regs.d0,
+            sprite: Slot { index: regs.d5, addr: regs.a5 },
+            task: Slot { index: regs.d6, addr: regs.a6 },
+        }
+    }
+
+    /// Into the original's registers.
+    pub(super) fn put(self, regs: &mut crate::Regs) {
+        (regs.d0, regs.d5, regs.a5, regs.d6, regs.a6) =
+            (self.d0, self.sprite.index, self.sprite.addr, self.task.index, self.task.addr);
+    }
+
+    /// As registers, the rest 0 (a target no trace saw, `call_family_other`).
+    pub(super) fn regs(self) -> crate::Regs {
+        let mut regs = crate::Regs::default();
+        self.put(&mut regs);
+        regs
+    }
 }

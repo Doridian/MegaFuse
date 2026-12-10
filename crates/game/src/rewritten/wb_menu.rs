@@ -132,7 +132,7 @@ impl Game {
         self.write8(INPUT, 0);
         for list in [FIRST_LIST, MENU_LIST] {
             self.write32(LOAD_LIST, list);
-            self.r_0094d8(r);
+            self.r_0094d8();
             if self.restarted.is_some() {
                 return;
             }
@@ -193,7 +193,7 @@ impl Game {
         let offset = self.wb_page_offset(r);
         let list = self.read32(PAGE_LISTS.wrapping_add(offset));
         self.write32(LOAD_LIST, list);
-        self.r_0094d8(r);
+        self.r_0094d8();
         if self.restarted.is_some() {
             return;
         }

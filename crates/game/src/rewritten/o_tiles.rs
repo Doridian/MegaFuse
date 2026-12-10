@@ -5,7 +5,7 @@
 //! are made by `func_00956C` (`func_0100AE`), are one word counted up
 //! (`func_0101C0`), or are read back from the VRAM (`func_0107B6`).
 
-use crate::{Game, Regs};
+use crate::Game;
 
 /// Where the runs start (a VRAM address, a word; its low byte is the
 /// column part) and the word `func_0101C2` writes (counted up in its
@@ -79,43 +79,32 @@ impl Game {
     /// makes the words takes and leaves them): d1 and a6 come back as
     /// they were, d2, a0 and a4 are the caller's (the original keeps d2
     /// and a4; no caller reads a0).
-    pub fn r_0100ae(&mut self, r: &mut Regs) {
-        let (kept_d1, kept_a6) = (r.d1, r.a6);
-        let (d2, mut a4) = (r.d2, r.a4);
-        let mut d0 = low_word(r.d0, 0);
-        self.r_01018c(d0);
-        let mut d1 = self.r_0101ae(r.d1);
+    pub fn r_0100ae(&mut self, length: u16) {
+        self.r_01018c(0);
+        self.r_0101ae(u32::from(length));
         let word_low = self.read8(WORD_LOW);
         self.write8(OR_WORD, word_low);
-        let mut a6;
-        (d0, a6) = self.r_010136(d0);
+        let (_, mut a6) = self.r_010136(0);
         let or_word = self.read8(OR_FLAG) & 0x80 != 0;
-        let (mut d3, mut d4, mut d5, mut d6, mut d7) = (r.d3, r.d4, r.d5, r.d6, r.d7);
-        let mut a0: u32;
-        let (mut a1, mut a2, mut a3, mut a5) = (r.a1, r.a2, r.a3, r.a5);
         loop {
-            let mut regs_00956c = crate::Regs { d0, d1, d2, d3, d4, d5, d6, d7, a1, a2, a3, a4, a5, a6, ..crate::Regs::default() };
-            self.r_00956c(&mut regs_00956c);
-            (d0, d1, d3, d4, d5, d6, d7, a0, a1, a2, a3, a4, a5, a6) = (regs_00956c.d0, regs_00956c.d1, regs_00956c.d3, regs_00956c.d4, regs_00956c.d5, regs_00956c.d6, regs_00956c.d7, regs_00956c.a0, regs_00956c.a1, regs_00956c.a2, regs_00956c.a3, regs_00956c.a4, regs_00956c.a5, regs_00956c.a6);
+            let mut word = self.i_word();
             if self.restarted.is_some() {
-                (r.d0, r.d1, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a5, r.a6) = (d0, d1, d3, d4, d5, d6, d7, a1, a2, a3, a5, a6);
                 return;
             }
             if or_word {
                 self.spend(MAP_OR);
-                d0 = low_word(d0, d0 as u16 | self.read16(OR_WORD));
+                word |= self.read16(OR_WORD);
             }
             self.spend(MAP_WORD);
-            self.write16(a6, d0 as u16);
+            self.write16(a6, word);
             a6 = a6.wrapping_add(2);
             let done;
             let left = self.read8(RUN_LEFT);
-            (d0, _, a6, done) = self.r_010102(d0, a0, a6);
+            (_, _, a6, done) = self.r_010102(u32::from(word), 0, a6);
             if left == 1 && !done {
                 self.spend(MAP_RUN);
             }
             if done {
-                (r.d0, r.d1, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a5, r.a6) = (d0, kept_d1, d3, d4, d5, d6, d7, a1, a2, a3, a5, kept_a6);
                 return;
             }
         }
@@ -305,7 +294,7 @@ impl Game {
 /// (`Game::call_by_address`).  False when no routine here is at `entry`.
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
-        0x0100AE => game.r_0100ae(regs),
+        0x0100AE => game.r_0100ae(regs.d1 as u16),
         0x010102 => {
             (regs.d0, regs.a0, regs.a6, regs.c) = game.r_010102(regs.d0, regs.a0, regs.a6)
         }

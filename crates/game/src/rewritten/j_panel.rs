@@ -265,7 +265,7 @@ impl Game {
         self.write16(WORD_A424, WORD_A424_START);
         let list = if self.read8(MODE) & MODE_0 != 0 { LOAD_MODE_0 } else { LOAD_OTHER };
         self.write32(LOAD_LIST, list);
-        self.r_0094d8(regs);
+        self.r_0094d8();
         if self.restarted.is_some() {
             return;
         }

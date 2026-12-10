@@ -114,9 +114,9 @@ impl Game {
 
     /// `func_0094D8` on the list `list`, on all the registers.  True
     /// when the game restarted meanwhile.
-    fn wc_load(&mut self, r: &mut Regs, list: u32) -> bool {
+    fn wc_load(&mut self, list: u32) -> bool {
         self.write32(LOAD_LIST, list);
-        self.r_0094d8(r);
+        self.r_0094d8();
         self.restarted.is_some()
     }
 
@@ -132,15 +132,15 @@ impl Game {
         let c = self.r_01052e();
         (r.d0, r.d1, r.d6, r.a0, r.a6) = (c.d0, c.d1, c.task_index, c.a0, c.task);
         self.write8(SCREEN, 6);
-        if self.wc_load(r, LIST_6) {
+        if self.wc_load(LIST_6) {
             return;
         }
         if self.read8(FLAGS) & BY_SIDE != 0 {
-            if self.wc_load(r, LIST_6_BY_SIDE) {
+            if self.wc_load(LIST_6_BY_SIDE) {
                 return;
             }
         } else {
-            if self.wc_load(r, LIST_6_ONE_BY_ONE) {
+            if self.wc_load(LIST_6_ONE_BY_ONE) {
                 return;
             }
             // the records times 4 (`add.b` twice: X the second's carry),
@@ -153,7 +153,7 @@ impl Game {
             r.a0 = LISTS_BY_RECORDS;
             let at = LISTS_BY_RECORDS.wrapping_sub(FIRST_RECORDS * 4).wrapping_add(offset as i8 as u32);
             let list = self.read32(at);
-            if self.wc_load(r, list) {
+            if self.wc_load(list) {
                 return;
             }
         }

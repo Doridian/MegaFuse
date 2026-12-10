@@ -175,42 +175,32 @@ impl Game {
         self.write16(SPEED, speed.wrapping_sub(d2 as u16));
         let index = way.wrapping_mul(4) as i8 as i32 as u32;
         let routine = self.read32(BY_WAY.wrapping_add(index));
-        let d0 = low_word(u32::from(requests & bit), index as u16);
-        let mut r = Regs { d0, d1, d2, a0: routine, ..Regs::default() };
-        self.call_family_20(routine, &mut r);
+        self.call_push_way(routine);
         (d1, d2)
     }
 
-    /// `func_00E800` (way 0): `PUSH_Y` the speed taken away.  Gives back
-    /// d0.
-    pub fn r_00e800(&mut self, regs: &mut Regs) {
+    /// `func_00E800` (way 0): `PUSH_Y` the speed taken away.
+    pub fn r_00e800(&mut self) {
         let speed = self.read16(SPEED).wrapping_neg();
-        regs.d0 = low_word(regs.d0, speed);
         self.write16(PUSH_Y, speed);
-        regs.unwound = false;
     }
 
     /// `func_00E80C` (way 1): `PUSH_X` the speed.
-    pub fn r_00e80c(&mut self, regs: &mut Regs) {
+    pub fn r_00e80c(&mut self) {
         let speed = self.read16(SPEED);
         self.write16(PUSH_X, speed);
-        regs.unwound = false;
     }
 
     /// `func_00E814` (way 2): `PUSH_Y` the speed.
-    pub fn r_00e814(&mut self, regs: &mut Regs) {
+    pub fn r_00e814(&mut self) {
         let speed = self.read16(SPEED);
         self.write16(PUSH_Y, speed);
-        regs.unwound = false;
     }
 
-    /// `func_00E81C` (way 3): `PUSH_X` the speed taken away.  Gives back
-    /// d0.
-    pub fn r_00e81c(&mut self, regs: &mut Regs) {
+    /// `func_00E81C` (way 3): `PUSH_X` the speed taken away.
+    pub fn r_00e81c(&mut self) {
         let speed = self.read16(SPEED).wrapping_neg();
-        regs.d0 = low_word(regs.d0, speed);
         self.write16(PUSH_X, speed);
-        regs.unwound = false;
     }
 }
 
@@ -225,10 +215,10 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x00E6F8 => game.r_00e6f8(regs),
         0x00E752 => game.r_00e752(regs),
         0x00E7B2 => (regs.d1, regs.d2) = game.r_00e7b2(regs.d1),
-        0x00E800 => game.r_00e800(regs),
-        0x00E80C => game.r_00e80c(regs),
-        0x00E814 => game.r_00e814(regs),
-        0x00E81C => game.r_00e81c(regs),
+        0x00E800 => game.r_00e800(),
+        0x00E80C => game.r_00e80c(),
+        0x00E814 => game.r_00e814(),
+        0x00E81C => game.r_00e81c(),
         _ => return false,
     }
     true

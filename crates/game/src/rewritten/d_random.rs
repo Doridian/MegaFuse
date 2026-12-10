@@ -29,41 +29,40 @@ const BYTE_9EBF: u32 = 0xFF9EBF;
 impl Game {
     /// A random number's low three bits through the table `picks`, to
     /// d0's low byte (d0's low word: the bits, sign-extended).
-    fn d_pick(&mut self, regs: &mut Regs, picks: u32) {
-        let (d0, d1) = self.r_001be2(regs.d1);
+    /// A random number (`func_001BC0`'s, from d1) picks from the 8
+    /// bytes at `picks` into the low word of d0 (its high word the
+    /// random number's).  Gives back d0 and d1.
+    fn d_pick(&mut self, d1: u32, picks: u32) -> (u32, u32) {
+        let (d0, d1) = self.r_001be2(d1);
         let bits = d0 & 7;
         let pick = self.read8(picks + bits);
-        regs.d0 = (d0 & 0xFFFF_0000) | u32::from(pick);
-        regs.d1 = d1;
-        (regs.n, regs.z, regs.v, regs.c) = (pick & 0x80 != 0, pick == 0, false, false);
+        ((d0 & 0xFFFF_0000) | u32::from(pick), d1)
     }
 
-    /// `func_004050` (one of a family): a random number from 0 to 3 to
-    /// d0's low byte by `PICKS_4068` (1 and 3 likelier); d1 is kept.
-    pub fn r_004050(&mut self, regs: &mut Regs) {
-        let d1 = regs.d1;
-        self.d_pick(regs, PICKS_4068);
-        regs.d1 = d1;
+    /// `func_004050` (one of `call_kind_way`'s routines): a random
+    /// number from 0 to 3 to d0's low byte by `PICKS_4068` (1 and 3
+    /// likelier); d1 is kept.  Gives back d0 and d1.
+    pub fn r_004050(&mut self, _d0: u32, d1: u32, _obj: u32) -> (u32, u32) {
+        (self.d_pick(d1, PICKS_4068).0, d1)
     }
 
-    /// `func_004070` (one of a family): a random number from 0 to 3 to
-    /// d0's low byte by `PICKS_4080` (0 and 2 likelier).
+    /// `func_004070` (one of `call_kind_way`'s routines): a random
+    /// number from 0 to 3 to d0's low byte by `PICKS_4080` (0 and 2
+    /// likelier).  Gives back d0 and d1.
     /// No script calls it: reviewed by reading.
-    pub fn r_004070(&mut self, regs: &mut Regs) {
-        self.d_pick(regs, PICKS_4080);
+    pub fn r_004070(&mut self, _d0: u32, d1: u32, _obj: u32) -> (u32, u32) {
+        self.d_pick(d1, PICKS_4080)
     }
 
-    /// `loc_004088` (one of a family): a random number's low two bits to
-    /// d0's low byte, and `RANDOM_STATE` 1 on.
-    pub fn r_004088(&mut self, regs: &mut Regs) {
-        let (d0, d1) = self.r_001be2(regs.d1);
-        let (state, x) = self.read8(RANDOM_STATE).overflowing_add(1);
+    /// `loc_004088` (one of `call_kind_way`'s routines): a random
+    /// number's low two bits to d0's low byte, and `RANDOM_STATE` 1 on.
+    /// Gives back d0 and d1.
+    pub fn r_004088(&mut self, _d0: u32, d1: u32, _obj: u32) -> (u32, u32) {
+        let (d0, d1) = self.r_001be2(d1);
+        let state = self.read8(RANDOM_STATE).wrapping_add(1);
         self.write8(RANDOM_STATE, state);
         let bits = d0 as u8 & 3;
-        regs.d0 = (d0 & 0xFFFF_FF00) | u32::from(bits);
-        regs.d1 = d1;
-        regs.x = x;
-        (regs.n, regs.z, regs.v, regs.c) = (false, bits == 0, false, false);
+        ((d0 & 0xFFFF_FF00) | u32::from(bits), d1)
     }
 
     /// `func_0043A8`: the task `TASK_ROUTINE` (`func_0003E8`) to run
@@ -123,9 +122,9 @@ impl Game {
 /// (`Game::call_by_address`).  False when no routine here is at `entry`.
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
-        0x004050 => game.r_004050(regs),
-        0x004070 => game.r_004070(regs),
-        0x004088 => game.r_004088(regs),
+        0x004050 => (regs.d0, regs.d1) = game.r_004050(regs.d0, regs.d1, regs.a4),
+        0x004070 => (regs.d0, regs.d1) = game.r_004070(regs.d0, regs.d1, regs.a4),
+        0x004088 => (regs.d0, regs.d1) = game.r_004088(regs.d0, regs.d1, regs.a4),
         0x0043A8 => regs.d0 = game.r_0043a8(regs.d0, regs.d6),
         0x0043DA => game.r_0043da(regs),
         _ => return false,

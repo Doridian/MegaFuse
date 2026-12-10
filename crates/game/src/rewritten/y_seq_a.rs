@@ -328,7 +328,7 @@ impl Game {
         self.write8(BYTE_AECB, 0);
         self.y_next(AFTER_LOAD);
         self.write8(SEQ_STATE, 1);
-        self.y_load(r, LOAD_1B6DE);
+        self.y_load(LOAD_1B6DE);
     }
 
     /// `loc_01AAE4`: nothing.

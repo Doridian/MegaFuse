@@ -144,9 +144,9 @@ impl Game {
 
     /// The list `list` loaded (`func_0094D8`); true if the game
     /// restarted in it.
-    fn ya_load(&mut self, r: &mut Regs, list: u32) -> bool {
+    fn ya_load(&mut self, list: u32) -> bool {
         self.write32(LIST, list);
-        self.r_0094d8(r);
+        self.r_0094d8();
         self.restarted.is_some()
     }
 
@@ -215,7 +215,7 @@ impl Game {
     pub fn r_0179ea(&mut self, regs: &mut Regs) {
         let r = &mut *regs;
         r.unwound = false;
-        if self.ya_018772(r) || self.ya_load(r, LIST_187DA) {
+        if self.ya_018772(r) || self.ya_load(LIST_187DA) {
             return;
         }
         let last = self.read8(LAST);
@@ -252,7 +252,7 @@ impl Game {
         self.write8(BYTE_954E, 0xFF);
         self.write8(CHOICE, 5);
         self.write8(BYTE_953C, 0);
-        if self.ya_018772(r) || self.ya_load(r, LIST_187F2) || self.ya_load(r, LIST_187E8) {
+        if self.ya_018772(r) || self.ya_load(LIST_187F2) || self.ya_load(LIST_187E8) {
             return;
         }
         self.write16(WORD_D002, 0xFF80);
@@ -489,7 +489,7 @@ impl Game {
         self.write8(r.a5 + SPRITE_FRAME, 0);
         self.r_00033a();
         r.a0 = self.r_000302();
-        if self.ya_load(r, LIST_187F2) {
+        if self.ya_load(LIST_187F2) {
             return;
         }
         r.d2 = low_byte(r.d2, 0);

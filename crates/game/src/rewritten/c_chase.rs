@@ -6,7 +6,7 @@
 //! A direction is 0-3: a step of (0, -1), (1, 0), (0, 1), (-1, 0) in
 //! cells (`STEP_X`, `STEP_Y`); `REVERSE` turns one around.
 
-use crate::{Game, Regs};
+use crate::Game;
 
 /// An object's fields (`anim.rs` has more).
 /// A timer (bits 0-3) and what it starts again at (bits 4-7,
@@ -324,55 +324,53 @@ impl Game {
         let routine = self.read32(BY_KIND + u32::from(offset));
         let d4 = low_byte(d4, self.read8(CURRENT_INDEX));
         let obj = self.read32(CURRENT);
-        let mut regs = Regs { d0, d1, d4, a0: routine, a4: obj, ..Regs::default() };
-        self.call_family_11(routine, &mut regs);
-        if regs.unwound {
-            return (regs.d0, regs.d1, d4, obj);
-        }
+        let (d0, d1) = self.call_kind_way(routine, d0, d1, obj);
         self.r_0015e6(obj);
-        (regs.d0, regs.d1, d4, obj)
+        (d0, d1, d4, obj)
     }
 
     /// The tail of several routines of `func_003B94`: `OBJ_TIMER` to 1
-    /// (its start kept).
-    fn timer_to_1(&mut self, regs: &mut Regs) {
-        let obj = regs.a4;
+    /// (its start kept).  Gives back d0 (its low byte the timer).
+    fn timer_to_1(&mut self, d0: u32, obj: u32) -> u32 {
         let timer = (self.read8(obj + OBJ_TIMER) & 0xF0) | 1;
         self.write8(obj + OBJ_TIMER, timer);
-        regs.d0 = low_byte(regs.d0, timer);
+        low_byte(d0, timer)
     }
 
-    /// `func_003BFE` (kind 0): toward object 0 (`func_003F1A`); on its
-    /// row or column, or within 4 cells of it, for the next 4 turns too
-    /// (`func_003C48`).
-    pub fn r_003bfe(&mut self, regs: &mut Regs) {
-        if !self.r_003c48(regs.a4) {
+    /// `func_003BFE` (kind 0, one of `call_kind_way`'s routines, each
+    /// given d0, d1 and the object, giving back d0 and d1): toward
+    /// object 0 (`func_003F1A`); on its row or column, or within 4
+    /// cells of it, for the next 4 turns too (`func_003C48`).
+    pub fn r_003bfe(&mut self, d0: u32, d1: u32, obj: u32) -> (u32, u32) {
+        let (mut d0, mut d1) = (d0, d1);
+        if !self.r_003c48(obj) {
             let c;
-            (regs.d0, c) = self.r_003e5c(regs.d0);
+            (d0, c) = self.r_003e5c(d0);
             let hold = c || {
-                regs.d0 = low_byte(regs.d0, 4);
+                d0 = low_byte(d0, 4);
                 let near;
-                (regs.d1, near) = self.r_003e90(regs.d0, regs.d1);
+                (d1, near) = self.r_003e90(d0, d1);
                 near
             };
             if hold {
-                self.write8(regs.a4 + OBJ_HOLD, 4);
+                self.write8(obj + OBJ_HOLD, 4);
             }
         }
-        self.r_003f1a(regs);
+        self.r_003f1a(d0, d1, obj)
     }
 
     /// `func_003C2A` (kind 1): toward object 0 (`func_003F1A`); on its
     /// row or column, for the next 4 turns too (`func_003C48`).
-    pub fn r_003c2a(&mut self, regs: &mut Regs) {
-        if !self.r_003c48(regs.a4) {
+    pub fn r_003c2a(&mut self, d0: u32, d1: u32, obj: u32) -> (u32, u32) {
+        let mut d0 = d0;
+        if !self.r_003c48(obj) {
             let c;
-            (regs.d0, c) = self.r_003e5c(regs.d0);
+            (d0, c) = self.r_003e5c(d0);
             if c {
-                self.write8(regs.a4 + OBJ_HOLD, 4);
+                self.write8(obj + OBJ_HOLD, 4);
             }
         }
-        self.r_003f1a(regs);
+        self.r_003f1a(d0, d1, obj)
     }
 
     /// `func_003C48`: while `OBJ_HOLD` counts down, bit 0 of
@@ -394,78 +392,65 @@ impl Game {
     /// `func_003C6C` (kind 4), `func_003CA2` (kind 5): within 4 cells of
     /// object 0 (`func_003E90`), for 4 (or 2) turns, toward a cell near
     /// it (`func_003F70`); else by `OBJ_HOME` (`func_003FAA`).
-    pub fn r_003c6c(&mut self, regs: &mut Regs) {
-        self.near_then_step(regs, 4);
+    pub fn r_003c6c(&mut self, d0: u32, d1: u32, obj: u32) -> (u32, u32) {
+        self.near_then_step(d0, d1, obj, 4)
     }
 
-    pub fn r_003ca2(&mut self, regs: &mut Regs) {
-        self.near_then_step(regs, 2);
+    pub fn r_003ca2(&mut self, d0: u32, d1: u32, obj: u32) -> (u32, u32) {
+        self.near_then_step(d0, d1, obj, 2)
     }
 
-    fn near_then_step(&mut self, regs: &mut Regs, turns: u8) {
-        if !self.r_003d3c(regs.a4) {
-            if !self.near(regs, 4) {
-                (regs.d0, regs.d1) = self.r_003faa(regs.d0, regs.d1, regs.a4);
-                return;
+    fn near_then_step(&mut self, d0: u32, d1: u32, obj: u32, turns: u8) -> (u32, u32) {
+        let (mut d0, mut d1) = (d0, d1);
+        if !self.r_003d3c(obj) {
+            let near;
+            (d0, d1, near) = self.near(d0, d1, 4);
+            if !near {
+                return self.r_003faa(d0, d1, obj);
             }
-            self.write8(regs.a4 + OBJ_HOLD, turns);
+            self.write8(obj + OBJ_HOLD, turns);
         }
-        self.timer_to_1(regs);
-        self.step_toward(regs);
+        let d0 = self.timer_to_1(d0, obj);
+        self.r_003f70(d0, d1, obj)
     }
 
-    /// 0x3F70 with a0 as it leaves it (it points a0 at `STEP2_X`).
-    fn step_toward(&mut self, regs: &mut Regs) {
-        (regs.d0, regs.d1) = self.r_003f70(regs.d0, regs.d1, regs.a4);
-        regs.a0 = STEP2_X;
-    }
-
-    /// `func_004088`, a0 kept (it doesn't change it; its translation
-    /// gives back 0).
-    fn random_way(&mut self, regs: &mut Regs) {
-        let a0 = regs.a0;
-        self.r_004088(regs);
-        regs.a0 = a0;
-    }
-
-    /// `func_003E90` with d0 = `cells`, d0 and d1 kept in `regs`.
-    fn near(&mut self, regs: &mut Regs, cells: u8) -> bool {
-        regs.d0 = low_byte(regs.d0, cells);
-        let near;
-        (regs.d1, near) = self.r_003e90(regs.d0, regs.d1);
-        near
+    /// `func_003E90` with d0 = `cells`.  Gives back d0, d1 and whether
+    /// it is near.
+    fn near(&mut self, d0: u32, d1: u32, cells: u8) -> (u32, u32, bool) {
+        let d0 = low_byte(d0, cells);
+        let (d1, near) = self.r_003e90(d0, d1);
+        (d0, d1, near)
     }
 
     /// `func_003CD8` (kind 6): in object 0's column, for 4 turns,
     /// toward a cell near it (`func_003F70`); else by `OBJ_HOME`'s
     /// column (`func_00400C`).
-    pub fn r_003cd8(&mut self, regs: &mut Regs) {
-        if !self.r_003d3c(regs.a4) {
+    pub fn r_003cd8(&mut self, d0: u32, d1: u32, obj: u32) -> (u32, u32) {
+        if !self.r_003d3c(obj) {
             if !self.r_003e80() {
-                regs.d0 = self.by_home_column(regs.d0, regs.d1, regs.a4);
-                return;
+                return (self.by_home_column(d0, d1, obj), d1);
             }
-            self.write8(regs.a4 + OBJ_HOLD, 4);
+            self.write8(obj + OBJ_HOLD, 4);
         }
-        self.timer_to_1(regs);
-        self.step_toward(regs);
+        let d0 = self.timer_to_1(d0, obj);
+        self.r_003f70(d0, d1, obj)
     }
 
     /// `func_003D0A` (kind 7): in object 0's row, for 4 turns, toward a
     /// cell near it (`func_003F70`); else by `OBJ_HOME`'s row
     /// (`func_004024`).
-    pub fn r_003d0a(&mut self, regs: &mut Regs) {
-        if !self.r_003d3c(regs.a4) {
+    pub fn r_003d0a(&mut self, d0: u32, d1: u32, obj: u32) -> (u32, u32) {
+        let mut d0 = d0;
+        if !self.r_003d3c(obj) {
             let c;
-            (regs.d0, c) = self.r_003e68(regs.d0);
+            (d0, c) = self.r_003e68(d0);
             if !c {
-                regs.d0 = self.by_home_row(regs.d0, regs.d1, regs.a4);
-                return;
+                return (self.by_home_row(d0, d1, obj), d1);
             }
-            self.write8(regs.a4 + OBJ_HOLD, 4);
+            self.write8(obj + OBJ_HOLD, 4);
         }
-        self.timer_to_1(regs);
-        self.step_toward(regs);
+        let d0 = self.timer_to_1(d0, obj);
+        self.r_003f70(d0, d1, obj)
     }
 
     /// 0x400C: in `OBJ_HOME`'s column, a random direction, 1 or 3;
@@ -500,89 +485,87 @@ impl Game {
 
     /// `func_003D54` (kind 8): within 4 cells of object 0, by
     /// `OBJ_HOME` (`func_003FAA`); else toward it (`func_003F1A`).
-    pub fn r_003d54(&mut self, regs: &mut Regs) {
-        if self.near(regs, 4) {
-            (regs.d0, regs.d1) = self.r_003faa(regs.d0, regs.d1, regs.a4);
+    pub fn r_003d54(&mut self, d0: u32, d1: u32, obj: u32) -> (u32, u32) {
+        let (d0, d1, near) = self.near(d0, d1, 4);
+        if near {
+            self.r_003faa(d0, d1, obj)
         } else {
-            self.r_003f1a(regs);
+            self.r_003f1a(d0, d1, obj)
         }
     }
 
     /// `func_003D6A` (kind 9): within 4 cells of object 0, for 4 turns,
     /// the way `AHEAD` gives for its direction; else toward it
     /// (`func_003F1A`).
-    pub fn r_003d6a(&mut self, regs: &mut Regs) {
-        if !self.r_003d3c(regs.a4) {
-            if !self.near(regs, 4) {
-                self.r_003f1a(regs);
-                return;
+    pub fn r_003d6a(&mut self, d0: u32, d1: u32, obj: u32) -> (u32, u32) {
+        let (mut d0, mut d1) = (d0, d1);
+        if !self.r_003d3c(obj) {
+            let near;
+            (d0, d1, near) = self.near(d0, d1, 4);
+            if !near {
+                return self.r_003f1a(d0, d1, obj);
             }
-            self.write8(regs.a4 + OBJ_HOLD, 4);
+            self.write8(obj + OBJ_HOLD, 4);
         }
-        self.timer_to_1(regs);
+        let d0 = self.timer_to_1(d0, obj);
         let direction = self.read8(OBJECT_0_DIRECTION) as i8 as i16;
         let way = self.read8(AHEAD.wrapping_add(direction as i32 as u32));
-        regs.d0 = low_byte(low_word(regs.d0, direction as u16), way);
+        (low_byte(low_word(d0, direction as u16), way), d1)
     }
 
     /// `func_003D9E` (kind 10): in object 0's row, for 8 turns, toward
     /// it (`func_003F1A`); else by `OBJ_HOME` (`func_003FAA`).
-    pub fn r_003d9e(&mut self, regs: &mut Regs) {
-        if !self.r_003d3c(regs.a4) {
+    pub fn r_003d9e(&mut self, d0: u32, d1: u32, obj: u32) -> (u32, u32) {
+        let mut d0 = d0;
+        if !self.r_003d3c(obj) {
             let c;
-            (regs.d0, c) = self.r_003e68(regs.d0);
+            (d0, c) = self.r_003e68(d0);
             if !c {
-                (regs.d0, regs.d1) = self.r_003faa(regs.d0, regs.d1, regs.a4);
-                return;
+                return self.r_003faa(d0, d1, obj);
             }
-            self.write8(regs.a4 + OBJ_HOLD, 8);
+            self.write8(obj + OBJ_HOLD, 8);
         }
-        self.timer_to_1(regs);
-        self.r_003f1a(regs);
+        let d0 = self.timer_to_1(d0, obj);
+        self.r_003f1a(d0, d1, obj)
     }
 
     /// `func_003DCE` (kind 11): in object 0's column, for 8 turns,
     /// toward it (`func_003F1A`); else by `OBJ_HOME` (`func_003FAA`).
-    pub fn r_003dce(&mut self, regs: &mut Regs) {
-        if !self.r_003d3c(regs.a4) {
+    pub fn r_003dce(&mut self, d0: u32, d1: u32, obj: u32) -> (u32, u32) {
+        if !self.r_003d3c(obj) {
             if !self.r_003e80() {
-                (regs.d0, regs.d1) = self.r_003faa(regs.d0, regs.d1, regs.a4);
-                return;
+                return self.r_003faa(d0, d1, obj);
             }
-            self.write8(regs.a4 + OBJ_HOLD, 8);
+            self.write8(obj + OBJ_HOLD, 8);
         }
-        self.timer_to_1(regs);
-        self.r_003f1a(regs);
+        let d0 = self.timer_to_1(d0, obj);
+        self.r_003f1a(d0, d1, obj)
     }
 
     /// `func_003DFE` (kind 13): within 4 cells of object 0 and on its
     /// row or column, for 5 turns, a direction by object 0's
     /// (`func_004050`); else a random one (`func_004088`).
-    pub fn r_003dfe(&mut self, regs: &mut Regs) {
-        let obj = regs.a4;
+    pub fn r_003dfe(&mut self, d0: u32, d1: u32, obj: u32) -> (u32, u32) {
         let hold = self.read8(obj + OBJ_HOLD);
-        regs.d0 = low_byte(regs.d0, hold);
+        let (mut d0, mut d1) = (low_byte(d0, hold), d1);
         if hold != 0 {
             self.write8(obj + OBJ_HOLD, hold - 1);
         } else {
-            if !self.near(regs, 4) {
-                self.random_way(regs);
-                return;
+            let near;
+            (d0, d1, near) = self.near(d0, d1, 4);
+            if !near {
+                return self.r_004088(d0, d1, obj);
             }
             let c;
-            (regs.d0, c) = self.r_003e5c(regs.d0);
+            (d0, c) = self.r_003e5c(d0);
             if !c {
-                self.random_way(regs);
-                return;
+                return self.r_004088(d0, d1, obj);
             }
             self.write8(obj + OBJ_HOLD, 5);
         }
-        self.timer_to_1(regs);
-        regs.d0 = low_byte(regs.d0, self.read8(OBJECT_0_DIRECTION));
-        // a0 kept, as in `random_way`
-        let a0 = regs.a0;
-        self.r_004050(regs);
-        regs.a0 = a0;
+        let d0 = self.timer_to_1(d0, obj);
+        let d0 = low_byte(d0, self.read8(OBJECT_0_DIRECTION));
+        self.r_004050(d0, d1, obj)
     }
 
     /// `func_003E44`: object 0's cell (its position / 16) to `CELL` and
@@ -666,8 +649,8 @@ impl Game {
     /// along the axis it is farther on (up or down where the distances
     /// are equal); the differences to `DIFF_X`, `DIFF_Y`.  Gives back d0
     /// (its low byte the direction) and d1 (its low byte |dy| - |dx|).
-    pub fn r_003f1a(&mut self, regs: &mut Regs) {
-        (regs.d0, regs.d1) = self.toward_target(regs.d0, regs.d1);
+    pub fn r_003f1a(&mut self, d0: u32, d1: u32, _obj: u32) -> (u32, u32) {
+        self.toward_target(d0, d1)
     }
 
     fn toward_target(&mut self, d0: u32, d1: u32) -> (u32, u32) {
@@ -762,19 +745,19 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x003B94 => {
             (regs.d0, regs.d1, regs.d4, regs.a4) = game.r_003b94(regs.d0, regs.d1, regs.d4, regs.a4)
         }
-        0x003BFE => game.r_003bfe(regs),
-        0x003C2A => game.r_003c2a(regs),
+        0x003BFE => (regs.d0, regs.d1) = game.r_003bfe(regs.d0, regs.d1, regs.a4),
+        0x003C2A => (regs.d0, regs.d1) = game.r_003c2a(regs.d0, regs.d1, regs.a4),
         0x003C48 => regs.c = game.r_003c48(regs.a4),
-        0x003C6C => game.r_003c6c(regs),
-        0x003CA2 => game.r_003ca2(regs),
-        0x003CD8 => game.r_003cd8(regs),
-        0x003D0A => game.r_003d0a(regs),
+        0x003C6C => (regs.d0, regs.d1) = game.r_003c6c(regs.d0, regs.d1, regs.a4),
+        0x003CA2 => (regs.d0, regs.d1) = game.r_003ca2(regs.d0, regs.d1, regs.a4),
+        0x003CD8 => (regs.d0, regs.d1) = game.r_003cd8(regs.d0, regs.d1, regs.a4),
+        0x003D0A => (regs.d0, regs.d1) = game.r_003d0a(regs.d0, regs.d1, regs.a4),
         0x003D3C => regs.c = game.r_003d3c(regs.a4),
-        0x003D54 => game.r_003d54(regs),
-        0x003D6A => game.r_003d6a(regs),
-        0x003D9E => game.r_003d9e(regs),
-        0x003DCE => game.r_003dce(regs),
-        0x003DFE => game.r_003dfe(regs),
+        0x003D54 => (regs.d0, regs.d1) = game.r_003d54(regs.d0, regs.d1, regs.a4),
+        0x003D6A => (regs.d0, regs.d1) = game.r_003d6a(regs.d0, regs.d1, regs.a4),
+        0x003D9E => (regs.d0, regs.d1) = game.r_003d9e(regs.d0, regs.d1, regs.a4),
+        0x003DCE => (regs.d0, regs.d1) = game.r_003dce(regs.d0, regs.d1, regs.a4),
+        0x003DFE => (regs.d0, regs.d1) = game.r_003dfe(regs.d0, regs.d1, regs.a4),
         0x003E44 => regs.d0 = game.r_003e44(),
         0x003E5C => (regs.d0, regs.c) = game.r_003e5c(regs.d0),
         0x003E68 => (regs.d0, regs.c) = game.r_003e68(regs.d0),
@@ -788,7 +771,7 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
             regs.n = (regs.d1 as u8).wrapping_sub(regs.d0 as u8) & 0x80 != 0;
         }
         0x003EC4 => game.r_003ec4(regs.a4),
-        0x003F1A => game.r_003f1a(regs),
+        0x003F1A => (regs.d0, regs.d1) = game.r_003f1a(regs.d0, regs.d1, regs.a4),
         0x003F70 => (regs.d0, regs.d1) = game.r_003f70(regs.d0, regs.d1, regs.a4),
         0x003FAA => (regs.d0, regs.d1) = game.r_003faa(regs.d0, regs.d1, regs.a4),
         0x003FC0 => regs.d0 = game.r_003fc0(regs.d0, regs.a4),

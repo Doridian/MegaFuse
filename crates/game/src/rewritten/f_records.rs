@@ -5,6 +5,7 @@
 //! (`func_00667E`), which `func_006948` hands to one of the routines of
 //! `KIND_ROUTINES` (`f_kinds.rs`).
 
+use super::f_kinds::Pickup;
 use crate::{Game, Regs};
 
 /// The records, `RECORD_SIZE` bytes each, `RECORDS_END` bytes in all.
@@ -584,35 +585,27 @@ impl Game {
             regs.a0 = cell;
             return;
         }
-        let Regs { d1, a4, .. } = *regs;
-        let (offset, _) = self.r_0066be(d1);
+        let (offset, _) = self.r_0066be(regs.d1);
         self.write8(FOUND, offset as u8);
         let at = record(offset);
-        let mut r = Regs { d1: offset, a0: RECORDS, ..regs.bare() };
+        let mut p = Pickup { d1: offset, a0: RECORDS, ..Pickup::of(regs) };
         if self.read8(at) != WITH_TASK || self.read8(RUNNING) < RUNNING_LIMIT {
-            let (d0, _) = self.r_00168c(r.d0);
+            let (d0, _) = self.r_00168c(p.d0);
             self.r_001278();
             self.r_0052f0();
             let kind = self.read8(at);
             self.write8(at, 0);
             let index = kind.wrapping_mul(4) as i8 as i16;
-            r.d0 = low_word(d0, index as u16);
+            p.d0 = low_word(d0, index as u16);
             let routine = self.read32(KIND_ROUTINES.wrapping_add(i32::from(index) as u32));
-            r.a0 = routine;
-            r.d4 = low_byte(r.d4, self.read8(RUNNING));
-            r.a4 = self.read32(RUNNING_ADDR);
-            self.call_family_6(routine, &mut r);
-            if r.unwound {
-                (regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6) = (r.d0, r.d1, r.d2, r.d4, r.d5, r.d6);
-                (regs.a0, regs.a4, regs.a5, regs.a6) = (r.a0, a4, r.a5, r.a6);
-                return;
-            }
-            self.r_0034b6(r.d0);
+            p.a0 = routine;
+            p.d4 = low_byte(p.d4, self.read8(RUNNING));
+            p = self.call_pickup(routine, p);
+            self.r_0034b6(p.d0);
         }
-        let d4 = low_byte(r.d4, self.read8(RUNNING));
-        let a4 = self.read32(RUNNING_ADDR);
-        (regs.d0, regs.d1, regs.d2, regs.d4, regs.d5, regs.d6) = (r.d0, r.d1, r.d2, d4, r.d5, r.d6);
-        (regs.a0, regs.a4, regs.a5, regs.a6) = (r.a0, a4, r.a5, r.a6);
+        p.d4 = low_byte(p.d4, self.read8(RUNNING));
+        p.put(regs);
+        regs.a4 = self.read32(RUNNING_ADDR);
     }
 
     /// `func_006CD2`: a task running `PLACED_ROUTINE` with a sprite

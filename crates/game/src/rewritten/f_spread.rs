@@ -4,7 +4,7 @@
 //! handed on by what is in them (`func_0060CC`, `func_006112`).
 
 use super::g_objects::Slot;
-use crate::{Game, Regs};
+use crate::Game;
 
 /// What `func_006112` leaves that `func_0060CC` hands to the next
 /// walk: d0, d1 and d2 as left, the sprite record (d5, a5) and the
@@ -210,9 +210,10 @@ impl Game {
         let index = self.read8(DIRECTION).wrapping_mul(4) as i8 as i16;
         let d0 = low_word(d0, index as u16);
         let routine = self.read32(MOVES.wrapping_add(i32::from(index) as u32));
-        let mut regs = Regs { d0, ..Regs::default() };
-        self.call_family_9(routine, &mut regs);
-        regs.d0
+        match self.call_cell_move(routine) {
+            Some(width) => u32::from(width),
+            None => d0,
+        }
     }
 
     /// `CELL_AT` moved by `by`.
@@ -221,32 +222,32 @@ impl Game {
         self.write32(CELL_AT, at.wrapping_add(by as u32));
     }
 
-    /// `func_006238`: `CELL_AT` a row up; d0 the map's width.
-    pub fn r_006238(&mut self, regs: &mut Regs) {
+    /// `func_006238`: `CELL_AT` a row up.  Gives back the map's width
+    /// (the original's d0).
+    pub fn r_006238(&mut self) -> Option<u8> {
         let width = self.read8(WIDTH);
-        regs.d0 = u32::from(width);
         self.move_cell_at(-i32::from(width));
-        regs.unwound = false;
+        Some(width)
     }
 
     /// `func_006244`: `CELL_AT` a cell right.
-    pub fn r_006244(&mut self, regs: &mut Regs) {
+    pub fn r_006244(&mut self) -> Option<u8> {
         self.move_cell_at(1);
-        regs.unwound = false;
+        None
     }
 
-    /// `func_00624A`: `CELL_AT` a row down; d0 the map's width.
-    pub fn r_00624a(&mut self, regs: &mut Regs) {
+    /// `func_00624A`: `CELL_AT` a row down.  Gives back the map's width
+    /// (the original's d0).
+    pub fn r_00624a(&mut self) -> Option<u8> {
         let width = self.read8(WIDTH);
-        regs.d0 = u32::from(width);
         self.move_cell_at(i32::from(width));
-        regs.unwound = false;
+        Some(width)
     }
 
     /// `func_006256`: `CELL_AT` a cell left.
-    pub fn r_006256(&mut self, regs: &mut Regs) {
+    pub fn r_006256(&mut self) -> Option<u8> {
         self.move_cell_at(-1);
-        regs.unwound = false;
+        None
     }
 }
 
@@ -272,10 +273,26 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         }
         0x0061F6 => (regs.d0, regs.d1) = game.r_0061f6(regs.d0, regs.d1),
         0x006216 => regs.d0 = game.r_006216(regs.d0),
-        0x006238 => game.r_006238(regs),
-        0x006244 => game.r_006244(regs),
-        0x00624A => game.r_00624a(regs),
-        0x006256 => game.r_006256(regs),
+        0x006238 => {
+            if let Some(width) = game.r_006238() {
+                regs.d0 = u32::from(width);
+            }
+        }
+        0x006244 => {
+            if let Some(width) = game.r_006244() {
+                regs.d0 = u32::from(width);
+            }
+        }
+        0x00624A => {
+            if let Some(width) = game.r_00624a() {
+                regs.d0 = u32::from(width);
+            }
+        }
+        0x006256 => {
+            if let Some(width) = game.r_006256() {
+                regs.d0 = u32::from(width);
+            }
+        }
         _ => return false,
     }
     true

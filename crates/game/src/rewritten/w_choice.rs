@@ -378,7 +378,7 @@ impl Game {
         // func_0094D8 on the registers, a6 kept (what it leaves in a6
         // goes to the second list)
         let kept_a6 = r.a6;
-        self.r_0094d8(r);
+        self.r_0094d8();
         let a6 = std::mem::replace(&mut r.a6, kept_a6);
         if self.restarted.is_some() {
             return;
@@ -386,7 +386,7 @@ impl Game {
         let kept = self.read32(LONG_5810);
         self.write32(LOAD_LIST, LIST_ADDA);
         r.a6 = a6;
-        self.r_0094d8(r);
+        self.r_0094d8();
         r.a6 = kept_a6;
         if self.restarted.is_some() {
             return;
@@ -430,7 +430,7 @@ impl Game {
         let count = self.read8(COUNT_A93C).wrapping_add(1);
         self.write8(COUNT_A93C, count);
         self.write32(LOAD_LIST, LIST_196FE);
-        self.r_0094d8(r);
+        self.r_0094d8();
         if self.restarted.is_some() {
             return;
         }

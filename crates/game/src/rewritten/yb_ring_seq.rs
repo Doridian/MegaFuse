@@ -198,7 +198,7 @@ impl Game {
         if self.restarted.is_some() {
             return;
         }
-        if self.y_load(r, LIST_187F2) {
+        if self.y_load(LIST_187F2) {
             return;
         }
         self.write16(H_OFFSET, 0xFF80);

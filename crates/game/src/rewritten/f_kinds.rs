@@ -3,7 +3,45 @@
 //! `OBJECT` or the object being run; each leaves in d0 the command the
 //! Z80 is sent after.  And the two tasks some of them make.
 
+use super::g_objects::Slot;
 use crate::{Game, Regs};
+
+/// What a routine by record kind (`call_pickup`, `KIND_ROUTINES`) takes
+/// and gives back: d0 (its low byte left the command the Z80 is sent),
+/// d1, d2, d4 (an object's index register: the routines put indexes in
+/// its low byte), the sprite record (d5, a5) and a task (d6, a6), and
+/// a0.  What a routine doesn't change it gives back as it was.
+#[derive(Clone, Copy)]
+pub struct Pickup {
+    pub d0: u32,
+    pub d1: u32,
+    pub d2: u32,
+    pub d4: u32,
+    pub sprite: Slot,
+    pub task: Slot,
+    pub a0: u32,
+}
+
+impl Pickup {
+    /// From the original's registers.
+    pub fn of(r: &Regs) -> Pickup {
+        Pickup {
+            d0: r.d0,
+            d1: r.d1,
+            d2: r.d2,
+            d4: r.d4,
+            sprite: Slot { index: r.d5, addr: r.a5 },
+            task: Slot { index: r.d6, addr: r.a6 },
+            a0: r.a0,
+        }
+    }
+
+    /// Into the original's registers.
+    pub fn put(self, r: &mut Regs) {
+        (r.d0, r.d1, r.d2, r.d4, r.a0) = (self.d0, self.d1, self.d2, self.d4, self.a0);
+        (r.d5, r.a5, r.d6, r.a6) = (self.sprite.index, self.sprite.addr, self.task.index, self.task.addr);
+    }
+}
 
 /// An object's index (a byte) the routines work on (`func_001CFA`).
 const OBJECT: u32 = 0xFFA93F;
@@ -101,10 +139,10 @@ fn low_word(reg: u32, w: u16) -> u32 {
 
 impl Game {
     /// The object at `OBJECT` (`func_001CFA`): d4 and its address.
-    fn object(&mut self, regs: &mut Regs) -> u32 {
+    fn object(&mut self, p: &mut Pickup) -> u32 {
         let object = self.read8(OBJECT);
-        let (d4, a4) = self.r_001cfa(low_byte(regs.d4, object));
-        regs.d4 = d4;
+        let (d4, a4) = self.r_001cfa(low_byte(p.d4, object));
+        p.d4 = d4;
         a4
     }
 
@@ -119,82 +157,89 @@ impl Game {
     }
 
     /// The end of each routine: d0 the command.
-    fn command(regs: &mut Regs, command: u8) {
-        regs.d0 = low_byte(regs.d0, command);
-        regs.unwound = false;
+    fn command(p: &mut Pickup, command: u8) {
+        p.d0 = low_byte(p.d0, command);
     }
 
     /// `func_0069EE`: the object's `OBJ_COUNT_2E` one more (up to
     /// `LIMIT_2E`), and its `OBJ_COUNT_36` with it.
-    pub fn r_0069ee(&mut self, regs: &mut Regs) {
-        let a4 = self.object(regs);
+    pub fn r_0069ee(&mut self, mut p: Pickup) -> Pickup {
+        let a4 = self.object(&mut p);
         if self.read8(a4 + OBJ_COUNT_2E) != LIMIT_2E {
             self.add8(a4 + OBJ_COUNT_2E, 1);
             self.add8(a4 + OBJ_COUNT_36, 1);
         }
-        Self::command(regs, COMMAND);
+        Self::command(&mut p, COMMAND);
+        p
     }
 
     /// `func_006A0E`: the object's `OBJ_COUNT_30` one more (up to
     /// `LIMIT_30`, or `LIMIT_30_FLAG` with bit 0 of `FLAGS`), its
     /// `OBJ_COUNT_37` one more.
-    pub fn r_006a0e(&mut self, regs: &mut Regs) {
-        let a4 = self.object(regs);
+    pub fn r_006a0e(&mut self, mut p: Pickup) -> Pickup {
+        let a4 = self.object(&mut p);
         let limit = if self.read8(FLAGS) & 1 != 0 { LIMIT_30_FLAG } else { LIMIT_30 };
         if self.read8(a4 + OBJ_COUNT_30) != limit {
             self.add8(a4 + OBJ_COUNT_30, 1);
         }
         self.add8(a4 + OBJ_COUNT_37, 1);
-        Self::command(regs, COMMAND);
+        Self::command(&mut p, COMMAND);
+        p
     }
 
     /// `func_006A46`: bit 2 of `BITS` set.
-    pub fn r_006a46(&mut self, regs: &mut Regs) {
+    pub fn r_006a46(&mut self, mut p: Pickup) -> Pickup {
         self.or8(BITS, 1 << 2);
-        Self::command(regs, COMMAND);
+        Self::command(&mut p, COMMAND);
+        p
     }
 
     /// `func_006A52`: `BITS`' count one more, up to 3.
-    pub fn r_006a52(&mut self, regs: &mut Regs) {
+    pub fn r_006a52(&mut self, mut p: Pickup) -> Pickup {
         if self.read8(BITS) & BITS_COUNT != BITS_COUNT {
             self.add8(BITS, 1);
         }
-        Self::command(regs, COMMAND);
+        Self::command(&mut p, COMMAND);
+        p
     }
 
     /// `func_006A6C`: bit 5 of `BITS` set.
-    pub fn r_006a6c(&mut self, regs: &mut Regs) {
+    pub fn r_006a6c(&mut self, mut p: Pickup) -> Pickup {
         self.or8(BITS, 1 << 5);
-        Self::command(regs, COMMAND);
+        Self::command(&mut p, COMMAND);
+        p
     }
 
     /// `func_006A78`: bit 6 of `BITS` set.
-    pub fn r_006a78(&mut self, regs: &mut Regs) {
+    pub fn r_006a78(&mut self, mut p: Pickup) -> Pickup {
         self.or8(BITS, 1 << 6);
-        Self::command(regs, COMMAND);
+        Self::command(&mut p, COMMAND);
+        p
     }
 
     /// `func_006A84`: a task running `func_006DF2` with a count of 4,
     /// `SIGNAL` 0x40.
-    pub fn r_006a84(&mut self, regs: &mut Regs) {
-        let made = self.r_0003e8(regs.d6, TASK_PRIORITY, SIGNAL_TASK);
-        (regs.d6, regs.a6) = made.unwrap_or_else(|left| left);
+    pub fn r_006a84(&mut self, mut p: Pickup) -> Pickup {
+        let made = self.r_0003e8(p.task.index, TASK_PRIORITY, SIGNAL_TASK);
+        (p.task.index, p.task.addr) = made.unwrap_or_else(|left| left);
         if made.is_ok() {
-            self.write8(regs.a6 + TASK_COUNT, 4);
+            self.write8(p.task.addr + TASK_COUNT, 4);
             self.write8(SIGNAL, 0x40);
         }
-        Self::command(regs, COMMAND);
+        Self::command(&mut p, COMMAND);
+        p
     }
 
     /// `func_006AAA`: the Z80 sent 0x1C; `COUNT_9543` one more (kept
     /// below 0x80) and `COUNT_AC7C` one more.  The command is 0x2F.
-    pub fn r_006aaa(&mut self, regs: &mut Regs) {
-        regs.d0 = low_byte(regs.d0, 0x1C);
-        self.r_0034b6(regs.d0);
+    pub fn r_006aaa(&mut self, mut p: Pickup) -> Pickup {
+        p.d0 = low_byte(p.d0, 0x1C);
+        self.r_0034b6(p.d0);
         let count = self.read8(COUNT_9543).wrapping_add(1);
         self.write8(COUNT_9543, if count & 0x80 != 0 { count.wrapping_sub(1) } else { count });
         self.add8(COUNT_AC7C, 1);
-        Self::command(regs, 0x2F);
+        Self::command(&mut p, 0x2F);
+        p
     }
 
     /// `func_006AC8`: a number from 1 to 10 at random.  Below 10 it goes
@@ -205,38 +250,39 @@ impl Game {
     /// their places, routines, slots and other fields, each given a
     /// task (`func_006CD2`); command 0x2C.  None found, the number is
     /// 1-9 at random.
-    pub fn r_006ac8(&mut self, regs: &mut Regs) {
-        let mut d0 = self.r_001bc0(9, regs.d1);
+    pub fn r_006ac8(&mut self, mut p: Pickup) -> Pickup {
+        let mut d0 = self.r_001bc0(9, p.d1);
         d0 = low_byte(d0, (d0 as u8).wrapping_add(1));
         if d0 as u8 == 0x0A {
-            if self.swap_objects(regs, d0) {
-                return;
+            if self.swap_objects(&mut p, d0) {
+                return p;
             }
-            d0 = self.r_001bc0(8, regs.d1);
+            d0 = self.r_001bc0(8, p.d1);
             d0 = low_byte(d0, (d0 as u8).wrapping_add(1));
         }
-        self.object(regs);
-        let index = (regs.d4 as u8 as i8 as i16) as u16;
-        regs.d4 = low_word(regs.d4, index);
+        self.object(&mut p);
+        let index = (p.d4 as u8 as i8 as i16) as u16;
+        p.d4 = low_word(p.d4, index);
         let at = index as i16 as i32 as u32;
         self.write8(BY_OBJECT_9E92.wrapping_add(at), d0 as u8);
         self.write8(BY_OBJECT_9E8D.wrapping_add(at), 0x80);
         self.write8(BY_OBJECT_9E97.wrapping_add(at), 4);
-        regs.a0 = BY_OBJECT_9E97;
-        regs.d4 = low_byte(regs.d4, self.read8(RUNNING));
-        regs.d0 = d0;
-        Self::command(regs, 0x2B);
+        p.a0 = BY_OBJECT_9E97;
+        p.d4 = low_byte(p.d4, self.read8(RUNNING));
+        p.d0 = d0;
+        Self::command(&mut p, 0x2B);
+        p
     }
 
     /// `func_006AC8`'s swap (`FOUND` counts the tries).  Whether one was
     /// made; if not, d4 is the only register changed.
-    fn swap_objects(&mut self, regs: &mut Regs, d0: u32) -> bool {
-        let a4 = self.object(regs);
-        let d4 = regs.d4;
+    fn swap_objects(&mut self, p: &mut Pickup, d0: u32) -> bool {
+        let a4 = self.object(p);
+        let d4 = p.d4;
         self.write8(a4 + OBJ_USED, 0);
         let count = self.read8(OBJECT_COUNT);
-        let mut d0 = self.r_001bc0(low_byte(d0, count.wrapping_sub(1)), regs.d1);
-        let mut d5 = low_byte(regs.d5, d0 as u8);
+        let mut d0 = self.r_001bc0(low_byte(d0, count.wrapping_sub(1)), p.d1);
+        let mut d5 = low_byte(p.sprite.index, d0 as u8);
         let mut a5;
         self.write8(FOUND, TRIES);
         loop {
@@ -305,65 +351,70 @@ impl Game {
         let flags = (flags_4 & 0x7F) | (flags_5 & 0x80);
         self.write8(a4 + OBJ_FLAGS, flags);
         d0 = low_byte(d0, flags);
-        let mut d1 = low_byte(regs.d1, flags_5 & 0x80);
-        let mut d2 = regs.d2;
+        let mut d1 = low_byte(p.d1, flags_5 & 0x80);
+        let mut d2 = p.d2;
         self.r_00130e(a4);
         (d0, d1, d2) = self.r_006cd2(d0, d1, d2);
         self.r_001542(a4);
         self.r_00130e(a5);
         (_, d1, d2) = self.r_006cd2(d0, d1, d2);
-        regs.d4 = low_byte(d5, self.read8(RUNNING));
+        p.d4 = low_byte(d5, self.read8(RUNNING));
         let running = self.read32(RUNNING_ADDR);
         let d0 = self.r_0015e6(running);
         let a0 = self.r_00167a();
-        regs.d0 = d0;
-        regs.d1 = d1;
-        regs.d2 = d2;
-        regs.a0 = a0;
-        Self::command(regs, 0x2C);
+        p.d0 = d0;
+        p.d1 = d1;
+        p.d2 = d2;
+        p.a0 = a0;
+        Self::command(p, 0x2C);
         true
     }
 
     /// `func_006CFC`: bit 3 of the object's flags set.
-    pub fn r_006cfc(&mut self, regs: &mut Regs) {
-        let a4 = self.object(regs);
+    pub fn r_006cfc(&mut self, mut p: Pickup) -> Pickup {
+        let a4 = self.object(&mut p);
         self.or8(a4 + OBJ_FLAGS, 1 << 3);
-        Self::command(regs, COMMAND);
+        Self::command(&mut p, COMMAND);
+        p
     }
 
     /// `func_006D10`: a task running `func_006DD4` for 600 frames.
-    pub fn r_006d10(&mut self, regs: &mut Regs) {
-        let made = self.r_0003e8(regs.d6, TASK_PRIORITY, MOVING_TASK);
-        (regs.d6, regs.a6) = made.unwrap_or_else(|left| left);
+    pub fn r_006d10(&mut self, mut p: Pickup) -> Pickup {
+        let made = self.r_0003e8(p.task.index, TASK_PRIORITY, MOVING_TASK);
+        (p.task.index, p.task.addr) = made.unwrap_or_else(|left| left);
         if made.is_ok() {
-            self.write16(regs.a6 + TASK_WORD, 600);
+            self.write16(p.task.addr + TASK_WORD, 600);
         }
-        Self::command(regs, COMMAND);
+        Self::command(&mut p, COMMAND);
+        p
     }
 
     /// `func_006D30`: the object's `OBJ_COUNT_38` one more and bit 4 of
     /// its flags set.
-    pub fn r_006d30(&mut self, regs: &mut Regs) {
-        let a4 = self.object(regs);
+    pub fn r_006d30(&mut self, mut p: Pickup) -> Pickup {
+        let a4 = self.object(&mut p);
         self.add8(a4 + OBJ_COUNT_38, 1);
         self.or8(a4 + OBJ_FLAGS, 1 << 4);
-        Self::command(regs, COMMAND);
+        Self::command(&mut p, COMMAND);
+        p
     }
 
     /// `func_006D48`: `BITS`' count one less, down to 0.
-    pub fn r_006d48(&mut self, regs: &mut Regs) {
+    pub fn r_006d48(&mut self, mut p: Pickup) -> Pickup {
         if self.read8(BITS) & BITS_COUNT != 0 {
             let value = self.read8(BITS).wrapping_sub(1);
             self.write8(BITS, value);
         }
-        Self::command(regs, COMMAND);
+        Self::command(&mut p, COMMAND);
+        p
     }
 
     /// `func_006D5E`: `COUNT_A443` one more, kept at 0xFF.
-    pub fn r_006d5e(&mut self, regs: &mut Regs) {
+    pub fn r_006d5e(&mut self, mut p: Pickup) -> Pickup {
         let count = self.read8(COUNT_A443).wrapping_add(1);
         self.write8(COUNT_A443, if count == 0 { 0xFF } else { count });
-        Self::command(regs, COMMAND);
+        Self::command(&mut p, COMMAND);
+        p
     }
 
     /// `func_006D72`: the record's task (`FOUND`, `func_0005F8`) given
@@ -371,29 +422,29 @@ impl Game {
     /// (flags bit 7, kind 8, `func_00130E`, `func_001336`, rate
     /// -0x380) and given `FALL_ROUTINE`, its routine kept.  Command
     /// 0x38.
-    pub fn r_006d72(&mut self, regs: &mut Regs) {
+    pub fn r_006d72(&mut self, mut p: Pickup) -> Pickup {
         let found = self.read8(FOUND);
-        regs.d1 = low_byte(low_word(regs.d1, 0), found);
-        regs.a0 = RECORDS;
+        p.d1 = low_byte(low_word(p.d1, 0), found);
+        p.a0 = RECORDS;
         let task = self.read8(RECORDS + u32::from(found) + REC_TASK);
-        (regs.d6, regs.a6) = self.r_0005f8(low_byte(regs.d6, task));
-        self.write32(regs.a6 + TASK_ANIM, FALL_ANIM);
-        self.write8(regs.a6 + TASK_STEP, 0);
-        self.write8(regs.a6 + TASK_TIMER, 0);
-        regs.d4 = low_byte(regs.d4, self.read8(RUNNING));
+        (p.task.index, p.task.addr) = self.r_0005f8(low_byte(p.task.index, task));
+        self.write32(p.task.addr + TASK_ANIM, FALL_ANIM);
+        self.write8(p.task.addr + TASK_STEP, 0);
+        self.write8(p.task.addr + TASK_TIMER, 0);
+        p.d4 = low_byte(p.d4, self.read8(RUNNING));
         let a4 = self.read32(RUNNING_ADDR);
         self.or8(a4 + OBJ_FLAGS, 0x80);
         self.write8(a4 + OBJ_KIND, 8);
         self.r_00130e(a4);
         self.write8(a4 + OBJ_TIMER, 0);
         self.write8(a4 + OBJ_STEP, 2);
-        let r = &mut *regs;
-        (r.d0, r.d1, r.d2, r.d5, r.a0, r.a5, _, _) = self.r_001336(r.d0, r.d1, r.d2, r.d5, a4);
+        (p.d0, p.d1, p.d2, p.sprite.index, p.a0, p.sprite.addr, _, _) = self.r_001336(p.d0, p.d1, p.d2, p.sprite.index, a4);
         self.write16(a4 + OBJ_RATE, 0xFC80);
         let value = self.read32(a4 + OBJ_ROUTINE);
         self.write32(a4 + OBJ_KEPT, value);
         self.write32(a4 + OBJ_ROUTINE, FALL_ROUTINE);
-        Self::command(regs, 0x38);
+        Self::command(&mut p, 0x38);
+        p
     }
 
     /// `func_006DD4`, a task's routine: `MOVING` set and the task moved
@@ -440,21 +491,21 @@ impl Game {
 /// (`Game::call_by_address`).  False when no routine here is at `entry`.
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
-        0x0069EE => game.r_0069ee(regs),
-        0x006A0E => game.r_006a0e(regs),
-        0x006A46 => game.r_006a46(regs),
-        0x006A52 => game.r_006a52(regs),
-        0x006A6C => game.r_006a6c(regs),
-        0x006A78 => game.r_006a78(regs),
-        0x006A84 => game.r_006a84(regs),
-        0x006AAA => game.r_006aaa(regs),
-        0x006AC8 => game.r_006ac8(regs),
-        0x006CFC => game.r_006cfc(regs),
-        0x006D10 => game.r_006d10(regs),
-        0x006D30 => game.r_006d30(regs),
-        0x006D48 => game.r_006d48(regs),
-        0x006D5E => game.r_006d5e(regs),
-        0x006D72 => game.r_006d72(regs),
+        0x0069EE => game.r_0069ee(Pickup::of(regs)).put(regs),
+        0x006A0E => game.r_006a0e(Pickup::of(regs)).put(regs),
+        0x006A46 => game.r_006a46(Pickup::of(regs)).put(regs),
+        0x006A52 => game.r_006a52(Pickup::of(regs)).put(regs),
+        0x006A6C => game.r_006a6c(Pickup::of(regs)).put(regs),
+        0x006A78 => game.r_006a78(Pickup::of(regs)).put(regs),
+        0x006A84 => game.r_006a84(Pickup::of(regs)).put(regs),
+        0x006AAA => game.r_006aaa(Pickup::of(regs)).put(regs),
+        0x006AC8 => game.r_006ac8(Pickup::of(regs)).put(regs),
+        0x006CFC => game.r_006cfc(Pickup::of(regs)).put(regs),
+        0x006D10 => game.r_006d10(Pickup::of(regs)).put(regs),
+        0x006D30 => game.r_006d30(Pickup::of(regs)).put(regs),
+        0x006D48 => game.r_006d48(Pickup::of(regs)).put(regs),
+        0x006D5E => game.r_006d5e(Pickup::of(regs)).put(regs),
+        0x006D72 => game.r_006d72(Pickup::of(regs)).put(regs),
         0x006DD4 => game.r_006dd4(regs),
         0x006DF2 => game.r_006df2(regs),
         _ => return false,

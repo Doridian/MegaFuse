@@ -196,7 +196,7 @@ impl Game {
         let kept = self.read32(KEPT_5810);
         self.write32(LOAD_LIST, LIST);
         r.a0 = FRAMES_6;
-        self.r_0094d8(r);
+        self.r_0094d8();
         if self.restarted.is_some() {
             return;
         }

@@ -14,6 +14,7 @@
 //! The routines keep every register the original leaves, which their
 //! callers (the families' generated code) may read.
 
+use super::g_objects::Slot;
 use crate::{Game, Regs};
 
 /// An object's fields: its first byte (0: free), routine (a long),
@@ -227,6 +228,31 @@ fn roxr8(b: u8, n: u32, x: bool) -> u8 {
     v as u8
 }
 
+/// What a state's routine (`call_boss_state`, `STATES`) takes and gives
+/// back: d0, d1, d4 and a4 (the boss, an object; `func_01E3A0` runs
+/// others and gives the boss back) and its slot's sprite record (d5,
+/// a5, kept).
+#[derive(Clone, Copy)]
+pub struct BossTurn {
+    pub d0: u32,
+    pub d1: u32,
+    pub d4: u32,
+    pub a4: u32,
+    pub sprite: Slot,
+}
+
+impl BossTurn {
+    /// From the original's registers.
+    pub fn of(r: &Regs) -> BossTurn {
+        BossTurn { d0: r.d0, d1: r.d1, d4: r.d4, a4: r.a4, sprite: Slot { index: r.d5, addr: r.a5 } }
+    }
+
+    /// Into the original's registers.
+    pub fn put(self, r: &mut Regs) {
+        (r.d0, r.d1, r.d4, r.a4, r.d5, r.a5) = (self.d0, self.d1, self.d4, self.a4, self.sprite.index, self.sprite.addr);
+    }
+}
+
 impl Game {
     /// `func_001336`, `func_001B32` and `func_001B50` on the family's
     /// registers: the boss animated, placed and `func_001B50`.
@@ -285,19 +311,16 @@ impl Game {
             r.a0 = self.read32(STATES + u32::from(state) * 2);
             r.d5 = low_byte(r.d5, self.read8(SLOT_INDEX));
             r.a5 = self.read32(SLOT_ADDR);
-            self.call_family_2(r.a0, r);
-            if r.unwound {
-                return;
-            }
+            self.call_boss_state(r.a0, BossTurn::of(r)).put(r);
         }
         (r.d0, r.d1, r.d2) = self.r_01e428(r.d1, r.d2, r.a0, r.a4, r.a5);
         self.zd_boss_frame(r);
-        self.r_01e1ac(r);
+        self.r_01e1ac(BossTurn::of(r)).put(r);
     }
 
     /// `func_01E1AC`, the routine of states 6 and 0xC: an `rts`.
-    pub fn r_01e1ac(&mut self, regs: &mut Regs) {
-        regs.unwound = false;
+    pub fn r_01e1ac(&mut self, t: BossTurn) -> BossTurn {
+        t
     }
 
     /// `func_01E1CA`, state 0: a pick by a random 0-7 (`func_001BE2`;
@@ -305,16 +328,14 @@ impl Game {
     /// `PICKS_AGAIN` when that is `LAST_PICK`; it is the state and
     /// `LAST_PICK`, `PHASE` and `COUNT` cleared.  d1, d5 and a5 are
     /// kept.
-    pub fn r_01e1ca(&mut self, regs: &mut Regs) {
-        let r = &mut *regs;
-        r.unwound = false;
-        (r.d0, _) = self.r_001be2(r.d1);
-        let mut pick = u32::from(r.d0 as u8 & 7);
-        r.d0 = low_word(r.d0, pick as u16);
+    pub fn r_01e1ca(&mut self, mut t: BossTurn) -> BossTurn {
+        (t.d0, _) = self.r_001be2(t.d1);
+        let mut pick = u32::from(t.d0 as u8 & 7);
+        t.d0 = low_word(t.d0, pick as u16);
         if self.read8(MET) != 0 {
             self.write8(MET, 0);
             pick = MET_PICK;
-            r.d0 = MET_PICK;
+            t.d0 = MET_PICK;
         }
         let mut state = self.read8(PICKS + pick);
         if state == self.read8(LAST_PICK) {
@@ -324,6 +345,7 @@ impl Game {
         self.write8(LAST_PICK, state);
         self.write8(PHASE, 0);
         self.write8(COUNT, 0);
+        t
     }
 
     /// `func_01E21C`, state 2: the charge.  Phase 0 sets it up: from
@@ -336,13 +358,11 @@ impl Game {
     /// speed changed (`func_01E300`), the way used (`func_01E33A`), and
     /// unless that ended the charge (state 0) the boss moves
     /// (`func_0019C0`, `func_0019DA`).
-    pub fn r_01e21c(&mut self, regs: &mut Regs) {
-        let r = &mut *regs;
-        r.unwound = false;
+    pub fn r_01e21c(&mut self, mut t: BossTurn) -> BossTurn {
         if self.read8(PHASE) == 0 {
-            let x = self.read16(r.a4 + OBJ_X);
+            let x = self.read16(t.a4 + OBJ_X);
             self.write16(CENTRE_X, x);
-            let y = self.read16(r.a4 + OBJ_Y);
+            let y = self.read16(t.a4 + OBJ_Y);
             self.write16(CENTRE_Y, y);
             let x = self.read16(OBJECT_0_X);
             self.write16(TARGET_X, x);
@@ -363,14 +383,14 @@ impl Game {
             self.write8(WAY, way);
             self.write8(HALF, way >> 1);
             let half_low = roxr8(self.read8(HALF_LOW), 1, way & 1 != 0);
-            r.d0 = low_byte(low_word(r.d0, difference), half_low);
+            t.d0 = low_byte(low_word(t.d0, difference), half_low);
             self.write8(HALF_LOW, half_low);
             self.write8(PHASE, 2);
-            return;
+            return t;
         }
-        let x = self.read16(r.a4 + OBJ_X);
+        let x = self.read16(t.a4 + OBJ_X);
         self.write16(FROM_X, x);
-        let y = self.read16(r.a4 + OBJ_Y);
+        let y = self.read16(t.a4 + OBJ_Y);
         self.write16(FROM_Y, y);
         let x = self.read16(TARGET_X);
         self.write16(TO_X, x);
@@ -382,11 +402,12 @@ impl Game {
         self.r_01e300();
         self.r_01e33a();
         let state = self.read8(STATE);
-        r.d0 = low_byte(r.d0, state);
+        t.d0 = low_byte(t.d0, state);
         if state != 0 {
-            (r.d0, r.d1) = self.r_0019c0(r.d0, r.d1, r.a4);
-            (r.d0, r.d1) = self.r_0019da(r.d0, r.d1, r.a4);
+            (t.d0, t.d1) = self.r_0019c0(t.d0, t.d1, t.a4);
+            (t.d0, t.d1) = self.r_0019da(t.d0, t.d1, t.a4);
         }
+        t
     }
 
     /// `func_01E300`: the charge's speed.  Phase 2 (even): up by 8 while
@@ -432,24 +453,22 @@ impl Game {
 
     /// `func_01E374`, state 4: the task's animation 1 (count 0x48) and
     /// object 7's swing (`SWING` 1); state 6.
-    pub fn r_01e374(&mut self, regs: &mut Regs) {
-        let r = &mut *regs;
-        r.unwound = false;
-        r.d0 = u32::from(SWING_SHOWN);
+    pub fn r_01e374(&mut self, mut t: BossTurn) -> BossTurn {
+        t.d0 = u32::from(SWING_SHOWN);
         self.write8(SHOWN, SWING_SHOWN);
         self.write8(SWING, SWING_SHOWN);
         self.write8(SHOWN_COUNT, SWING_COUNT);
         self.write8(STATE, SWING_STATE);
+        t
     }
 
     /// `func_01E38C`, state 8: the task's animation 3 (count 0x2A);
     /// state 0xA.
-    pub fn r_01e38c(&mut self, regs: &mut Regs) {
-        let r = &mut *regs;
-        r.unwound = false;
+    pub fn r_01e38c(&mut self, t: BossTurn) -> BossTurn {
         self.write8(SHOWN, OTHER_SHOWN);
         self.write8(SHOWN_COUNT, OTHER_COUNT);
         self.write8(STATE, OTHER_STATE);
+        t
     }
 
     /// `func_01E3A0`, state 0xA: once the task's animation is over,
@@ -460,47 +479,46 @@ impl Game {
     /// count 0.  State 0xC,
     /// `THROWN_LEFT` 8, d4 and a4 the running object again, and the Z80
     /// gets `THROW_SOUND`.
-    pub fn r_01e3a0(&mut self, regs: &mut Regs) {
-        let r = &mut *regs;
-        r.unwound = false;
+    pub fn r_01e3a0(&mut self, mut t: BossTurn) -> BossTurn {
         if self.read8(SHOWN) != 0 {
-            return;
+            return t;
         }
-        let x = self.read16(r.a4 + OBJ_X);
+        let x = self.read16(t.a4 + OBJ_X);
         self.write16(CENTRE_X, x);
-        let y = self.read16(r.a4 + OBJ_Y).wrapping_sub(ABOVE);
-        r.d0 = low_word(r.d0, y);
+        let y = self.read16(t.a4 + OBJ_Y).wrapping_sub(ABOVE);
+        t.d0 = low_word(t.d0, y);
         self.write16(CENTRE_Y, y);
-        r.d4 = u32::from(FIRST_THROWN);
+        t.d4 = u32::from(FIRST_THROWN);
         loop {
-            let (d5, a5) = (r.d5, r.a5);
-            let index = r.d4;
-            (_, r.a4) = self.r_001cfa(index);
+            let (d5, a5) = (t.sprite.index, t.sprite.addr);
+            let index = t.d4;
+            (_, t.a4) = self.r_001cfa(index);
             self.write32(OBJ_INIT_ROUTINE, ROUTINE_01DF1E);
             let count_wrapped;
-            (r.d0, r.d5, r.a5, count_wrapped) = self.r_0012a0(r.d0, r.d5, r.a4, r.a5);
-            self.write8(r.a5 + SPRITE_FRAME, THROWN_FRAME);
-            self.write8(r.a5 + SPRITE_FLAGS, FLAGS_81);
-            self.write8(r.a4 + OBJ_0F, 0x21);
-            self.write8(r.a4 + OBJ_RADIUS, THROWN_RADIUS);
+            (t.d0, t.sprite.index, t.sprite.addr, count_wrapped) = self.r_0012a0(t.d0, t.sprite.index, t.a4, t.sprite.addr);
+            self.write8(t.sprite.addr + SPRITE_FRAME, THROWN_FRAME);
+            self.write8(t.sprite.addr + SPRITE_FLAGS, FLAGS_81);
+            self.write8(t.a4 + OBJ_0F, 0x21);
+            self.write8(t.a4 + OBJ_RADIUS, THROWN_RADIUS);
             let angle = roxr8(index as u8, 4, count_wrapped);
-            r.d0 = low_byte(index, angle);
-            self.write8(r.a4 + OBJ_ANGLE, angle);
-            self.write8(r.a4 + OBJ_PHASE, 0);
-            self.write8(r.a4 + OBJ_29, 0);
-            (r.d5, r.a5) = (d5, a5);
+            t.d0 = low_byte(index, angle);
+            self.write8(t.a4 + OBJ_ANGLE, angle);
+            self.write8(t.a4 + OBJ_PHASE, 0);
+            self.write8(t.a4 + OBJ_29, 0);
+            (t.sprite.index, t.sprite.addr) = (d5, a5);
             let next = (index as u8).wrapping_add(1);
-            r.d4 = low_byte(index, next);
+            t.d4 = low_byte(index, next);
             if next >= PAST_THROWN {
                 break;
             }
         }
         self.write8(STATE, THROW_STATE);
         self.write8(THROWN_LEFT, THROWN);
-        r.d4 = low_byte(r.d4, self.read8(RUNNING));
-        r.a4 = self.read32(RUNNING_ADDR);
-        r.d0 = low_byte(r.d0, THROW_SOUND);
-        self.r_0034b6(r.d0);
+        t.d4 = low_byte(t.d4, self.read8(RUNNING));
+        t.a4 = self.read32(RUNNING_ADDR);
+        t.d0 = low_byte(t.d0, THROW_SOUND);
+        self.r_0034b6(t.d0);
+        t
     }
 
     /// `func_01E428`: the boss hit (`func_0015E6`, `func_006E7C`).  Hit
@@ -820,14 +838,14 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
     match entry {
         0x01E12A => game.r_01e12a(regs),
         0x01E16E => game.r_01e16e(regs),
-        0x01E1AC => game.r_01e1ac(regs),
-        0x01E1CA => game.r_01e1ca(regs),
-        0x01E21C => game.r_01e21c(regs),
+        0x01E1AC => game.r_01e1ac(BossTurn::of(regs)).put(regs),
+        0x01E1CA => game.r_01e1ca(BossTurn::of(regs)).put(regs),
+        0x01E21C => game.r_01e21c(BossTurn::of(regs)).put(regs),
         0x01E300 => game.r_01e300(),
         0x01E33A => game.r_01e33a(),
-        0x01E374 => game.r_01e374(regs),
-        0x01E38C => game.r_01e38c(regs),
-        0x01E3A0 => game.r_01e3a0(regs),
+        0x01E374 => game.r_01e374(BossTurn::of(regs)).put(regs),
+        0x01E38C => game.r_01e38c(BossTurn::of(regs)).put(regs),
+        0x01E3A0 => game.r_01e3a0(BossTurn::of(regs)).put(regs),
         0x01E428 => {
             (regs.d0, regs.d1, regs.d2) =
                 game.r_01e428(regs.d1, regs.d2, regs.a0, regs.a4, regs.a5)

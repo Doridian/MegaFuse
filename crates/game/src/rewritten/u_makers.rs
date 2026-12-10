@@ -5,6 +5,8 @@
 //! (`func_01661E`), one that moves the scroll's y (`func_0166D0`), and
 //! the like.  `STOP` set (`func_016D8A`) ends the makers.
 
+use super::g_objects::Slot;
+use super::u_script::Script;
 use crate::{Game, Regs};
 
 /// Not 0: `func_016256` and `func_0163BE` end (`func_016D8A` adds 1;
@@ -114,9 +116,25 @@ impl Game {
         }
     }
 
-    /// `func_0003E8` on the family's registers: a task of `routine`.
-    fn u_task(&mut self, r: &mut Regs, priority: u8, routine: u32) {
-        (r.d6, r.a6) = self.r_0003e8(r.d6, priority, routine).unwrap_or_else(|left| left);
+    /// `func_001222` for a routine of the script (`Script`): a task of
+    /// `routine` with a sprite record, the script's slots left at it.
+    /// True when none was made.
+    fn u_script_make(&mut self, script: &mut Script, depth: u8, priority: u8, routine: u32) -> bool {
+        let made = self.r_001222(script.sprite.index, script.task.index, script.sprite.addr, depth, priority, routine);
+        let ((d5, d6, a5, a6), failed) = match made {
+            Ok(made) => (made, false),
+            Err(left) => (left, true),
+        };
+        script.sprite = Slot { index: d5, addr: a5 };
+        script.task = Slot { index: d6, addr: a6 };
+        failed
+    }
+
+    /// `func_0003E8` for a routine of the script: a task of `routine`,
+    /// the script's task left at it.
+    fn u_task(&mut self, script: &mut Script, priority: u8, routine: u32) {
+        let (index, addr) = self.r_0003e8(script.task.index, priority, routine).unwrap_or_else(|left| left);
+        script.task = Slot { index, addr };
     }
 
     /// The task `d6` (its index's low byte) into a6 (`func_0005F8`).
@@ -152,10 +170,10 @@ impl Game {
 
     /// `func_016240`: `STOP` cleared and a task of `func_016256` made
     /// (`func_0003E8`, priority 0x42).
-    pub fn r_016240(&mut self, regs: &mut Regs) {
-        regs.unwound = false;
+    pub fn r_016240(&mut self, mut script: Script) -> Script {
         self.write8(STOP, 0);
-        self.u_task(regs, 0x42, ROUTINE_16256);
+        self.u_task(&mut script, 0x42, ROUTINE_16256);
+        script
     }
 
     /// `func_016256`, a task's routine: it ends once `STOP` is set; else
@@ -247,14 +265,13 @@ impl Game {
 
     /// `func_016340`: a task of `func_016368` (depth 0x80) with
     /// animation D_0D8FAE, its sprite's flags 0.
-    pub fn r_016340(&mut self, regs: &mut Regs) {
-        let r = &mut *regs;
-        r.unwound = false;
-        if self.u_make(r, 0x80, 0xC2, ROUTINE_16368) {
-            return;
+    pub fn r_016340(&mut self, mut script: Script) -> Script {
+        if self.u_script_make(&mut script, 0x80, 0xC2, ROUTINE_16368) {
+            return script;
         }
-        self.write8(r.a5 + SPRITE_FLAGS, 0);
-        self.write32(r.a6 + TASK_ANIM, ANIM_D8FAE);
+        self.write8(script.sprite.addr + SPRITE_FLAGS, 0);
+        self.write32(script.task.addr + TASK_ANIM, ANIM_D8FAE);
+        script
     }
 
     /// `func_016368`, a task's routine: its animation a frame on
@@ -279,13 +296,12 @@ impl Game {
 
     /// `func_016392`: `STOP` cleared; tasks of `func_0163BE` and of
     /// `func_016454` (priority 0x42), the second's count 0x40.
-    pub fn r_016392(&mut self, regs: &mut Regs) {
-        let r = &mut *regs;
-        r.unwound = false;
+    pub fn r_016392(&mut self, mut script: Script) -> Script {
         self.write8(STOP, 0);
-        self.u_task(r, 0x42, ROUTINE_163BE);
-        self.u_task(r, 0x42, ROUTINE_16454);
-        self.write8(r.a6 + TASK_COUNT, 0x40);
+        self.u_task(&mut script, 0x42, ROUTINE_163BE);
+        self.u_task(&mut script, 0x42, ROUTINE_16454);
+        self.write8(script.task.addr + TASK_COUNT, 0x40);
+        script
     }
 
     /// `func_0163BE`, a task's routine: once `STOP` is set its routine
@@ -554,21 +570,20 @@ impl Game {
     /// velocity 0xFF80, y 0xC0, frame 0x16, speed 0x600) and (depth
     /// 0x90, x velocity 0xFFC0, y 0xC0, frame 0x17, speed 0x400), each
     /// set going by `func_01667A` (whether made or not).
-    pub fn r_01661e(&mut self, regs: &mut Regs) {
-        let r = &mut *regs;
-        r.unwound = false;
-        self.u_make(r, 0x40, 0x42, ROUTINE_16698);
-        self.write16(r.a6 + TASK_X, 0xFF80);
-        self.write16(r.a6 + TASK_Y, 0xC0);
-        self.write8(r.a5 + SPRITE_FRAME, 0x16);
-        self.r_01667a(r.a5, r.a6);
-        self.write8(r.a6 + TASK_1A, 6);
-        self.u_make(r, 0x90, 0x42, ROUTINE_16698);
-        self.write16(r.a6 + TASK_X, 0xFFC0);
-        self.write16(r.a6 + TASK_Y, 0xC0);
-        self.write8(r.a5 + SPRITE_FRAME, 0x17);
-        self.write8(r.a6 + TASK_1A, 4);
-        self.r_01667a(r.a5, r.a6);
+    pub fn r_01661e(&mut self, mut script: Script) -> Script {
+        self.u_script_make(&mut script, 0x40, 0x42, ROUTINE_16698);
+        self.write16(script.task.addr + TASK_X, 0xFF80);
+        self.write16(script.task.addr + TASK_Y, 0xC0);
+        self.write8(script.sprite.addr + SPRITE_FRAME, 0x16);
+        self.r_01667a(script.sprite.addr, script.task.addr);
+        self.write8(script.task.addr + TASK_1A, 6);
+        self.u_script_make(&mut script, 0x90, 0x42, ROUTINE_16698);
+        self.write16(script.task.addr + TASK_X, 0xFFC0);
+        self.write16(script.task.addr + TASK_Y, 0xC0);
+        self.write8(script.sprite.addr + SPRITE_FRAME, 0x17);
+        self.write8(script.task.addr + TASK_1A, 4);
+        self.r_01667a(script.sprite.addr, script.task.addr);
+        script
     }
 
     /// `func_01667A`: the task's count 0xFF, its angle (byte 0x17)
@@ -613,15 +628,14 @@ impl Game {
     /// `func_0166D0`: a task of `func_016704` (depth 0xFE, priority
     /// 0x30; not checked for being made) at x 0xD0, y 0xFFD0, its
     /// sprite's frame 0x1A, flags 0, placed (`func_015F46`).
-    pub fn r_0166d0(&mut self, regs: &mut Regs) {
-        let r = &mut *regs;
-        r.unwound = false;
-        self.u_make(r, 0xFE, 0x30, ROUTINE_16704);
-        self.write8(r.a5 + SPRITE_FLAGS, 0);
-        self.write8(r.a5 + SPRITE_FRAME, 0x1A);
-        self.write16(r.a6 + TASK_X, 0xD0);
-        self.write16(r.a6 + TASK_Y, 0xFFD0);
-        self.r_015f46(r.a5, r.a6);
+    pub fn r_0166d0(&mut self, mut script: Script) -> Script {
+        self.u_script_make(&mut script, 0xFE, 0x30, ROUTINE_16704);
+        self.write8(script.sprite.addr + SPRITE_FLAGS, 0);
+        self.write8(script.sprite.addr + SPRITE_FRAME, 0x1A);
+        self.write16(script.task.addr + TASK_X, 0xD0);
+        self.write16(script.task.addr + TASK_Y, 0xFFD0);
+        self.r_015f46(script.sprite.addr, script.task.addr);
+        script
     }
 
     /// `func_016702`: returns.  No script calls it.
@@ -645,22 +659,21 @@ impl Game {
     }
 
     /// `func_016D8A`: `STOP` up by 1.
-    pub fn r_016d8a(&mut self, regs: &mut Regs) {
-        regs.unwound = false;
+    pub fn r_016d8a(&mut self, script: Script) -> Script {
         let stop = self.read8(STOP);
         self.write8(STOP, stop.wrapping_add(1));
+        script
     }
 
     /// `func_016D90`: a task of `func_01613C` (depth 0x7F, priority
     /// 0x41; not checked for being made) with animation D_0D8FBE, its
     /// sprite's flags 0x40, its byte 0x16 1.
-    pub fn r_016d90(&mut self, regs: &mut Regs) {
-        let r = &mut *regs;
-        r.unwound = false;
-        self.u_make(r, 0x7F, 0x41, ROUTINE_1613C);
-        self.write32(r.a6 + TASK_ANIM, ANIM_D8FBE);
-        self.write8(r.a5 + SPRITE_FLAGS, 0x40);
-        self.write8(r.a6 + TASK_COUNT, 1);
+    pub fn r_016d90(&mut self, mut script: Script) -> Script {
+        self.u_script_make(&mut script, 0x7F, 0x41, ROUTINE_1613C);
+        self.write32(script.task.addr + TASK_ANIM, ANIM_D8FBE);
+        self.write8(script.sprite.addr + SPRITE_FLAGS, 0x40);
+        self.write8(script.task.addr + TASK_COUNT, 1);
+        script
     }
 }
 
@@ -671,16 +684,16 @@ impl Game {
 /// (`Game::call_by_address`).  False when no routine here is at `entry`.
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
-        0x016240 => game.r_016240(regs),
+        0x016240 => super::u_script::script(regs, game, crate::Game::r_016240),
         0x016256 => game.r_016256(regs),
         0x0162E0 => game.r_0162e0(regs),
         0x016312 => {
             regs.d0 = game.r_016312(regs.a6);
             regs.n = (regs.d0 as i8) < 0;
         }
-        0x016340 => game.r_016340(regs),
+        0x016340 => super::u_script::script(regs, game, crate::Game::r_016340),
         0x016368 => game.r_016368(regs),
-        0x016392 => game.r_016392(regs),
+        0x016392 => super::u_script::script(regs, game, crate::Game::r_016392),
         0x0163BE => game.r_0163be(regs),
         0x016430 => game.r_016430(),
         0x01643E => game.r_01643e(regs),
@@ -692,14 +705,14 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x0165BA => regs.d6 = game.r_0165ba(regs.d6),
         0x0165BE => game.r_0165be(regs),
         0x0165EA => game.r_0165ea(regs),
-        0x01661E => game.r_01661e(regs),
+        0x01661E => super::u_script::script(regs, game, crate::Game::r_01661e),
         0x01667A => game.r_01667a(regs.a5, regs.a6),
         0x016698 => game.r_016698(regs),
-        0x0166D0 => game.r_0166d0(regs),
+        0x0166D0 => super::u_script::script(regs, game, crate::Game::r_0166d0),
         0x016702 => game.r_016702(),
         0x016704 => game.r_016704(regs),
-        0x016D8A => game.r_016d8a(regs),
-        0x016D90 => game.r_016d90(regs),
+        0x016D8A => super::u_script::script(regs, game, crate::Game::r_016d8a),
+        0x016D90 => super::u_script::script(regs, game, crate::Game::r_016d90),
         _ => return false,
     }
     true

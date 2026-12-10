@@ -7,6 +7,7 @@
 //! and the continuations `loc_017D16`, `loc_017D4C`, `loc_017D62`,
 //! `loc_017EDA` go on to the next part once the objects run.
 
+use super::u_script::Script;
 use crate::{Game, Regs};
 
 /// The pad's byte read: bit 0 or 2 steps the choice back, 1 or 3 on,
@@ -120,17 +121,14 @@ impl Game {
     /// `func_0174BA`, a routine of a list: the colours from the address
     /// `func_015F80` gives (a count, words) to colour `COLOUR_AT` / 2
     /// on, and `func_0094B2`.
-    pub fn r_0174ba(&mut self, regs: &mut Regs) {
-        let r = &mut *regs;
-        r.unwound = false;
-        (r.d0, r.a0) = self.r_015f80(r.d0);
-        r.a0 = r.d0;
-        let count = self.read16(r.a0);
-        r.a0 = r.a0.wrapping_add(2);
-        r.d0 = low_word(r.d0, count);
-        r.d1 = COLOUR_AT;
-        self.r_00946e(r.d0, r.d1, r.a0);
+    pub fn r_0174ba(&mut self, mut script: Script) -> Script {
+        (script.d0, _) = self.r_015f80(script.d0);
+        let colours = script.d0;
+        let count = self.read16(colours);
+        script.d0 = low_word(script.d0, count);
+        self.r_00946e(script.d0, COLOUR_AT, colours.wrapping_add(2));
         self.r_0094b2();
+        script
     }
 
     /// `func_01793A`: the running task's `WAIT` (`func_0005F8`); while
@@ -289,7 +287,7 @@ impl Game {
         self.write16(ENTRY_C0, 0xC0);
         self.write8(ENTRY_END, 0xFF);
         self.write32(LIST, ENTRY);
-        self.r_0094d8(r);
+        self.r_0094d8();
     }
 
     /// `func_017B92`, a task's routine: its `TURN` goes on or back by
@@ -413,7 +411,7 @@ impl Game {
         self.write32(LIST, LIST_187E0);
         // func_0094D8 on the registers, a6 kept
         let a6 = r.a6;
-        self.r_0094d8(r);
+        self.r_0094d8();
         r.a6 = a6;
         if self.restarted.is_some() {
             return;
@@ -446,7 +444,7 @@ impl Game {
 /// (`Game::call_by_address`).  False when no routine here is at `entry`.
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
-        0x0174BA => game.r_0174ba(regs),
+        0x0174BA => super::u_script::script(regs, game, crate::Game::r_0174ba),
         0x01793A => (regs.d6, regs.a6, regs.unwound) = game.r_01793a(regs.d6),
         0x017952 => (regs.d0, regs.z) = game.r_017952(regs.d0),
         0x01797A => (regs.d0, regs.d1, regs.d6) = game.r_01797a(),

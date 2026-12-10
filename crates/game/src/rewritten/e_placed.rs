@@ -255,52 +255,44 @@ impl Game {
     pub fn r_005892(&mut self, d4: u32, a4: u32) -> (u32, u32, u32) {
         let offset = (self.read8(a4 + OBJ_DIRECTION) & 3) * 4;
         let routine = self.read32(STEPS + u32::from(offset));
-        let mut r = Regs { d0: u32::from(offset), d4, a0: routine, a4, ..Regs::default() };
-        self.call_family_8(routine, &mut r);
-        if r.unwound {
-            return (r.d4, r.a0, r.a4);
-        }
-        let (d4, a4) = self.e_running(r.d4);
-        (d4, r.a0, a4)
+        self.call_cell_step(routine);
+        let (d4, a4) = self.e_running(d4);
+        (d4, routine, a4)
     }
 
-    /// One of `STEPS`: `cell` moved by `by`, the position word at
-    /// `position` by 16 pixels as much.  Gives back X and C (the add's
-    /// carry).
-    fn e_step(&mut self, regs: &mut Regs, cell: u32, position: u32, by: i8) {
+    /// One of `STEPS` (`call_cell_step`): `cell` moved by `by`, the
+    /// position word at `position` by 16 pixels as much (the add's carry,
+    /// the original's X and C, nothing reads).
+    fn e_step(&mut self, cell: u32, position: u32, by: i8) {
         let at = self.read8(cell).wrapping_add(by as u8);
         self.write8(cell, at);
         let old = self.read16(position);
         let pixels = (i16::from(by) * 16) as u16;
-        let (new, carry) = old.overflowing_add(pixels);
-        self.write16(position, new);
-        regs.x = carry;
-        regs.c = carry;
-        regs.unwound = false;
+        self.write16(position, old.wrapping_add(pixels));
     }
 
     /// `func_0058C0`: a cell up.
     /// No script calls it: reviewed by reading.
-    pub fn r_0058c0(&mut self, regs: &mut Regs) {
-        self.e_step(regs, CELL_Y, POSITION_Y, -1);
+    pub fn r_0058c0(&mut self) {
+        self.e_step(CELL_Y, POSITION_Y, -1);
     }
 
     /// `func_0058CC`: a cell right.
     /// No script calls it: reviewed by reading.
-    pub fn r_0058cc(&mut self, regs: &mut Regs) {
-        self.e_step(regs, CELL_X, POSITION_X, 1);
+    pub fn r_0058cc(&mut self) {
+        self.e_step(CELL_X, POSITION_X, 1);
     }
 
     /// `func_0058D8`: a cell down.
     /// No script calls it: reviewed by reading.
-    pub fn r_0058d8(&mut self, regs: &mut Regs) {
-        self.e_step(regs, CELL_Y, POSITION_Y, 1);
+    pub fn r_0058d8(&mut self) {
+        self.e_step(CELL_Y, POSITION_Y, 1);
     }
 
     /// `func_0058E4`: a cell left.
     /// No script calls it: reviewed by reading.
-    pub fn r_0058e4(&mut self, regs: &mut Regs) {
-        self.e_step(regs, CELL_X, POSITION_X, -1);
+    pub fn r_0058e4(&mut self) {
+        self.e_step(CELL_X, POSITION_X, -1);
     }
 
     /// `func_0058F0`: a task put at the cell (`func_001222`: routine
@@ -601,10 +593,10 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
             left.put(regs);
         }
         0x005892 => (regs.d4, regs.a0, regs.a4) = game.r_005892(regs.d4, regs.a4),
-        0x0058C0 => game.r_0058c0(regs),
-        0x0058CC => game.r_0058cc(regs),
-        0x0058D8 => game.r_0058d8(regs),
-        0x0058E4 => game.r_0058e4(regs),
+        0x0058C0 => game.r_0058c0(),
+        0x0058CC => game.r_0058cc(),
+        0x0058D8 => game.r_0058d8(),
+        0x0058E4 => game.r_0058e4(),
         0x0058F0 => {
             (
                 regs.d0, regs.d4, regs.d5, regs.d6, regs.a0, regs.a4, regs.a5, regs.a6, regs.c,

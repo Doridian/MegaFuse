@@ -84,33 +84,30 @@ fn low_word(reg: u32, w: u16) -> u32 {
 impl Game {
     /// `func_0094D8`: the list at `LIST` loaded: for each entry its
     /// data's decoder started (LZ, or runs for one with `RUNS` set,
-    /// that bit cleared) and its command run, with a4 at the list.  d0
-    /// to d4 and a0 to a4 are kept.  The backdrop is `BACKDROP_BUSY`
-    /// meanwhile.  On the registers (the commands run on them; their
-    /// flags as they were).
-    pub fn r_0094d8(&mut self, regs: &mut Regs) {
+    /// that bit cleared) and its command run (`call_list_command`, the
+    /// list's address after the entry handed on).  The backdrop is
+    /// `BACKDROP_BUSY` meanwhile.  The original keeps the registers
+    /// but d5-d7, a5 and a6, which only the decoder's routines could
+    /// change and don't; the commands' writes depend on no register's
+    /// high word, so it takes none.
+    pub fn r_0094d8(&mut self) {
         self.r_000296(BACKDROP_BUSY);
-        let kept = *regs;
-        let r = regs;
-        r.a4 = self.read32(LIST);
+        let mut list = self.read32(LIST);
         loop {
-            let op = self.read8(r.a4);
-            r.a4 += 1;
-            r.d0 = low_byte(r.d0, op);
+            let op = self.read8(list);
+            list += 1;
             if op == END {
                 self.r_000296(BACKDROP_DEFAULT);
-                (r.d0, r.d1, r.d2, r.d3, r.d4) = (kept.d0, kept.d1, kept.d2, kept.d3, kept.d4);
-                (r.a0, r.a1, r.a2, r.a3, r.a4) = (kept.a0, kept.a1, kept.a2, kept.a3, kept.a4);
-                i_flags_back(r, &kept);
                 return;
             }
             if op == PICK_TABLE {
-                let index = self.i_list_index(r);
+                let index = self.i_list_index(list);
+                list += 1;
                 let table = self.read32(TABLES + index);
                 self.write32(TABLE, table);
                 continue;
             }
-            self.r_0096ac(r.d0);
+            self.r_0096ac(u32::from(op));
             self.write32(NEXT_BYTE, LZ_BYTE);
             self.r_000cba();
             let top = self.read8(SOURCE);
@@ -119,39 +116,39 @@ impl Game {
                 self.r_000d7a();
                 self.write32(NEXT_BYTE, RUN_BYTE);
             }
-            let index = self.i_list_index(r);
+            let index = self.i_list_index(list);
+            list += 1;
             let command = self.read32(COMMANDS + index);
-            r.a0 = command;
-            (r.n, r.z, r.v, r.c) = (false, index == 0, false, false);
-            r.unwound = false;
-            self.call_family_12(command, r);
-            if r.unwound || self.restarted.is_some() {
-                i_flags_back(r, &kept);
+            list = self.call_list_command(command, list);
+            if self.restarted.is_some() {
                 return;
             }
         }
     }
 
-    /// The list's next byte x 4 (a table's offset), into d0's low word;
-    /// X clear (the add's carry).
-    fn i_list_index(&mut self, r: &mut Regs) -> u32 {
-        let index = u16::from(self.read8(r.a4)) * 4;
-        r.a4 += 1;
-        r.d0 = low_word(r.d0, index);
-        r.x = false;
-        u32::from(index)
+    /// The list's byte at `list` x 4 (a table's offset).
+    fn i_list_index(&mut self, list: u32) -> u32 {
+        u32::from(self.read8(list)) * 4
     }
 
     /// `func_00956C`: a word of the data (two bytes, `NEXT_BYTE`'s
     /// routine twice, the first the high byte).  d2 is kept.  On the
-    /// registers (the decoder runs on them; their flags as they were):
-    /// d0's low word the word.
+    /// registers (the decoder, `decode.rs`, runs on them; their flags
+    /// as they were): d0's low word the word.
     pub fn r_00956c(&mut self, regs: &mut Regs) {
         let kept = *regs;
         i_flags_back(regs, &Regs::default());
         self.i_load_word(regs);
         regs.d2 = kept.d2;
         i_flags_back(regs, &kept);
+    }
+
+    /// `func_00956C`'s word, the decoder's registers made here (what
+    /// it writes depends on none of them).
+    pub(super) fn i_word(&mut self) -> u16 {
+        let mut regs = Regs::default();
+        self.r_00956c(&mut regs);
+        regs.d0 as u16
     }
 
     /// `func_00956C` on `r` (d2 changed: the caller keeps it).
@@ -179,190 +176,143 @@ impl Game {
 
     /// `func_0095BA`, a command: patterns (the list's next word, plus
     /// `BANK`'s bit 0 x 0x1000, is the first one's number) loaded
-    /// (`func_0095D0`).
-    pub fn r_0095ba(&mut self, regs: &mut Regs) {
-        let r = &mut *regs;
-        let first = self.read16(r.a4);
-        r.a4 += 2;
+    /// (`func_0095D0`).  Gives back the list past the word.
+    pub fn r_0095ba(&mut self, list: u32) -> u32 {
+        let first = self.read16(list);
         let bank = (u16::from(self.read8(BANK)) << 12) & 0x1000;
-        r.d1 = low_word(r.d1, bank);
-        let (first, x) = first.overflowing_add(bank);
-        r.d0 = low_word(r.d0, first);
-        r.x = x;
-        self.i_patterns(r);
+        self.r_0095d0(first.wrapping_add(bank));
+        list + 2
     }
 
     /// `func_0095CE` (and `loc_009632`, `func_0096AA`), a command:
     /// patterns (the list's next word the first one's number) loaded
-    /// (`func_0095D0`).
-    pub fn r_0095ce(&mut self, regs: &mut Regs) {
-        let first = self.read16(regs.a4);
-        regs.a4 += 2;
-        regs.d0 = low_word(regs.d0, first);
-        self.i_patterns(regs);
-    }
-
-    /// `func_0095CE`'s and `func_0095BA`'s end: `func_0095D0` on `r`.
-    fn i_patterns(&mut self, r: &mut Regs) {
-        self.r_0095d0(r);
-        r.unwound = false;
+    /// (`func_0095D0`).  Gives back the list past the word.
+    pub fn r_0095ce(&mut self, list: u32) -> u32 {
+        let first = self.read16(list);
+        self.r_0095d0(first);
+        list + 2
     }
 
     /// `func_0095D0`: `LENGTH` words of the data (`func_00956C`) to
-    /// `PATTERNS`, then copied to VRAM from pattern `d0` less
+    /// `PATTERNS`, then copied to VRAM from pattern `first` less
     /// `PATTERN_BIAS` (`COPY_SOURCE`, `COPY_TARGET`, `COPY_LENGTH` for
-    /// `func_00B9D0`).  d2, d4, a0, a4 and a6 are kept.  On the
-    /// registers (the decoder runs on them; their flags as they were).
-    pub fn r_0095d0(&mut self, regs: &mut Regs) {
-        let kept = *regs;
-        let r = regs;
-        i_flags_back(r, &Regs::default());
-        let target = (r.d0 as u16).wrapping_sub(PATTERN_BIAS).wrapping_mul(2);
+    /// `func_00B9D0`).
+    pub fn r_0095d0(&mut self, first: u16) {
+        let target = first.wrapping_sub(PATTERN_BIAS).wrapping_mul(2);
         self.write16(COPY_TARGET, target);
         self.write32(COPY_SOURCE, PATTERNS);
         let length = self.read16(LENGTH);
         self.write16(COPY_LENGTH, length);
-        // the count (dbra: 0 is 0x10000) in d4, which the decoder is
-        // given and gives back
-        r.d0 = low_word(r.d0, target);
-        r.d4 = low_word(r.d4, length.wrapping_sub(1));
-        r.a6 = PATTERNS;
+        // the count (dbra: 0 is 0x10000)
+        let mut left = length.wrapping_sub(1);
+        let mut at = PATTERNS;
         loop {
-            self.i_load_word(r);
+            let word = self.i_word();
             if self.restarted.is_some() {
                 break;
             }
-            self.write16(r.a6, r.d0 as u16);
+            self.write16(at, word);
             self.spend(PATTERN_WORD);
-            r.a6 += 2;
-            let left = (r.d4 as u16).wrapping_sub(1);
-            r.d4 = low_word(r.d4, left);
+            at += 2;
+            left = left.wrapping_sub(1);
             if left == 0xFFFF {
                 self.r_00b9d0();
                 break;
             }
         }
-        (r.d2, r.d4, r.a0, r.a4, r.a6) = (kept.d2, kept.d4, kept.a0, kept.a4, kept.a6);
-        i_flags_back(r, &kept);
     }
 
     /// `func_00960A`, a command: colours (`func_0093FC`, `LENGTH` of
     /// them) from the list's next byte on (`FIRST_LOW`); the byte after
-    /// is read into d0.
-    pub fn r_00960a(&mut self, regs: &mut Regs) {
-        let r = &mut *regs;
-        let first = self.read8(r.a4);
+    /// is skipped.  Gives back the list past them.
+    pub fn r_00960a(&mut self, list: u32) -> u32 {
+        let first = self.read8(list);
         self.write8(FIRST_LOW, first);
-        r.d0 = low_byte(r.d0, self.read8(r.a4 + 1));
-        r.a4 += 2;
         self.write8(FIRST, 0);
-        r.d1 = low_word(r.d1, self.read16(LENGTH));
-        self.r_0093fc(r.d1);
-        r.unwound = false;
+        let length = self.read16(LENGTH);
+        self.r_0093fc(u32::from(length));
+        list + 2
     }
 
     /// `func_009620` (and `func_009634`), a command: nothing (no
     /// script's list has it).
-    pub fn r_009620(&mut self, regs: &mut Regs) {
-        regs.unwound = false;
+    pub fn r_009620(&mut self, list: u32) -> u32 {
+        list
     }
 
     pub fn r_009634(&mut self) {}
 
     /// `func_009622`, a command: the entry's address kept in `KEPT_1`.
-    pub fn r_009622(&mut self, regs: &mut Regs) {
+    pub fn r_009622(&mut self, list: u32) -> u32 {
         let source = self.read32(SOURCE);
         self.write32(KEPT_1, source);
-        regs.unwound = false;
+        list
     }
 
     /// `func_00962A`, a command: the entry's address kept in `KEPT_2`.
-    pub fn r_00962a(&mut self, regs: &mut Regs) {
+    pub fn r_00962a(&mut self, list: u32) -> u32 {
         let source = self.read32(SOURCE);
         self.write32(KEPT_2, source);
-        regs.unwound = false;
+        list
     }
 
     /// `loc_009632`, a command: `func_0095CE`.
-    pub fn r_009632(&mut self, regs: &mut Regs) {
-        self.r_0095ce(regs);
+    pub fn r_009632(&mut self, list: u32) -> u32 {
+        self.r_0095ce(list)
     }
 
     /// `func_0096AA`, a command: `func_0095CE` (no script's list has
     /// it).
-    pub fn r_0096aa(&mut self, regs: &mut Regs) {
-        self.r_0095ce(regs);
+    pub fn r_0096aa(&mut self, list: u32) -> u32 {
+        self.r_0095ce(list)
     }
 
     /// `func_009636`, a command: a map to plane A (`func_009674`) at
     /// the list's next word (after `func_009692`).
-    pub fn r_009636(&mut self, regs: &mut Regs) {
-        let r = &mut *regs;
-        (r.d0, r.a4) = self.r_009692(r.d0, r.a4);
-        let place = self.read16(r.a4);
-        r.a4 += 2;
-        r.d0 = low_word(r.d0, place);
-        self.r_009674(r);
-        r.unwound = false;
+    pub fn r_009636(&mut self, list: u32) -> u32 {
+        let (_, list) = self.r_009692(0, list);
+        let place = self.read16(list);
+        self.r_009674(place);
+        list + 2
     }
 
     /// `func_009640`, a command: a map to plane A at the list's next
     /// word moved by `FOLLOW` (`func_009658`, after `func_009692`).  No
     /// script's list has it.
-    pub fn r_009640(&mut self, regs: &mut Regs) {
-        (regs.d0, regs.a4) = self.r_009692(regs.d0, regs.a4);
-        self.i_followed(regs);
+    pub fn r_009640(&mut self, list: u32) -> u32 {
+        let (_, list) = self.r_009692(0, list);
+        self.r_009658(list)
     }
 
     /// `func_009648`, a command: as `func_009640`, its first colour
     /// moved on by `BANK`'s bit 0.
-    pub fn r_009648(&mut self, regs: &mut Regs) {
-        (regs.d0, regs.a4) = self.r_009692(regs.d0, regs.a4);
+    pub fn r_009648(&mut self, list: u32) -> u32 {
+        let (_, list) = self.r_009692(0, list);
         let bank = self.read8(BANK) & 1;
-        regs.d0 = low_byte(regs.d0, bank);
         let first = self.read8(FIRST_LOW);
         self.write8(FIRST_LOW, first.wrapping_add(bank));
-        self.i_followed(regs);
-    }
-
-    /// `func_009658` on `r`.
-    fn i_followed(&mut self, r: &mut Regs) {
-        self.r_009658(r);
-        r.unwound = false;
+        self.r_009658(list)
     }
 
     /// `func_009658`: the list's next word (a place: row x 0x40 +
     /// column) moved by `FOLLOW` (the column within the row's 0x40),
-    /// then `func_009674`.  On the registers it leaves (the decoder
-    /// runs on them), a4 past the word.
-    pub fn r_009658(&mut self, regs: &mut Regs) {
-        let r = regs;
-        let place = self.read16(r.a4);
+    /// then `func_009674`.  Gives back the list past the word.
+    pub fn r_009658(&mut self, list: u32) -> u32 {
+        let place = self.read16(list);
         let column = (place as u8).wrapping_add(self.read8(FOLLOW_LOW));
         let column = u16::from(column) & 0x3F;
-        r.d1 = low_word(r.d1, column);
         let row = self.read16(FOLLOW) & 0xFFC0;
-        r.d2 = low_word(r.d2, row);
-        r.a4 += 2;
-        let place = (place & 0xFFC0).wrapping_add(row) | column;
-        r.d0 = low_word(r.d0, place);
-        self.r_009674(r);
+        self.r_009674((place & 0xFFC0).wrapping_add(row) | column);
+        list + 2
     }
 
     /// `func_009674`: a map (`LENGTH` cells of the data) to plane A at
-    /// place `d0` (`PLACE`, `func_0100AE`).  d2, a0 and a4 are kept.
-    /// On the registers `func_0100AE` leaves (the decoder runs on
-    /// them).
-    pub fn r_009674(&mut self, regs: &mut Regs) {
-        let r = regs;
-        let place = (r.d0 as u16).wrapping_mul(2).wrapping_add(PLANE_A);
+    /// `place` (`PLACE`, `func_0100AE`).
+    pub fn r_009674(&mut self, place: u16) {
+        let place = place.wrapping_mul(2).wrapping_add(PLANE_A);
         self.write16(PLACE, place);
-        r.d1 = low_word(r.d1, self.read16(LENGTH));
-        // func_0100AE on a copy: d2, a0, a4 and the flags stay as they were
-        let mut t = Regs { d0: low_word(r.d0, place), ..*r };
-        self.r_0100ae(&mut t);
-        (r.d0, r.d1, r.d3, r.d4, r.d5, r.d6, r.d7, r.a1, r.a2, r.a3, r.a5, r.a6) =
-            (t.d0, t.d1, t.d3, t.d4, t.d5, t.d6, t.d7, t.a1, t.a2, t.a3, t.a5, t.a6);
+        let length = self.read16(LENGTH);
+        self.r_0100ae(length);
     }
 
     /// `func_009692`: when `LENGTH_LOW` has bit 7 set, the list's next
@@ -409,24 +359,24 @@ pub(super) fn i_flags_back(r: &mut Regs, kept: &Regs) {
 /// (`Game::call_by_address`).  False when no routine here is at `entry`.
 pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs) -> bool {
     match entry {
-        0x0094D8 => game.r_0094d8(regs),
+        0x0094D8 => game.r_0094d8(),
         0x00956C => game.r_00956c(regs),
-        0x0095BA => game.r_0095ba(regs),
-        0x0095CE => game.r_0095ce(regs),
-        0x0095D0 => game.r_0095d0(regs),
-        0x00960A => game.r_00960a(regs),
-        0x009620 => game.r_009620(regs),
-        0x009622 => game.r_009622(regs),
-        0x00962A => game.r_00962a(regs),
-        0x009632 => game.r_009632(regs),
+        0x0095BA => regs.a4 = game.r_0095ba(regs.a4),
+        0x0095CE => regs.a4 = game.r_0095ce(regs.a4),
+        0x0095D0 => game.r_0095d0(regs.d0 as u16),
+        0x00960A => regs.a4 = game.r_00960a(regs.a4),
+        0x009620 => regs.a4 = game.r_009620(regs.a4),
+        0x009622 => regs.a4 = game.r_009622(regs.a4),
+        0x00962A => regs.a4 = game.r_00962a(regs.a4),
+        0x009632 => regs.a4 = game.r_009632(regs.a4),
         0x009634 => game.r_009634(),
-        0x009636 => game.r_009636(regs),
-        0x009640 => game.r_009640(regs),
-        0x009648 => game.r_009648(regs),
-        0x009658 => game.r_009658(regs),
-        0x009674 => game.r_009674(regs),
+        0x009636 => regs.a4 = game.r_009636(regs.a4),
+        0x009640 => regs.a4 = game.r_009640(regs.a4),
+        0x009648 => regs.a4 = game.r_009648(regs.a4),
+        0x009658 => regs.a4 = game.r_009658(regs.a4),
+        0x009674 => game.r_009674(regs.d0 as u16),
         0x009692 => (regs.d0, regs.a4) = game.r_009692(regs.d0, regs.a4),
-        0x0096AA => game.r_0096aa(regs),
+        0x0096AA => regs.a4 = game.r_0096aa(regs.a4),
         0x0096AC => game.r_0096ac(regs.d0),
         0x0096B0 => game.r_0096b0(regs.d0, regs.a0),
         _ => return false,

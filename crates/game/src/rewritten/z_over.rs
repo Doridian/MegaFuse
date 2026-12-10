@@ -125,7 +125,7 @@ impl Game {
         r.d0 &= 0xFFFF_0000;
         r.d0 = self.r_000776(r.d0, r.a0, r.a1);
         self.write32(LOAD_LIST, LIST_1B87E);
-        self.r_0094d8(r);
+        self.r_0094d8();
         if self.restarted.is_none() {
             self.zc_set_up(r);
             (r.d6, r.a6) = self.r_0003e8(r.d6, 0x32, R_01B89A).unwrap_or_else(|left| left);

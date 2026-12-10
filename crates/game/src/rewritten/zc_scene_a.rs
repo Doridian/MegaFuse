@@ -254,7 +254,7 @@ impl Game {
         let kept = self.read32(KEPT_5810);
         self.write32(LOAD_LIST, LIST);
         r.a0 = FRAMES;
-        self.r_0094d8(r);
+        self.r_0094d8();
         if self.restarted.is_some() {
             return;
         }
@@ -569,7 +569,7 @@ impl Game {
         r.unwound = false;
         let state = self.read8(STATE);
         let near;
-        (r.d0, r.d1, near) = self.r_0040c0(low_byte(r.d0, state), r.d1, r.a0, r.a4, r.a5);
+        (r.d0, r.d1, near) = self.r_0040c0(low_byte(r.d0, state), r.d1, r.a4);
         let (negative, picked) = (r.d0 as u8 == super::c_chase::NO_WAY, near);
         self.write8(r.a4 + OBJ_DIRECTION, r.d0 as u8);
         self.write8(r.a4 + OBJ_FACING, r.d0 as u8);

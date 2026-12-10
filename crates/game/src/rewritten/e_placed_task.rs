@@ -116,6 +116,36 @@ fn low_word(reg: u32, w: u16) -> u32 {
     (reg & 0xFFFF_0000) | u32::from(w)
 }
 
+/// What a task's way of moving (`call_task_way`, `WAYS`) takes: d0, d1
+/// and d6, the running task's index register (its other bytes ride
+/// along).
+#[derive(Clone, Copy)]
+pub struct WayTurn {
+    pub d0: u32,
+    pub d1: u32,
+    pub task: u32,
+}
+
+/// What a way gives back: d0, d1, the running task (d6, a6) and the
+/// speeds it moved by (a2; `None`: as it was).
+#[derive(Clone, Copy)]
+pub struct WayDone {
+    pub d0: u32,
+    pub d1: u32,
+    pub task: Slot,
+    pub speeds: Option<u32>,
+}
+
+impl WayDone {
+    /// Into the original's registers.
+    pub fn put(self, r: &mut Regs) {
+        (r.d0, r.d1, r.d6, r.a6) = (self.d0, self.d1, self.task.index, self.task.addr);
+        if let Some(speeds) = self.speeds {
+            r.a2 = speeds;
+        }
+    }
+}
+
 impl Game {
     /// `func_005C10`, a thrown task's routine: once its sprite is shown
     /// (`SHOWN`) its routine is `FLYING` from the next frame; now it is
@@ -258,7 +288,7 @@ impl Game {
         if byte == 0 {
             return self.e_gone(r);
         }
-        (r.d0, r.d1, r.d6, r.a2, r.a6) = self.r_005e50(r.d0, r.d1, r.d2, r.d6, r.a2, r.a6);
+        (r.d0, r.d1, r.d6, r.a2, r.a6) = self.r_005e50(r.d0, r.d1, r.d6, r.a2, r.a6);
         (r.d1, r.d6, r.a6) = self.r_005378(r.d0, r.d1, r.d6, r.a6);
         r.a0 = self.read32(CELL_AT);
         let byte = self.read8(r.a0);
@@ -353,28 +383,26 @@ impl Game {
 
     /// `func_005E50`: the task's way of moving (its flag bits 0-2; none
     /// for 0) run from `WAYS`.  Gives back d0, d1, d6, a2 and a6.
-    pub fn r_005e50(&mut self, d0: u32, d1: u32, d2: u32, d6: u32, a2: u32, a6: u32) -> (u32, u32, u32, u32, u32) {
+    pub fn r_005e50(&mut self, d0: u32, d1: u32, d6: u32, a2: u32, a6: u32) -> (u32, u32, u32, u32, u32) {
         let way = self.read8(a6 + TASK_FLAGS) & MOVING;
         if way == 0 {
             return (low_byte(d0, 0), d1, d6, a2, a6);
         }
         let offset = u16::from(way) * 4;
         let routine = self.read32(WAYS + u32::from(offset));
-        let mut r = Regs { d0: low_word(d0, offset), d1, d2, d6, a0: routine, a2, a6, ..Regs::default() };
-        self.call_family_21(routine, &mut r);
-        (r.d0, r.d1, r.d6, r.a2, r.a6)
+        let moved = self.call_task_way(routine, WayTurn { d0: low_word(d0, offset), d1, task: d6 });
+        (moved.d0, moved.d1, moved.task.index, moved.speeds.unwrap_or(a2), moved.task.addr)
     }
 
-    /// `func_005E78` (way 3): a6 the running task's record again, the
-    /// cell its own.
+    /// `func_005E78` (way 3, `call_task_way`): a6 the running task's
+    /// record again, the cell its own.
     /// No script calls it: reviewed by reading.
-    pub fn r_005e78(&mut self, regs: &mut Regs) {
-        let r = &mut *regs;
-        r.unwound = false;
+    pub fn r_005e78(&mut self, turn: WayTurn) -> WayDone {
         let current = self.read8(CURRENT_TASK);
-        (r.d6, r.a6) = self.r_0005f8(low_byte(r.d6, current));
-        r.d0 = self.r_0015f8(r.a6);
-        r.a0 = self.r_00167a();
+        let (d6, a6) = self.r_0005f8(low_byte(turn.task, current));
+        let d0 = self.r_0015f8(a6);
+        self.r_00167a();
+        WayDone { d0, d1: turn.d1, task: Slot { index: d6, addr: a6 }, speeds: None }
     }
 
     /// `func_005E8A` (way 1, pushed): it moves at `PUSHED` in its
@@ -383,37 +411,32 @@ impl Game {
     /// in `BY_MOVER` has bit 6 of its byte 3) it stops at the next
     /// middle of a cell.
     /// No script calls it: reviewed by reading.
-    pub fn r_005e8a(&mut self, regs: &mut Regs) {
-        let r = &mut *regs;
-        r.unwound = false;
-        r.a2 = PUSHED;
-        let blocked;
-        (r.d0, r.d1, r.d6, r.a6, blocked) = self.r_005f3a(r.d0, r.d1, r.d6, r.a2);
-        r.c = blocked;
+    pub fn r_005e8a(&mut self, turn: WayTurn) -> WayDone {
+        let (d0, d1, d6, a6, blocked) = self.r_005f3a(turn.d0, turn.d1, turn.task, PUSHED);
+        let mut done = WayDone { d0, d1, task: Slot { index: d6, addr: a6 }, speeds: Some(PUSHED) };
         if blocked {
-            self.r_00187c(r.a6);
-            r.d0 = self.r_0015f8(r.a6);
-            let flags = self.read8(r.a6 + TASK_FLAGS);
-            self.write8(r.a6 + TASK_FLAGS, flags & PUSHED_KEEPS);
-            r.a0 = self.r_00167a();
-            return;
+            self.r_00187c(a6);
+            done.d0 = self.r_0015f8(a6);
+            let flags = self.read8(a6 + TASK_FLAGS);
+            self.write8(a6 + TASK_FLAGS, flags & PUSHED_KEEPS);
+            self.r_00167a();
+            return done;
         }
-        let mover = u16::from(self.read8(r.a6 + TASK_MOVED_BY)) << 3;
-        r.d0 = low_word(r.d0, mover);
-        r.x = false;
-        r.a0 = BY_MOVER;
-        let flags = self.read8(r.a6 + TASK_FLAGS);
+        let mover = u16::from(self.read8(a6 + TASK_MOVED_BY)) << 3;
+        done.d0 = low_word(done.d0, mover);
+        let flags = self.read8(a6 + TASK_FLAGS);
         if self.read8(BY_MOVER.wrapping_add(3).wrapping_add(mover as i16 as u32)) & 0x40 != 0 {
-            self.write8(r.a6 + TASK_FLAGS, flags | STOP_IN_MIDDLE);
+            self.write8(a6 + TASK_FLAGS, flags | STOP_IN_MIDDLE);
         }
-        if self.read8(r.a6 + TASK_FLAGS) & STOP_IN_MIDDLE == 0 {
-            return;
+        if self.read8(a6 + TASK_FLAGS) & STOP_IN_MIDDLE == 0 {
+            return done;
         }
         let middle;
-        (r.d0, middle) = self.r_001896(r.d0, r.a6);
+        (done.d0, middle) = self.r_001896(done.d0, a6);
         if middle {
-            r.d0 = self.r_005edc(r.a6);
+            done.d0 = self.r_005edc(a6);
         }
+        done
     }
 
     /// `func_005EDC` (`.L005EDC`): the task stops: its flags but bits
@@ -436,28 +459,26 @@ impl Game {
     /// direction while the next cell's second byte is not 0 and it can
     /// (`func_005F4E`), else it stops (`func_005EDC`).
     /// No script calls it: reviewed by reading.
-    pub fn r_005efc(&mut self, regs: &mut Regs) {
-        let r = &mut *regs;
-        r.unwound = false;
-        r.a2 = SLOW;
+    pub fn r_005efc(&mut self, turn: WayTurn) -> WayDone {
         let current = self.read8(CURRENT_TASK);
-        (r.d6, r.a6) = self.r_0005f8(low_byte(r.d6, current));
-        (r.d0, _) = self.r_00168c(r.d0);
-        let direction = self.read8(r.a6 + TASK_DIRECTION);
-        r.d0 = low_byte(r.d0, direction);
-        self.r_001726(r.d0, r.a6);
-        r.a0 = self.read32(CELL_AT);
-        let second = self.read8(r.a0 + SECOND);
-        r.d0 = low_byte(r.d0, second);
+        let (d6, a6) = self.r_0005f8(low_byte(turn.task, current));
+        let mut done = WayDone { d0: turn.d0, d1: turn.d1, task: Slot { index: d6, addr: a6 }, speeds: Some(SLOW) };
+        (done.d0, _) = self.r_00168c(done.d0);
+        let direction = self.read8(a6 + TASK_DIRECTION);
+        done.d0 = low_byte(done.d0, direction);
+        self.r_001726(done.d0, a6);
+        let cell = self.read32(CELL_AT);
+        let second = self.read8(cell + SECOND);
+        done.d0 = low_byte(done.d0, second);
         if second != 0 {
             let blocked;
-            (r.d0, r.d1, blocked) = self.r_005f4e(r.d0, r.d1, r.a2, r.a6);
-            r.c = blocked;
+            (done.d0, done.d1, blocked) = self.r_005f4e(done.d0, done.d1, SLOW, a6);
             if !blocked {
-                return;
+                return done;
             }
         }
-        r.d0 = self.r_005edc(r.a6);
+        done.d0 = self.r_005edc(a6);
+        done
     }
 
     /// `func_005F3A`: the running task (a6 from `CURRENT_TASK`), the
@@ -590,13 +611,22 @@ pub(super) fn adapter(game: &mut crate::Game, entry: u32, regs: &mut crate::Regs
         0x005E02 => game.r_005e02(regs),
         0x005E50 => {
             (regs.d0, regs.d1, regs.d6, regs.a2, regs.a6) =
-                game.r_005e50(regs.d0, regs.d1, regs.d2, regs.d6, regs.a2, regs.a6)
+                game.r_005e50(regs.d0, regs.d1, regs.d6, regs.a2, regs.a6)
         }
-        0x005E78 => game.r_005e78(regs),
-        0x005E8A => game.r_005e8a(regs),
+        0x005E78 => {
+            let done = game.r_005e78(WayTurn { d0: regs.d0, d1: regs.d1, task: regs.d6 });
+            done.put(regs);
+        }
+        0x005E8A => {
+            let done = game.r_005e8a(WayTurn { d0: regs.d0, d1: regs.d1, task: regs.d6 });
+            done.put(regs);
+        }
         0x005EDC => regs.d0 = game.r_005edc(regs.a6),
         0x005EEA => game.r_005eea(),
-        0x005EFC => game.r_005efc(regs),
+        0x005EFC => {
+            let done = game.r_005efc(WayTurn { d0: regs.d0, d1: regs.d1, task: regs.d6 });
+            done.put(regs);
+        }
         0x005F3A => {
             (regs.d0, regs.d1, regs.d6, regs.a6, regs.c) =
                 game.r_005f3a(regs.d0, regs.d1, regs.d6, regs.a2)

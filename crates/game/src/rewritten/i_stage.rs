@@ -234,13 +234,13 @@ impl Game {
         if self.read8(MODE) & MODE_OTHER != 0 {
             (r.d0, r.a0, r.a1) = self.r_009840();
             self.write32(LIST, LIST_OTHER);
-            if self.i_load(r) {
+            if self.i_load() {
                 return;
             }
         } else {
             (r.d0, r.a0, r.a1) = self.r_009874(r.a1);
             self.write32(LIST, LIST_STAGE);
-            if self.i_load(r) {
+            if self.i_load() {
                 return;
             }
             for i in 0..PATCH_LEN {
@@ -259,7 +259,7 @@ impl Game {
             self.write32(LIST, MADE_LIST);
             r.a0 = PATCH + PATCH_LEN;
             r.a1 = MADE_LIST + PATCH_LEN;
-            if self.i_load(r) {
+            if self.i_load() {
                 return;
             }
         }
@@ -294,8 +294,8 @@ impl Game {
     }
 
     /// `func_0094D8` on `r`; true when the game restarted meanwhile.
-    fn i_load(&mut self, r: &mut Regs) -> bool {
-        self.r_0094d8(r);
+    fn i_load(&mut self) -> bool {
+        self.r_0094d8();
         self.restarted.is_some()
     }
 

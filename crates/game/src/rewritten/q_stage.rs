@@ -201,7 +201,7 @@ impl Game {
         }
         self.write8(BYTE_953A, kept);
         self.write32(LIST, LIST_12882);
-        self.r_0094d8(r);
+        self.r_0094d8();
         if self.restarted.is_some() {
             return;
         }
@@ -571,7 +571,7 @@ impl Game {
                 self.pass(22);
             }
             self.write32(LIST, LIST_12B5A);
-            self.r_0094d8(r);
+            self.r_0094d8();
             if self.restarted.is_some() {
                 return;
             }

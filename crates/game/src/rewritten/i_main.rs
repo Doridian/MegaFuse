@@ -182,7 +182,7 @@ impl Game {
         self.write32(VIEW, 0);
         self.write16(VIEW_Y_MORE, 0);
         self.write32(LIST, FIRST_LIST);
-        self.r_0094d8(r);
+        self.r_0094d8();
         r.unwound = false;
         if self.restarted.is_some() {
             return;
