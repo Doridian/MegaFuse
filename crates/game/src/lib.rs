@@ -565,4 +565,21 @@ impl Game {
         let _ = ran;
     }
 
+
+    /// The registers and flags the checks compare for the routine at
+    /// `entry` (tools/rewrite_check.py, through `megafuse --routines`):
+    /// the original's contract (`routine_outputs`, what its callers read),
+    /// but for a family's member whose family gives back a named result,
+    /// whose registers are then those the result carries (`family_outputs`,
+    /// rewritten/families.rs): the rest only went from one member to the
+    /// next, which no member's code reads (docs/ROADMAP.md, "Next:
+    /// interfaces", step 4).
+    #[must_use]
+    pub fn checked_outputs(entry: u32) -> &'static [&'static str] {
+        #[cfg(not(feature = "exact"))]
+        if let Some(outputs) = Self::family_outputs(entry) {
+            return outputs;
+        }
+        Self::routine_outputs(entry)
+    }
 }

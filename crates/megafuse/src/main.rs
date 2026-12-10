@@ -396,7 +396,7 @@ fn run_routine(rom: &[u8], entry: u32, inp: &str, out_path: &str) -> Result<Stri
     }
     out.extend_from_slice(&game.ram[..]);
     std::fs::write(out_path, out).map_err(|e| format!("{out_path}: {e}"))?;
-    Ok(game::Game::routine_outputs(entry).join(" "))
+    Ok(game::Game::checked_outputs(entry).join(" "))
 }
 
 const USAGE: &str = "usage: megafuse [ROM] [--no-sprite-limit] [--host ROOM | --join ROOM] [--players N] [--delay N] [--signal URL]

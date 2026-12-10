@@ -2211,4 +2211,15 @@ impl Game {
     pub fn call_family_any(&mut self, target: u32, regs: &mut Regs) {
         self.call_family_other(target, regs, "a site no trace saw");
     }
+
+    /// What the checks compare for a member of a family that gives back a
+    /// named result (`Game::checked_outputs`): the registers the original
+    /// leaves that the result carries.  None for a routine whose family
+    /// still gives back `Regs` (the original's contract,
+    /// `Game::routine_outputs`).  Each family's own fn, chained here.
+    #[must_use]
+    pub fn family_outputs(entry: u32) -> Option<&'static [&'static str]> {
+        let _ = entry;
+        None
+    }
 }
