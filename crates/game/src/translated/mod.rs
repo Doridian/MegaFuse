@@ -15,8 +15,9 @@ mod routines_10;
 mod routines_11;
 mod routines_12;
 mod routines_13;
-mod families;
 mod by_address;
+#[cfg(feature = "exact")]
+mod families;
 
 /// The reset routine (the vector at 4).
 pub const RESET: u32 = 0x007AAE;
