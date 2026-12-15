@@ -6,7 +6,7 @@
 //! (tools/port_check.py, tools/timeline_check.py).
 //!
 //!   megafuse ROM [--host ROOM [--players N] [--delay D] | --join ROOM]
-//!                [--signal ws://HOST:3536]
+//!                [--signal URL] [--stun URL | --stun none]
 //!   megafuse ROM --loopback N --input FILE --frames N
 //!   megafuse ROM [--input FILE] [--frames N] [--every N]
 //!                [--ram PREFIX] [--shot PREFIX] [--wav FILE]
@@ -399,8 +399,24 @@ fn run_routine(rom: &[u8], entry: u32, inp: &str, out_path: &str) -> Result<Stri
     Ok(game::Game::checked_outputs(entry).join(" "))
 }
 
+/// The signalling server when `--signal` isn't given: FoxDen's, for every
+/// MegaFuse player (docs/NETPLAY.md).
+pub const DEFAULT_SIGNAL: &str = "wss://netplay.doridian.net/megafuse";
+/// The STUN server when neither `--stun` nor `--turn` is given; `--stun none`
+/// for none.
+pub const DEFAULT_STUN: &str = "stun:netplay.doridian.net:3478";
+
+/// The STUN servers given (`none`: none), or the default.
+fn stun_or_default(ice: &mut net::matchbox::IceServers) {
+    if ice.stun.iter().any(|s| s == "none") {
+        ice.stun.retain(|s| s != "none");
+    } else if ice.stun.is_empty() && ice.turn.is_empty() {
+        ice.stun.push(DEFAULT_STUN.to_owned());
+    }
+}
+
 const USAGE: &str = "usage: megafuse [ROM] [--no-sprite-limit] [--host ROOM | --join ROOM] [--players N] [--delay N] [--signal URL]
-                [--stun URL]... [--turn URL]... [--turn-user NAME] [--turn-password PASSWORD]
+                [--stun URL | --stun none]... [--turn URL]... [--turn-user NAME] [--turn-password PASSWORD]
        megafuse ROM --frames N [--input FILE] [--every N] [--ram PREFIX] [--shot PREFIX] [--wav FILE] [--no-sprite-limit]
                 [--original-time]
        megafuse ROM --loopback N --input FILE --frames N [--latency MS] [--late MS] [--speed X]
@@ -434,7 +450,7 @@ fn main() {
     let mut join: Option<netplay::Join> = None;
     let mut players = 2;
     let mut delay = netplay::DELAY;
-    let mut signal = "ws://localhost:3536".to_owned();
+    let mut signal = DEFAULT_SIGNAL.to_owned();
     let mut ice = net::matchbox::IceServers::default();
     let mut loopback = None;
     let mut latency = 0;
@@ -542,6 +558,7 @@ fn main() {
         j.players = players;
         j.delay = delay;
         j.signal.clone_from(&signal);
+        stun_or_default(&mut ice);
         j.ice = ice.clone();
     }
     if let Some(n) = loopback {

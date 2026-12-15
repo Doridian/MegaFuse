@@ -52,7 +52,7 @@
           <span id="players-box"><label for="players">Players</label>
           <select id="players"><option>2</option><option>3</option><option>4</option></select></span></p>
         <p><label for="signal">Signalling server</label> <input type="text" id="signal"></p>
-        <p><label for="stun">STUN server</label> <input type="text" id="stun" placeholder="stun:host:3478 (optional)"></p>
+        <p><label for="stun">STUN server</label> <input type="text" id="stun" placeholder="stun:host:3478, or none"></p>
         <p class="note">The host starts at once; the others can come in any time, and a
           seat whose player leaves is free again. Run <code>megafuse-server</code> somewhere
           everyone reaches (docs/NETPLAY.md). Native players can join the same room.</p>
@@ -122,9 +122,13 @@
     const signal = document.getElementById("signal");
     const players = document.getElementById("players");
     room.value = query.get("room") || "";
-    signal.value = query.get("signal") || remembered("megafuse-signal", "ws://localhost:3536");
+    // FoxDen's server by default (docs/NETPLAY.md); the old default, kept
+    // from an earlier visit, gives way to it
+    const keptSignal = remembered("megafuse-signal", "");
+    signal.value = query.get("signal")
+      || (keptSignal && keptSignal !== "ws://localhost:3536" ? keptSignal : "wss://netplay.doridian.net/megafuse");
     const stun = document.getElementById("stun");
-    stun.value = query.get("stun") || remembered("megafuse-stun", "");
+    stun.value = query.get("stun") || remembered("megafuse-stun", "") || "stun:netplay.doridian.net:3478";
     const mode = () => document.querySelector("input[name=mode]:checked").value;
     for (const r of document.querySelectorAll("input[name=mode]")) {
       r.onchange = () => {

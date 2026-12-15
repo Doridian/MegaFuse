@@ -13,7 +13,8 @@ pub fn main() {
 
 /// Plays `rom` in the page's canvas in a network game: `room` on the
 /// signalling server `signal` (`ws://` or `wss://`), hosted (for
-/// `players`, 2-4) or joined; `stun`, a STUN server's URL or empty.
+/// `players`, 2-4) or joined; `stun`, a STUN server's URL, or empty or
+/// `none` for none.
 #[wasm_bindgen]
 pub fn start_net(
     rom: Vec<u8>,
@@ -28,7 +29,7 @@ pub fn start_net(
         return;
     }
     let ice = net::matchbox::IceServers {
-        stun: (!stun.is_empty()).then_some(stun).into_iter().collect(),
+        stun: (!stun.is_empty() && stun != "none").then_some(stun).into_iter().collect(),
         ..Default::default()
     };
     let join = crate::netplay::Join {
