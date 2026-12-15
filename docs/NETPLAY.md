@@ -100,20 +100,27 @@ netplay.rs`) are this port's own.
   caught up in some 35 s and played on.
 
     megafuse-server [--listen=0.0.0.0:3536]
-    megafuse ROM --host ROOM [--players N] [--delay D] [--signal ws://HOST:3536]
-    megafuse ROM --join ROOM [--signal ws://HOST:3536]
-        [--stun stun:HOST:PORT]... [--turn turn:HOST:PORT --turn-user U --turn-password P]
+    megafuse ROM --host ROOM [--players N] [--delay D] [--signal wss://HOST/PATH]
+    megafuse ROM --join ROOM [--signal wss://HOST/PATH]
+        [--stun stun:HOST:PORT | --stun none]... [--turn turn:HOST:PORT --turn-user U --turn-password P]
+
+The signalling server is `wss://netplay.doridian.net/megafuse` by
+default: FoxDen's, a server for every MegaFuse player, which also answers
+STUN at `stun:netplay.doridian.net:3478`, the STUN server when neither
+`--stun` nor `--turn` is given (`--stun none`: none). `megafuse-server`
+serves at `ws://HOST:3536`, for a game of one's own.
 
 The page takes the same: the room, the players, the signalling server
-and a STUN server, and `?room=...&signal=...&stun=...` fills them in.
+and a STUN server (`none`: none), and `?room=...&signal=...&stun=...`
+fills them in. Both fields start with FoxDen's.
 
 **STUN.** Without a STUN (or TURN) server the peers only offer their own
 addresses: fine for native peers on one network, but the browser hides
 its own behind mDNS names (`....local`), which the native peers can't
 resolve, so a page and a native peer need a STUN server even on one
 machine (any: `scratch/stun.py`-like test servers do). Across the
-internet every peer needs one (and TURN behind a strict NAT). None is
-contacted unless named.
+internet every peer needs one (and TURN behind a strict NAT). FoxDen's
+is the default; `--stun none` (the page's `none`) contacts none.
 
 `megafuse ROM --loopback N --input SCRIPT --frames F [--latency MS]
 [--late MS] [--speed X]` is the harness: N peers in one process over the
