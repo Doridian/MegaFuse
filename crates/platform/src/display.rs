@@ -218,6 +218,7 @@ impl Display {
             format: wgpu::TextureFormat::Rgba8Unorm,
             usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
             view_formats: &[],
+            texture_binding_view_dimension: None,
         });
         let bind_group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: None,
