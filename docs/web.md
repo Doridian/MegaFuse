@@ -17,12 +17,23 @@ refuses a module from another version),:
 
 ```sh
 cargo install wasm-bindgen-cli --version 0.2.130
+npm ci                        # the TypeScript compiler for the page (once)
 tools/build-web.sh            # release build into web/
 tools/build-web.sh --debug    # quicker to build, slow to play
 ```
 
 `web/` (ignored by git) gets `index.html` (from
-`crates/megafuse/web/index.html`), `megafuse.js` and `megafuse_bg.wasm`.
+`crates/megafuse/web/index.html`), `index.js` (the page's script, compiled
+by tsc from `crates/megafuse/web/index.ts`), `megafuse.js` and
+`megafuse_bg.wasm`.
+
+The page's script is TypeScript, strict (`crates/megafuse/web/tsconfig.json`).
+`crates/megafuse/web/megafuse.d.ts` declares what it uses of the module
+(the `#[wasm_bindgen]` functions of `crates/megafuse/src/web.rs`), so that
+`npm run typecheck` works without building; `tools/build-web.sh` also checks
+`index.ts` against the declarations wasm-bindgen writes for the module it
+built, and stops if they disagree. Node is needed only for the browser
+build: native builds don't touch it.
 
 ## Playing
 

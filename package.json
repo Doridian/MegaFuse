@@ -1,0 +1,11 @@
+{
+  "name": "megafuse-web",
+  "private": true,
+  "description": "Build tools for the TypeScript of the browser build's page (crates/megafuse/web/*.ts, docs/web.md)",
+  "scripts": {
+    "typecheck": "tsc -p crates/megafuse/web --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  }
+}

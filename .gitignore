@@ -18,3 +18,4 @@ tools/mdtrace
 /target/
 /web/
 /.playwright-mcp/
+/node_modules/
