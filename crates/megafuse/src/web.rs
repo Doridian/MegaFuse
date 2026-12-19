@@ -1,6 +1,7 @@
 //! The browser build's start (docs/web.md): the page (`web/index.html`)
-//! asks for the ROM and calls [`start`] with its bytes; the game then runs
-//! in the page's canvas as natively in a window.
+//! asks for the ROM and calls [`start`] with its bytes, or [`start_net`]
+//! for a network game; the game then runs in the page's canvas as
+//! natively in a window.
 
 use wasm_bindgen::prelude::*;
 
