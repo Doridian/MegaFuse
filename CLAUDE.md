@@ -35,7 +35,7 @@ make port                    # tools/recomp/translate.py: crates/game/src/transl
 make exact                   # the exact build the checks run (docs/PORT.md, "Rewriting")
 tools/routine_check.py ADDR --script FILE   # a (rewritten) routine against the original, call by call
 cargo run --release -p megafuse -- baserom.us.bin   # play (docs/PORT.md)
-tools/build-web.sh           # the browser build into web/ (docs/web.md)
+tools/build-web.sh           # the browser build into web/ (docs/web.md; npm ci first)
 megafuse ROM --loopback 4 --input tools/inputs/battle4.txt --frames 20000  # netplay peers agree (docs/NETPLAY.md)
 ```
 

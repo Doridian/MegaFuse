@@ -1,10 +1,12 @@
 #!/bin/sh
-# Builds the browser version (docs/web.md) into web/: the page, the
-# wasm-bindgen glue and the module.  Needs the wasm32-unknown-unknown
-# target and the wasm-bindgen CLI of the version the crates pin
-# (crates/megafuse/Cargo.toml):
+# Builds the browser version (docs/web.md) into web/: the page and its
+# script (TypeScript, compiled by tsc), the wasm-bindgen glue and the
+# module.  Needs the wasm32-unknown-unknown target, the wasm-bindgen CLI
+# of the version the crates pin (crates/megafuse/Cargo.toml) and the
+# TypeScript compiler (package.json, into node_modules/):
 #
 #   cargo install wasm-bindgen-cli --version 0.2.130
+#   npm ci
 #
 #   tools/build-web.sh            # release build into web/
 #   tools/build-web.sh --debug    # debug build (slow game, quick build)
@@ -38,13 +40,37 @@ if [ "$want" != "$have" ]; then
     exit 1
 fi
 
+tsc=${TSC:-$root/node_modules/.bin/tsc}
+if ! [ -x "$tsc" ]; then
+    echo "no TypeScript compiler at $tsc: run npm ci in $root (or set TSC)" >&2
+    exit 1
+fi
+web=$root/crates/megafuse/web
+"$tsc" -p "$web" --noEmit
+
 flag=
 [ "$profile" = release ] && flag=--release
 cargo build --manifest-path "$root/Cargo.toml" -p megafuse --target wasm32-unknown-unknown $flag
 
 mkdir -p "$out"
 rm -rf "$out/snippets"
-"$bindgen" --target web --no-typescript --out-dir "$out" --out-name megafuse \
+"$bindgen" --target web --out-dir "$out" --out-name megafuse \
     "$root/target/wasm32-unknown-unknown/$profile/megafuse.wasm"
-cp "$root/crates/megafuse/web/index.html" "$out/index.html"
+
+# The page's script against the module's real exports: index.ts with the
+# declarations wasm-bindgen wrote in place of megafuse.d.ts (which says
+# what they should be), so that the two can't drift apart.
+# (skipLibCheck: their own body is wasm-bindgen's business.)
+check=$root/target/web-check
+rm -rf "$check"
+mkdir -p "$check"
+mv "$out/megafuse.d.ts" "$check/megafuse.d.ts"
+rm -f "$out/megafuse_bg.wasm.d.ts"
+cp "$web/index.ts" "$check/index.ts"
+printf '{ "extends": "%s/tsconfig.json",\n  "compilerOptions": { "rootDir": ".", "noEmit": true, "skipLibCheck": true },\n  "files": ["megafuse.d.ts", "index.ts"] }\n' \
+    "$web" > "$check/tsconfig.json"
+"$tsc" -p "$check"
+
+"$tsc" -p "$web" --outDir "$out"
+cp "$web/index.html" "$out/index.html"
 echo "built $out: serve it over HTTP (python3 -m http.server -d $out 8000)"

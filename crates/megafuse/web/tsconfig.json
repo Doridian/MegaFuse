@@ -1,0 +1,17 @@
+{
+  // The page's script (index.ts): tools/build-web.sh compiles it with
+  // --outDir into the web build, beside megafuse.js (docs/web.md).
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "noEmitOnError": true,
+    "rootDir": ".",
+    "outDir": "../../../target/web-ts"
+  },
+  "files": ["megafuse.d.ts", "index.ts"]
+}

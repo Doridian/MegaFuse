@@ -2,8 +2,9 @@ name: CI
 
 # What can be checked without a ROM: the 68000 decoder against gas (every
 # encoding it accepts must assemble back to the same bytes), that the
-# Python tools parse, and the Rust port: clippy has nothing to say
-# (natively and for the browser) and its tests pass.  build.yml makes the
+# Python tools parse, the Rust port (clippy has nothing to say, natively
+# and for the browser, and its tests pass) and that the browser page's
+# TypeScript (crates/megafuse/web) typechecks.  build.yml makes the
 # packages.  The matching builds and the checks against the original
 # (port_check, timeline_check, rewrite_check, the netplay loopback) need a
 # baserom and run locally (README, "Build"; docs/PORT.md).
@@ -65,3 +66,18 @@ jobs:
 
       - name: The browser build
         run: cargo clippy -p megafuse -p platform --target wasm32-unknown-unknown -- -D warnings
+
+  web-page:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+
+      - name: Install the TypeScript compiler
+        run: npm ci
+
+      - name: Typecheck the page's script
+        run: npm run typecheck
