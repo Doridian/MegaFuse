@@ -8,7 +8,9 @@ the Rust port and its netplay, `../VacationDestination` (winit, wgpu, cpal,
 `crates/net` with matchbox). docs/ROADMAP.md has the phases: 0 and 1 are
 done (both ROMs rebuild from `asm/`, sha1-checked); in phase 2 the runtime
 trace, pointer symbols and the SHIFT build with its check are in place
-(docs/LAYOUT.md, "Runtime traces", "Pointers", "SHIFT").
+(docs/LAYOUT.md, "Runtime traces", "Pointers", "SHIFT"). The port is
+released: every routine is rewritten in readable Rust (phase 4; its
+interfaces are under way) and netplay works (phase 6).
 
 The game is handwritten 68000 asm, not compiled C. Nothing gets compiled to
 match: the asm is the source, and the port is a translation of it into

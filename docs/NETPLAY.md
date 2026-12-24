@@ -1,4 +1,4 @@
-# Online multiplayer (plan)
+# Online multiplayer
 
 Mega Bomberman's battle mode is up to four players on one console, with
 Sega's Team Player multitap (the header's I/O field is `J4`). The port

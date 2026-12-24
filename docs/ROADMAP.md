@@ -102,7 +102,7 @@ source with `.if`s, using us's names (docs/LAYOUT.md, "US and EU").
 - No asm in the port: the 68000 code is all translated, and so is the
   Z80 sound driver (done: tools/zrecomp.py).
 
-### Next: interfaces (under way: steps 1 to 3 done)
+### Next: interfaces (under way: steps 1 to 3 done, step 4 begun)
 
 The rewrite is done (docs/PORT.md, "Rewriting"): every routine is
 readable Rust and nothing stays translated.  But each still has the
